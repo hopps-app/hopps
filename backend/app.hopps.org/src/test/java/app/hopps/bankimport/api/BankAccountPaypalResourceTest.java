@@ -65,8 +65,10 @@ class BankAccountPaypalResourceTest {
     }
 
     @Test
-    void bankAccountStillNeedsAnIban() {
-        createAccount("{\"name\":\"Giro\"}").statusCode(400);
+    void bankAccountNeedsNoIban() {
+        createAccount("{\"name\":\"Giro\"}").statusCode(201)
+                .body("accountType", is("BANK"))
+                .body("iban", nullValue());
         given().get("/{id}", BANK_ACCOUNT_ID).then().statusCode(200).body("accountType", is("BANK"));
     }
 

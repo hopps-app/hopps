@@ -10,15 +10,15 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Request payload for creating a new bank account. {@code name} is required, and so is the account's identifier: the
- * {@code iban} of a bank account, or the {@code paypalEmail} of a PayPal account ({@code accountType} PAYPAL; null
- * means BANK). All other fields are optional. {@code bommelId}, when null, defaults to the organization's root bommel
- * server-side.
+ * Request payload for creating a new bank account. Only {@code name} is required. {@code accountType} null means BANK.
+ * A bank account's {@code iban} is optional, but checked when given; a PayPal account needs its {@code paypalEmail}
+ * instead and has no IBAN, and a Pleo account has neither. {@code bommelId}, when null, defaults to the organization's
+ * root bommel server-side.
  */
 public record BankAccountCreateRequest(
         @NotBlank String name,
         BankAccountType accountType,
-        @Size(min = 15, max = 34) String iban,
+        @Size(max = 42) String iban,
         @Email @Size(max = 254) String paypalEmail,
         @Size(max = 11) String bic,
         String bankName,

@@ -46,7 +46,7 @@ Hopps ist eine cloud-basierte Open-Source Buchhaltungssoftware mit KI für gemei
 - `Category` - Kategorisierungssystem für Transaktionen
 - `Transaction` - Finanztransaktionen mit Dokumentreferenzen
 - `Document` + `TradeParty`, `DocumentTag` - hochgeladene Belege inkl. Analyse-/Extraktionsstatus
-- `BankAccount`, `BankImport`, `BankTransaction`, `BankCsvSchema`, `BankCsvColumnMapping`, `BankTransactionMatch` - Bank-CSV-, MT940- und PayPal-Import und Abgleich mit Transaktionen (`bankimport`-Slice). Konto-Art `BANK` (IBAN) oder `PAYPAL` (PayPal-E-Mail, keine IBAN); Umsätze zwischen eigenen Konten haben Status `TRANSFER`
+- `BankAccount`, `BankImport`, `BankTransaction`, `BankCsvSchema`, `BankCsvColumnMapping`, `BankTransactionMatch` - Bank-CSV-, MT940- und PayPal-Import und Abgleich mit Transaktionen (`bankimport`-Slice). Konto-Art `BANK` (IBAN optional), `PAYPAL` (PayPal-E-Mail, keine IBAN) oder `PLEO` (Pleo-Ausgabenexport mit Belegen und Kategorien, keine IBAN); Umsätze zwischen eigenen Konten haben Status `TRANSFER`
 - `Tag` (shared)
 
 **API Endpoints** (class-level `@Path`):
@@ -85,7 +85,7 @@ ZUGFeRD-Rechnungsverarbeitung (XML aus PDFs extrahieren)
 - **Flyway Migrations:** `/src/main/resources/db/migration`
 - **Testdaten:** `/src/main/resources/db/testdata` (dev mode); Beispiel-Verband `landesverband-beispiel` (Kategorien-Vorgabe „Kostenstellen“, `CHILDREN_ONLY`) mit Unterverband `bezirk-nord` (alice als Managerin) nur im Profil `%dev` in `src/main/resources/testdata/testdata-dev.yaml`
 - **Multi-Database:** Separate DBs für org, keycloak
-- **Schema Version:** aktuell V1.0.53 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
+- **Schema Version:** aktuell V1.0.54 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
 
 ## Frontend
 

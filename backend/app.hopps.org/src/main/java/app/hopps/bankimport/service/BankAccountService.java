@@ -28,7 +28,8 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Business logic for bank accounts: org-scoping, default-bommel resolution, IBAN validation, and soft-delete.
+ * Business logic for bank accounts: org-scoping, default-bommel resolution, IBAN validation, and soft-delete. The IBAN
+ * is optional; when one is given it is checked and may belong to one account only.
  */
 @ApplicationScoped
 public class BankAccountService {
@@ -91,10 +92,10 @@ public class BankAccountService {
                 throw new BadRequestException("paypalEmail is required for a PayPal account");
             }
         } else {
-            if (request.iban() == null || request.iban().isBlank()) {
-                throw new BadRequestException("iban is required for a bank account");
-            }
+            // The IBAN is optional for bank and Pleo accounts, but checked when given.
             normalizedIban = normalizeIban(request.iban());
+        }
+        if (normalizedIban != null) {
             validateIban(normalizedIban);
             requireIbanFree(normalizedIban, null);
         }
@@ -141,11 +142,14 @@ public class BankAccountService {
                 throw new BadRequestException("A PayPal account has no IBAN");
             }
         } else if (request.iban() != null) {
+            // An empty IBAN removes it.
             String normalizedIban = normalizeIban(request.iban());
-            validateIban(normalizedIban);
-            if (!normalizedIban.equals(account.getIban())) {
-                requireIbanFree(normalizedIban, id);
-                validateIbanFitsCurrency(normalizedIban, account.getCurrency());
+            if (normalizedIban != null) {
+                validateIban(normalizedIban);
+                if (!normalizedIban.equals(account.getIban())) {
+                    requireIbanFree(normalizedIban, id);
+                    validateIbanFitsCurrency(normalizedIban, account.getCurrency());
+                }
             }
             account.setIban(normalizedIban);
         }
@@ -318,7 +322,11 @@ public class BankAccountService {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
+    /** Strips the spaces; null for a missing or blank IBAN. */
     private String normalizeIban(String iban) {
+        if (iban == null || iban.isBlank()) {
+            return null;
+        }
         return iban.replaceAll("\\s+", "").toUpperCase();
     }
 
