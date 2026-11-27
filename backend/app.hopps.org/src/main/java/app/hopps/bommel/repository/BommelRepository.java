@@ -15,6 +15,7 @@ import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
@@ -118,6 +119,22 @@ public class BommelRepository implements PanacheRepository<Bommel> {
         }
 
         return possibleCycleBommels;
+    }
+
+    /**
+     * Loads a bommel that is to be assigned to something of the given organization (a transaction, a document). Bommels
+     * of another organization are treated like unknown ones, so a stale or foreign id never links data across
+     * organizations.
+     *
+     * @throws BadRequestException
+     *             (400) if there is no such bommel in the organization
+     */
+    public Bommel findInOrganization(long bommelId, Organization organization) {
+        Bommel bommel = findById(bommelId);
+        if (bommel == null || !getOrganization(bommel).getId().equals(organization.getId())) {
+            throw new BadRequestException("Bommel " + bommelId + " not found");
+        }
+        return bommel;
     }
 
     public Optional<Bommel> getRootBommel(long orgId) {

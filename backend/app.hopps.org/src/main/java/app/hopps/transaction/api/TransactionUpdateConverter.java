@@ -1,6 +1,5 @@
 package app.hopps.transaction.api;
 
-import app.hopps.bommel.domain.Bommel;
 import app.hopps.bommel.repository.BommelRepository;
 import app.hopps.category.service.CategoryGroupService;
 import app.hopps.document.domain.TradeParty;
@@ -60,8 +59,8 @@ public class TransactionUpdateConverter {
 
         if (request.bommelId() != null) {
             if (request.bommelId() > 0) {
-                Bommel bommel = bommelRepository.findById(request.bommelId());
-                transaction.setBommel(bommel);
+                transaction.setBommel(
+                        bommelRepository.findInOrganization(request.bommelId(), transaction.getOrganization()));
             } else {
                 transaction.setBommel(null);
             }

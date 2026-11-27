@@ -1,5 +1,10 @@
 package app.hopps.shared.security;
 
+import app.hopps.bommel.repository.BommelRepository;
+import app.hopps.document.domain.AnalysisStatus;
+import app.hopps.document.domain.Document;
+import app.hopps.document.domain.DocumentStatus;
+import app.hopps.document.repository.DocumentRepository;
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.Role;
 import app.hopps.member.repository.MemberRepository;
@@ -28,6 +33,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -62,6 +68,12 @@ class OrganizationSwitchingTests {
 
     @Inject
     TransactionRepository transactionRepository;
+
+    @Inject
+    DocumentRepository documentRepository;
+
+    @Inject
+    BommelRepository bommelRepository;
 
     @BeforeEach
     void setUp() {
@@ -230,6 +242,68 @@ class OrganizationSwitchingTests {
         given().get("/organization/kaeltekrieger").then().statusCode(404);
     }
 
+    @Test
+    void refusesToCreateATransactionInAForeignBommel() {
+        long foreignBommel = rootBommelId(BUEHNEFREI);
+
+        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
+                .contentType(JSON)
+                .body("{\"name\":\"Fremder Bommel\",\"total\":12.50,\"bommelId\":" + foreignBommel + "}")
+                .post("/transactions")
+                .then()
+                .statusCode(400);
+
+        assertEquals(0L, QuarkusTransaction.requiringNew()
+                .call(() -> transactionRepository.count("name", "Fremder Bommel")));
+    }
+
+    @Test
+    void refusesToMoveATransactionIntoAForeignBommel() {
+        long foreignBommel = rootBommelId(BUEHNEFREI);
+        Long transactionId = QuarkusTransaction.requiringNew()
+                .call(() -> createTransaction(organizationRepository.findBySlug(GRUENES_HERZ)));
+
+        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
+                .contentType(JSON)
+                .body("{\"total\":42.00,\"bommelId\":" + foreignBommel + "}")
+                .patch("/transactions/" + transactionId)
+                .then()
+                .statusCode(400);
+
+        assertNull(QuarkusTransaction.requiringNew()
+                .call(() -> transactionRepository.findById(transactionId).getBommel()));
+    }
+
+    @Test
+    void refusesToMoveADocumentIntoAForeignBommel() {
+        long foreignBommel = rootBommelId(BUEHNEFREI);
+        Long documentId = QuarkusTransaction.requiringNew()
+                .call(() -> createDocument(organizationRepository.findBySlug(GRUENES_HERZ)));
+
+        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
+                .contentType(JSON)
+                .body("{\"bommelId\":" + foreignBommel + "}")
+                .patch("/documents/" + documentId)
+                .then()
+                .statusCode(400);
+
+        assertNull(QuarkusTransaction.requiringNew()
+                .call(() -> documentRepository.findById(documentId).getBommel()));
+    }
+
+    @Test
+    void acceptsABommelOfTheOwnOrganization() {
+        long ownBommel = rootBommelId(GRUENES_HERZ);
+
+        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
+                .contentType(JSON)
+                .body("{\"name\":\"Eigener Bommel\",\"total\":12.50,\"bommelId\":" + ownBommel + "}")
+                .post("/transactions")
+                .then()
+                .statusCode(201)
+                .body("bommelId", is((int) ownBommel));
+    }
+
     private Long createTransaction(Organization organization) {
         Transaction transaction = new Transaction();
         transaction.setOrganization(organization);
@@ -239,6 +313,22 @@ class OrganizationSwitchingTests {
         transaction.setCurrencyCode("EUR");
         transactionRepository.persist(transaction);
         return transaction.getId();
+    }
+
+    private Long createDocument(Organization organization) {
+        Document document = new Document();
+        document.setOrganization(organization);
+        document.setDocumentStatus(DocumentStatus.ANALYZED);
+        document.setAnalysisStatus(AnalysisStatus.COMPLETED);
+        document.setUploadedBy("emanuel_urban@domain.none");
+        documentRepository.persist(document);
+        return document.getId();
+    }
+
+    private long rootBommelId(String slug) {
+        return QuarkusTransaction.requiringNew()
+                .call(() -> bommelRepository.getRootBommel(organizationRepository.findBySlug(slug).getId())
+                        .orElseThrow().id);
     }
 
     private void storeLastOrganization(String slug) {

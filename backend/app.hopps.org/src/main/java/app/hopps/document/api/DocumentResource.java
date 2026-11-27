@@ -1,6 +1,5 @@
 package app.hopps.document.api;
 
-import app.hopps.bommel.domain.Bommel;
 import app.hopps.bommel.repository.BommelRepository;
 import app.hopps.category.service.CategoryGroupService;
 import app.hopps.bankimport.service.BankTransactionMatchService;
@@ -185,6 +184,7 @@ public class DocumentResource {
     @Transactional
     @Operation(summary = "Update a document", description = "Updates a document with user-provided data. Sets extraction source to MANUAL if fields are modified.")
     @APIResponse(responseCode = "200", description = "Document updated", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = DocumentResponse.class)))
+    @APIResponse(responseCode = "400", description = "The bommel does not exist in the document's organization")
     @APIResponse(responseCode = "404", description = "Document not found")
     public DocumentResponse updateDocument(
             @PathParam("id") @Parameter(description = "Document ID") Long id,
@@ -228,10 +228,7 @@ public class DocumentResource {
 
         if (request.bommelId() != null) {
             if (request.bommelId() > 0) {
-                Bommel bommel = bommelRepository.findById(request.bommelId());
-                if (bommel != null) {
-                    document.setBommel(bommel);
-                }
+                document.setBommel(bommelRepository.findInOrganization(request.bommelId(), document.getOrganization()));
             } else {
                 document.setBommel(null);
             }
