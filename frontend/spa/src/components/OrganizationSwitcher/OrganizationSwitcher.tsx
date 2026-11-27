@@ -12,6 +12,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/shadecn/BaseDropdownMenu';
+import { allowLeavingPage, hasUnsavedChanges } from '@/hooks/use-unsaved-changes-warning';
 import apiService from '@/services/ApiService';
 import { organizationSelection } from '@/services/organizationSelection';
 import { useStore } from '@/store/store';
@@ -46,6 +47,12 @@ export function OrganizationSwitcher({ collapsed }: { collapsed: boolean }) {
     const label = t('organizationSwitcher.label');
 
     const switchTo = async (slug: string) => {
+        // Ask before anything changes: once the slug is stored, every request of this tab, saving the open form
+        // included, acts in the new organization. The browser's own beforeunload prompt would come too late.
+        if (hasUnsavedChanges()) {
+            if (!window.confirm(t('common.unsavedChangesWarning'))) return;
+            allowLeavingPage();
+        }
         try {
             await apiService.orgService.setMyCurrentOrganization(CurrentOrganizationInput.fromJS({ slug }));
         } catch (e) {

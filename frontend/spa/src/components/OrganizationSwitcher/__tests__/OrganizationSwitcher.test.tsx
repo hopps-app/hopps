@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OrganizationSwitcher } from '..';
 
+import { useUnsavedChangesWarning } from '@/hooks/use-unsaved-changes-warning';
 import apiService from '@/services/ApiService';
 import { organizationSelection } from '@/services/organizationSelection';
 import { renderWithProviders, screen, userEvent, waitFor } from '@/test/test-utils';
@@ -18,6 +19,17 @@ vi.mock('@/services/ApiService', () => ({
 
 function organizations(...entries: Partial<MyOrganizationResponse>[]): MyOrganizationResponse[] {
     return entries.map((entry) => ({ role: 'OWNER', current: false, ...entry }) as MyOrganizationResponse);
+}
+
+/** Stands in for a page holding a form with unsaved changes, e.g. the organization details. */
+function DirtyForm() {
+    useUnsavedChangesWarning(true);
+    return null;
+}
+
+async function pickBuehnefrei() {
+    await userEvent.click(await screen.findByRole('button', { name: /switch organization/i }));
+    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /bühnefrei e\.v\./i }));
 }
 
 const TWO_ORGANIZATIONS = organizations(
@@ -36,6 +48,7 @@ describe('OrganizationSwitcher', () => {
     });
 
     afterEach(() => {
+        vi.restoreAllMocks();
         vi.unstubAllGlobals();
         sessionStorage.clear();
     });
@@ -79,6 +92,59 @@ describe('OrganizationSwitcher', () => {
         await waitFor(() => expect(assign).toHaveBeenCalledWith('/dashboard'));
         expect(apiService.orgService.setMyCurrentOrganization).toHaveBeenCalledWith(expect.objectContaining({ slug: 'buehnefrei-ev' }));
         expect(organizationSelection.get()).toBe('buehnefrei-ev');
+    });
+
+    it('still switches when saving the selection on the server fails', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(TWO_ORGANIZATIONS);
+        vi.mocked(apiService.orgService.setMyCurrentOrganization).mockRejectedValueOnce(new Error('server down'));
+        renderWithProviders(<OrganizationSwitcher collapsed={false} />);
+
+        await pickBuehnefrei();
+
+        // Only the default for later logins is lost; this tab acts in the new organization through its header.
+        await waitFor(() => expect(assign).toHaveBeenCalledWith('/dashboard'));
+        expect(organizationSelection.get()).toBe('buehnefrei-ev');
+    });
+
+    it('does nothing when the user keeps unsaved changes', async () => {
+        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(TWO_ORGANIZATIONS);
+        renderWithProviders(
+            <>
+                <DirtyForm />
+                <OrganizationSwitcher collapsed={false} />
+            </>
+        );
+
+        await pickBuehnefrei();
+
+        expect(confirmSpy).toHaveBeenCalledWith('You have unsaved changes. Are you sure you want to leave this page?');
+        // The tab keeps acting in the organization whose data and form it still shows.
+        expect(apiService.orgService.setMyCurrentOrganization).not.toHaveBeenCalled();
+        expect(organizationSelection.get()).toBeUndefined();
+        expect(assign).not.toHaveBeenCalled();
+    });
+
+    it('switches after the user agreed to drop unsaved changes, without the browser asking again', async () => {
+        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+        vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(TWO_ORGANIZATIONS);
+        renderWithProviders(
+            <>
+                <DirtyForm />
+                <OrganizationSwitcher collapsed={false} />
+            </>
+        );
+
+        await pickBuehnefrei();
+
+        await waitFor(() => expect(assign).toHaveBeenCalledWith('/dashboard'));
+        expect(confirmSpy).toHaveBeenCalledTimes(1);
+        expect(organizationSelection.get()).toBe('buehnefrei-ev');
+        // The reload that follows must not raise the browser's own unsaved-changes prompt a second time.
+        const unload = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(unload);
+        expect(unload.defaultPrevented).toBe(false);
     });
 
     it('stays put when the current organization is picked again', async () => {
