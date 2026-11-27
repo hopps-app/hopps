@@ -10,25 +10,44 @@ import Emoji from '@/components/ui/Emoji';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/shadecn/Popover';
 import { cn } from '@/lib/utils';
 import { useBommelsStore } from '@/store/bommels/bommelsStore';
+import { useStore } from '@/store/store';
 
 // The most recent bommel *choice* is remembered across forms so that assigning several receipts/transactions in a row
 // doesn't require re-picking (or re-clearing) the bommel every time. The choice is cached including the explicit
 // "no bommel" state, so clearing the field is remembered too. Forms opt in to pre-selecting it via `getCachedBommelId`.
-const LAST_BOMMEL_KEY = 'hopps.lastBommelId';
+// Bommels belong to one organization, so the choice is kept per organization: after a switch, a pick from the other
+// organization must never be pre-filled (the backend would reject it).
+const LAST_BOMMEL_KEY_PREFIX = 'hopps.lastBommelId.';
+
+/** The storage key of the current organization, or undefined while it is not known yet. */
+function lastBommelKey(): string | undefined {
+    const slug = useStore.getState().organization?.slug;
+    return slug ? LAST_BOMMEL_KEY_PREFIX + slug : undefined;
+}
+
+/** False only when the bommel tree of the current organization is loaded and does not contain the bommel. */
+function inCurrentTree(id: number): boolean {
+    const organizationId = useStore.getState().organization?.id;
+    const { organizationId: treeOrganizationId, allBommels, isLoading } = useBommelsStore.getState();
+    if (organizationId == null || treeOrganizationId !== organizationId || isLoading || allBommels.length === 0) return true;
+    return allBommels.some((bommel) => bommel.id === id);
+}
 
 /**
- * The cached bommel choice, distinguishing three states:
+ * The cached bommel choice in the current organization, distinguishing three states:
  * - a positive number → the last picked bommel id,
  * - `null` → the user explicitly cleared the field (an empty choice was cached),
- * - `undefined` → nothing cached yet.
+ * - `undefined` → nothing cached yet (or the cached bommel is not in this organization's tree).
  */
 export function getCachedBommelId(): number | null | undefined {
+    const key = lastBommelKey();
+    if (!key) return undefined;
     try {
-        const raw = localStorage.getItem(LAST_BOMMEL_KEY);
+        const raw = localStorage.getItem(key);
         if (raw === null) return undefined;
         if (raw === '') return null;
         const id = Number(raw);
-        return Number.isFinite(id) && id > 0 ? id : undefined;
+        return Number.isFinite(id) && id > 0 && inCurrentTree(id) ? id : undefined;
     } catch {
         return undefined;
     }
@@ -40,10 +59,12 @@ export function getLastBommelId(): number | null {
     return typeof cached === 'number' ? cached : null;
 }
 
-/** Persists the bommel choice — a positive id, or an empty string to remember an explicitly cleared field. */
+/** Persists the bommel choice for the current organization — a positive id, or an empty string for a cleared field. */
 export function cacheBommelChoice(id: number | null | undefined): void {
+    const key = lastBommelKey();
+    if (!key) return;
     try {
-        localStorage.setItem(LAST_BOMMEL_KEY, id != null && id > 0 ? String(id) : '');
+        localStorage.setItem(key, id != null && id > 0 ? String(id) : '');
     } catch {
         // storage unavailable — just skip remembering
     }
