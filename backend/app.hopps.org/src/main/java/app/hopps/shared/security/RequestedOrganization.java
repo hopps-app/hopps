@@ -1,8 +1,8 @@
 package app.hopps.shared.security;
 
-import io.vertx.core.http.HttpServerRequest;
+import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
+import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.RequestScoped;
-import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 
 import java.util.Optional;
@@ -16,29 +16,25 @@ public class RequestedOrganization {
 
     public static final String HEADER = "X-Hopps-Organization";
 
+    /**
+     * Holds the routing context of the HTTP request being served, or null when the request context belongs to something
+     * else (a job, an event handler, a test calling a service). Injecting {@code HttpServerRequest} instead would fail
+     * there: its producer may not return null, and it only runs on the first call to the proxy.
+     */
     @Inject
-    Instance<HttpServerRequest> httpServerRequest;
+    CurrentVertxRequest currentVertxRequest;
 
     /**
      * The requested slug, trimmed; empty if the header is missing or blank, or if no HTTP request is active (e.g. a
      * scheduled job or a WebSocket message).
      */
     public Optional<String> slug() {
-        return currentRequest()
-                .map(request -> request.getHeader(HEADER))
+        RoutingContext routingContext = currentVertxRequest.getCurrent();
+        if (routingContext == null) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(routingContext.request().getHeader(HEADER))
                 .map(String::trim)
                 .filter(slug -> !slug.isEmpty());
-    }
-
-    private Optional<HttpServerRequest> currentRequest() {
-        if (!httpServerRequest.isResolvable()) {
-            return Optional.empty();
-        }
-        try {
-            return Optional.ofNullable(httpServerRequest.get());
-        } catch (RuntimeException e) {
-            // The producer has no routing context outside an HTTP request and fails instead of returning null.
-            return Optional.empty();
-        }
     }
 }
