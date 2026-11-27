@@ -110,19 +110,34 @@ class OrganizationResourceAuthorizedTests {
     }
 
     @Test
-    @DisplayName("should reject creating an organization when the user already has one")
+    @DisplayName("should create a further organization for a user that already has one")
     @TestSecurity(user = "emanuel_urban@domain.none")
     @OidcSecurity(claims = {
             @Claim(key = "sub", value = "00000000-0000-0000-0000-000000000002")
     })
-    void shouldRejectSecondOrganization() {
+    void shouldCreateSecondOrganization() {
         given()
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("{\"name\": \"Zweiter Verein e.V.\", \"slug\": \"zweiter-verein-ev\", \"type\": \"EINGETRAGENER_VEREIN\"}")
                 .when()
                 .post("my")
                 .then()
-                .statusCode(409);
+                .statusCode(201);
+
+        given()
+                .when()
+                .get("my")
+                .then()
+                .statusCode(200)
+                .body("slug", is("zweiter-verein-ev"));
+
+        given()
+                .basePath("/member/me")
+                .when()
+                .get("organizations")
+                .then()
+                .statusCode(200)
+                .body("size()", is(2));
     }
 
     @Test

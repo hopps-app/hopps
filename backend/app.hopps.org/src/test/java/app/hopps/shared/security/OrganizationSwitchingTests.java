@@ -23,6 +23,7 @@ import java.util.List;
 
 import static io.restassured.RestAssured.given;
 import static io.restassured.http.ContentType.JSON;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
@@ -186,6 +187,47 @@ class OrganizationSwitchingTests {
 
         // Guards against a vacuous pass: buehnefrei-ev has several transactions in the testdata.
         assertTrue(buehnefreiIds.size() > 1, "buehnefrei-ev should list its testdata transactions");
+    }
+
+    @Test
+    void listsAllOrganizationsOfTheMember() {
+        given().get("/member/me/organizations")
+                .then()
+                .statusCode(200)
+                // Sorted by name: "Grünes Herz e.V." before "Theatervereine Bühnefrei e.V.".
+                .body("slug", contains(GRUENES_HERZ, BUEHNEFREI))
+                .body("find { it.slug == 'buehnefrei-ev' }.role", is("VIEWER"))
+                .body("find { it.slug == 'gruenes-herz-ev' }.current", is(true))
+                .body("find { it.slug == 'buehnefrei-ev' }.current", is(false));
+    }
+
+    @Test
+    void storesTheCurrentOrganization() {
+        given().contentType(JSON)
+                .body("{\"slug\":\"buehnefrei-ev\"}")
+                .put("/member/me/current-organization")
+                .then()
+                .statusCode(204);
+
+        given().get("/organization/my")
+                .then()
+                .body("slug", is(BUEHNEFREI));
+    }
+
+    @Test
+    void refusesToStoreAForeignOrganization() {
+        given().contentType(JSON)
+                .body("{\"slug\":\"kaeltekrieger\"}")
+                .put("/member/me/current-organization")
+                .then()
+                .statusCode(403)
+                .body("code", is(OrganizationNotAccessibleException.CODE));
+    }
+
+    @Test
+    void showsAnyAccessibleOrganizationBySlug() {
+        given().get("/organization/buehnefrei-ev").then().statusCode(200);
+        given().get("/organization/kaeltekrieger").then().statusCode(404);
     }
 
     private Long createTransaction(Organization organization) {

@@ -112,15 +112,13 @@ public class OrganizationCreationService {
     /**
      * Creates an organization for an already-authenticated Keycloak user. The user's member is looked up by their
      * Keycloak id (JWT {@code sub}) and created on the fly if it doesn't exist yet — no new Keycloak user is
-     * provisioned. The organization is linked to that member (with a root bommel) and thereby becomes the user's
-     * default organization on the next login.
+     * provisioned. The organization is linked to that member (with a root bommel) and becomes the one they last
+     * selected, also if they already belong to other organizations.
      *
      * @throws ConstraintViolationException
      *             if the organization (or the newly built member) fails bean validation
      * @throws NonUniqueConstraintViolation.NonUniqueConstraintViolationException
      *             if the slug already exists
-     * @throws ClientErrorException
-     *             (409 Conflict) if the user is already assigned to an organization
      * @throws jakarta.ws.rs.ForbiddenException
      *             (403, {@code SETUP_COMPLETE}) on a single-tenant installation that already has its organization.
      *             Until then this is the initial setup for an account the identity provider already knows; afterwards
@@ -136,10 +134,6 @@ public class OrganizationCreationService {
         }
 
         Member member = memberRepository.findByKeycloakId(keycloakId);
-        if (member != null && !member.getOrganizations().isEmpty()) {
-            throw new ClientErrorException("User is already assigned to an organization", Response.Status.CONFLICT);
-        }
-
         boolean newMember = member == null;
         if (newMember) {
             member = new Member();
@@ -175,6 +169,7 @@ public class OrganizationCreationService {
 
         member.addOrganization(organization, Role.OWNER);
         organization.addMember(member, Role.OWNER);
+        member.setLastOrganization(organization);
 
         LOG.info("Created organization {} ({}) for existing user {}", organization.getName(), organization.getSlug(),
                 keycloakId);
