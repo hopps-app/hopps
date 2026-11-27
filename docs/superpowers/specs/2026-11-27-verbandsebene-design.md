@@ -210,7 +210,7 @@ Keine Umstellung nötig. Bestehende Vereine haben keinen Verband und verhalten s
 
 ### Einzel-Modus
 
-Im Einzel-Modus (`tenancy.mode=SINGLE`) sind alle Verbandsfunktionen aus: keine Verbandsendpunkte (404 wie heute `/admin/*`), kein Verbandseintrag im Vereinswähler, keine Sperrstufe „Verband“. Teil 1b (bestehende Konten) und die Sperrstufe „Verein“ gelten auch im Einzel-Modus.
+Verbandsfunktionen gibt es nur im Multi-Modus, also auf der SaaS-Installation (hopps.cloud). Dort läuft auch der erste Verbandskunde. Im Einzel-Modus (`tenancy.mode=SINGLE`) sind alle Verbandsfunktionen aus: keine Verbandsendpunkte (404 wie heute `/admin/*`), kein Verbandseintrag im Vereinswähler, keine Sperrstufe „Verband“. Teil 1b (bestehende Konten) und die Sperrstufe „Verein“ gelten auch im Einzel-Modus.
 
 ### Mobile
 
