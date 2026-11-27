@@ -9,7 +9,7 @@ Ein großer Landesverband mit vielen Kreisgruppen will, dass jede Kreisgruppe ei
 Gleichzeitig sollen zwei Personen im Landesverband alle Kreisgruppen verwalten:
 
 - Kreisgruppen anlegen und dort die Admins einladen.
-- Vorgeben, welche Kategoriengruppen überall gelten und gesperrt sind.
+- Einen Kategorienplan vorgeben, den die Kreisgruppen erweitern, aber nicht verkleinern können.
 - Bei Bedarf in jeder Kreisgruppe einspringen, mit vollem Zugriff.
 
 Heute geht das nicht: Ein Login gehört zu genau einem Verein (`OrganizationContext` nimmt den ersten, `UserOrganizationService` wirft bei mehr als einem einen Fehler). Kategorievorlagen gibt es nur plattformweit, und eine Kopie ist nach dem Anlegen unabhängig.
@@ -19,8 +19,8 @@ Heute geht das nicht: Ein Login gehört zu genau einem Verein (`OrganizationCont
 - Ein **Verband** fasst mehrere Vereine zusammen. Verbände können ineinander liegen (z. B. Bundesverband → Landesverband → Kreisgruppen).
 - **Verbandsmanager:innen** verwalten mit einem normalen Login alle Vereine und Unterverbände unter ihrem Verband.
 - Wer Zugang zu mehreren Vereinen hat, kann zwischen ihnen wechseln.
-- Ein Verband gibt Kategoriengruppen vor, die in allen Vereinen darunter gelten und dort nicht geändert werden können.
-- Auch ein einzelner Verein ohne Verband kann Kategoriengruppen sperren: Die Besitzer:in legt fest, welche Gruppen Admins nicht ändern dürfen.
+- Ein Verband gibt Kategoriengruppen mit Ober- und Unterkategorien vor. Vereine darunter können vorgegebene Einträge ausblenden, aber nicht löschen, und je nach Regel eigene Unterkategorien (oder auch Oberkategorien) ergänzen. So bleibt der Auswertungsplan auf Ebene der Oberkategorien überall gleich.
+- Dasselbe geht im Einzelverein: Die Besitzer:in gibt vor, Admins ergänzen und blenden aus.
 - Wer eingeladen wird und schon ein Konto hat (eigener Verein, SSO), behält dieses Konto. Die einladende Person erfährt nicht, ob es schon ein Konto gab.
 
 ## Nicht-Ziele (dieses Projekt)
@@ -54,10 +54,10 @@ Getroffen im Brainstorming:
 - **Eigene Verbandsebene** (Ansatz A, siehe unten), **mehrstufig**: Ein Verband kann in einem anderen Verband liegen.
 - **Voller Zugriff:** Verbandsmanager:innen haben in jedem Verein unter ihrem Verband die Rechte der Besitzer:in, einschließlich Buchhaltung.
 - In Vereinen eines Verbands gibt es keine eigene Besitzer:in. Die Leute vor Ort sind Admins. Die Besitzer-Rolle liegt beim Verband.
-- **Die Besitzer:in legt fest, welche Kategoriengruppen gesperrt sind.** Im Verbandsverein übernimmt das der Verband.
+- **Vorgegebene Kategorien lassen sich ausblenden und erweitern, aber nicht löschen.** Wer vorgibt, legt pro Gruppe fest, ob Vereine nichts, nur Unterkategorien oder auch Oberkategorien ergänzen dürfen. Vorgeben darf die Besitzer:in, im Verbandsverein der Verband.
 - **Im Einzel-Modus gibt es keine Verbandsfunktionen.**
 - **Bestehende Konten werden bei Einladungen wiederverwendet**, mit einem Hinweis per E-Mail an die eingeladene Person. Die einladende Person bekommt keine Information darüber, ob schon ein Konto existierte.
-- **Der Unterschied Admin und Besitzer:in:** Die Besitzer:in setzt die Regeln (gesperrte Kategorien, später Vier-Augen und Festschreibung, Vereinsdaten, Besitzer ernennen). Der Admin organisiert Leute und Struktur in seinem Bereich und hat alle Rechte der Kassier:in (Admin ⊇ Kassier:in, wie in #963).
+- **Der Unterschied Admin und Besitzer:in:** Die Besitzer:in setzt die Regeln (Kategorienvorgaben, später Vier-Augen und Festschreibung, Vereinsdaten, Besitzer ernennen). Der Admin organisiert Leute und Struktur in seinem Bereich und hat alle Rechte der Kassier:in (Admin ⊇ Kassier:in, wie in #963).
 
 ## Ansätze
 
@@ -154,35 +154,68 @@ Die anlegende Person wird nicht Mitglied des Vereins. Sie hat ihren Zugriff übe
 Nur durch den Plattform-Admin, und nur wenn die Besitzer:in des Vereins zugestimmt hat. Die Zustimmung holt das hopps-Team außerhalb der Software ein (für den ersten Verbandskunden gibt es noch keine bestehenden Vereine; eine Zustimmung in der App lohnt sich erst, wenn das häufiger vorkommt). Beim Anhängen:
 
 - Bisherige Besitzer:innen werden Admins.
-- Verbandsvorgaben werden als neue Gruppen übernommen. Gibt es schon eine gleichnamige Gruppe, bleibt sie als eigene, ungesperrte Gruppe des Vereins bestehen und bekommt den Zusatz „(alt)“. Ein Zusammenführen mit Umhängen von Buchungen gibt es in diesem Projekt nicht. *(Entscheidung im Design.)*
+- Verbandsvorgaben werden als neue Gruppen übernommen. Gibt es schon eine gleichnamige Gruppe, bleibt sie als eigene Gruppe des Vereins bestehen und bekommt den Zusatz „(alt)“. Ein Zusammenführen gibt es in diesem Projekt nicht. *(Entscheidung im Design.)*
 
 **Verein vom Verband lösen**
 
-Nur durch den Plattform-Admin. Vorher muss feststehen, wer im Verein Besitzer:in wird; diese Person muss schon Mitglied sein. Gesperrte Verbandsgruppen bleiben als normale Kategoriengruppen erhalten, ihre Sperre fällt weg.
+Nur durch den Plattform-Admin. Vorher muss feststehen, wer im Verein Besitzer:in wird; diese Person muss schon Mitglied sein. Verbandsgruppen bleiben als eigene Gruppen des Vereins erhalten, alle Werte werden zu eigenen Werten.
 
-### Teil 3: Gesperrte Kategoriengruppen
+### Teil 3: Kategorien vorgeben
 
-Eine Kategoriengruppe bekommt eine Sperrstufe.
+Ziel: Ein Verband (oder im Einzelverein die Besitzer:in) gibt einen Kategorienplan vor, den Vereine **erweitern, aber nicht verkleinern** können. Auf Ebene der Oberkategorien sehen dann alle Auswertungen gleich aus, und jeder Verein kann trotzdem eigene Unterkategorien führen.
 
-**Änderung gegenüber #963:** Dort pflegt nur die Besitzer:in Kategorien (`MANAGE_CATEGORIES` nur bei `OWNER`). Hier bekommen auch Admins `MANAGE_CATEGORIES`, aber nur für ungesperrte Gruppen. Das folgt aus der Anforderung, dass die Besitzer:in festlegt, *welche* Gruppen gesperrt sind. Bestehende Vereine: Admins können danach ungesperrte Gruppen pflegen; das betrifft nur Vereine, in denen schon Admins vergeben sind (#963 ist noch nicht veröffentlicht).
+**Was es heute schon gibt (main):** Werte einer Kategoriengruppe haben zwei Ebenen (Ober- und Unterkategorie, `CategoryGroupValue.parent`). Ein Wert kann buchbar sein oder nur sammeln (`bookable`), und er kann ausgeblendet werden (`hidden`): Er taucht dann bei neuen Buchungen nicht mehr auf, bestehende Buchungen behalten ihn. Der Gruppenbericht summiert Unterkategorien zur Oberkategorie auf. Buchungen speichern den Wert als Text.
 
-| Sperre | Wer ändert sie | Gilt für |
+**Änderung gegenüber #963:** Dort pflegt nur die Besitzer:in Kategorien (`MANAGE_CATEGORIES` nur bei `OWNER`). Hier bekommen auch Admins `MANAGE_CATEGORIES`, eingeschränkt durch die Vorgaben unten. Bestehende Vereine sind kaum betroffen, weil #963 noch nicht veröffentlicht ist.
+
+**Vorgegebene und eigene Einträge**
+
+Jeder Wert einer Gruppe ist entweder *vorgegeben* (vom Verband oder von der Besitzer:in) oder *eigen* (vom Verein angelegt).
+
+| Aktion | Vorgegebener Wert | Eigener Wert |
 |---|---|---|
-| keine | Admin und Besitzer:in im Verein | heute alle Gruppen |
-| Verein | nur Besitzer:in im Verein | Einzelvereine, die Gruppen festlegen wollen |
-| Verband | nur Verbandsmanager:innen des Verbands, der sie vorgibt, und zwar in der Verbandsansicht | alle Vereine unter diesem Verband |
+| Ausblenden und wieder einblenden | ja (Admin, Besitzer:in) | ja |
+| Löschen | nein | ja, wie heute |
+| Verschieben (andere Oberkategorie) | nein | ja, im Rahmen der Erweiterungsregel |
+| Buchbar ein/aus | nein | ja |
+| Unterkategorie darunter anlegen | ja, wenn die Erweiterungsregel es erlaubt | ja |
 
-„Ändern“ heißt: Name, Pflichtfeld, Werte, Bommel-Zuordnung, Löschen. Gesperrte Gruppen sind für alle wählbar, wenn sie Buchungen kategorisieren.
+Ausblenden ist pro Verein: Blendet eine Kreisgruppe einen vorgegebenen Wert aus, betrifft das nur sie. Blendet sie eine vorgegebene Oberkategorie aus, sind deren Unterkategorien mit ausgeblendet (wie heute).
 
-**Verbandsgruppen**
+**Erweiterungsregel pro Gruppe**
+
+Wer die Gruppe vorgibt, legt fest, was Vereine ergänzen dürfen:
+
+| Regel | Vereine dürfen |
+|---|---|
+| Nichts ergänzen | nur ausblenden |
+| Nur Unterkategorien | eigene Unterkategorien unter vorgegebenen Oberkategorien anlegen, aber keine neuen Oberkategorien |
+| Frei ergänzen | auch eigene Oberkategorien anlegen |
+
+„Nur Unterkategorien“ ist die Regel für den einheitlichen Auswertungsplan. Eine vorgegebene Oberkategorie, unter der ein Verein Unterkategorien anlegt, behält ihre Einstellung „buchbar“ aus der Vorgabe.
+
+**Gruppe selbst**
+
+Name, Pflichtfeld, Erweiterungsregel und Bommel-Zuordnung einer vorgegebenen Gruppe ändert nur, wer sie vorgibt. Eine vorgegebene Gruppe kann der Verein nicht löschen. Eigene Gruppen des Vereins funktionieren wie heute.
+
+**Wer gibt vor**
+
+- **Einzelverein:** Die Besitzer:in markiert Werte als vorgegeben und setzt die Erweiterungsregel. Admins pflegen den Rest.
+- **Verbandsverein:** Der Verband gibt vor (Teil 3b). Die Admins vor Ort können ausblenden und im Rahmen der Regel ergänzen.
+- **Verschachtelte Verbände:** Ein Unterverband kann die Vorgabe des Verbands darüber im Rahmen von dessen Regel ergänzen. Seine Ergänzungen sind für die Vereine darunter wieder Vorgabe. Die Regel kann nach unten nur strenger werden, nie lockerer.
+
+**Teil 3b: Vorgaben vom Verband**
 
 - Der Verband pflegt seine Gruppen als Vorlage, die ihm gehört. Das baut auf `CategoryGroupTemplate` auf: Heute gehören Vorlagen der Plattform, künftig kann eine Vorlage auch einem Verband gehören.
-- Jeder Verein darunter hat eine eigene Kopie als `CategoryGroup` (wie heute über `templateId`/`sourceKey` verbunden), weil Buchungen nur auf Kategorien im eigenen Verein zeigen dürfen.
-- Ändert der Verband seine Vorlage, gleicht hopps alle Kopien sofort an.
-  - Ein Wert, der in Buchungen verwendet wird, wird nicht gelöscht, sondern deaktiviert.
-  - Wird eine Gruppe zur Pflicht oder ändert sich ihr Geltungsbereich, setzt hopps heute betroffene bestätigte Buchungen zurück auf Entwurf. Vor dem Speichern zeigt der Verband, wie viele Buchungen in wie vielen Vereinen das betrifft, und fragt nach.
+- Jeder Verein darunter hat eine eigene Kopie als `CategoryGroup` (wie heute über `templateId`/`sourceKey` verbunden), weil Buchungen nur auf Kategorien im eigenen Verein zeigen. In der Kopie sind die Werte aus der Vorlage als vorgegeben markiert.
+- Ändert der Verband seine Vorlage, gleicht hopps alle Kopien sofort an:
+  - **Neuer Wert:** erscheint in allen Vereinen. Hat ein Verein schon einen eigenen Wert mit genau diesem Text, wird der eigene Wert zum vorgegebenen (Buchungen speichern Text, es geht also nichts verloren). Lag er unter einer anderen Oberkategorie, wandert er unter die vorgegebene; die Admins sehen dazu einen Hinweis. *(Entscheidung im Design.)*
+  - **Verschobener Wert:** wird in allen Vereinen verschoben.
+  - **Zurückgezogener Wert:** wird in den Vereinen nicht gelöscht. Er wird zu einem eigenen Wert des Vereins und ausgeblendet. Bestehende Buchungen behalten ihn. *(Entscheidung im Design.)*
+  - **Strengere Erweiterungsregel:** Bereits angelegte eigene Werte, die die neue Regel nicht mehr erlauben würde (z. B. eigene Oberkategorien), bleiben bestehen. Neue sind nicht mehr möglich. *(Entscheidung im Design.)*
+  - **Pflichtfeld oder Geltungsbereich geändert:** hopps setzt heute betroffene bestätigte Buchungen zurück auf Entwurf. Vor dem Speichern zeigt der Verband, wie viele Buchungen in wie vielen Vereinen das betrifft, und fragt nach.
 - Verbandsgruppen gelten im ganzen Verein, also ab dem Wurzel-Bommel. Der Verband kennt die Bommel der einzelnen Vereine nicht.
-- Vorgaben stapeln sich: Ein Verein unter einem Unterverband hat die gesperrten Gruppen aller Verbände darüber.
+- Vorgaben stapeln sich: Ein Verein unter einem Unterverband hat die Vorgaben aller Verbände darüber.
 
 ### Verbandsübersicht
 
@@ -206,11 +239,11 @@ Pro Verein: Name, Admins, letzte Aktivität. Mehr Kennzahlen kommen mit den Verb
 
 ### Bestehende Daten
 
-Keine Umstellung nötig. Bestehende Vereine haben keinen Verband und verhalten sich wie vorher. Bestehende Kategoriengruppen haben die Sperre „keine“.
+Keine Umstellung nötig. Bestehende Vereine haben keinen Verband und verhalten sich wie vorher. Bestehende Kategoriengruppen und Werte sind eigene, also ohne Vorgabe.
 
 ### Einzel-Modus
 
-Verbandsfunktionen gibt es nur im Multi-Modus, also auf der SaaS-Installation (hopps.cloud). Dort läuft auch der erste Verbandskunde. Im Einzel-Modus (`tenancy.mode=SINGLE`) sind alle Verbandsfunktionen aus: keine Verbandsendpunkte (404 wie heute `/admin/*`), kein Verbandseintrag im Vereinswähler, keine Sperrstufe „Verband“. Teil 1b (bestehende Konten) und die Sperrstufe „Verein“ gelten auch im Einzel-Modus.
+Verbandsfunktionen gibt es nur im Multi-Modus, also auf der SaaS-Installation (hopps.cloud). Dort läuft auch der erste Verbandskunde. Im Einzel-Modus (`tenancy.mode=SINGLE`) sind alle Verbandsfunktionen aus: keine Verbandsendpunkte (404 wie heute `/admin/*`), kein Verbandseintrag im Vereinswähler, keine Vorgaben vom Verband. Teil 1b (bestehende Konten) und Vorgaben der Besitzer:in (Teil 3) gelten auch im Einzel-Modus.
 
 ### Mobile
 
@@ -228,9 +261,9 @@ Die Mobile-App bekommt vorerst keinen Vereinswähler. Sie arbeitet im zuletzt in
 1. #963 und #966 in `feat/roles-and-permissions` mergen (Rollenbasis).
 2. Teil 1: Vereinswechsel.
 3. Teil 1b: Einladen mit bestehendem Konto, Status pro Mitgliedschaft.
-4. Teil 3a: Sperrstufe „Verein“ für Kategoriengruppen (unabhängig vom Verband, sofort nützlich).
+4. Teil 3: Kategorien vorgeben im Einzelverein (vorgegebene und eigene Werte, Erweiterungsregel; unabhängig vom Verband, sofort nützlich).
 5. Teil 2: Verbände, Verbandsmanager:innen, Vereine anlegen, Verbandsübersicht.
-6. Teil 3b: Verbandsgruppen und Abgleich.
+6. Teil 3b: Vorgaben vom Verband und Abgleich.
 
 Danach eigene Projekte: Rollen pro Bommel, Vier-Augen-Prinzip, Festschreibung mit Gegenbuchung (Umbau von #960). Sobald es Vier-Augen und Festschreibung gibt, kommen sie als weitere Verbandsvorgaben dazu.
 
@@ -240,8 +273,8 @@ Mit dem Verband ändert sich, wo die Regeln liegen:
 
 | Fähigkeit | Einzelverein | Verbandsverein |
 |---|---|---|
-| Regeln setzen (gesperrte Kategorien, später Vier-Augen, Festschreibung), Vereinsdaten, Besitz | Besitzer:in | Verbandsmanager:in |
-| Leute und Rollen, Bommel-Struktur, ungesperrte Kategorien | Admin (und Besitzer:in) | Admin (und Verband) |
+| Regeln setzen (Kategorienvorgaben, später Vier-Augen, Festschreibung), Vereinsdaten, Besitz | Besitzer:in | Verbandsmanager:in |
+| Leute und Rollen, Bommel-Struktur, Kategorien im Rahmen der Vorgabe | Admin (und Besitzer:in) | Admin (und Verband) |
 | Bücher führen, freigeben | Kassier:in (und Admin, Besitzer:in) | Kassier:in (und Admin, Verband) |
 | Sehen, Prüfvermerk, Festschreiben nach Regel | Revisor:in | Revisor:in |
 
