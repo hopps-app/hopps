@@ -7,11 +7,10 @@ import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 
-import java.util.Collection;
-
 /**
- * Request-scoped context that provides the current user's organization. This is used by repositories to scope queries
- * to the current organization.
+ * Request-scoped context that provides the organization the current request acts in, as decided by
+ * {@link OrganizationResolver} (header {@value RequestedOrganization#HEADER}, else the member's default). This is used
+ * by repositories to scope queries to that organization.
  */
 @RequestScoped
 public class OrganizationContext {
@@ -24,12 +23,21 @@ public class OrganizationContext {
     @Inject
     SecurityUtils securityUtils;
 
+    @Inject
+    OrganizationResolver organizationResolver;
+
+    @Inject
+    RequestedOrganization requestedOrganization;
+
     private Organization cachedOrganization;
     private Member cachedMember;
     private boolean organizationResolved = false;
 
     /**
-     * Returns the current user's organization, or null if not found.
+     * Returns the organization the current request acts in, or null if the caller has none.
+     *
+     * @throws OrganizationNotAccessibleException
+     *             (403) if the request names an organization the caller may not act in
      */
     public Organization getCurrentOrganization() {
         if (!organizationResolved) {
@@ -74,12 +82,16 @@ public class OrganizationContext {
         // login too — otherwise someone who only visits, say, the transactions page would stay INVITED forever.
         securityUtils.recordAuthentication(member);
 
-        Collection<Organization> orgs = member.getOrganizations();
-        if (orgs.isEmpty()) {
-            return;
+        try {
+            cachedOrganization = organizationResolver.resolve(member, requestedOrganization.slug());
+        } catch (NoOrganizationAccessException e) {
+            // No organization to act in: callers get null, as before.
+            cachedOrganization = null;
+        } catch (OrganizationNotAccessibleException e) {
+            // A requested but inaccessible organization must never fall back to another one, nor turn into a null
+            // that a later call would quietly accept: every call within this request fails the same way.
+            organizationResolved = false;
+            throw e;
         }
-
-        // For now, just get the first organization
-        cachedOrganization = orgs.iterator().next();
     }
 }

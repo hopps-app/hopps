@@ -11,6 +11,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Transient;
 import jakarta.validation.constraints.Email;
@@ -23,6 +25,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -86,6 +89,15 @@ public class Member extends PanacheEntity {
     private List<MemberOrganization> organizationMemberships = new ArrayList<>();
 
     /**
+     * The organization this member last selected, used when a request does not name one. Only a preference: the
+     * resolver ignores it once the membership is gone or the organization is deleted.
+     */
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "last_organization_id")
+    private Organization lastOrganization;
+
+    /**
      * Last time this member made an authenticated request, stamped (throttled) by {@code LastSeenFilter}.
      */
     @JsonIgnore
@@ -109,6 +121,12 @@ public class Member extends PanacheEntity {
         return organizationMemberships.stream()
                 .map(MemberOrganization::getOrganization)
                 .toList();
+    }
+
+    /** This member's memberships, each with the organization and the role held there; read-only. */
+    @JsonIgnore
+    public List<MemberOrganization> getMemberships() {
+        return Collections.unmodifiableList(organizationMemberships);
     }
 
     /** The role this member holds in the given organization, if they belong to it. */
@@ -184,6 +202,14 @@ public class Member extends PanacheEntity {
 
     public String getKeycloakId() {
         return keycloakId;
+    }
+
+    public Organization getLastOrganization() {
+        return lastOrganization;
+    }
+
+    public void setLastOrganization(Organization lastOrganization) {
+        this.lastOrganization = lastOrganization;
     }
 
     public Instant getLastSeenAt() {

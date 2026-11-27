@@ -4,7 +4,6 @@ import app.hopps.bommel.domain.Bommel;
 import app.hopps.bommel.domain.TreeSearchBommel;
 import app.hopps.bommel.repository.BommelRepository;
 import app.hopps.member.domain.Permission;
-import app.hopps.org.service.UserOrganizationService;
 import app.hopps.organization.domain.Organization;
 import io.quarkus.runtime.configuration.ConfigUtils;
 import io.quarkus.security.PermissionsAllowed;
@@ -37,9 +36,6 @@ public class BommelResource {
 
     @Inject
     SecurityContext securityContext;
-
-    @Inject
-    UserOrganizationService userOrganizationService;
 
     // Auth is only disabled when in dev mode and auth has been disabled through the config property (see below)
     boolean authEnabled;

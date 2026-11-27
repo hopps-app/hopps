@@ -1,0 +1,208 @@
+package app.hopps.shared.security;
+
+import app.hopps.member.domain.Member;
+import app.hopps.member.domain.Role;
+import app.hopps.member.repository.MemberRepository;
+import app.hopps.organization.domain.Organization;
+import app.hopps.organization.repository.OrganizationRepository;
+import app.hopps.shared.bootstrap.TestdataBootstrapper;
+import app.hopps.transaction.domain.Transaction;
+import app.hopps.transaction.repository.TransactionRepository;
+import io.quarkus.narayana.jta.QuarkusTransaction;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import io.quarkus.test.security.oidc.Claim;
+import io.quarkus.test.security.oidc.OidcSecurity;
+import jakarta.inject.Inject;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import static io.restassured.RestAssured.given;
+import static io.restassured.http.ContentType.JSON;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * A member of several organizations picks the one a request acts in through the {@value RequestedOrganization#HEADER}
+ * header; without it, the last selected or else the oldest membership applies.
+ * <p>
+ * Emanuel (member 2) is the owner of gruenes-herz-ev in the testdata; here he additionally becomes a viewer in
+ * buehnefrei-ev.
+ */
+@QuarkusTest
+@TestSecurity(user = "emanuel_urban@domain.none")
+@OidcSecurity(claims = @Claim(key = "sub", value = OrganizationSwitchingTests.EMANUEL))
+class OrganizationSwitchingTests {
+
+    static final String EMANUEL = "00000000-0000-0000-0000-000000000002";
+
+    private static final String GRUENES_HERZ = "gruenes-herz-ev";
+    private static final String BUEHNEFREI = "buehnefrei-ev";
+    private static final String KAELTEKRIEGER = "kaeltekrieger";
+
+    @Inject
+    Flyway flyway;
+
+    @Inject
+    TestdataBootstrapper testdataBootstrapper;
+
+    @Inject
+    OrganizationRepository organizationRepository;
+
+    @Inject
+    MemberRepository memberRepository;
+
+    @Inject
+    TransactionRepository transactionRepository;
+
+    @BeforeEach
+    void setUp() {
+        flyway.clean();
+        flyway.migrate();
+        testdataBootstrapper.loadTestdata();
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member emanuel = memberRepository.findByKeycloakId(EMANUEL);
+            emanuel.addOrganization(organizationRepository.findBySlug(BUEHNEFREI), Role.VIEWER);
+        });
+    }
+
+    @Test
+    void headerSelectsOrganization() {
+        given().header(RequestedOrganization.HEADER, BUEHNEFREI)
+                .get("/organization/my")
+                .then()
+                .statusCode(200)
+                .body("slug", is(BUEHNEFREI));
+    }
+
+    @Test
+    void withoutHeaderFallsBackToOldestMembership() {
+        given().get("/organization/my")
+                .then()
+                .statusCode(200)
+                .body("slug", is(GRUENES_HERZ));
+    }
+
+    @Test
+    void unknownOrForeignSlugIsForbidden() {
+        given().header(RequestedOrganization.HEADER, KAELTEKRIEGER)
+                .get("/organization/my")
+                .then()
+                .statusCode(403)
+                .body("code", is(OrganizationNotAccessibleException.CODE));
+
+        given().header(RequestedOrganization.HEADER, "gibt-es-nicht")
+                .get("/organization/my")
+                .then()
+                .statusCode(403)
+                .body("code", is(OrganizationNotAccessibleException.CODE));
+    }
+
+    @Test
+    void permissionsFollowTheRequestedOrganization() {
+        // Owner in gruenes-herz-ev, but only a viewer in buehnefrei-ev.
+        given().header(RequestedOrganization.HEADER, BUEHNEFREI)
+                .contentType(JSON)
+                .body("{\"name\":\"Umbenannt\",\"slug\":\"buehnefrei-ev\",\"type\":\"EINGETRAGENER_VEREIN\"}")
+                .put("/organization/my")
+                .then()
+                .statusCode(403);
+        assertEquals("Theatervereine Bühnefrei e.V.", organizationRepository.findBySlug(BUEHNEFREI).getName());
+
+        given().header(RequestedOrganization.HEADER, BUEHNEFREI)
+                .get("/organization/my/permissions")
+                .then()
+                .statusCode(200)
+                .body("$", hasItem("VIEW_BOOKKEEPING"))
+                .body("$", not(hasItem("MANAGE_ORGANIZATION")));
+
+        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
+                .get("/organization/my/permissions")
+                .then()
+                .statusCode(200)
+                .body("$", hasItem("MANAGE_ORGANIZATION"));
+    }
+
+    @Test
+    void headerWinsOverStoredSelection() {
+        storeLastOrganization(BUEHNEFREI);
+
+        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
+                .get("/organization/my")
+                .then()
+                .statusCode(200)
+                .body("slug", is(GRUENES_HERZ));
+
+        given().get("/organization/my")
+                .then()
+                .statusCode(200)
+                .body("slug", is(BUEHNEFREI));
+    }
+
+    @Test
+    void storedSelectionWithoutMembershipFallsBack() {
+        storeLastOrganization(KAELTEKRIEGER);
+
+        given().get("/organization/my")
+                .then()
+                .statusCode(200)
+                .body("slug", is(GRUENES_HERZ));
+    }
+
+    @Test
+    void repositoriesScopeToRequestedOrganization() {
+        Long buehnefreiTransaction = QuarkusTransaction.requiringNew()
+                .call(() -> transactionRepository.find("organization.slug", BUEHNEFREI)
+                        .firstResult()
+                        .getId());
+        Long gruenesHerzTransaction = QuarkusTransaction.requiringNew()
+                .call(() -> createTransaction(organizationRepository.findBySlug(GRUENES_HERZ)));
+
+        List<Integer> buehnefreiIds = given().header(RequestedOrganization.HEADER, BUEHNEFREI)
+                .queryParam("size", 500)
+                .get("/transactions")
+                .then()
+                .statusCode(200)
+                .body("id", hasItem(buehnefreiTransaction.intValue()))
+                .body("id", not(hasItem(gruenesHerzTransaction.intValue())))
+                .extract()
+                .path("id");
+
+        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
+                .queryParam("size", 500)
+                .get("/transactions")
+                .then()
+                .statusCode(200)
+                .body("id", hasItem(gruenesHerzTransaction.intValue()))
+                .body("id", not(hasItem(buehnefreiTransaction.intValue())));
+
+        // Guards against a vacuous pass: buehnefrei-ev has several transactions in the testdata.
+        assertTrue(buehnefreiIds.size() > 1, "buehnefrei-ev should list its testdata transactions");
+    }
+
+    private Long createTransaction(Organization organization) {
+        Transaction transaction = new Transaction();
+        transaction.setOrganization(organization);
+        transaction.setCreatedBy("emanuel_urban@domain.none");
+        transaction.setName("Spende Grünes Herz");
+        transaction.setTotal(new BigDecimal("42.00"));
+        transaction.setCurrencyCode("EUR");
+        transactionRepository.persist(transaction);
+        return transaction.getId();
+    }
+
+    private void storeLastOrganization(String slug) {
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member emanuel = memberRepository.findByKeycloakId(EMANUEL);
+            emanuel.setLastOrganization(organizationRepository.findBySlug(slug));
+        });
+    }
+}
