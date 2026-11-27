@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 import static io.restassured.RestAssured.given;
@@ -215,6 +216,18 @@ class OrganizationSwitchingTests {
     }
 
     @Test
+    void sortsUmlautsTheGermanWay() {
+        QuarkusTransaction.requiringNew()
+                .run(() -> organizationRepository.findBySlug(GRUENES_HERZ).setName("Ärztehilfe e.V."));
+
+        // A plain case-insensitive comparison would put "Ä" after "T".
+        given().get("/member/me/organizations")
+                .then()
+                .statusCode(200)
+                .body("name", contains("Ärztehilfe e.V.", "Theatervereine Bühnefrei e.V."));
+    }
+
+    @Test
     void storesTheCurrentOrganization() {
         given().contentType(JSON)
                 .body("{\"slug\":\"buehnefrei-ev\"}")
@@ -319,6 +332,45 @@ class OrganizationSwitchingTests {
                 .body("bommelId", is((int) ownBommel));
     }
 
+    @Test
+    void deletedOrganizationLeavesTheOtherMembershipsUsable() {
+        softDelete(GRUENES_HERZ);
+
+        given().header(RequestedOrganization.HEADER, BUEHNEFREI)
+                .get("/organization/my")
+                .then()
+                .statusCode(200)
+                .body("slug", is(BUEHNEFREI));
+
+        // Without a header the oldest membership would be the deleted one.
+        given().get("/organization/my")
+                .then()
+                .statusCode(200)
+                .body("slug", is(BUEHNEFREI));
+
+        given().get("/member/me/organizations")
+                .then()
+                .statusCode(200)
+                .body("slug", contains(BUEHNEFREI));
+
+        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
+                .get("/organization/my")
+                .then()
+                .statusCode(403)
+                .body("code", is(OrganizationNotAccessibleException.CODE));
+    }
+
+    @Test
+    void storedSelectionOfADeletedOrganizationFallsBack() {
+        storeLastOrganization(BUEHNEFREI);
+        softDelete(BUEHNEFREI);
+
+        given().get("/organization/my")
+                .then()
+                .statusCode(200)
+                .body("slug", is(GRUENES_HERZ));
+    }
+
     private Long createTransaction(Organization organization) {
         Transaction transaction = new Transaction();
         transaction.setOrganization(organization);
@@ -344,6 +396,12 @@ class OrganizationSwitchingTests {
         return QuarkusTransaction.requiringNew()
                 .call(() -> bommelRepository.getRootBommel(organizationRepository.findBySlug(slug).getId())
                         .orElseThrow().id);
+    }
+
+    /** Soft-deletes the organization the way {@code AdminOrganizationResource#delete} does. */
+    private void softDelete(String slug) {
+        QuarkusTransaction.requiringNew()
+                .run(() -> organizationRepository.findBySlug(slug).setDeletedAt(Instant.now()));
     }
 
     private void storeLastOrganization(String slug) {
