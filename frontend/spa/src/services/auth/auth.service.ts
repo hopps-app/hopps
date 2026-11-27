@@ -2,6 +2,7 @@ import { User } from '@hopps/api-client';
 import { ErrorResponse, UserManager, type User as OidcUser } from 'oidc-client-ts';
 
 import { oidcClientId, oidcProviderUrl, oidcScope } from '@/services/auth/auth.config.ts';
+import { organizationSelection } from '@/services/organizationSelection';
 import { useStore } from '@/store/store';
 
 // What a prompt=none request answers when the provider has no session it could use without showing a page. It only
@@ -123,6 +124,8 @@ export class AuthService {
      */
     async logout() {
         this.loggedOutMarker('set');
+        // The next login in this tab may be another account; it starts with its own last selected organization.
+        organizationSelection.clear();
         try {
             await this.userManager.signoutRedirect();
         } catch (error) {

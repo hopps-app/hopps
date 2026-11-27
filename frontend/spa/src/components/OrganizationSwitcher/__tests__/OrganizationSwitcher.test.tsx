@@ -37,7 +37,7 @@ describe('OrganizationSwitcher', () => {
 
     afterEach(() => {
         vi.unstubAllGlobals();
-        localStorage.clear();
+        sessionStorage.clear();
     });
 
     it('renders nothing with a single organization', async () => {

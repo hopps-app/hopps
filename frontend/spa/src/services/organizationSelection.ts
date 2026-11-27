@@ -1,14 +1,17 @@
 const STORAGE_KEY = 'hopps.organization';
 
 /**
- * The organization this browser acts in, as its slug. The api-client sends it with every request as
+ * The organization this tab acts in, as its slug. The api-client sends it with every request as
  * `X-Hopps-Organization`; without one the backend picks the last selected organization, else the oldest membership.
- * Kept in localStorage so a reload, a new tab and the next login stay in the same organization.
+ *
+ * Kept per tab in sessionStorage: a switch in one tab must not redirect the requests of another tab that still shows
+ * the previous organization's data. A reload keeps the tab's organization; a new tab starts without a slug and gets the
+ * last selection saved on the server.
  */
 export const organizationSelection = {
     get(): string | undefined {
         try {
-            return localStorage.getItem(STORAGE_KEY) || undefined;
+            return sessionStorage.getItem(STORAGE_KEY) || undefined;
         } catch {
             // Storage can be unavailable (privacy mode, blocked cookies): then the backend's choice applies.
             return undefined;
@@ -16,14 +19,14 @@ export const organizationSelection = {
     },
     set(slug: string): void {
         try {
-            localStorage.setItem(STORAGE_KEY, slug);
+            sessionStorage.setItem(STORAGE_KEY, slug);
         } catch (e) {
             console.warn('Could not store the selected organization:', e);
         }
     },
     clear(): void {
         try {
-            localStorage.removeItem(STORAGE_KEY);
+            sessionStorage.removeItem(STORAGE_KEY);
         } catch {
             // Nothing stored that could be removed.
         }

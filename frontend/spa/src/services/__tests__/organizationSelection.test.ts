@@ -4,6 +4,7 @@ import { organizationSelection } from '../organizationSelection';
 
 describe('organizationSelection', () => {
     afterEach(() => {
+        sessionStorage.clear();
         localStorage.clear();
     });
 
@@ -14,12 +15,15 @@ describe('organizationSelection', () => {
         expect(organizationSelection.get()).toBeUndefined();
     });
 
-    it('keeps the slug under hopps.organization, so it survives a reload', () => {
+    it('keeps the slug per tab in sessionStorage, not in localStorage shared by all tabs', () => {
         organizationSelection.set('gruenes-herz-ev');
-        expect(localStorage.getItem('hopps.organization')).toBe('gruenes-herz-ev');
+        expect(sessionStorage.getItem('hopps.organization')).toBe('gruenes-herz-ev');
+        expect(localStorage.getItem('hopps.organization')).toBeNull();
     });
 
-    it('reads nothing while no organization was selected', () => {
+    it('reads nothing while no organization was selected in this tab', () => {
+        // A slug left in localStorage (e.g. by an older version) must not leak into a tab.
+        localStorage.setItem('hopps.organization', 'weg');
         expect(organizationSelection.get()).toBeUndefined();
     });
 });
