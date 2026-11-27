@@ -9,6 +9,7 @@ import { MenuBadge } from './shared/MenuBadge';
 import type { MenuItem } from './shared/types';
 import { useMenuBadges } from './shared/use-menu-badges';
 
+import { OrganizationSwitcher } from '@/components/OrganizationSwitcher';
 import Icon from '@/components/ui/Icon';
 import { useGuardedNavigate } from '@/hooks/use-unsaved-changes-warning';
 import authService from '@/services/auth/auth.service.ts';
@@ -87,6 +88,7 @@ const MobileSidebar: React.FC = () => {
                     </div>
 
                     <div className="flex-shrink-0 px-2">
+                        <OrganizationSwitcher collapsed={false} />
                         <SetupNavItem collapsed={false} onNavigated={() => setIsOpen(false)} />
                         <div className="mx-1 mt-2 border-t border-separator" />
                     </div>

@@ -10,6 +10,7 @@ import { MenuBadge } from './shared/MenuBadge';
 import type { MenuItem } from './shared/types';
 import { useMenuBadges } from './shared/use-menu-badges';
 
+import { OrganizationSwitcher } from '@/components/OrganizationSwitcher';
 import DropdownMenu, { DropdownMenuItem } from '@/components/ui/DropdownMenu.tsx';
 import Icon from '@/components/ui/Icon';
 import { MoreVerticalIcon } from '@/components/ui/icons/lineIcons';
@@ -129,8 +130,10 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
                     )}
                 </div>
 
-                {/* Setup progress right under the logo while steps are open, then a divider before the menu. */}
+                {/* Organization switcher (only with several memberships) and setup progress right under the logo, then a
+                    divider before the menu. */}
                 <div className="flex-shrink-0 px-2">
+                    <OrganizationSwitcher collapsed={collapsed} />
                     <SetupNavItem collapsed={collapsed} />
                     <div className="mx-1 mt-2 border-t border-separator" />
                 </div>

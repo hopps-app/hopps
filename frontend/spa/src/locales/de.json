@@ -547,6 +547,10 @@
         "bookings_one": "{{count}} Transaktion",
         "bookings_other": "{{count}} Transaktionen"
     },
+    "organizationSwitcher": {
+        "label": "Verein wechseln",
+        "current": "Aktueller Verein"
+    },
     "menu": {
         "badge": {
             "receipts_one": "{{count}} Beleg zu prüfen",

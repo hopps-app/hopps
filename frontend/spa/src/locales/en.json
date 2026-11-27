@@ -548,6 +548,10 @@
         "bookings_one": "{{count}} transaction",
         "bookings_other": "{{count}} transactions"
     },
+    "organizationSwitcher": {
+        "label": "Switch organization",
+        "current": "Current organization"
+    },
     "menu": {
         "badge": {
             "receipts_one": "{{count}} receipt to review",
