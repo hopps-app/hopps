@@ -371,6 +371,14 @@ class OrganizationSwitchingTests {
                 .body("slug", is(GRUENES_HERZ));
     }
 
+    @Test
+    void refusesToStoreAnEmptySelection() {
+        given().contentType(JSON)
+                .put("/member/me/current-organization")
+                .then()
+                .statusCode(400);
+    }
+
     private Long createTransaction(Organization organization) {
         Transaction transaction = new Transaction();
         transaction.setOrganization(organization);

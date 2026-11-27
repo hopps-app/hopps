@@ -17,6 +17,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.Validator;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
@@ -101,11 +102,11 @@ public class MemberResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(operationId = "setMyCurrentOrganization", summary = "Select my current organization", description = "Stores the organization the current user acts in by default, when a request names none in the header X-Hopps-Organization.")
     @APIResponse(responseCode = "204", description = "Selection stored")
-    @APIResponse(responseCode = "400", description = "The slug is blank")
+    @APIResponse(responseCode = "400", description = "The body is missing or the slug is blank")
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "The user has no access to that organization (code ORGANIZATION_NOT_ACCESSIBLE)")
     public Response setMyCurrentOrganization(@Context SecurityContext securityContext,
-            @Parameter(description = "The organization to select") @Valid CurrentOrganizationInput input) {
+            @Parameter(description = "The organization to select") @Valid @NotNull CurrentOrganizationInput input) {
         Member me = securityUtils.getCurrentUser(securityContext);
         Organization organization = organizationResolver.accessibleOrganizations(me)
                 .stream()
