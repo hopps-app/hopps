@@ -33,6 +33,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -240,6 +241,20 @@ class OrganizationSwitchingTests {
     void showsAnyAccessibleOrganizationBySlug() {
         given().get("/organization/buehnefrei-ev").then().statusCode(200);
         given().get("/organization/kaeltekrieger").then().statusCode(404);
+    }
+
+    @Test
+    void foreignSlugOnAPermissionProtectedEndpointIsForbidden() {
+        // The permission check denies before the endpoint runs (plain 403 from Quarkus), so neither the foreign nor
+        // the default organization's transactions are listed.
+        String body = given().header(RequestedOrganization.HEADER, KAELTEKRIEGER)
+                .queryParam("size", 500)
+                .get("/transactions")
+                .then()
+                .statusCode(403)
+                .extract()
+                .asString();
+        assertFalse(body.contains("\"total\""), "403 must not carry transactions: " + body);
     }
 
     @Test
