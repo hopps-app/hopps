@@ -1,6 +1,8 @@
 package app.hopps.statistics.api;
 
 import app.hopps.member.domain.Permission;
+import app.hopps.organization.domain.Organization;
+import app.hopps.shared.security.OrganizationContext;
 import app.hopps.statistics.api.dto.BommelStatistics;
 import app.hopps.statistics.api.dto.BommelStatisticsMap;
 import app.hopps.statistics.api.dto.OrganizationStatistics;
@@ -10,11 +12,11 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
-import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.openapi.annotations.Operation;
@@ -32,8 +34,13 @@ import java.time.format.DateTimeParseException;
 @Produces(MediaType.APPLICATION_JSON)
 public class StatisticsResource {
 
+    static final String ORGANIZATION_NOT_FOUND = "Organization not found";
+
     @Inject
     StatisticsService statisticsService;
+
+    @Inject
+    OrganizationContext organizationContext;
 
     @GET
     @PermissionsAllowed(Permission.Names.VIEW_BOOKKEEPING)
@@ -44,9 +51,11 @@ public class StatisticsResource {
     @APIResponse(responseCode = "200", description = "Organization statistics", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OrganizationStatistics.class)))
     @APIResponse(responseCode = "401", description = "User not logged in", content = @Content(mediaType = MediaType.TEXT_PLAIN))
     @APIResponse(responseCode = "403", description = "User not authorized", content = @Content(mediaType = MediaType.TEXT_PLAIN))
+    @APIResponse(responseCode = "404", description = "Not the organization of the request", content = @Content(mediaType = MediaType.TEXT_PLAIN))
     public OrganizationStatistics getOrganizationStatistics(
             @PathParam("orgId") @Parameter(description = "The organization ID") long orgId,
             @QueryParam("includeDrafts") @DefaultValue("false") @Parameter(description = "Whether to include draft transactions in the statistics") boolean includeDrafts) {
+        requireCurrentOrganization(orgId);
         return statisticsService.getOrganizationStatistics(orgId, includeDrafts);
     }
 
@@ -60,23 +69,15 @@ public class StatisticsResource {
     @APIResponse(responseCode = "401", description = "User not logged in", content = @Content(mediaType = MediaType.TEXT_PLAIN))
     @APIResponse(responseCode = "400", description = "A date is not in the format yyyy-MM-dd", content = @Content(mediaType = MediaType.TEXT_PLAIN))
     @APIResponse(responseCode = "403", description = "User not authorized", content = @Content(mediaType = MediaType.TEXT_PLAIN))
-    @APIResponse(responseCode = "404", description = "Bommel not found", content = @Content(mediaType = MediaType.TEXT_PLAIN))
+    @APIResponse(responseCode = "404", description = "Bommel not found in the organization of the request", content = @Content(mediaType = MediaType.TEXT_PLAIN))
     public BommelStatistics getBommelStatistics(
             @PathParam("bommelId") @Parameter(description = "The bommel ID") long bommelId,
             @QueryParam("includeDrafts") @DefaultValue("false") @Parameter(description = "Whether to include draft transactions in the statistics") boolean includeDrafts,
             @QueryParam("aggregate") @DefaultValue("false") @Parameter(description = "Whether to aggregate statistics from all child bommels") boolean aggregate,
             @QueryParam("startDate") @Parameter(description = "Only transactions on or after this date (yyyy-MM-dd)") String startDate,
             @QueryParam("endDate") @Parameter(description = "Only transactions up to and including this date (yyyy-MM-dd)") String endDate) {
-        BommelStatistics stats = statisticsService.getBommelStatistics(bommelId, includeDrafts, aggregate,
-                startOf(startDate),
-                endExclusive(endDate));
-        if (stats == null) {
-            throw new WebApplicationException(
-                    Response.status(Response.Status.NOT_FOUND)
-                            .entity("Bommel not found")
-                            .build());
-        }
-        return stats;
+        return statisticsService.getBommelStatistics(bommelId, organizationContext.getCurrentOrganization(),
+                includeDrafts, aggregate, startOf(startDate), endExclusive(endDate));
     }
 
     @GET
@@ -88,14 +89,30 @@ public class StatisticsResource {
     @APIResponse(responseCode = "200", description = "Map of bommel statistics", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = BommelStatisticsMap.class)))
     @APIResponse(responseCode = "401", description = "User not logged in", content = @Content(mediaType = MediaType.TEXT_PLAIN))
     @APIResponse(responseCode = "403", description = "User not authorized", content = @Content(mediaType = MediaType.TEXT_PLAIN))
+    @APIResponse(responseCode = "404", description = "Not the organization of the request", content = @Content(mediaType = MediaType.TEXT_PLAIN))
     public BommelStatisticsMap getAllBommelStatistics(
             @PathParam("orgId") @Parameter(description = "The organization ID") long orgId,
             @QueryParam("includeDrafts") @DefaultValue("false") @Parameter(description = "Whether to include draft transactions in the statistics") boolean includeDrafts,
             @QueryParam("aggregate") @DefaultValue("false") @Parameter(description = "Whether to aggregate statistics from all child bommels") boolean aggregate,
             @QueryParam("startDate") @Parameter(description = "Only transactions on or after this date (yyyy-MM-dd)") String startDate,
             @QueryParam("endDate") @Parameter(description = "Only transactions up to and including this date (yyyy-MM-dd)") String endDate) {
+        requireCurrentOrganization(orgId);
         return statisticsService.getAllBommelStatistics(orgId, includeDrafts, aggregate, startOf(startDate),
                 endExclusive(endDate));
+    }
+
+    /**
+     * The organization id in the path must be the one the request acts in; any other id is answered like an unknown
+     * one, so it never shows whether a foreign organization exists.
+     */
+    private void requireCurrentOrganization(long orgId) {
+        Organization current = organizationContext.getCurrentOrganization();
+        if (current == null || current.getId() != orgId) {
+            throw new NotFoundException(Response.status(Response.Status.NOT_FOUND)
+                    .entity(ORGANIZATION_NOT_FOUND)
+                    .type(MediaType.TEXT_PLAIN)
+                    .build());
+        }
     }
 
     private static Instant startOf(String date) {

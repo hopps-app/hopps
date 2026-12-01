@@ -17,7 +17,9 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.InternalServerErrorException;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.util.Collection;
@@ -29,6 +31,7 @@ import java.util.Set;
 
 @ApplicationScoped
 public class BommelRepository implements PanacheRepository<Bommel> {
+    public static final String BOMMEL_NOT_FOUND = "Bommel not found";
 
     @Inject
     TransactionAuditor transactionAuditor;
@@ -133,6 +136,28 @@ public class BommelRepository implements PanacheRepository<Bommel> {
         Bommel bommel = findById(bommelId);
         if (bommel == null || !getOrganization(bommel).getId().equals(organization.getId())) {
             throw new BadRequestException("Bommel " + bommelId + " not found");
+        }
+        return bommel;
+    }
+
+    /**
+     * Loads a bommel named by an id in the request path. A bommel of another organization is answered like one that
+     * does not exist, so the answer never tells whether a foreign id exists.
+     *
+     * @param organization
+     *            the organization of the request; null (no organization) finds nothing
+     *
+     * @throws NotFoundException
+     *             (404) if there is no such bommel in the organization
+     */
+    public Bommel findInOrganizationOrNotFound(long bommelId, Organization organization) {
+        Bommel bommel = findById(bommelId);
+        if (bommel == null || organization == null
+                || !getOrganization(bommel).getId().equals(organization.getId())) {
+            throw new NotFoundException(Response.status(Response.Status.NOT_FOUND)
+                    .entity(BOMMEL_NOT_FOUND)
+                    .type(MediaType.TEXT_PLAIN)
+                    .build());
         }
         return bommel;
     }
@@ -242,6 +267,11 @@ public class BommelRepository implements PanacheRepository<Bommel> {
                     .forEach(account -> account.setBommel(bommel.getParent()));
         }
 
+        // The parent's children cascade PERSIST: if that collection is loaded (e.g. by looking up the organization of
+        // the bommel) and still holds the bommel, the flush would quietly undo the removal.
+        if (bommel.getParent() != null && bommel.getParent().getChildren() != null) {
+            bommel.getParent().getChildren().remove(bommel);
+        }
         delete(bommel);
     }
 

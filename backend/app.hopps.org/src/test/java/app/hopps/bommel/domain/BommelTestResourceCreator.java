@@ -44,6 +44,28 @@ public class BommelTestResourceCreator {
         return bommels;
     }
 
+    /**
+     * Builds the same tree as {@link #setupSimpleTree()}, but inside an existing organization: its top bommel hangs
+     * below the root bommel of that organization, so members of the organization can reach it through the API.
+     *
+     * @return The bommels created, the top bommel first
+     */
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    public List<Bommel> setupSimpleTreeIn(String organizationSlug) {
+        Organization org = orgRepo.findBySlug(organizationSlug);
+        var bommels = generateSimpleTree();
+        bommels.getFirst().setParent(org.getRootBommel());
+
+        repo.persist(bommels);
+        repo.flush();
+
+        for (var bommel : bommels) {
+            repo.getEntityManager().refresh(bommel);
+        }
+
+        return bommels;
+    }
+
     @Transactional(Transactional.TxType.REQUIRES_NEW)
     public Organization setupOrganization() {
         var organization = BommelTestResourceCreator.generateOrganization();
