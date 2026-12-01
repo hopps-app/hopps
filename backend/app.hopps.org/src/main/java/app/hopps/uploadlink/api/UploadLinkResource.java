@@ -3,7 +3,6 @@ package app.hopps.uploadlink.api;
 import app.hopps.bommel.domain.Bommel;
 import app.hopps.bommel.repository.BommelRepository;
 import app.hopps.member.domain.Permission;
-import app.hopps.organization.domain.Organization;
 import app.hopps.shared.security.OrganizationContext;
 import app.hopps.uploadlink.api.dto.UploadLinkRequest;
 import app.hopps.uploadlink.api.dto.UploadLinkResponse;
@@ -16,7 +15,6 @@ import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -30,7 +28,6 @@ import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 
 import java.time.Instant;
-import java.util.Objects;
 
 /**
  * Manages the public upload link of a bommel. Every member of the organization may do this; there is no dedicated
@@ -103,12 +100,6 @@ public class UploadLinkResource {
     }
 
     private Bommel findBommelInCurrentOrganization(Long bommelId) {
-        Organization organization = organizationContext.getCurrentOrganization();
-        Bommel bommel = bommelRepository.findById(bommelId);
-        if (organization == null || bommel == null
-                || !Objects.equals(bommelRepository.getOrganization(bommel).getId(), organization.getId())) {
-            throw new NotFoundException("Bommel not found");
-        }
-        return bommel;
+        return bommelRepository.findInOrganizationOrNotFound(bommelId, organizationContext.getCurrentOrganization());
     }
 }
