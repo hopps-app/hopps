@@ -1,6 +1,8 @@
 package app.hopps.shared.security;
 
 import app.hopps.bommel.repository.BommelRepository;
+import app.hopps.document.repository.DocumentRepository;
+import app.hopps.document.service.DocumentAnalysisService;
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.Role;
 import app.hopps.member.repository.MemberRepository;
@@ -10,15 +12,19 @@ import app.hopps.shared.bootstrap.TestdataBootstrapper;
 import app.hopps.transaction.domain.Transaction;
 import app.hopps.transaction.repository.TransactionRepository;
 import io.quarkus.narayana.jta.QuarkusTransaction;
+import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.quarkus.test.security.oidc.Claim;
 import io.quarkus.test.security.oidc.OidcSecurity;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.core.MediaType;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -27,8 +33,10 @@ import static io.restassured.http.ContentType.JSON;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -66,6 +74,13 @@ class OrganizationPathPrefixTests {
 
     @Inject
     BommelRepository bommelRepository;
+
+    @Inject
+    DocumentRepository documentRepository;
+
+    /** Receipts are uploaded with the default analyze=true; the analysis itself is not part of these tests. */
+    @InjectMock
+    DocumentAnalysisService analysisService;
 
     @BeforeEach
     void setUp() {
@@ -192,6 +207,51 @@ class OrganizationPathPrefixTests {
     @Test
     @TestSecurity(user = EMANUEL_EMAIL)
     @OidcSecurity(claims = @Claim(key = "sub", value = EMANUEL))
+    void prefixedReceiptUploadAndDownload() throws IOException {
+        byte[] pdf = receiptPdf();
+
+        // Multipart upload, as the SPA sends a receipt.
+        int documentId = given().contentType(MediaType.MULTIPART_FORM_DATA)
+                .multiPart("file", "Beleg.pdf", pdf, "application/pdf")
+                .post("/v/" + GRUENES_HERZ + "/documents")
+                .then()
+                .statusCode(201)
+                .body("fileName", is("Beleg.pdf"))
+                .extract()
+                .path("id");
+        assertEquals(GRUENES_HERZ, QuarkusTransaction.requiringNew()
+                .call(() -> documentRepository.findById((long) documentId).getOrganization().getSlug()));
+
+        // Binary download through the prefix.
+        byte[] downloaded = given().get("/v/" + GRUENES_HERZ + "/documents/{id}/file", documentId)
+                .then()
+                .statusCode(200)
+                .header("Content-Type", is("application/pdf"))
+                .extract()
+                .asByteArray();
+        assertArrayEquals(pdf, downloaded);
+
+        // In another organization the receipt does not exist.
+        given().get("/v/" + BUEHNEFREI + "/documents/{id}/file", documentId).then().statusCode(404);
+    }
+
+    @Test
+    @TestSecurity(user = EMANUEL_EMAIL)
+    @OidcSecurity(claims = @Claim(key = "sub", value = EMANUEL))
+    void prefixedReceiptUploadFollowsThePermissionsOfThatOrganization() throws IOException {
+        // Only a viewer in buehnefrei-ev: no upload there, and nothing stored.
+        given().contentType(MediaType.MULTIPART_FORM_DATA)
+                .multiPart("file", "Beleg.pdf", receiptPdf(), "application/pdf")
+                .post("/v/" + BUEHNEFREI + "/documents")
+                .then()
+                .statusCode(403);
+        assertEquals(0L,
+                QuarkusTransaction.requiringNew().call(() -> documentRepository.count("fileName", "Beleg.pdf")));
+    }
+
+    @Test
+    @TestSecurity(user = EMANUEL_EMAIL)
+    @OidcSecurity(claims = @Claim(key = "sub", value = EMANUEL))
     void headerIsIgnored() {
         given().header("X-Hopps-Organization", BUEHNEFREI)
                 .get("/organization/my")
@@ -235,6 +295,13 @@ class OrganizationPathPrefixTests {
     void prefixedPublicEndpointStaysPublic() {
         // Same policy as without the prefix: /instance is public.
         given().get("/v/" + BUEHNEFREI + "/instance").then().statusCode(200);
+    }
+
+    private byte[] receiptPdf() throws IOException {
+        try (InputStream in = getClass().getClassLoader().getResourceAsStream("ZUGFeRD.pdf")) {
+            assertNotNull(in);
+            return in.readAllBytes();
+        }
     }
 
     private Long createTransaction(Organization organization) {
