@@ -272,8 +272,9 @@ public class BommelRepository implements PanacheRepository<Bommel> {
                     .forEach(account -> account.setBommel(bommel.getParent()));
         }
 
-        // The parent's children cascade PERSIST: if that collection is loaded (e.g. by looking up the organization of
-        // the bommel) and still holds the bommel, the flush would quietly undo the removal.
+        // The parent's children cascade PERSIST: while that collection still holds the bommel, the flush would quietly
+        // undo the removal. getChildren() loads the collection first if it is not loaded yet (one query), so the
+        // bommel is taken out in every case, whether or not something earlier (e.g. the organization lookup) loaded it.
         if (bommel.getParent() != null && bommel.getParent().getChildren() != null) {
             bommel.getParent().getChildren().remove(bommel);
         }
