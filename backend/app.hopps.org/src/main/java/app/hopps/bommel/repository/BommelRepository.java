@@ -154,12 +154,17 @@ public class BommelRepository implements PanacheRepository<Bommel> {
         Bommel bommel = findById(bommelId);
         if (bommel == null || organization == null
                 || !getOrganization(bommel).getId().equals(organization.getId())) {
-            throw new NotFoundException(Response.status(Response.Status.NOT_FOUND)
-                    .entity(BOMMEL_NOT_FOUND)
-                    .type(MediaType.TEXT_PLAIN)
-                    .build());
+            throw bommelNotFound();
         }
         return bommel;
+    }
+
+    /** The 404 (text/plain {@value #BOMMEL_NOT_FOUND}) for a bommel that is unknown or of another organization. */
+    public static NotFoundException bommelNotFound() {
+        return new NotFoundException(Response.status(Response.Status.NOT_FOUND)
+                .entity(BOMMEL_NOT_FOUND)
+                .type(MediaType.TEXT_PLAIN)
+                .build());
     }
 
     public Optional<Bommel> getRootBommel(long orgId) {

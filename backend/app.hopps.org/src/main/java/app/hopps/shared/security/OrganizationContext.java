@@ -6,6 +6,9 @@ import app.hopps.organization.domain.Organization;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 
 /**
  * Request-scoped context that provides the organization the current request acts in, as decided by
@@ -14,6 +17,8 @@ import jakarta.inject.Inject;
  */
 @RequestScoped
 public class OrganizationContext {
+    public static final String ORGANIZATION_NOT_FOUND = "Organization not found";
+
     @Inject
     SecurityIdentity securityIdentity;
 
@@ -44,6 +49,34 @@ public class OrganizationContext {
             resolveOrganization();
         }
         return cachedOrganization;
+    }
+
+    /**
+     * Returns the organization of the request, as long as it is the one named by an organization id in the request
+     * path. Any other id is answered like an unknown one (404), so the answer never tells whether a foreign
+     * organization exists.
+     *
+     * @throws NotFoundException
+     *             (404, text/plain {@value #ORGANIZATION_NOT_FOUND}) if the id is not the organization of the request,
+     *             or the request has none
+     */
+    public Organization requireCurrentOrganization(long organizationId) {
+        return requireCurrentOrganization(organizationId, ORGANIZATION_NOT_FOUND);
+    }
+
+    /**
+     * Like {@link #requireCurrentOrganization(long)}, with the endpoint's own 404 text, so that a foreign id gets
+     * exactly the answer an unknown one gets there.
+     */
+    public Organization requireCurrentOrganization(long organizationId, String notFoundMessage) {
+        Organization current = getCurrentOrganization();
+        if (current == null || current.getId() != organizationId) {
+            throw new NotFoundException(Response.status(Response.Status.NOT_FOUND)
+                    .entity(notFoundMessage)
+                    .type(MediaType.TEXT_PLAIN)
+                    .build());
+        }
+        return current;
     }
 
     /**

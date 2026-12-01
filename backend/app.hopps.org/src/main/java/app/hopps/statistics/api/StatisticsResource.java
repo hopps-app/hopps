@@ -1,7 +1,6 @@
 package app.hopps.statistics.api;
 
 import app.hopps.member.domain.Permission;
-import app.hopps.organization.domain.Organization;
 import app.hopps.shared.security.OrganizationContext;
 import app.hopps.statistics.api.dto.BommelStatistics;
 import app.hopps.statistics.api.dto.BommelStatisticsMap;
@@ -12,13 +11,11 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -33,8 +30,6 @@ import java.time.format.DateTimeParseException;
 @Path("/statistics")
 @Produces(MediaType.APPLICATION_JSON)
 public class StatisticsResource {
-
-    static final String ORGANIZATION_NOT_FOUND = "Organization not found";
 
     @Inject
     StatisticsService statisticsService;
@@ -55,7 +50,7 @@ public class StatisticsResource {
     public OrganizationStatistics getOrganizationStatistics(
             @PathParam("orgId") @Parameter(description = "The organization ID") long orgId,
             @QueryParam("includeDrafts") @DefaultValue("false") @Parameter(description = "Whether to include draft transactions in the statistics") boolean includeDrafts) {
-        requireCurrentOrganization(orgId);
+        organizationContext.requireCurrentOrganization(orgId);
         return statisticsService.getOrganizationStatistics(orgId, includeDrafts);
     }
 
@@ -96,23 +91,9 @@ public class StatisticsResource {
             @QueryParam("aggregate") @DefaultValue("false") @Parameter(description = "Whether to aggregate statistics from all child bommels") boolean aggregate,
             @QueryParam("startDate") @Parameter(description = "Only transactions on or after this date (yyyy-MM-dd)") String startDate,
             @QueryParam("endDate") @Parameter(description = "Only transactions up to and including this date (yyyy-MM-dd)") String endDate) {
-        requireCurrentOrganization(orgId);
+        organizationContext.requireCurrentOrganization(orgId);
         return statisticsService.getAllBommelStatistics(orgId, includeDrafts, aggregate, startOf(startDate),
                 endExclusive(endDate));
-    }
-
-    /**
-     * The organization id in the path must be the one the request acts in; any other id is answered like an unknown
-     * one, so it never shows whether a foreign organization exists.
-     */
-    private void requireCurrentOrganization(long orgId) {
-        Organization current = organizationContext.getCurrentOrganization();
-        if (current == null || current.getId() != orgId) {
-            throw new NotFoundException(Response.status(Response.Status.NOT_FOUND)
-                    .entity(ORGANIZATION_NOT_FOUND)
-                    .type(MediaType.TEXT_PLAIN)
-                    .build());
-        }
     }
 
     private static Instant startOf(String date) {

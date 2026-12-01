@@ -4,7 +4,6 @@ import app.hopps.bommel.domain.Bommel;
 import app.hopps.bommel.domain.TreeSearchBommel;
 import app.hopps.bommel.repository.BommelRepository;
 import app.hopps.member.domain.Permission;
-import app.hopps.organization.domain.Organization;
 import app.hopps.shared.security.OrganizationContext;
 import io.quarkus.runtime.configuration.ConfigUtils;
 import io.quarkus.security.PermissionsAllowed;
@@ -22,14 +21,11 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 
 import java.net.URI;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 @Path("/bommel")
 public class BommelResource {
     public static final String BOMMEL_NOT_FOUND = BommelRepository.BOMMEL_NOT_FOUND;
-    public static final WebApplicationException NOT_FOUND_EXCEPTION = new WebApplicationException(
-            Response.status(Response.Status.NOT_FOUND).entity(BOMMEL_NOT_FOUND).build());
 
     @Inject
     BommelRepository bommelRepo;
@@ -95,11 +91,8 @@ public class BommelResource {
     public Bommel getRootBommel(@PathParam("orgId") long orgId) {
         isUserLoggedIn();
         // Another organization's id is answered like an unknown one.
-        Organization current = organizationContext.getCurrentOrganization();
-        if (current == null || current.getId() != orgId) {
-            throw NOT_FOUND_EXCEPTION;
-        }
-        return throwOrGetBommel(bommelRepo.getRootBommel(orgId));
+        organizationContext.requireCurrentOrganization(orgId, BOMMEL_NOT_FOUND);
+        return bommelRepo.getRootBommel(orgId).orElseThrow(BommelRepository::bommelNotFound);
     }
 
     @POST
@@ -194,12 +187,5 @@ public class BommelResource {
     private Bommel findInCurrentOrganization(long bommelId) throws WebApplicationException {
         isUserLoggedIn();
         return bommelRepo.findInOrganizationOrNotFound(bommelId, organizationContext.getCurrentOrganization());
-    }
-
-    private Bommel throwOrGetBommel(Optional<Bommel> rootBommelOpt) {
-        if (rootBommelOpt.isEmpty()) {
-            throw NOT_FOUND_EXCEPTION;
-        }
-        return rootBommelOpt.get();
     }
 }

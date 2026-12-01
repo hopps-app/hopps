@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
 import static io.restassured.http.ContentType.JSON;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
@@ -156,6 +158,29 @@ class CrossOrganizationAccessTests {
         given().get("/bommel/root/{orgId}", foreignOrganization)
                 .then()
                 .statusCode(404);
+    }
+
+    @Test
+    void foreignOrganizationBommelTreeIsNotFound() {
+        given().get("/organizations/{orgId}/bommels", foreignOrganization)
+                .then()
+                .statusCode(404)
+                .body(not(containsString("@")));
+        // Same answer as for an organization that does not exist at all.
+        given().get("/organizations/{orgId}/bommels", 999_999)
+                .then()
+                .statusCode(404);
+    }
+
+    @Test
+    void ownOrganizationBommelTreeIsShown() {
+        given().get("/organizations/{orgId}/bommels", ownOrganization)
+                .then()
+                .statusCode(200)
+                .body("bommel.id", hasItem((int) ownRoot))
+                .body("bommel.id", hasItem((int) ownChild))
+                .body("bommel.id", not(hasItem((int) foreignRoot)))
+                .body("bommel.id", not(hasItem((int) foreignChild)));
     }
 
     @Test
