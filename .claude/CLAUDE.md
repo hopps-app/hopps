@@ -50,6 +50,7 @@ Hopps ist eine cloud-basierte Open-Source Buchhaltungssoftware mit KI für gemei
 - `Tag` (shared)
 
 **API Endpoints** (class-level `@Path`):
+- Präfix `/v/{slug}` vor jedem dieser Pfade (z. B. `/v/buehnefrei-ev/transactions`) wählt die Organisation des Requests (`shared/security/OrganizationPathPrefix`, der API-Client setzt es hinter die Base-URL); Requests ohne Präfix nutzen die zuletzt gewählte Organisation. Mit `quarkus.http.root-path` steht das Präfix hinter dem Root-Path.
 - `/organization`, `/organizations` - Organisation CRUD, Registrierungsworkflow, Bommel-Zuordnung
 - `/bommel` - Baumstruktur-Management mit rekursiven Operationen
 - `/member` - Member-Verwaltung
