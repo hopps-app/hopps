@@ -2787,7 +2787,7 @@ export class Client {
             });
         } else if (status === 400) {
             return response.text().then((_responseText) => {
-            return throwException("Bommel has no parent, cannot create root-bommel", status, _responseText, _headers);
+            return throwException("<li>Bommel has no parent, cannot create root-bommel <li>Parent bommel not found in the organization of the request <li>Responsible member is not a member of the organization of the request", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -2851,7 +2851,7 @@ export class Client {
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
-            return throwException("<li>Bommel not found <li>New parent bommel not found", status, _responseText, _headers);
+            return throwException("<li>Bommel not found <li>New parent bommel not found (also if it belongs to another organization)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -2953,7 +2953,7 @@ export class Client {
             });
         } else if (status === 400) {
             return response.text().then((_responseText) => {
-            return throwException("Bad Request", status, _responseText, _headers);
+            return throwException("Responsible member is not a member of the organization of the request", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -4248,6 +4248,10 @@ export class Client {
             result200 = DocumentResponse.fromJS(resultData200);
             return result200;
             });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The bommel does not exist in the document\'s organization", status, _responseText, _headers);
+            });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
             return throwException("Not Authorized", status, _responseText, _headers);
@@ -5122,7 +5126,7 @@ export class Client {
             });
         } else if (status === 400) {
             return response.text().then((_responseText) => {
-            return throwException("The slug is blank", status, _responseText, _headers);
+            return throwException("The body is missing or the slug is blank", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -6126,7 +6130,7 @@ export class Client {
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
-            return throwException("Organization or root bommel not found", status, _responseText, _headers);
+            return throwException("Not the organization of the request, or it has no root bommel", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6377,7 +6381,7 @@ export class Client {
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
-            return throwException("Bommel not found", status, _responseText, _headers);
+            return throwException("Bommel not found in the organization of the request", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6433,6 +6437,10 @@ export class Client {
         } else if (status === 403) {
             return response.text().then((_responseText) => {
             return throwException("User not authorized", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("Not the organization of the request", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6503,6 +6511,10 @@ export class Client {
         } else if (status === 403) {
             return response.text().then((_responseText) => {
             return throwException("User not authorized", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("Not the organization of the request", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6666,7 +6678,7 @@ export class Client {
             });
         } else if (status === 400) {
             return response.text().then((_responseText) => {
-            return throwException("Invalid input", status, _responseText, _headers);
+            return throwException("Invalid input, or the bommel does not exist in the organization", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -6812,6 +6824,10 @@ export class Client {
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
             result200 = TransactionResponse.fromJS(resultData200);
             return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The bommel does not exist in the transaction\'s organization", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
