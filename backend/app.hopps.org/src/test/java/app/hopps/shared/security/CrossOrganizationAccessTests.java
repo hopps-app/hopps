@@ -10,6 +10,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.quarkus.test.security.oidc.Claim;
 import io.quarkus.test.security.oidc.OidcSecurity;
+import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
@@ -271,6 +272,30 @@ class CrossOrganizationAccessTests {
                 .then()
                 .statusCode(200);
         assertNull(responsibleMemberId(ownChild));
+    }
+
+    @Test
+    void invalidResponsibleMemberIsExplainedTheSameForForeignAndUnknownIds() {
+        long foreignMember = memberId(FOREIGN_MEMBER_EMAIL);
+
+        for (long invalidMember : new long[] { foreignMember, 999_999 }) {
+            given().contentType(JSON)
+                    .body("{\"name\":\"Umbenannt\",\"emoji\":\"\",\"responsibleMember\":{\"id\":" + invalidMember
+                            + "}}")
+                    .put("/bommel/{id}", ownChild)
+                    .then()
+                    .statusCode(400)
+                    .contentType(ContentType.TEXT)
+                    .body(is("Member not found"));
+            given().contentType(JSON)
+                    .body("{\"name\":\"Neu\",\"emoji\":\"\",\"parent\":{\"id\":" + ownRoot
+                            + "},\"responsibleMember\":{\"id\":" + invalidMember + "}}")
+                    .post("/bommel")
+                    .then()
+                    .statusCode(400)
+                    .contentType(ContentType.TEXT)
+                    .body(is("Member not found"));
+        }
     }
 
     @Test
