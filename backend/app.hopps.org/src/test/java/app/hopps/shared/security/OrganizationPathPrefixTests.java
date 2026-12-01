@@ -168,7 +168,6 @@ class OrganizationPathPrefixTests {
         Long gruenesHerzTransaction = QuarkusTransaction.requiringNew()
                 .call(() -> createTransaction(organizationRepository.findBySlug(GRUENES_HERZ)));
 
-        // The query string survives the prefix: without size=500 the list would be cut to the first page.
         List<Integer> buehnefreiIds = given().queryParam("size", 500)
                 .get("/v/" + BUEHNEFREI + "/transactions")
                 .then()
@@ -186,6 +185,13 @@ class OrganizationPathPrefixTests {
                 .body("id", not(hasItem(buehnefreiTransaction.intValue())));
 
         assertTrue(buehnefreiIds.size() > 1, "buehnefrei-ev should list its testdata transactions");
+
+        // The query string survives the prefix: size=1 cuts the list to exactly one transaction.
+        given().queryParam("size", 1)
+                .get("/v/" + BUEHNEFREI + "/transactions")
+                .then()
+                .statusCode(200)
+                .body("size()", is(1));
     }
 
     @Test
