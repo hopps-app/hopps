@@ -2,6 +2,7 @@ package app.hopps.shared.security;
 
 import app.hopps.bommel.domain.Bommel;
 import app.hopps.bommel.repository.BommelRepository;
+import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.repository.OrganizationRepository;
 import app.hopps.shared.bootstrap.TestdataBootstrapper;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -24,6 +25,7 @@ import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * Ids in the path that belong to another organization are answered like unknown ids (404): neither data of the foreign
@@ -41,6 +43,10 @@ class CrossOrganizationAccessTests {
 
     private static final String GRUENES_HERZ = "gruenes-herz-ev";
     private static final String KAELTEKRIEGER = "kaeltekrieger";
+    /** Member of gruenes-herz-ev only. */
+    private static final String OWN_MEMBER_EMAIL = "hartlieb-reuter@xyz.none";
+    /** Member of kaeltekrieger only. */
+    private static final String FOREIGN_MEMBER_EMAIL = "h1978@company.none";
 
     @Inject
     Flyway flyway;
@@ -53,6 +59,9 @@ class CrossOrganizationAccessTests {
 
     @Inject
     BommelRepository bommelRepository;
+
+    @Inject
+    MemberRepository memberRepository;
 
     private long ownOrganization;
     private long foreignOrganization;
@@ -184,6 +193,87 @@ class CrossOrganizationAccessTests {
     }
 
     @Test
+    void foreignMemberCannotBecomeResponsibleForANewBommel() {
+        long foreignMember = memberId(FOREIGN_MEMBER_EMAIL);
+
+        given().contentType(JSON)
+                .body("{\"name\":\"Fremd verantwortet\",\"emoji\":\"\",\"parent\":{\"id\":" + ownRoot
+                        + "},\"responsibleMember\":{\"id\":" + foreignMember + "}}")
+                .post("/bommel")
+                .then()
+                .statusCode(400);
+
+        assertEquals(0L, QuarkusTransaction.requiringNew()
+                .call(() -> bommelRepository.count("name", "Fremd verantwortet")));
+    }
+
+    @Test
+    void foreignMemberCannotBecomeResponsibleForAnExistingBommel() {
+        long foreignMember = memberId(FOREIGN_MEMBER_EMAIL);
+        String nameBefore = bommelName(ownChild);
+
+        given().contentType(JSON)
+                .body("{\"name\":\"Fremd verantwortet\",\"emoji\":\"\",\"responsibleMember\":{\"id\":"
+                        + foreignMember + "}}")
+                .put("/bommel/{id}", ownChild)
+                .then()
+                .statusCode(400);
+
+        assertEquals(nameBefore, bommelName(ownChild));
+        assertNull(responsibleMemberId(ownChild));
+    }
+
+    @Test
+    void unknownMemberCannotBecomeResponsible() {
+        given().contentType(JSON)
+                .body("{\"name\":\"Niemand\",\"emoji\":\"\",\"responsibleMember\":{\"id\":999999}}")
+                .put("/bommel/{id}", ownChild)
+                .then()
+                .statusCode(400);
+        assertNull(responsibleMemberId(ownChild));
+    }
+
+    @Test
+    void ownMemberBecomesResponsibleAndCanBeCleared() {
+        long ownMember = memberId(OWN_MEMBER_EMAIL);
+
+        long created = ((Number) given().contentType(JSON)
+                .body("{\"name\":\"Eigen verantwortet\",\"emoji\":\"\",\"parent\":{\"id\":" + ownRoot
+                        + "},\"responsibleMember\":{\"id\":" + ownMember + "}}")
+                .post("/bommel")
+                .then()
+                .statusCode(201)
+                .body("responsibleMember.id", is((int) ownMember))
+                .extract()
+                .path("id")).longValue();
+        assertEquals(ownMember, responsibleMemberId(created));
+
+        given().contentType(JSON)
+                .body("{\"name\":\"Umbenannt\",\"emoji\":\"\",\"responsibleMember\":{\"id\":" + ownMember
+                        + "}}")
+                .put("/bommel/{id}", ownChild)
+                .then()
+                .statusCode(200)
+                .body("responsibleMember.id", is((int) ownMember));
+        assertEquals(ownMember, responsibleMemberId(ownChild));
+
+        // The GET shows the own member that was stored.
+        given().get("/bommel/{id}", ownChild)
+                .then()
+                .statusCode(200)
+                .body("responsibleMember.id", is((int) ownMember))
+                .body("responsibleMember.email", is(OWN_MEMBER_EMAIL));
+
+        // Without a responsible member (as the SPA sends it) the field is cleared.
+        given().contentType(JSON)
+                .body("{\"name\":\"Umbenannt\",\"emoji\":\"\"}")
+                .put("/bommel/{id}", ownChild)
+                .then()
+                .statusCode(200);
+        assertNull(responsibleMemberId(ownChild));
+    }
+
+    @Test
     void ownOrganizationStillWorks() {
         given().get("/statistics/organizations/{orgId}", ownOrganization)
                 .then()
@@ -232,6 +322,17 @@ class CrossOrganizationAccessTests {
                 .statusCode(204);
         assertFalse(QuarkusTransaction.requiringNew()
                 .call(() -> bommelRepository.findByIdOptional(ownChild).isPresent()));
+    }
+
+    private long memberId(String email) {
+        return QuarkusTransaction.requiringNew().call(() -> memberRepository.findByEmail(email).id);
+    }
+
+    private Long responsibleMemberId(long bommelId) {
+        return QuarkusTransaction.requiringNew().call(() -> {
+            var member = bommelRepository.findById(bommelId).getResponsibleMember();
+            return member == null ? null : member.id;
+        });
     }
 
     private long organizationId(String slug) {

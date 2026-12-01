@@ -3,7 +3,9 @@ package app.hopps.bommel.api;
 import app.hopps.bommel.domain.Bommel;
 import app.hopps.bommel.domain.TreeSearchBommel;
 import app.hopps.bommel.repository.BommelRepository;
+import app.hopps.member.domain.Member;
 import app.hopps.member.domain.Permission;
+import app.hopps.member.repository.MemberRepository;
 import app.hopps.shared.security.OrganizationContext;
 import io.quarkus.runtime.configuration.ConfigUtils;
 import io.quarkus.security.PermissionsAllowed;
@@ -29,6 +31,9 @@ public class BommelResource {
 
     @Inject
     BommelRepository bommelRepo;
+
+    @Inject
+    MemberRepository memberRepository;
 
     @Inject
     SecurityContext securityContext;
@@ -101,7 +106,7 @@ public class BommelResource {
     @Transactional
     @Operation(summary = "Create bommel", description = "Create bommel underneath a root-bommel, without the parent-bommel it will fail.")
     @APIResponse(responseCode = "201", description = "Bommel successfully created", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Bommel.class)))
-    @APIResponse(responseCode = "400", description = "<li>Bommel has no parent, cannot create root-bommel <li>Parent bommel not found in the organization of the request", content = @Content(mediaType = MediaType.TEXT_PLAIN))
+    @APIResponse(responseCode = "400", description = "<li>Bommel has no parent, cannot create root-bommel <li>Parent bommel not found in the organization of the request <li>Responsible member is not a member of the organization of the request", content = @Content(mediaType = MediaType.TEXT_PLAIN))
     @APIResponse(responseCode = "401", description = "User not logged in", content = @Content(mediaType = MediaType.TEXT_PLAIN))
     @APIResponse(responseCode = "403", description = "User not authorized", content = @Content(mediaType = MediaType.TEXT_PLAIN))
     public Response createBommel(Bommel bommel) {
@@ -115,6 +120,7 @@ public class BommelResource {
         // The parent comes from the body: like other ids in bodies, a foreign or unknown one is a bad request (400).
         bommel.setParent(
                 bommelRepo.findInOrganization(bommel.getParent().id, organizationContext.getCurrentOrganization()));
+        bommel.setResponsibleMember(responsibleMemberInCurrentOrganization(bommel));
 
         Bommel insertBommel = bommelRepo.insertBommel(bommel);
         URI uri = URI.create("/bommel/" + insertBommel.id + "/children");
@@ -127,11 +133,13 @@ public class BommelResource {
     @Transactional
     @Operation(summary = "Update bommel")
     @APIResponse(responseCode = "200", description = "Bommel successfully updated", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Bommel.class)))
+    @APIResponse(responseCode = "400", description = "Responsible member is not a member of the organization of the request", content = @Content(mediaType = MediaType.TEXT_PLAIN))
     @APIResponse(responseCode = "401", description = "User not logged in", content = @Content(mediaType = MediaType.TEXT_PLAIN))
     @APIResponse(responseCode = "403", description = "User not authorized", content = @Content(mediaType = MediaType.TEXT_PLAIN))
     @APIResponse(responseCode = "404", description = BOMMEL_NOT_FOUND, content = @Content(mediaType = MediaType.TEXT_PLAIN))
     public Bommel updateBommel(Bommel bommel, @PathParam("id") long id) {
         Bommel existingBommel = findInCurrentOrganization(id);
+        bommel.setResponsibleMember(responsibleMemberInCurrentOrganization(bommel));
 
         existingBommel.merge(bommel);
 
@@ -187,5 +195,17 @@ public class BommelResource {
     private Bommel findInCurrentOrganization(long bommelId) throws WebApplicationException {
         isUserLoggedIn();
         return bommelRepo.findInOrganizationOrNotFound(bommelId, organizationContext.getCurrentOrganization());
+    }
+
+    /**
+     * The responsible member comes from the request body: like other ids in bodies, only a member of the organization
+     * of the request is accepted, anything else is a bad request (400). No member (or one without id) clears the field.
+     */
+    private Member responsibleMemberInCurrentOrganization(Bommel bommel) {
+        Member requested = bommel.getResponsibleMember();
+        if (requested == null || requested.id == null) {
+            return null;
+        }
+        return memberRepository.findInOrganization(requested.id, organizationContext.getCurrentOrganization());
     }
 }

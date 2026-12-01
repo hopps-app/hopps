@@ -2,9 +2,11 @@ package app.hopps.member.repository;
 
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.MemberStatus;
+import app.hopps.organization.domain.Organization;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.BadRequestException;
 
 import java.time.Instant;
 
@@ -20,6 +22,27 @@ public class MemberRepository implements PanacheRepository<Member> {
      */
     public boolean markActive(Long memberId) {
         return update("status = ?1 where id = ?2 and status <> ?1", MemberStatus.ACTIVE, memberId) > 0;
+    }
+
+    /**
+     * Loads a member named by an id in a request body (e.g. the responsible member of a bommel). Only members of the
+     * given organization are found, so a foreign id never links (and later shows) someone of another organization.
+     *
+     * @param organization
+     *            the organization of the request; null (no organization) finds nothing
+     *
+     * @throws BadRequestException
+     *             (400) if there is no such member in the organization
+     */
+    public Member findInOrganization(long memberId, Organization organization) {
+        Member member = organization == null ? null
+                : find("select m from Member m join m.organizationMemberships mo"
+                        + " where m.id = ?1 and mo.organization.id = ?2", memberId, organization.getId())
+                                .firstResult();
+        if (member == null) {
+            throw new BadRequestException("Member " + memberId + " not found");
+        }
+        return member;
     }
 
     public Member findByEmail(String email) {
