@@ -1,8 +1,8 @@
 const STORAGE_KEY = 'hopps.organization';
 
 /**
- * The organization this tab acts in, as its slug. The api-client sends it with every request as
- * `X-Hopps-Organization`; without one the backend picks the last selected organization, else the oldest membership.
+ * The organization this tab acts in, as its slug. The api-client puts it into the path of every request
+ * (`/v/{slug}/…`); without one the backend picks the last selected organization, else the oldest membership.
  *
  * Kept per tab in sessionStorage: a switch in one tab must not redirect the requests of another tab that still shows
  * the previous organization's data. A reload keeps the tab's organization; a new tab starts without a slug and gets the

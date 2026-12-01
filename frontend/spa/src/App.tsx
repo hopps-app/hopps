@@ -17,7 +17,7 @@ import themeService from '@/services/ThemeService.ts';
 import { useStore } from '@/store/store.ts';
 import { getErrorBody, getErrorStatus } from '@/utils/errorUtils';
 
-/** 403 ORGANIZATION_NOT_ACCESSIBLE: the X-Hopps-Organization sent names an organization the user is no member of. */
+/** 403 ORGANIZATION_NOT_ACCESSIBLE: the path prefix /v/{slug} names an organization the user is no member of. */
 function isOrganizationNotAccessible(error: unknown): boolean {
     return getErrorStatus(error) === 403 && getErrorBody(error)?.code === 'ORGANIZATION_NOT_ACCESSIBLE';
 }

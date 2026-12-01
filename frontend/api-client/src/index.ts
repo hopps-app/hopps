@@ -1,6 +1,6 @@
 import { ApiService, createApiService, ApiServiceOptions } from './ApiService';
 
-export { ORGANIZATION_HEADER } from './AuthenticatedHttpClient';
+export { ORGANIZATION_PATH_PREFIX } from './AuthenticatedHttpClient';
 export { ApiService, createApiService, ApiServiceOptions };
 
 // Export all types from OrgService (includes generated statistics types)

@@ -12752,7 +12752,7 @@ export interface IMonthlyUploadResponse {
 
 /** An organization the current user may act in */
 export class MyOrganizationResponse implements IMyOrganizationResponse {
-    /** Unique slug of the organization, sent as X-Hopps-Organization to act in it */
+    /** Unique slug of the organization, named in the path prefix /v/{slug} to act in it */
     slug?: string;
     /** Name of the organization */
     name?: string;
@@ -12815,7 +12815,7 @@ export class MyOrganizationResponse implements IMyOrganizationResponse {
 
 /** An organization the current user may act in */
 export interface IMyOrganizationResponse {
-    /** Unique slug of the organization, sent as X-Hopps-Organization to act in it */
+    /** Unique slug of the organization, named in the path prefix /v/{slug} to act in it */
     slug?: string;
     /** Name of the organization */
     name?: string;

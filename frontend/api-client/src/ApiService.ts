@@ -5,6 +5,7 @@ export interface ApiServiceOptions {
     orgBaseUrl: string;
     getAccessToken?: () => string | undefined;
     refreshToken?: () => Promise<boolean>;
+    /** Slug of the selected organization; requests then go to `{orgBaseUrl}/v/{slug}/…`. */
     getOrganizationSlug?: () => string | undefined;
 }
 
@@ -19,7 +20,12 @@ export class ApiService {
             throw new Error('orgBaseUrl for hopps api service is missing.');
         }
 
-        this.authenticatedHttpClient = new AuthenticatedHttpClient({ getAccessToken, refreshToken, getOrganizationSlug });
+        this.authenticatedHttpClient = new AuthenticatedHttpClient({
+            getAccessToken,
+            refreshToken,
+            getOrganizationSlug,
+            baseUrl: orgBaseUrl,
+        });
         this.orgService = new Client(orgBaseUrl, this.authenticatedHttpClient);
     }
 }

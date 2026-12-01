@@ -27,7 +27,7 @@ function initialOf(name: string | undefined): string {
 /**
  * Switches between the organizations the user is a member of. Only shown with more than one membership.
  *
- * A switch stores the slug (sent as X-Hopps-Organization from then on), saves it as the last selected organization on
+ * A switch stores the slug (in the path prefix /v/{slug} of every request from then on), saves it as the last selected organization on
  * the server and reloads to the dashboard: the full reload drops every React Query and Zustand cache of the previous
  * organization, so nothing of it can leak into the next one.
  */

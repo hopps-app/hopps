@@ -1,4 +1,5 @@
-export const ORGANIZATION_HEADER = 'X-Hopps-Organization';
+/** Path prefix that names the organization a request acts in: `{baseUrl}/v/{slug}/…`. */
+export const ORGANIZATION_PATH_PREFIX = '/v/';
 
 export class IConfig {
   /**
@@ -13,11 +14,29 @@ export class IConfig {
   refreshToken?: () => Promise<boolean>;
   /**
    * Returns the slug of the currently selected organization.
-   * When set, it is sent as the X-Hopps-Organization header.
+   * When set, requests to `baseUrl` go to `{baseUrl}/v/{slug}/…` instead.
    */
   getOrganizationSlug?: () => string | undefined;
+  /**
+   * The base URL of the org service, in front of which the organization prefix is inserted.
+   */
+  baseUrl?: string;
 }
 
+/**
+ * Inserts the organization prefix right behind the base URL: `{baseUrl}/organization/my` becomes
+ * `{baseUrl}/v/{slug}/organization/my`. Without a slug, or for a URL outside the base URL, the URL stays as it is.
+ */
+export function withOrganizationPrefix(url: string, baseUrl: string | undefined, slug: string | undefined): string {
+  if (!slug || !baseUrl) {
+    return url;
+  }
+  const base = baseUrl.replace(/\/+$/, '');
+  if (!url.startsWith(base + '/')) {
+    return url;
+  }
+  return base + ORGANIZATION_PATH_PREFIX + encodeURIComponent(slug) + url.slice(base.length);
+}
 
 export class AuthenticatedHttpClient {
   private readonly config;
@@ -30,30 +49,31 @@ export class AuthenticatedHttpClient {
     // Attach the current token
     // getAccessToken is optional on IConfig, so guard the call rather than invoking it unconditionally.
     const token = this.config.getAccessToken?.();
-    const organizationSlug = this.config.getOrganizationSlug?.();
     init.headers = {
       ...init.headers,
       ...(token && { Authorization: `Bearer ${token}` }),
-      ...(organizationSlug && { [ORGANIZATION_HEADER]: organizationSlug }),
     };
 
-    let response = await fetch(url, init);
+    let response = await fetch(this.urlFor(url), init);
 
     if (response.status === 401 && this.config.refreshToken) {
       const refreshed = await this.config.refreshToken();
       if (refreshed) {
         // Retry the request with the new token
         const newToken = this.config.getAccessToken?.();
-        const retrySlug = this.config.getOrganizationSlug?.();
         init.headers = {
           ...init.headers,
           ...(newToken && { Authorization: `Bearer ${newToken}` }),
-          ...(retrySlug && { [ORGANIZATION_HEADER]: retrySlug }),
         };
-        response = await fetch(url, init);
+        response = await fetch(this.urlFor(url), init);
       }
     }
 
     return response;
+  }
+
+  /** Read per call, so a switch of the organization applies to the next request (and to a retry). */
+  private urlFor(url: string): string {
+    return withOrganizationPrefix(url, this.config.baseUrl, this.config.getOrganizationSlug?.());
   }
 }
