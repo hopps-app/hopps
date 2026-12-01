@@ -5,6 +5,7 @@ import io.quarkus.vertx.http.runtime.security.SecurityHandlerPriorities;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * Takes the organization a request acts in from the path prefix {@code /v/{slug}} and serves the request as if it had
@@ -20,6 +21,10 @@ import jakarta.enterprise.event.Observes;
  * <p>
  * The prefix is taken once per request: after the reroute, a path that again starts with {@code /v/} is an ordinary
  * (unknown) path.
+ * <p>
+ * With {@code quarkus.http.root-path} set (say {@code /api}), the prefix follows the root path, just like every other
+ * path of the API: {@code /api/v/buehnefrei-ev/transactions} is served as {@code /api/transactions}. Clients put the
+ * prefix right behind their base URL, which includes the root path. A prefix in front of the root path is not taken.
  */
 @ApplicationScoped
 public class OrganizationPathPrefix {
@@ -29,6 +34,13 @@ public class OrganizationPathPrefix {
 
     /** Above every security handler, including host validation, so they all run on the rerouted path only. */
     static final int PRIORITY = SecurityHandlerPriorities.HOST_VALIDATION + 100;
+
+    /** {@code quarkus.http.root-path} without the trailing slash: empty when the API is served at {@code /}. */
+    private final String rootPath;
+
+    OrganizationPathPrefix(@ConfigProperty(name = "quarkus.http.root-path", defaultValue = "/") String rootPath) {
+        this.rootPath = normalizedRootPath(rootPath);
+    }
 
     void register(@Observes Filters filters) {
         filters.register(this::handle, PRIORITY);
@@ -40,7 +52,7 @@ public class OrganizationPathPrefix {
             return;
         }
         String path = routingContext.normalizedPath();
-        String prefix = RequestedOrganization.PREFIX;
+        String prefix = rootPath + RequestedOrganization.PREFIX;
         if (path == null || !path.startsWith(prefix)) {
             routingContext.next();
             return;
@@ -52,10 +64,19 @@ public class OrganizationPathPrefix {
             return;
         }
         String slug = path.substring(prefix.length(), slugEnd);
-        String rest = path.substring(slugEnd);
+        String rest = rootPath + path.substring(slugEnd);
         String query = routingContext.request().query();
 
         routingContext.put(SLUG_KEY, slug);
         routingContext.reroute(query == null ? rest : rest + "?" + query);
+    }
+
+    /** "/" becomes "", "api/" becomes "/api": the form in which the root path is put in front of a path. */
+    static String normalizedRootPath(String path) {
+        String result = path == null ? "" : path.trim();
+        while (result.endsWith("/")) {
+            result = result.substring(0, result.length() - 1);
+        }
+        return result.isEmpty() || result.startsWith("/") ? result : "/" + result;
     }
 }
