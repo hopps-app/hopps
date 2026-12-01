@@ -39,8 +39,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A member of several organizations picks the one a request acts in through the {@value RequestedOrganization#HEADER}
- * header; without it, the last selected or else the oldest membership applies.
+ * A member of several organizations picks the one a request acts in through the path prefix
+ * {@value RequestedOrganization#PREFIX}{slug}; without it, the last selected or else the oldest membership applies.
  * <p>
  * Emanuel (member 2) is the owner of gruenes-herz-ev in the testdata; here he additionally becomes a viewer in
  * buehnefrei-ev.
@@ -90,16 +90,16 @@ class OrganizationSwitchingTests {
     }
 
     @Test
-    void headerSelectsOrganization() {
-        given().header(RequestedOrganization.HEADER, BUEHNEFREI)
-                .get("/organization/my")
+    void prefixSelectsOrganization() {
+        given()
+                .get(prefixed(BUEHNEFREI, "/organization/my"))
                 .then()
                 .statusCode(200)
                 .body("slug", is(BUEHNEFREI));
     }
 
     @Test
-    void withoutHeaderFallsBackToOldestMembership() {
+    void withoutPrefixFallsBackToOldestMembership() {
         given().get("/organization/my")
                 .then()
                 .statusCode(200)
@@ -108,14 +108,13 @@ class OrganizationSwitchingTests {
 
     @Test
     void unknownOrForeignSlugIsForbidden() {
-        given().header(RequestedOrganization.HEADER, KAELTEKRIEGER)
-                .get("/organization/my")
+        given()
+                .get(prefixed(KAELTEKRIEGER, "/organization/my"))
                 .then()
                 .statusCode(403)
                 .body("code", is(OrganizationNotAccessibleException.CODE));
 
-        given().header(RequestedOrganization.HEADER, "gibt-es-nicht")
-                .get("/organization/my")
+        given().get(prefixed("gibt-es-nicht", "/organization/my"))
                 .then()
                 .statusCode(403)
                 .body("code", is(OrganizationNotAccessibleException.CODE));
@@ -124,34 +123,34 @@ class OrganizationSwitchingTests {
     @Test
     void permissionsFollowTheRequestedOrganization() {
         // Owner in gruenes-herz-ev, but only a viewer in buehnefrei-ev.
-        given().header(RequestedOrganization.HEADER, BUEHNEFREI)
+        given()
                 .contentType(JSON)
                 .body("{\"name\":\"Umbenannt\",\"slug\":\"buehnefrei-ev\",\"type\":\"EINGETRAGENER_VEREIN\"}")
-                .put("/organization/my")
+                .put(prefixed(BUEHNEFREI, "/organization/my"))
                 .then()
                 .statusCode(403);
         assertEquals("Theatervereine Bühnefrei e.V.", organizationRepository.findBySlug(BUEHNEFREI).getName());
 
-        given().header(RequestedOrganization.HEADER, BUEHNEFREI)
-                .get("/organization/my/permissions")
+        given()
+                .get(prefixed(BUEHNEFREI, "/organization/my/permissions"))
                 .then()
                 .statusCode(200)
                 .body("$", hasItem("VIEW_BOOKKEEPING"))
                 .body("$", not(hasItem("MANAGE_ORGANIZATION")));
 
-        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
-                .get("/organization/my/permissions")
+        given()
+                .get(prefixed(GRUENES_HERZ, "/organization/my/permissions"))
                 .then()
                 .statusCode(200)
                 .body("$", hasItem("MANAGE_ORGANIZATION"));
     }
 
     @Test
-    void headerWinsOverStoredSelection() {
+    void prefixWinsOverStoredSelection() {
         storeLastOrganization(BUEHNEFREI);
 
-        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
-                .get("/organization/my")
+        given()
+                .get(prefixed(GRUENES_HERZ, "/organization/my"))
                 .then()
                 .statusCode(200)
                 .body("slug", is(GRUENES_HERZ));
@@ -181,9 +180,9 @@ class OrganizationSwitchingTests {
         Long gruenesHerzTransaction = QuarkusTransaction.requiringNew()
                 .call(() -> createTransaction(organizationRepository.findBySlug(GRUENES_HERZ)));
 
-        List<Integer> buehnefreiIds = given().header(RequestedOrganization.HEADER, BUEHNEFREI)
+        List<Integer> buehnefreiIds = given()
                 .queryParam("size", 500)
-                .get("/transactions")
+                .get(prefixed(BUEHNEFREI, "/transactions"))
                 .then()
                 .statusCode(200)
                 .body("id", hasItem(buehnefreiTransaction.intValue()))
@@ -191,9 +190,9 @@ class OrganizationSwitchingTests {
                 .extract()
                 .path("id");
 
-        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
+        given()
                 .queryParam("size", 500)
-                .get("/transactions")
+                .get(prefixed(GRUENES_HERZ, "/transactions"))
                 .then()
                 .statusCode(200)
                 .body("id", hasItem(gruenesHerzTransaction.intValue()))
@@ -260,9 +259,9 @@ class OrganizationSwitchingTests {
     void foreignSlugOnAPermissionProtectedEndpointIsForbidden() {
         // The permission check denies before the endpoint runs (plain 403 from Quarkus), so neither the foreign nor
         // the default organization's transactions are listed.
-        String body = given().header(RequestedOrganization.HEADER, KAELTEKRIEGER)
+        String body = given()
                 .queryParam("size", 500)
-                .get("/transactions")
+                .get(prefixed(KAELTEKRIEGER, "/transactions"))
                 .then()
                 .statusCode(403)
                 .extract()
@@ -274,10 +273,10 @@ class OrganizationSwitchingTests {
     void refusesToCreateATransactionInAForeignBommel() {
         long foreignBommel = rootBommelId(BUEHNEFREI);
 
-        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
+        given()
                 .contentType(JSON)
                 .body("{\"name\":\"Fremder Bommel\",\"total\":12.50,\"bommelId\":" + foreignBommel + "}")
-                .post("/transactions")
+                .post(prefixed(GRUENES_HERZ, "/transactions"))
                 .then()
                 .statusCode(400);
 
@@ -291,10 +290,10 @@ class OrganizationSwitchingTests {
         Long transactionId = QuarkusTransaction.requiringNew()
                 .call(() -> createTransaction(organizationRepository.findBySlug(GRUENES_HERZ)));
 
-        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
+        given()
                 .contentType(JSON)
                 .body("{\"total\":42.00,\"bommelId\":" + foreignBommel + "}")
-                .patch("/transactions/" + transactionId)
+                .patch(prefixed(GRUENES_HERZ, "/transactions/" + transactionId))
                 .then()
                 .statusCode(400);
 
@@ -308,10 +307,10 @@ class OrganizationSwitchingTests {
         Long documentId = QuarkusTransaction.requiringNew()
                 .call(() -> createDocument(organizationRepository.findBySlug(GRUENES_HERZ)));
 
-        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
+        given()
                 .contentType(JSON)
                 .body("{\"bommelId\":" + foreignBommel + "}")
-                .patch("/documents/" + documentId)
+                .patch(prefixed(GRUENES_HERZ, "/documents/" + documentId))
                 .then()
                 .statusCode(400);
 
@@ -323,10 +322,10 @@ class OrganizationSwitchingTests {
     void acceptsABommelOfTheOwnOrganization() {
         long ownBommel = rootBommelId(GRUENES_HERZ);
 
-        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
+        given()
                 .contentType(JSON)
                 .body("{\"name\":\"Eigener Bommel\",\"total\":12.50,\"bommelId\":" + ownBommel + "}")
-                .post("/transactions")
+                .post(prefixed(GRUENES_HERZ, "/transactions"))
                 .then()
                 .statusCode(201)
                 .body("bommelId", is((int) ownBommel));
@@ -336,13 +335,13 @@ class OrganizationSwitchingTests {
     void deletedOrganizationLeavesTheOtherMembershipsUsable() {
         softDelete(GRUENES_HERZ);
 
-        given().header(RequestedOrganization.HEADER, BUEHNEFREI)
-                .get("/organization/my")
+        given()
+                .get(prefixed(BUEHNEFREI, "/organization/my"))
                 .then()
                 .statusCode(200)
                 .body("slug", is(BUEHNEFREI));
 
-        // Without a header the oldest membership would be the deleted one.
+        // Without a prefix the oldest membership would be the deleted one.
         given().get("/organization/my")
                 .then()
                 .statusCode(200)
@@ -353,8 +352,8 @@ class OrganizationSwitchingTests {
                 .statusCode(200)
                 .body("slug", contains(BUEHNEFREI));
 
-        given().header(RequestedOrganization.HEADER, GRUENES_HERZ)
-                .get("/organization/my")
+        given()
+                .get(prefixed(GRUENES_HERZ, "/organization/my"))
                 .then()
                 .statusCode(403)
                 .body("code", is(OrganizationNotAccessibleException.CODE));
@@ -377,6 +376,11 @@ class OrganizationSwitchingTests {
                 .put("/member/me/current-organization")
                 .then()
                 .statusCode(400);
+    }
+
+    /** The path as sent for the organization {@code slug}: {@code /v/{slug}/…}. */
+    private static String prefixed(String slug, String path) {
+        return RequestedOrganization.PREFIX + slug + path;
     }
 
     private Long createTransaction(Organization organization) {

@@ -31,7 +31,7 @@ public class SecurityUtils {
 
     /**
      * Retrieves the organization the current request acts in, as decided by {@link OrganizationResolver}: the one named
-     * in the {@value RequestedOrganization#HEADER} header, else the member's last selected or oldest one.
+     * in the path prefix {@value RequestedOrganization#PREFIX}{slug}, else the member's last selected or oldest one.
      *
      * @param securityContext
      *            the JAX-RS security context containing user principal

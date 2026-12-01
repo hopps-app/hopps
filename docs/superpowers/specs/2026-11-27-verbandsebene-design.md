@@ -251,7 +251,8 @@ Die Mobile-App bekommt vorerst keinen Vereinswähler. Sie arbeitet im zuletzt in
 
 ## Dem Builder überlassen
 
-- Wie die Anfrage den Verein nennt (Header mit Slug, URL-Präfix o. ä.). Vorschlag: Header, weil die Routen der SPA dann gleich bleiben. Bedingung ist nur: Jede vereinsbezogene Anfrage ist eindeutig einem Verein zugeordnet und wird serverseitig gegen den Zugang geprüft.
+- Wie die Anfrage den Verein nennt (Header mit Slug, URL-Präfix o. ä.). Bedingung ist nur: Jede vereinsbezogene Anfrage ist eindeutig einem Verein zugeordnet und wird serverseitig gegen den Zugang geprüft.
+  **Entschieden (2026-12-01): URL-Präfix `/v/{slug}`** vor dem bisherigen API-Pfad (z. B. `/v/buehnefrei-ev/transactions`); der zunächst umgesetzte Header `X-Hopps-Organization` entfällt. Ein Filter auf HTTP-Ebene (`OrganizationPathPrefix`) nimmt das Präfix vor allen Sicherheitsprüfungen ab und leitet die Anfrage auf den Pfad ohne Präfix um, sodass Pfad-Policies, Permission-Checks und Resources unverändert bleiben. Ohne Präfix gilt der zuletzt gewählte Verein, sonst die älteste Mitgliedschaft (Mobile-App, öffentliche Endpoints, WebSocket). Der API-Client setzt das Präfix zentral; die Routen der SPA bleiben gleich.
 - Tabellen- und Spaltennamen, ob die Verbandsrechte als eigene `Permission`-Werte modelliert werden.
 - Ob der Vorgaben-Abgleich synchron im Request oder als Hintergrundjob läuft. Bei 30 bis 80 Vereinen pro Verband reicht vermutlich synchron.
 - Wie Verbandsrechte im Token oder pro Request ermittelt und zwischengespeichert werden.

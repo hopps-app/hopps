@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Code that runs outside an HTTP request (a service called from a job, an event handler or a test) has no
- * {@value RequestedOrganization#HEADER} header to read: the requested organization is simply absent, and the
+ * {@value RequestedOrganization#PREFIX}{slug} path prefix to read: the requested organization is simply absent, and the
  * organization context falls back to the member's default instead of failing.
  */
 @QuarkusTest

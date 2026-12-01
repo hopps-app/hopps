@@ -66,7 +66,7 @@ public class MemberResource {
     @GET
     @Path("me")
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "getMyProfile", summary = "Get my profile", description = "Returns the current user's details, the organization this request acts in (header X-Hopps-Organization, otherwise the last selected one), and their role and permissions in it.")
+    @Operation(operationId = "getMyProfile", summary = "Get my profile", description = "Returns the current user's details, the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one), and their role and permissions in it.")
     @APIResponse(responseCode = "200", description = "The current user's profile", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = MyProfileResponse.class)))
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "User is not a member of any organization (code NO_ORGANIZATION_ACCESS)")
@@ -79,7 +79,7 @@ public class MemberResource {
     @GET
     @Path("me/organizations")
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "getMyOrganizations", summary = "List my organizations", description = "Returns every organization the current user may act in, sorted by name, with their role in each. `current` marks the organization this request acts in (header X-Hopps-Organization, otherwise the last selected one).")
+    @Operation(operationId = "getMyOrganizations", summary = "List my organizations", description = "Returns every organization the current user may act in, sorted by name, with their role in each. `current` marks the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one).")
     @APIResponse(responseCode = "200", description = "The organizations of the current user", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = MyOrganizationResponse.class)))
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "User is not a member of any organization (code NO_ORGANIZATION_ACCESS), or the requested organization is not accessible (code ORGANIZATION_NOT_ACCESSIBLE)")
@@ -100,7 +100,7 @@ public class MemberResource {
     @Path("me/current-organization")
     @Transactional
     @Consumes(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "setMyCurrentOrganization", summary = "Select my current organization", description = "Stores the organization the current user acts in by default, when a request names none in the header X-Hopps-Organization.")
+    @Operation(operationId = "setMyCurrentOrganization", summary = "Select my current organization", description = "Stores the organization the current user acts in by default, when a request names none in the path prefix /v/{slug}.")
     @APIResponse(responseCode = "204", description = "Selection stored")
     @APIResponse(responseCode = "400", description = "The body is missing or the slug is blank")
     @APIResponse(responseCode = "401", description = "User not logged in")

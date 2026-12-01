@@ -9,8 +9,8 @@ import jakarta.inject.Inject;
 
 /**
  * Request-scoped context that provides the organization the current request acts in, as decided by
- * {@link OrganizationResolver} (header {@value RequestedOrganization#HEADER}, else the member's default). This is used
- * by repositories to scope queries to that organization.
+ * {@link OrganizationResolver} (path prefix {@value RequestedOrganization#PREFIX}{slug}, else the member's default).
+ * This is used by repositories to scope queries to that organization.
  */
 @RequestScoped
 public class OrganizationContext {

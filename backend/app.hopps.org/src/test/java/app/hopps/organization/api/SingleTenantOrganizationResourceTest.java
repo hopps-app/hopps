@@ -191,5 +191,11 @@ class SingleTenantOrganizationResourceTest {
                 .get("/admin/dashboard")
                 .then()
                 .statusCode(404);
+        // The organization prefix is taken off before the tenancy filter looks at the path.
+        given()
+                .when()
+                .get("/v/musterverein-ev/admin/organizations")
+                .then()
+                .statusCode(404);
     }
 }

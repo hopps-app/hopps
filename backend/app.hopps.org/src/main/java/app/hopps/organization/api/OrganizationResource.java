@@ -135,7 +135,7 @@ public class OrganizationResource {
     @Path("/my")
     @Authenticated
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Get my organization", description = "Retrieves the details of the organization this request acts in (header X-Hopps-Organization, otherwise the last selected one). A logged-in account that has not been invited into an organization gets 403 with code NO_ORGANIZATION_ACCESS.")
+    @Operation(summary = "Get my organization", description = "Retrieves the details of the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one). A logged-in account that has not been invited into an organization gets 403 with code NO_ORGANIZATION_ACCESS.")
     @APIResponse(responseCode = "200", description = "Own organization retrieved successfully", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Organization.class)))
     @APIResponse(responseCode = "403", description = "User is not a member of any organization (code NO_ORGANIZATION_ACCESS)")
     public Organization getMyOrganization(@Context SecurityContext securityContext) {
@@ -501,7 +501,7 @@ public class OrganizationResource {
     @Path("/my/permissions")
     @Authenticated
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "getMyPermissions", summary = "Get my permissions in my organization", description = "Returns what the current user may do in the organization this request acts in (header X-Hopps-Organization, otherwise the last selected one), derived from the role they hold in it.")
+    @Operation(operationId = "getMyPermissions", summary = "Get my permissions in my organization", description = "Returns what the current user may do in the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one), derived from the role they hold in it.")
     @APIResponse(responseCode = "200", description = "The current user's permissions", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = Permission.class)))
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "404", description = "User has no organization")

@@ -8,13 +8,15 @@ import jakarta.inject.Inject;
 import java.util.Optional;
 
 /**
- * The organization the current request asks to act in, named by its slug in the {@value #HEADER} header. Whether the
- * caller may act there is not decided here but by {@link OrganizationResolver}.
+ * The organization the current request asks to act in, named by its slug in the path prefix {@value #PREFIX}{slug}
+ * (e.g. {@code /v/buehnefrei-ev/transactions}). {@link OrganizationPathPrefix} takes the prefix off before the request
+ * is routed. Whether the caller may act there is not decided here but by {@link OrganizationResolver}.
  */
 @RequestScoped
 public class RequestedOrganization {
 
-    public static final String HEADER = "X-Hopps-Organization";
+    /** Start of the path prefix that names the organization, followed by its slug and the usual path. */
+    public static final String PREFIX = "/v/";
 
     /**
      * Holds the routing context of the HTTP request being served, or null when the request context belongs to something
@@ -25,16 +27,14 @@ public class RequestedOrganization {
     CurrentVertxRequest currentVertxRequest;
 
     /**
-     * The requested slug, trimmed; empty if the header is missing or blank, or if no HTTP request is active (e.g. a
-     * scheduled job or a WebSocket message).
+     * The requested slug; empty if the path has no prefix, or if no HTTP request is active (e.g. a scheduled job or a
+     * WebSocket message).
      */
     public Optional<String> slug() {
         RoutingContext routingContext = currentVertxRequest.getCurrent();
         if (routingContext == null) {
             return Optional.empty();
         }
-        return Optional.ofNullable(routingContext.request().getHeader(HEADER))
-                .map(String::trim)
-                .filter(slug -> !slug.isEmpty());
+        return Optional.ofNullable(routingContext.<String> get(OrganizationPathPrefix.SLUG_KEY));
     }
 }
