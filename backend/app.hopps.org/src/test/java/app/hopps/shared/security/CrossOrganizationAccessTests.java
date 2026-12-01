@@ -274,6 +274,27 @@ class CrossOrganizationAccessTests {
     }
 
     @Test
+    void renamingWithTheCurrentResponsibleMemberKeepsIt() {
+        long ownMember = memberId(OWN_MEMBER_EMAIL);
+        given().contentType(JSON)
+                .body("{\"name\":\"Verantwortet\",\"emoji\":\"\",\"responsibleMember\":{\"id\":" + ownMember + "}}")
+                .put("/bommel/{id}", ownChild)
+                .then()
+                .statusCode(200);
+
+        // The SPA sends the current responsible member (only its id) along with a new name or emoji.
+        given().contentType(JSON)
+                .body("{\"name\":\"Umbenannt\",\"emoji\":\"star2\",\"responsibleMember\":{\"id\":" + ownMember
+                        + "}}")
+                .put("/bommel/{id}", ownChild)
+                .then()
+                .statusCode(200)
+                .body("name", is("Umbenannt"))
+                .body("responsibleMember.id", is((int) ownMember));
+        assertEquals(ownMember, responsibleMemberId(ownChild));
+    }
+
+    @Test
     void ownOrganizationStillWorks() {
         given().get("/statistics/organizations/{orgId}", ownOrganization)
                 .then()
