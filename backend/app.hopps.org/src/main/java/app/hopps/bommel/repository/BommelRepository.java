@@ -7,6 +7,7 @@ import app.hopps.bommel.domain.TreeSearchBommel;
 import app.hopps.document.audit.DocumentAuditor;
 import app.hopps.document.domain.Document;
 import app.hopps.document.domain.DocumentStatus;
+import app.hopps.member.domain.Member;
 import app.hopps.organization.domain.Organization;
 import app.hopps.transaction.audit.TransactionAuditor;
 import app.hopps.transaction.domain.Transaction;
@@ -61,6 +62,24 @@ public class BommelRepository implements PanacheRepository<Bommel> {
             }
         }
         return result;
+    }
+
+    /**
+     * Clears the member as responsible person of every bommel of the organization, e.g. when they leave it. Bommels of
+     * other organizations keep them.
+     * <p>
+     * The bommels are changed as entities instead of with a bulk update: a bulk update would bypass bommels already
+     * loaded in this transaction (the organization's root bommel always is), and these would then still point to the
+     * member, which fails when the member is deleted in the same transaction.
+     */
+    public void clearResponsibleMember(Member member, Organization organization) {
+        Bommel root = organization.getRootBommel();
+        if (root == null || root.id == null) {
+            return;
+        }
+        Set<Long> bommelIds = getSelfAndDescendantIds(List.of(root.id));
+        list("responsibleMember = ?1 and id in ?2", member, bommelIds)
+                .forEach(bommel -> bommel.setResponsibleMember(null));
     }
 
     /**
