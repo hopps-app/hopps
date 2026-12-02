@@ -635,6 +635,106 @@ class InviteExistingAccountTests {
                 .body("find { it.email == '" + NEW_EMAIL + "' }.lastName", is("Baumeister"));
     }
 
+    @Test
+    @DisplayName("never hands the inviting admin a set-password link for a person invited elsewhere")
+    void neverHandsOutASetupLinkForAPersonInvitedElsewhere() {
+        // Bob is pending in buehnefrei-ev without a usable identity provider account (a member from before accounts
+        // were provisioned). The provider makes a new one and, without a mail server, returns a set-password link.
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member bob = memberRepository.findByEmail(BOB_EMAIL);
+            bob.setStatus(MemberStatus.NO_ACCESS);
+            bob.setKeycloakId(null);
+            bob.membershipIn(organizationRepository.findBySlug(BUEHNEFREI))
+                    .orElseThrow()
+                    .setStatus(MemberStatus.INVITED);
+        });
+        doAnswer(invocation -> {
+            boolean created = (boolean) invocation.callRealMethod();
+            Member standIn = invocation.getArgument(0);
+            standIn.setStatus(MemberStatus.INVITATION_FAILED);
+            standIn.setSetupLink("https://idp.example.test/set-password");
+            return created;
+        }).when(identityProvisioning).inviteMember(any(), anyString());
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(invitation(BOB_EMAIL))
+                .when()
+                .post("/organization/my/members")
+                .then()
+                .statusCode(201)
+                .body("status", is("INVITATION_FAILED"))
+                .body("setupLink", is(nullValue()));
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member bob = memberRepository.findByEmail(BOB_EMAIL);
+            assertEquals(null, bob.getSetupLink());
+            assertEquals(MemberStatus.INVITATION_FAILED,
+                    bob.membershipIn(organizationRepository.findBySlug(GRUENES_HERZ)).orElseThrow().getStatus());
+        });
+    }
+
+    @Test
+    @DisplayName("does not add a membership to a person whose address changed while the invitation went out")
+    void rejectsTheInvitationWhenThePersonsAddressChangedMeanwhile() {
+        bobNeverLoggedIn();
+        // While the identity provider sends the invitation, buehnefrei-ev moves Bob's own invitation elsewhere.
+        doAnswer(invocation -> {
+            boolean created = (boolean) invocation.callRealMethod();
+            QuarkusTransaction.requiringNew()
+                    .run(() -> memberRepository.update("email = ?1 where email = ?2", "bob.woanders@example.test",
+                            BOB_EMAIL));
+            return created;
+        }).when(identityProvisioning).inviteMember(any(), anyString());
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(invitation(BOB_EMAIL))
+                .when()
+                .post("/organization/my/members")
+                .then()
+                .statusCode(409)
+                .body("code", is("INVITATION_CHANGED"));
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member moved = memberRepository.findByEmail("bob.woanders@example.test");
+            assertTrue(moved.membershipIn(organizationRepository.findBySlug(GRUENES_HERZ)).isEmpty());
+            assertEquals(1, moved.getMemberships().size());
+        });
+    }
+
+    @Test
+    @DisplayName("keeps an invitation that was accepted while its address was being corrected")
+    void keepsAnInvitationAcceptedWhileTheAddressWasCorrected() {
+        int bobId = invite(BOB_EMAIL).path("id");
+        // While the corrected address is invited, Bob starts working in gruenes-herz-ev.
+        doAnswer(invocation -> {
+            boolean created = (boolean) invocation.callRealMethod();
+            QuarkusTransaction.requiringNew()
+                    .run(() -> memberRepository.findById((long) bobId)
+                            .membershipIn(organizationRepository.findBySlug(GRUENES_HERZ))
+                            .orElseThrow()
+                            .setStatus(MemberStatus.ACTIVE));
+            return created;
+        }).when(identityProvisioning).inviteMember(any(), anyString());
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"email\": \"" + CORRECTED_EMAIL + "\"}")
+                .when()
+                .put("/organization/my/members/{id}", bobId)
+                .then()
+                .statusCode(409)
+                .body("code", is("INVITATION_CHANGED"));
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            MemberOrganization membership = memberRepository.findById((long) bobId)
+                    .membershipIn(organizationRepository.findBySlug(GRUENES_HERZ))
+                    .orElseThrow();
+            assertEquals(MemberStatus.ACTIVE, membership.getStatus());
+        });
+    }
+
     /**
      * Makes Bob a person who was invited to buehnefrei-ev and never logged in: an identity provider account without a
      * password, and neither the person nor the membership active. The test realm has no users of its own, so the

@@ -10,11 +10,10 @@ import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.OrganizationRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
-import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.NotFoundException;
-import jakarta.ws.rs.core.Response;
 
 @ApplicationScoped
 @SuppressWarnings("java:S6813")
@@ -71,10 +70,15 @@ public class PersistMemberDelegate {
      * <p>
      * The one exception is a person who has never logged in and whose invitation just went to an identity provider
      * account they were not linked to yet (they had none, or it was gone): that account becomes theirs, along with the
-     * invitation's status, as otherwise they could set a password but never get in.
+     * invitation's status, as otherwise they could set a password but never get in. The person is locked for the rest
+     * of the transaction, so a correction of their own invitation elsewhere cannot run at the same time, and they must
+     * still have the address they were invited at: if a correction moved them to another address meanwhile, they are no
+     * longer the invited person.
      *
      * @param memberId
      *            the person with the existing account
+     * @param invitedEmail
+     *            the address the invitation was sent to
      * @param organization
      *            the organization they are added to, read before this transaction
      * @param role
@@ -93,13 +97,15 @@ public class PersistMemberDelegate {
      *
      * @throws AlreadyMemberException
      *             if the person belongs to the organization already
+     * @throws InvitationChangedException
+     *             if the person no longer exists or has another address by now
      */
     @Transactional
-    public Member addMembership(Long memberId, Organization organization, Role role, String invitedFirstName,
-            String invitedLastName, MemberStatus status, String newIdentityId) {
-        Member stored = memberRepository.findById(memberId);
-        if (stored == null) {
-            throw new NotFoundException("Member " + memberId + " no longer exists");
+    public Member addMembership(Long memberId, String invitedEmail, Organization organization, Role role,
+            String invitedFirstName, String invitedLastName, MemberStatus status, String newIdentityId) {
+        Member stored = memberRepository.findById(memberId, LockModeType.PESSIMISTIC_WRITE);
+        if (stored == null || !stored.getEmail().equalsIgnoreCase(invitedEmail)) {
+            throw new InvitationChangedException("Member " + memberId + " no longer has the invited address");
         }
         Organization attached = organizationRepository.findById(organization.getId());
         if (attached == null) {
@@ -154,7 +160,8 @@ public class PersistMemberDelegate {
      */
     @Transactional
     public Member correctName(Long memberId, Organization organization, String firstName, String lastName) {
-        Member stored = memberRepository.findById(memberId);
+        // Locked, so whether the person exists for the invitation alone cannot change until the name is written.
+        Member stored = memberRepository.findById(memberId, LockModeType.PESSIMISTIC_WRITE);
         if (stored == null) {
             throw new NotFoundException("Member " + memberId + " no longer exists");
         }
@@ -207,19 +214,17 @@ public class PersistMemberDelegate {
      *
      * @return the stored member with the new details
      *
-     * @throws ClientErrorException
-     *             (409 Conflict) if the person no longer exists for this invitation alone
+     * @throws InvitationChangedException
+     *             if the person no longer exists for this invitation alone
      */
     @Transactional
     public Member moveInvitation(@Valid Member corrected, Organization organization, String invitedFirstName,
             String invitedLastName, boolean accountCreated) {
-        Member stored = memberRepository.findById(corrected.id);
-        if (stored == null) {
-            throw new NotFoundException("Member " + corrected.id + " no longer exists");
-        }
-        if (!isOwnedByInvitation(stored, organization)) {
-            throw new ClientErrorException("The invited person has another membership or has logged in meanwhile",
-                    Response.Status.CONFLICT);
+        // Locked, so no other organization can add a membership to the person while they move.
+        Member stored = memberRepository.findById(corrected.id, LockModeType.PESSIMISTIC_WRITE);
+        if (stored == null || !isOwnedByInvitation(stored, organization)) {
+            throw new InvitationChangedException(
+                    "Member " + corrected.id + " has another membership, has logged in or is gone");
         }
         MemberOrganization membership = stored.membershipIn(organization).orElseThrow();
         correctInvitationName(membership, invitedFirstName, invitedLastName);
@@ -246,6 +251,24 @@ public class PersistMemberDelegate {
                 .filter(membership -> membership.getStatus() != MemberStatus.ACTIVE)
                 .filter(MemberOrganization::isCreatedByInvitation)
                 .isPresent();
+    }
+
+    /**
+     * Withdraws a pending invitation: like {@link #removeMembership}, but only while the membership is still pending.
+     *
+     * @throws InvitationChangedException
+     *             if the person has left the organization or started to work in it meanwhile
+     */
+    @Transactional
+    public void withdrawInvitation(Long memberId, Organization organization) {
+        Member stored = memberRepository.findById(memberId, LockModeType.PESSIMISTIC_WRITE);
+        boolean pending = stored != null && stored.membershipIn(organization)
+                .filter(membership -> membership.getStatus() != MemberStatus.ACTIVE)
+                .isPresent();
+        if (!pending) {
+            throw new InvitationChangedException("The invitation of member " + memberId + " is no longer pending");
+        }
+        removeMembership(memberId, organization);
     }
 
     /**

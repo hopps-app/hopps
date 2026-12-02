@@ -153,7 +153,7 @@ public class OrganizationMemberService {
             return reinviteUnusedAccount(organization, existing, invitation, role);
         }
 
-        Member added = persistenceDelegate.addMembership(existing.id, organization, role,
+        Member added = persistenceDelegate.addMembership(existing.id, existing.getEmail(), organization, role,
                 invitation.getFirstName(), invitation.getLastName(), MemberStatus.INVITED, null);
 
         // Deliberately after and outside of the transaction, like the identity provider's invitation.
@@ -190,10 +190,15 @@ public class OrganizationMemberService {
                     newIdentityId);
         }
 
+        // A set-password link is never handed out here: the account may get linked to a person who is invited
+        // elsewhere, and the link would let this organization's admin log in as them. Without the provider's email
+        // the invitation failed, just like a notice that could not be sent.
+        MemberStatus status = standIn.getSetupLink() != null ? MemberStatus.INVITATION_FAILED : standIn.getStatus();
+
         Member added;
         try {
-            added = persistenceDelegate.addMembership(existing.id, organization, role, invitation.getFirstName(),
-                    invitation.getLastName(), standIn.getStatus(), newIdentityId);
+            added = persistenceDelegate.addMembership(existing.id, existing.getEmail(), organization, role,
+                    invitation.getFirstName(), invitation.getLastName(), status, newIdentityId);
         } catch (RuntimeException e) {
             if (userCreated) {
                 LOG.warn("Persisting the membership of member {} failed, removing the identity provider account again",
@@ -202,11 +207,9 @@ public class OrganizationMemberService {
             }
             throw e;
         }
-        // Only ever an account nobody has used, like a new one, so the inviting admin may pass the link on.
-        added.setSetupLink(standIn.getSetupLink());
 
         LOG.info("Added member {} who never logged in to organization {} as {}, invitation sent again with status {}",
-                added.id, organization.getSlug(), role, standIn.getStatus());
+                added.id, organization.getSlug(), role, status);
         return added;
     }
 
@@ -397,7 +400,9 @@ public class OrganizationMemberService {
         invitation.setLastName(corrected.getLastName());
         Member invited = addMember(organization, invitation, role, currentUser);
 
-        persistenceDelegate.removeMembership(stored.id, organization);
+        // Only while still pending: a person who started to work in the organization meanwhile stays, and the
+        // inviting admin sees both in the list.
+        persistenceDelegate.withdrawInvitation(stored.id, organization);
         LOG.info("Withdrew the invitation of member {} into organization {} and invited member {} instead",
                 stored.id, organization.getSlug(), invited.id);
         return invited;
