@@ -61,6 +61,9 @@ Hopps ist eine cloud-basierte Open-Source Buchhaltungssoftware mit KI für gemei
 - `/bankaccounts`, `/imports`, `/bank-transactions`, `/bank-schemas` - Bank-Import-Feature
 - `/upload-links/{bommelId}` - Upload-Link eines Bommels verwalten (erzeugen/neu erzeugen, widerrufen)
 - `/public/upload-links/{token}` - öffentlich (ohne Login): Upload-Seite-Infos und Beleg einreichen; rate-limitiert
+- `/verbaende` - Verbände (Übersicht, Organisationen und Unterverbände anlegen, Manager:innen)
+- `/admin/verbaende` - Verbände verwalten (Betreiber; anlegen, verschieben/umbenennen per PUT, Manager:innen, Organisationen zuordnen/lösen)
+- `/organization/my/verband-access` - Verband und Manager:innen der aktuellen Organisation
 - `/health` - Health-Check
 - `/ws/documents` - WebSocket für Live-Updates zu Dokumentanalysen; nur mit gültigem Token (der Browser schickt ihn als Subprotokoll `quarkus-http-upgrade#Authorization#Bearer%20<token>` neben `bearer-token-carrier`, `quarkus.websockets-next.server.propagate-subprotocol-headers`), die Organisation kommt wie bei REST aus dem Präfix (`/v/{slug}/ws/documents`) bzw. dem Default des Members, und eine Verbindung bekommt nur Änderungen ihrer Organisation (`DocumentEventUpgradeCheck`, `DocumentChangeBroadcaster`)
 
@@ -79,9 +82,9 @@ ZUGFeRD-Rechnungsverarbeitung (XML aus PDFs extrahieren)
 
 ### Datenbank Setup
 - **Flyway Migrations:** `/src/main/resources/db/migration`
-- **Testdaten:** `/src/main/resources/db/testdata` (dev mode)
+- **Testdaten:** `/src/main/resources/db/testdata` (dev mode); Beispiel-Verband `landesverband-beispiel` mit Unterverband `bezirk-nord` (alice als Managerin) nur im Profil `%dev` in `src/main/resources/testdata/testdata-dev.yaml`
 - **Multi-Database:** Separate DBs für org, keycloak
-- **Schema Version:** aktuell V1.0.48 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
+- **Schema Version:** aktuell V1.0.51 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
 
 ## Frontend
 
@@ -139,8 +142,12 @@ src/
 - `/transactions` - Transaktionsübersicht (protected)
 - `/bank-accounts`, `/bank-schemas` - Konten, Bank-Import und CSV-Schemata (protected)
 - `/admin/categories`, `/admin/ngo-details` - Admin (protected)
+- `/verband/:slug` - Verbandsübersicht (protected); Verbände erscheinen im Organisationswechsel
 - `/profile` - Benutzereinstellungen (protected)
 - `/upload/:token` - öffentliche Upload-Seite eines Bommel-Upload-Links (ohne Login; `App.tsx` überspringt dort den Session-Check)
+
+### Admin-App (`frontend/admin`)
+Betreiber-Oberfläche (Rolle `admin`); die Menüpunkte sind Features in `components/sidebar-navigation/shared/menu-config.ts`. Feature `verbaende` (`/verbaende`, `/verbaende/:slug`): Verbände anlegen, benennen/verschieben, Manager:innen, Organisationen zuordnen/lösen über `/admin/verbaende`.
 
 ### Mobile App
 
@@ -340,7 +347,7 @@ Der Login läuft über **Keycloak** (via Quarkus Keycloak Dev Services), und Key
 - Konfiguration: `release-please-config.json`, `.release-please-manifest.json`.
 
 ### Kubernetes/Helm
-**Chart:** `/charts/hopps` (Version 0.3.0)
+**Chart:** `/charts/hopps` (Version 0.4.1)
 **Dependencies:** KeycloakX (codecentric, v7.0.1), PostgreSQL (bitnami, v16.4.5)
 
 #### WICHTIG: Chart-Änderungen für das `hopps.cloud`-Repo verfügbar machen
