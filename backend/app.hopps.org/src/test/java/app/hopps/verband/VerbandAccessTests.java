@@ -187,6 +187,18 @@ class VerbandAccessTests {
     }
 
     @Test
+    @DisplayName("a manager without any membership lists the organizations below the association, none of them current")
+    void managerWithoutMembershipListsTheirOrganizations() {
+        given().get("/member/me/organizations")
+                .then()
+                .statusCode(200)
+                .body("slug", contains(KAELTEKRIEGER))
+                .body("[0].role", nullValue())
+                .body("[0].viaVerband", is(BEZIRK))
+                .body("[0].current", is(false));
+    }
+
+    @Test
     @DisplayName("without a membership, a request without prefix has no organization until one is selected")
     void managerWithoutMembershipSelectsAnOrganization() {
         given().get("/organization/my")

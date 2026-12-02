@@ -85,16 +85,17 @@ public class MemberResource {
     @GET
     @Path("me/organizations")
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "getMyOrganizations", summary = "List my organizations", description = "Returns every organization the current user may act in, sorted by name, with their role in each. Organizations the user reaches as a manager of their association, without a membership, have no role and name the association in `viaVerband`. `current` marks the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one).")
+    @Operation(operationId = "getMyOrganizations", summary = "List my organizations", description = "Returns every organization the current user may act in, sorted by name, with their role in each. Organizations the user reaches as a manager of their association, without a membership, have no role and name the association in `viaVerband`. `current` marks the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one); a manager without any membership who has not selected an organization yet gets the list with none marked.")
     @APIResponse(responseCode = "200", description = "The organizations of the current user", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = MyOrganizationResponse.class)))
     @APIResponse(responseCode = "401", description = "User not logged in")
-    @APIResponse(responseCode = "403", description = "User is not a member of any organization (code NO_ORGANIZATION_ACCESS), or the requested organization is not accessible (code ORGANIZATION_NOT_ACCESSIBLE)")
+    @APIResponse(responseCode = "403", description = "No member is linked to this account (code NO_ORGANIZATION_ACCESS), or the requested organization is not accessible (code ORGANIZATION_NOT_ACCESSIBLE)")
     public List<MyOrganizationResponse> getMyOrganizations(@Context SecurityContext securityContext) {
         Member me = securityUtils.getCurrentUser(securityContext);
-        Organization current = securityUtils.getUserOrganization(securityContext);
+        // A manager without any membership has no organization until they select one, and still lists theirs.
+        Long currentId = securityUtils.findUserOrganization(securityContext).map(Organization::getId).orElse(null);
         return organizationResolver.accessibleOrganizations(me)
                 .stream()
-                .map(organization -> myOrganization(me, organization, current))
+                .map(organization -> myOrganization(me, organization, currentId))
                 .toList();
     }
 
@@ -102,7 +103,7 @@ public class MemberResource {
      * The organization with the user's role there, or, without a membership, the association the organization belongs
      * to: the user can only reach it as a manager of that association or of one above it.
      */
-    private static MyOrganizationResponse myOrganization(Member me, Organization organization, Organization current) {
+    private static MyOrganizationResponse myOrganization(Member me, Organization organization, Long currentId) {
         Role role = me.getRole(organization).orElse(null);
         String viaVerband = role == null && organization.getVerband() != null
                 ? organization.getVerband().getSlug()
@@ -111,7 +112,7 @@ public class MemberResource {
                 organization.getSlug(),
                 organization.getName(),
                 role,
-                organization.getId().equals(current.getId()),
+                organization.getId().equals(currentId),
                 viaVerband);
     }
 

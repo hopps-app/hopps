@@ -189,7 +189,8 @@ public class PersistMemberDelegate {
         if (membership.getStatus() != MemberStatus.ACTIVE) {
             correctInvitationName(membership, firstName, lastName);
         }
-        if (membership.getStatus() == MemberStatus.ACTIVE || isOwnedByInvitation(stored, organization)) {
+        if (membership.getStatus() == MemberStatus.ACTIVE || isOwnedByInvitation(stored, organization,
+                verbandManagerRepository.isManagerAnywhere(stored.id))) {
             correctAccountName(stored, firstName, lastName);
         }
         return stored;
@@ -220,12 +221,17 @@ public class PersistMemberDelegate {
 
     /**
      * Whether the person exists for their pending invitation into this organization alone: it is their only membership,
-     * the invitation created their identity provider account, and they have never logged in. Only such a person's
-     * account name is corrected with the invitation's, and only their identity provider account is deleted when a
-     * correction of the address withdraws the invitation; anyone else keeps their account.
+     * they manage no association (an appointment counts like another membership), the invitation created their identity
+     * provider account, and they have never logged in. Only such a person's account name is corrected with the
+     * invitation's, and only their identity provider account is deleted when a correction of the address withdraws the
+     * invitation; anyone else keeps their account.
+     *
+     * @param managesAnAssociation
+     *            whether the person manages any association ({@link VerbandManagerRepository#isManagerAnywhere})
      */
-    public static boolean isOwnedByInvitation(Member member, Organization organization) {
-        if (member.getStatus() == MemberStatus.ACTIVE || member.getMemberships().size() != 1) {
+    public static boolean isOwnedByInvitation(Member member, Organization organization, boolean managesAnAssociation) {
+        if (managesAnAssociation || member.getStatus() == MemberStatus.ACTIVE
+                || member.getMemberships().size() != 1) {
             return false;
         }
         return member.membershipIn(organization)

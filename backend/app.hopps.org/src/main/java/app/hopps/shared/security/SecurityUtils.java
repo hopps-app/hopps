@@ -12,6 +12,8 @@ import jakarta.ws.rs.core.SecurityContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Optional;
+
 /**
  * Security utility class for common authentication and authorization operations. Provides centralized methods for user
  * and organization retrieval.
@@ -52,6 +54,30 @@ public class SecurityUtils {
         Organization organization = organizationResolver.resolve(member, requestedOrganization.slug());
         recordActivity(member, organization);
         return organization;
+    }
+
+    /**
+     * Like {@link #getUserOrganization(SecurityContext)}, but a member without a default organization gets none instead
+     * of 403: a manager without any membership has no organization until they select one, yet may list what they can
+     * reach.
+     *
+     * @return the organization the request acts in, or empty if it names none and the member has no default
+     *
+     * @throws NoOrganizationAccessException
+     *             (403) if no member is linked to the token
+     * @throws OrganizationNotAccessibleException
+     *             (403) if the request names an organization the member may not act in
+     */
+    public Optional<Organization> findUserOrganization(SecurityContext securityContext) {
+        Member member = requireMember(securityContext);
+        Organization organization;
+        try {
+            organization = organizationResolver.resolve(member, requestedOrganization.slug());
+        } catch (NoOrganizationAccessException e) {
+            return Optional.empty();
+        }
+        recordActivity(member, organization);
+        return Optional.of(organization);
     }
 
     /**

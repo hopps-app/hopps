@@ -12,6 +12,10 @@ import app.hopps.organization.service.MembershipNotifier;
 import app.hopps.organization.service.OrganizationMemberService;
 import app.hopps.organization.service.PersistMemberDelegate;
 import app.hopps.shared.bootstrap.TestdataBootstrapper;
+import app.hopps.verband.domain.Verband;
+import app.hopps.verband.domain.VerbandManager;
+import app.hopps.verband.repository.VerbandManagerRepository;
+import app.hopps.verband.repository.VerbandRepository;
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.MockMailbox;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -43,6 +47,8 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -111,6 +117,12 @@ class InviteExistingAccountTests {
     @Inject
     @ConfigProperty(name = "app.hopps.org.auth.invitation.redirect-uri")
     String spaUrl;
+
+    @Inject
+    VerbandRepository verbandRepository;
+
+    @Inject
+    VerbandManagerRepository verbandManagerRepository;
 
     @InjectSpy
     KeycloakIdentityProvisioningService identityProvisioning;
@@ -659,6 +671,56 @@ class InviteExistingAccountTests {
                     .orElseThrow();
             assertEquals("Roberta", invitation.getInvitedFirstName());
             assertEquals("Baumeister", invitation.getInvitedLastName());
+        });
+    }
+
+    @Test
+    @DisplayName("corrects only the invitation's name of a new person who also manages an association")
+    void correctingTheNameOfAnInvitedManagerLeavesTheAccount() {
+        int id = invite(NEW_EMAIL).path("id");
+        appointManager(id);
+
+        correct(id, "{\"firstName\": \"Roberta\"}");
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member person = memberRepository.findById((long) id);
+            // The person is not there for the invitation alone: the account keeps its name.
+            assertEquals("Robert", person.getFirstName());
+            assertEquals("Roberta", person.membershipIn(organizationRepository.findBySlug(GRUENES_HERZ))
+                    .orElseThrow()
+                    .getInvitedFirstName());
+        });
+    }
+
+    @Test
+    @DisplayName("keeps a new person who also manages an association, and their account, when the address is corrected")
+    void correctingTheAddressOfAnInvitedManagerKeepsThePerson() {
+        int id = invite(NEW_EMAIL).path("id");
+        String accountId = keycloak.realm(realmName).users().searchByEmail(NEW_EMAIL, true).get(0).getId();
+        appointManager(id);
+        pretendTheIdentityProviderSendsInvitations();
+
+        ExtractableResponse<Response> corrected = correct(id, "{\"email\": \"" + CORRECTED_EMAIL + "\"}");
+
+        assertTrue((int) corrected.path("id") != id);
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member person = memberRepository.findById((long) id);
+            assertNotNull(person, "the manager stays in hopps");
+            assertEquals(NEW_EMAIL, person.getEmail());
+            assertEquals(accountId, person.getKeycloakId());
+            assertTrue(person.getMemberships().isEmpty());
+        });
+        assertFalse(keycloak.realm(realmName).users().searchByEmail(NEW_EMAIL, true).isEmpty(),
+                "the manager's account stays");
+        verify(identityProvisioning, never()).deleteUnusedUser(accountId);
+    }
+
+    /** Makes the person a manager of a new association, whose organizations do not include gruenes-herz-ev. */
+    private void appointManager(long memberId) {
+        QuarkusTransaction.requiringNew().run(() -> {
+            Verband verband = new Verband("Landesverband Beispiel", "landesverband-beispiel", null);
+            verbandRepository.persist(verband);
+            verbandManagerRepository.persist(new VerbandManager(verband, memberRepository.findById(memberId)));
         });
     }
 

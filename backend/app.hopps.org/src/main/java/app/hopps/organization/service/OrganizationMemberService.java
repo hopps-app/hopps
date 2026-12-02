@@ -13,6 +13,7 @@ import app.hopps.shared.domain.EmailAddress;
 import app.hopps.shared.security.AccessService;
 import app.hopps.shared.security.OrganizationResolver;
 import app.hopps.shared.tenancy.TenancyService;
+import app.hopps.verband.repository.VerbandManagerRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -68,6 +69,9 @@ public class OrganizationMemberService {
 
     @Inject
     OrganizationResolver organizationResolver;
+
+    @Inject
+    VerbandManagerRepository verbandManagerRepository;
 
     @ConfigProperty(name = "app.hopps.org.auth.member-role")
     String memberRoleName;
@@ -401,7 +405,8 @@ public class OrganizationMemberService {
      */
     private Member replaceInvitation(Organization organization, Member stored, Member corrected, Role role,
             Member currentUser) {
-        boolean ownedByInvitation = PersistMemberDelegate.isOwnedByInvitation(stored, organization);
+        boolean ownedByInvitation = PersistMemberDelegate.isOwnedByInvitation(stored, organization,
+                verbandManagerRepository.isManagerAnywhere(stored.id));
         String oldIdentityId = stored.getKeycloakId();
 
         Member invitation = new Member();
