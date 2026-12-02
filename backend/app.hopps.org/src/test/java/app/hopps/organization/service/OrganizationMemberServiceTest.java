@@ -26,6 +26,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -701,7 +702,6 @@ class OrganizationMemberServiceTest {
                 new MemberUpdateInput(" Kim ", "Rakete", null), owner);
 
         verify(persistenceDelegate).correctName(2L, testOrganization, "Kim", "Rakete", false);
-        verify(persistenceDelegate, never()).moveInvitation(any(), any(), any(), any(), anyBoolean());
         verify(identityProvisioningService, never()).inviteMember(any(), anyString());
     }
 
@@ -720,27 +720,27 @@ class OrganizationMemberServiceTest {
     }
 
     @Test
-    @DisplayName("should move a pending invitation to a corrected email and drop the unused account")
-    void shouldMoveInvitationToCorrectedEmail() {
+    @DisplayName("should invite a corrected email anew and drop the person's unused account made for the invitation")
+    void shouldInviteACorrectedEmailAnewForAPersonOwnedByTheInvitation() {
         Member invited = invitedOnlyHere(2L, Role.ADMIN, true);
         invited.setKeycloakId("old-account");
         when(memberRepository.findById(2L)).thenReturn(invited);
-        when(persistenceDelegate.moveInvitation(any(), any(), any(), any(), anyBoolean()))
-                .thenAnswer(invocation -> invocation.getArgument(0));
         stubSuccessfulInvite(true);
 
         Member updated = organizationMemberService.updateMember(testOrganization, 2L,
                 new MemberUpdateInput(null, null, "right@example.com"), owner);
 
+        assertTrue(updated != invited);
         assertEquals("right@example.com", updated.getEmail());
         assertEquals(KEYCLOAK_ID, updated.getKeycloakId());
         assertEquals(MemberStatus.INVITED, updated.getStatus());
         // The invitation goes out under the name it was sent to, not the account's.
         verify(identityProvisioningService).inviteMember(
                 argThat(member -> "Invited-First".equals(member.getFirstName())), anyString());
-        verify(persistenceDelegate).moveInvitation(any(), eq(testOrganization), eq(null), eq(null), eq(true));
-        verify(identityProvisioningService, times(1)).deleteUnusedUser("old-account");
-        verify(persistenceDelegate, never()).withdrawInvitation(any(), any());
+        verify(persistenceDelegate).persistMember(updated, testOrganization, Role.ADMIN, true);
+        var order = inOrder(persistenceDelegate, identityProvisioningService);
+        order.verify(persistenceDelegate).withdrawInvitation(2L, testOrganization);
+        order.verify(identityProvisioningService).deleteUnusedUser("old-account");
     }
 
     @Test
@@ -802,12 +802,13 @@ class OrganizationMemberServiceTest {
     }
 
     @Test
-    @DisplayName("should drop the account made for a corrected address again, if unused, when moving fails")
-    void shouldDropTheNewAccountWhenMovingTheInvitationFails() {
+    @DisplayName("should drop the account made for a corrected address again, if unused, and keep the old invitation")
+    void shouldDropTheNewAccountWhenPersistingTheCorrectionFails() {
         Member invited = invitedOnlyHere(2L, Role.ADMIN, true);
+        invited.setKeycloakId("old-account");
         when(memberRepository.findById(2L)).thenReturn(invited);
-        when(persistenceDelegate.moveInvitation(any(), any(), any(), any(), anyBoolean()))
-                .thenThrow(new IllegalStateException("database is down"));
+        doThrow(new IllegalStateException("database is down")).when(persistenceDelegate)
+                .persistMember(any(), any(), any(), anyBoolean());
         stubSuccessfulInvite(true);
 
         assertThrows(IllegalStateException.class,
@@ -815,7 +816,9 @@ class OrganizationMemberServiceTest {
                         new MemberUpdateInput(null, null, "right@example.com"), owner));
 
         verify(identityProvisioningService).deleteUnusedUser(KEYCLOAK_ID);
+        verify(identityProvisioningService, never()).deleteUnusedUser("old-account");
         verify(identityProvisioningService, never()).deleteUser(anyString());
+        verify(persistenceDelegate, never()).withdrawInvitation(any(), any());
     }
 
     @Test
@@ -881,7 +884,6 @@ class OrganizationMemberServiceTest {
         verify(persistenceDelegate).addMembership(taken.id, taken.getEmail(), testOrganization, Role.ADMIN,
                 "Invited-First", "Invited-Last", MemberStatus.INVITED, null);
         verify(persistenceDelegate).withdrawInvitation(2L, testOrganization);
-        verify(persistenceDelegate, never()).moveInvitation(any(), any(), any(), any(), anyBoolean());
         // The person withdrawn existed for the invitation alone, so their unused account goes.
         verify(identityProvisioningService).deleteUnusedUser("old-account");
     }
@@ -914,7 +916,6 @@ class OrganizationMemberServiceTest {
         var order = inOrder(persistenceDelegate);
         order.verify(persistenceDelegate).persistMember(any(), any(), any(), anyBoolean());
         order.verify(persistenceDelegate).withdrawInvitation(2L, testOrganization);
-        verify(persistenceDelegate, never()).moveInvitation(any(), any(), any(), any(), anyBoolean());
         verify(persistenceDelegate, never()).correctName(any(), any(), any(), any(), anyBoolean());
         verify(identityProvisioningService, never()).deleteUnusedUser(anyString());
         verify(identityProvisioningService, never()).deleteUser(anyString());

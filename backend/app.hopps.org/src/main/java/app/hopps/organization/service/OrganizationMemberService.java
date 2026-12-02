@@ -303,11 +303,10 @@ public class OrganizationMemberService {
      * <p>
      * A pending invitation never changes the person behind it: a corrected name goes to the name the invitation went
      * out under, and a corrected address never takes the person's account along. Only a person who exists for this
-     * invitation alone (their only membership, an identity provider account the invitation created, never logged in) is
-     * corrected in place: their name too, and a new address nobody uses yet moves them along, with the account for the
-     * old address deleted if it was never used. Anyone else, a person with another membership or an account from
-     * before, and also anyone whose address is corrected to one that belongs to a person already, is taken out of the
-     * organization, and the new address is invited like any other ({@link #addMember}), which is what is returned then.
+     * invitation alone (their only membership, an identity provider account the invitation created, never logged in)
+     * gets a corrected name on their account too. A corrected address is always invited like any other
+     * ({@link #addMember}), with a new id, and the old invitation is withdrawn: a person with another membership or an
+     * account from before keeps it, a person who existed for the invitation alone is deleted with their unused account.
      * So the answer does not tell whether the new address belongs to an account, except when it belongs to a member of
      * this organization. Whether the address may be corrected at all depends on the membership in this organization,
      * not on whether the person has logged in elsewhere.
@@ -387,56 +386,18 @@ public class OrganizationMemberService {
         // Redirecting an owner's invitation hands out ownership, which is for owners only.
         requireManageOwnersIfOwnerRole(membership.getRole(), currentUser, organization);
 
-        // An address that belongs to a person already is invited like any other, so the answer does not tell whether
-        // it does; only a member of this organization is refused, as when inviting them.
-        boolean addressTaken = memberRepository.findByEmailIgnoreCase(corrected.getEmail()) != null;
-        if (!addressTaken && PersistMemberDelegate.isOwnedByInvitation(stored, organization)) {
-            return moveInvitation(organization, stored, corrected, sentFirstName, sentLastName, membership.getRole(),
-                    currentUser);
-        }
+        // Every corrected address is invited like any other, with a new id, so the answer does not tell whether it
+        // belongs to an account; only a member of this organization is refused, as when inviting them.
         return replaceInvitation(organization, stored, corrected, membership.getRole(), currentUser);
     }
 
     /**
-     * Moves the invitation of a person who exists for it alone to the corrected address. The identity provider is
-     * called first and outside of the transaction; the person and their account for the old address go with the
-     * invitation, and that account is deleted if nobody used it. If the provider linked an account the person at the
-     * new address signs in with already and sent nothing, hopps sends its notice.
-     */
-    private Member moveInvitation(Organization organization, Member stored, Member corrected, String sentFirstName,
-            String sentLastName, Role role, Member currentUser) {
-        String oldIdentityId = stored.getKeycloakId();
-        InvitationResult result = identityProvisioningService.inviteMember(corrected, memberRoleName);
-        boolean userCreated = result.accountCreated();
-        withholdSetupLinkUnlessSingleOrganization(corrected);
-
-        Member updated;
-        try {
-            updated = persistenceDelegate.moveInvitation(corrected, organization, sentFirstName, sentLastName,
-                    userCreated);
-        } catch (RuntimeException e) {
-            if (userCreated) {
-                identityProvisioningService.deleteUnusedUser(corrected.getKeycloakId());
-            }
-            throw e;
-        }
-
-        if (oldIdentityId != null && !oldIdentityId.equals(updated.getKeycloakId())
-                && memberRepository.findByKeycloakId(oldIdentityId) == null) {
-            identityProvisioningService.deleteUnusedUser(oldIdentityId);
-        }
-        if (result.noticeNeeded()) {
-            notifyOrMarkFailed(updated, organization, role, currentUser);
-        }
-        LOG.info("Moved the invitation of member {} in organization {} to a corrected address, status {}",
-                updated.id, organization.getSlug(), updated.getStatus());
-        return updated;
-    }
-
-    /**
-     * Corrects the address of an invitation to a person who has an account of their own: they keep it, with its address
-     * and other memberships, and leave this organization, while the corrected address is invited the usual way, with
-     * the same role and name. The new invitation comes first, so if it fails the old one stays as it was.
+     * Corrects the address of a pending invitation: the corrected address is invited the usual way
+     * ({@link #addMember}), with the same role and name, and the old invitation is withdrawn. The new invitation comes
+     * first, so if it fails the old one stays as it was. A person with an account of their own keeps it, with its
+     * address and other memberships, and only leaves this organization. A person who existed for this invitation alone
+     * (see {@link PersistMemberDelegate#isOwnedByInvitation}) is deleted with it, and so is their identity provider
+     * account, if nobody used it.
      */
     private Member replaceInvitation(Organization organization, Member stored, Member corrected, Role role,
             Member currentUser) {

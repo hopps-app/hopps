@@ -215,53 +215,10 @@ public class PersistMemberDelegate {
     }
 
     /**
-     * Moves a pending invitation to a corrected address: the email, the identity provider's user id and the outcome of
-     * the repeated invitation are written onto the person. Only allowed for a person that exists for this invitation
-     * alone (see {@link #isOwnedByInvitation}); this is checked again here, inside the transaction, so a membership
-     * added or a login made meanwhile is never overwritten. A name sent with the correction goes to the invitation and,
-     * as the account is the invitation's, to the person too.
-     *
-     * @param corrected
-     *            the person's id with the new email, user id, status and setup link
-     * @param organization
-     *            the organization of the request
-     * @param invitedFirstName
-     *            the first name sent with the correction, or null if none was sent
-     * @param invitedLastName
-     *            the last name sent with the correction, or null if none was sent
-     * @param accountCreated
-     *            whether the repeated invitation created the identity provider account for the new address
-     *
-     * @return the stored member with the new details
-     *
-     * @throws InvitationChangedException
-     *             if the person no longer exists for this invitation alone
-     */
-    @Transactional
-    public Member moveInvitation(@Valid Member corrected, Organization organization, String invitedFirstName,
-            String invitedLastName, boolean accountCreated) {
-        // Locked, so no other organization can add a membership to the person while they move.
-        Member stored = memberRepository.findById(corrected.id, LockModeType.PESSIMISTIC_WRITE);
-        if (stored == null || !isOwnedByInvitation(stored, organization)) {
-            throw new InvitationChangedException(
-                    "Member " + corrected.id + " has another membership, has logged in or is gone");
-        }
-        MemberOrganization membership = stored.membershipIn(organization).orElseThrow();
-        correctInvitationName(membership, invitedFirstName, invitedLastName);
-        correctAccountName(stored, invitedFirstName, invitedLastName);
-        membership.setStatus(corrected.getStatus());
-        membership.setCreatedByInvitation(accountCreated);
-        stored.setEmail(corrected.getEmail());
-        stored.setKeycloakId(corrected.getKeycloakId());
-        stored.setStatus(corrected.getStatus());
-        stored.setSetupLink(corrected.getSetupLink());
-        return stored;
-    }
-
-    /**
      * Whether the person exists for their pending invitation into this organization alone: it is their only membership,
-     * the invitation created their identity provider account, and they have never logged in. Only such a person may
-     * move to a corrected address; anyone else keeps their account.
+     * the invitation created their identity provider account, and they have never logged in. Only such a person's
+     * account name is corrected with the invitation's, and only their identity provider account is deleted when a
+     * correction of the address withdraws the invitation; anyone else keeps their account.
      */
     public static boolean isOwnedByInvitation(Member member, Organization organization) {
         if (member.getStatus() == MemberStatus.ACTIVE || member.getMemberships().size() != 1) {

@@ -567,6 +567,15 @@ class InviteExistingAccountTests {
         ExtractableResponse<Response> toExisting = correct(typo, "{\"email\": \"Bob@Example.test\"}");
         ExtractableResponse<Response> toNew = correct(otherTypo, "{\"email\": \"" + NEW_EMAIL + "\"}");
 
+        // Both are invitations of their own, so not even the id tells them apart.
+        assertTrue((int) toExisting.path("id") != typo);
+        assertTrue((int) toNew.path("id") != otherTypo);
+        QuarkusTransaction.requiringNew().run(() -> {
+            assertEquals(null, memberRepository.findById((long) typo));
+            assertEquals(null, memberRepository.findById((long) otherTypo));
+        });
+        assertTrue(keycloak.realm(realmName).users().searchByEmail(OTHER_TYPO_EMAIL, true).isEmpty());
+
         assertEquals(BOB_EMAIL, toExisting.path("email"));
         assertEquals(NEW_EMAIL, toNew.path("email"));
         assertEquals(withoutIdAndEmail(toNew), withoutIdAndEmail(toExisting));
@@ -605,15 +614,16 @@ class InviteExistingAccountTests {
     }
 
     @Test
-    @DisplayName("moves an invitation whose account was made for it and drops that unused account, like before")
-    void correctingTheAddressOfANewAccountMovesTheInvitation() {
+    @DisplayName("invites the corrected address anew and drops the person and account made for the old one")
+    void correctingTheAddressOfANewAccountInvitesAnew() {
         int id = invite(NEW_EMAIL).path("id");
         String oldAccountId = keycloak.realm(realmName).users().searchByEmail(NEW_EMAIL, true).get(0).getId();
         pretendTheIdentityProviderSendsInvitations();
 
         ExtractableResponse<Response> corrected = correct(id, "{\"email\": \"" + CORRECTED_EMAIL + "\"}");
 
-        assertEquals(id, (int) corrected.path("id"));
+        int newId = corrected.path("id");
+        assertTrue(newId != id, "every corrected address is an invitation of its own");
         assertEquals(CORRECTED_EMAIL, corrected.path("email"));
         assertEquals("INVITED", corrected.path("status"));
         UsersResource users = keycloak.realm(realmName).users();
@@ -621,11 +631,12 @@ class InviteExistingAccountTests {
         String newAccountId = users.searchByEmail(CORRECTED_EMAIL, true).get(0).getId();
         verify(identityProvisioning).deleteUnusedUser(oldAccountId);
         QuarkusTransaction.requiringNew().run(() -> {
-            Member moved = memberRepository.findById((long) id);
-            assertEquals(CORRECTED_EMAIL, moved.getEmail());
-            assertEquals(newAccountId, moved.getKeycloakId());
+            assertEquals(null, memberRepository.findById((long) id), "the person made for the old address is gone");
+            Member invited = memberRepository.findById((long) newId);
+            assertEquals(CORRECTED_EMAIL, invited.getEmail());
+            assertEquals(newAccountId, invited.getKeycloakId());
             assertEquals(MemberStatus.INVITED,
-                    moved.membershipIn(organizationRepository.findBySlug(GRUENES_HERZ)).orElseThrow().getStatus());
+                    invited.membershipIn(organizationRepository.findBySlug(GRUENES_HERZ)).orElseThrow().getStatus());
         });
     }
 
@@ -884,14 +895,14 @@ class InviteExistingAccountTests {
     }
 
     @Test
-    @DisplayName("never hands out a set-password link when a new account's invitation moves to a corrected address")
+    @DisplayName("never hands out a set-password link when a new account's invitation is corrected to another address")
     void neverHandsOutASetupLinkWhenAnInvitationMoves() {
         int id = invite(NEW_EMAIL).path("id");
         pretendTheIdentityProviderOnlyReturnsALink();
 
         ExtractableResponse<Response> corrected = correct(id, "{\"email\": \"" + CORRECTED_EMAIL + "\"}");
 
-        assertEquals(id, (int) corrected.path("id"));
+        assertTrue((int) corrected.path("id") != id);
         assertEquals("INVITATION_FAILED", corrected.path("status"));
         assertEquals(null, (String) corrected.path("setupLink"));
     }
