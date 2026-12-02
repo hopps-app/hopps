@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 
 import apiService from '@/services/ApiService';
+import { fetchInstanceInfo } from '@/services/instance/instanceService';
 import { organizationSelection } from '@/services/organizationSelection';
 import { useStore } from '@/store/store';
 
@@ -25,10 +26,11 @@ vi.mock('@/services/ConnectivityService.ts', async () => {
 vi.mock('@/services/instance/instanceService', () => ({
     fetchInstanceInfo: vi.fn().mockResolvedValue({ tenancy: 'multi', setupRequired: false }),
 }));
+
 vi.mock('@/services/auth/auth.service.ts', () => ({
     default: { init: vi.fn().mockResolvedValue(true), isAuthenticated: vi.fn().mockReturnValue(true) },
 }));
-vi.mock('@/services/ApiService', () => ({ default: { orgService: { myGET: vi.fn() } } }));
+vi.mock('@/services/ApiService', () => ({ default: { orgService: { myGET: vi.fn(), getMyVerbaende: vi.fn() } } }));
 
 function forbidden(code: string) {
     return new ApiException('Forbidden', 403, JSON.stringify({ code, message: 'no access' }), {}, null);
@@ -39,6 +41,7 @@ const FALLBACK = { id: 2, slug: 'gruenes-herz-ev', name: 'Grünes Herz e.V.' } a
 describe('App – loading the organization', () => {
     beforeEach(() => {
         vi.mocked(apiService.orgService.myGET).mockReset();
+        vi.mocked(apiService.orgService.getMyVerbaende).mockReset().mockResolvedValue([]);
         vi.spyOn(console, 'error').mockImplementation(() => {});
         useStore.setState({
             isInitialized: false,
@@ -46,6 +49,7 @@ describe('App – loading the organization', () => {
             user: { id: 'alice', name: 'Alice', email: 'alice@example.test' } as unknown as User,
             organization: null,
             organizationError: false,
+            associationHome: null,
         });
     });
 
@@ -106,5 +110,87 @@ describe('App – loading the organization', () => {
         expect(apiService.orgService.myGET).toHaveBeenCalledTimes(2);
         expect(useStore.getState().organizationError).toBe(true);
         expect(organizationSelection.get()).toBeUndefined();
+    });
+
+    describe('a person who manages associations but belongs to no organization', () => {
+        const ASSOCIATIONS = [
+            { slug: 'landesverband-beispiel', name: 'Landesverband Beispiel' },
+            { slug: 'bezirk-nord', name: 'Bezirk Nord', parentSlug: 'landesverband-beispiel' },
+        ];
+
+        it('lands in the first association overview instead of the error screen', async () => {
+            const selectionPerCall: (string | undefined)[] = [];
+            vi.mocked(apiService.orgService.myGET).mockRejectedValue(forbidden('NO_ORGANIZATION_ACCESS'));
+            vi.mocked(apiService.orgService.getMyVerbaende).mockImplementation(async () => {
+                selectionPerCall.push(organizationSelection.get());
+                return ASSOCIATIONS as Awaited<ReturnType<typeof apiService.orgService.getMyVerbaende>>;
+            });
+
+            render(<App />);
+
+            await waitFor(() => expect(useStore.getState().isInitialized).toBe(true));
+            expect(useStore.getState().organizationError).toBe(false);
+            expect(useStore.getState().organization).toBeNull();
+            expect(useStore.getState().associationHome).toBe('landesverband-beispiel');
+            // Asked without an organization prefix: the person can act in none.
+            expect(selectionPerCall).toEqual([undefined]);
+        });
+
+        it('drops a stale selection before asking for the associations', async () => {
+            organizationSelection.set('weg');
+            vi.mocked(apiService.orgService.myGET)
+                .mockRejectedValueOnce(forbidden('ORGANIZATION_NOT_ACCESSIBLE'))
+                .mockRejectedValueOnce(forbidden('NO_ORGANIZATION_ACCESS'));
+            vi.mocked(apiService.orgService.getMyVerbaende).mockResolvedValue(ASSOCIATIONS as Awaited<ReturnType<typeof apiService.orgService.getMyVerbaende>>);
+
+            render(<App />);
+
+            await waitFor(() => expect(useStore.getState().isInitialized).toBe(true));
+            expect(useStore.getState().associationHome).toBe('landesverband-beispiel');
+            expect(organizationSelection.get()).toBeUndefined();
+        });
+
+        it('shows the error screen when the person manages no association either', async () => {
+            vi.mocked(apiService.orgService.myGET).mockRejectedValue(forbidden('NO_ORGANIZATION_ACCESS'));
+
+            render(<App />);
+
+            await waitFor(() => expect(useStore.getState().isInitialized).toBe(true));
+            expect(apiService.orgService.getMyVerbaende).toHaveBeenCalledTimes(1);
+            expect(useStore.getState().organizationError).toBe(true);
+            expect(useStore.getState().associationHome).toBeNull();
+        });
+
+        it('shows the error screen when the associations cannot be loaded', async () => {
+            vi.mocked(apiService.orgService.myGET).mockRejectedValue(forbidden('NO_ORGANIZATION_ACCESS'));
+            vi.mocked(apiService.orgService.getMyVerbaende).mockRejectedValue(new Error('server down'));
+
+            render(<App />);
+
+            await waitFor(() => expect(useStore.getState().isInitialized).toBe(true));
+            expect(useStore.getState().organizationError).toBe(true);
+            expect(useStore.getState().associationHome).toBeNull();
+        });
+
+        it('does not ask for associations on a single-tenant installation', async () => {
+            vi.mocked(fetchInstanceInfo).mockResolvedValueOnce({ tenancy: 'single', setupRequired: false, organizationName: 'Test e.V.' });
+            vi.mocked(apiService.orgService.myGET).mockRejectedValue(forbidden('NO_ORGANIZATION_ACCESS'));
+
+            render(<App />);
+
+            await waitFor(() => expect(useStore.getState().isInitialized).toBe(true));
+            expect(apiService.orgService.getMyVerbaende).not.toHaveBeenCalled();
+            expect(useStore.getState().organizationError).toBe(true);
+        });
+
+        it('does not ask for associations on any other failure', async () => {
+            vi.mocked(apiService.orgService.myGET).mockRejectedValue(new Error('server down'));
+
+            render(<App />);
+
+            await waitFor(() => expect(useStore.getState().isInitialized).toBe(true));
+            expect(apiService.orgService.getMyVerbaende).not.toHaveBeenCalled();
+            expect(useStore.getState().organizationError).toBe(true);
+        });
     });
 });

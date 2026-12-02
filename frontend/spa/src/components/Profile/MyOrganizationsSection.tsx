@@ -75,26 +75,33 @@ export function MyOrganizationsSection() {
                                     </span>
                                 )}
                             </span>
-                            {organization.role && (
+                            {organization.role ? (
                                 <span className="text-[13px] text-[#6B6B76] dark:text-[#A0A0AC]">
                                     {t(`organization.details.users.roles.${organization.role}.name`)}
                                 </span>
+                            ) : (
+                                organization.viaVerband && (
+                                    <span className="text-[13px] text-[#6B6B76] dark:text-[#A0A0AC]">{t('myProfile.organizations.viaAssociation')}</span>
+                                )
                             )}
                         </span>
-                        <BaseButton
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                                setToLeave(organization);
-                                setConfirmOpen(true);
-                            }}
-                            aria-label={t('myProfile.organizations.leave.buttonFor', { organization: organization.name })}
-                            className="gap-2 font-bold text-[var(--negative)] hover:text-[var(--negative)]"
-                        >
-                            <LogOut size={15} aria-hidden="true" />
-                            {t('myProfile.organizations.leave.button')}
-                        </BaseButton>
+                        {/* Access through an association is no membership: it ends when the association's managers remove the person. */}
+                        {!organization.viaVerband && (
+                            <BaseButton
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                    setToLeave(organization);
+                                    setConfirmOpen(true);
+                                }}
+                                aria-label={t('myProfile.organizations.leave.buttonFor', { organization: organization.name })}
+                                className="gap-2 font-bold text-[var(--negative)] hover:text-[var(--negative)]"
+                            >
+                                <LogOut size={15} aria-hidden="true" />
+                                {t('myProfile.organizations.leave.button')}
+                            </BaseButton>
+                        )}
                     </li>
                 ))}
             </ul>

@@ -31,19 +31,24 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
     const navigate = useGuardedNavigate();
     const { t } = useTranslation();
     const { user, isAuthenticated } = useStore();
+    // A manager of an association without organization sees only the association overviews (see AssociationOnlyGuard):
+    // no organization pages, and no request that needs an organization.
+    const associationOnly = useStore((state) => state.associationHome != null);
     const badges = useMenuBadges();
     // The name members gave themselves in hopps; the token's name only until the profile has loaded.
-    const { data: profile } = useMyProfile();
+    const { data: profile } = useMyProfile({ enabled: !associationOnly });
     const displayName = profile ? [profile.firstName, profile.lastName].filter(Boolean).join(' ') : (user?.name ?? '');
     const initials = profile ? `${profile.firstName?.charAt(0) ?? ''}${profile.lastName?.charAt(0) ?? ''}`.toUpperCase() : user?.name?.charAt(0).toUpperCase();
 
     const userMenuItems = React.useMemo<DropdownMenuItem[]>(
         () => [
-            ...userMenuConfig.map((item) => ({
-                title: t(item.label),
-                onClick: () => navigate(item.path),
-                icon: typeof item.icon === 'string' ? <Icon icon={item.icon} /> : <item.icon size={15} />,
-            })),
+            ...userMenuConfig
+                .filter((item) => !associationOnly || item.id !== 'profile')
+                .map((item) => ({
+                    title: t(item.label),
+                    onClick: () => navigate(item.path),
+                    icon: typeof item.icon === 'string' ? <Icon icon={item.icon} /> : <item.icon size={15} />,
+                })),
             {
                 title: t('header.logout'),
                 onClick: () => authService.logout().catch((e) => console.error('Failed to logout:', e)),
@@ -51,7 +56,7 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
                 variant: 'destructive',
             },
         ],
-        [t, navigate]
+        [t, navigate, associationOnly]
     );
 
     const isItemActive = (path: string) => {
@@ -59,8 +64,9 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
         return location.pathname === cleanPath || location.pathname.startsWith(cleanPath + '/');
     };
 
-    const mainItems = menuConfig.filter((item) => !item.isAdmin);
-    const adminItems = menuConfig.filter((item) => item.isAdmin);
+    const organizationItems = associationOnly ? [] : menuConfig;
+    const mainItems = organizationItems.filter((item) => !item.isAdmin);
+    const adminItems = organizationItems.filter((item) => item.isAdmin);
 
     const renderNavItem = (item: MenuItem) => {
         const active = isItemActive(item.path);
@@ -130,11 +136,11 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
                     )}
                 </div>
 
-                {/* Organization switcher (only with several memberships) and setup progress right under the logo, then a
+                {/* Organization switcher (with several organizations or an association) and setup progress right under the logo, then a
                     divider before the menu. */}
                 <div className="flex-shrink-0 px-2">
                     <OrganizationSwitcher collapsed={collapsed} />
-                    <SetupNavItem collapsed={collapsed} />
+                    {!associationOnly && <SetupNavItem collapsed={collapsed} />}
                     <div className="mx-1 mt-2 border-t border-separator" />
                 </div>
 

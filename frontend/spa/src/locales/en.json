@@ -430,7 +430,12 @@
                     "error": "The changes could not be saved."
                 },
                 "you": "(you)",
-                "invitationChanged": "The invitation has changed in the meantime. The list is being reloaded."
+                "invitationChanged": "The invitation has changed in the meantime. The list is being reloaded.",
+                "verbandAccess": {
+                    "title": "Access through {{name}}",
+                    "note": "The managers of the association act as owners of this organization without being members. They cannot be removed here.",
+                    "empty": "No managers yet."
+                }
             }
         },
         "noOrganization": {
@@ -552,7 +557,10 @@
     },
     "organizationSwitcher": {
         "label": "Switch organization",
-        "current": "Current organization"
+        "current": "Current organization",
+        "associations": "Associations",
+        "associationOverview": "Association overview",
+        "viaAssociation": "via {{name}}"
     },
     "menu": {
         "badge": {
@@ -1985,7 +1993,63 @@
                 "success": "Left {{organization}}",
                 "lastOwner": "The last owner cannot leave the organization. Make another member an owner first.",
                 "error": "The organization could not be left."
-            }
+            },
+            "viaAssociation": "Access through an association"
+        }
+    },
+    "verband": {
+        "title": "Association",
+        "notFound": "This association was not found, or it is not managed by you.",
+        "partOf": "Part of",
+        "create": "Create",
+        "unterverbaende": {
+            "title": "Sub-associations",
+            "empty": "No sub-associations yet."
+        },
+        "vereine": {
+            "title": "Organizations ({{count}})",
+            "empty": "No organizations yet.",
+            "admins": "Admins: {{names}}",
+            "noAdmin": "No admin yet",
+            "lastActive": "Last active: {{date}}",
+            "neverActive": "Not active yet",
+            "open": "Open",
+            "openFor": "Open {{name}}"
+        },
+        "createVerein": {
+            "button": "Create organization",
+            "title": "Create organization",
+            "description": "The organization belongs to the association. Its managers act as the owners and invite the first admins.",
+            "success": "{{name}} was created.",
+            "error": "The organization could not be created."
+        },
+        "createUnterverband": {
+            "button": "Create sub-association",
+            "title": "Create sub-association",
+            "description": "The managers of this association manage the sub-association, too.",
+            "name": "Name",
+            "nameRequired": "Please enter a name.",
+            "nameInvalid": "This name cannot be used. Please choose a different name.",
+            "slugConflict": "An association with this name already exists. Please choose a different name.",
+            "success": "{{name}} was created.",
+            "error": "The sub-association could not be created."
+        },
+        "managers": {
+            "title": "Managers",
+            "description": "Managers of {{name}} act as owners of every organization in it and in its sub-associations.",
+            "appointTitle": "Appoint a manager",
+            "appoint": "Appoint",
+            "appointed": "{{name}} was appointed.",
+            "alreadyManager": "This person already manages this association.",
+            "invitationChanged": "The appointment changed in the meantime. Please try again.",
+            "appointError": "The manager could not be appointed.",
+            "removeButton": "Remove {{name}}",
+            "removeTitle": "Remove manager?",
+            "removeDescription": "{{name}} will no longer manage {{verband}} and loses access to its organizations, except where they are a member.",
+            "removeConfirm": "Remove",
+            "removed": "{{name}} was removed.",
+            "lastManager": "The last manager of an association cannot leave. Please contact the hopps team.",
+            "removeError": "The manager could not be removed."
         }
     }
 }

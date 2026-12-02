@@ -94,6 +94,22 @@ describe('MyOrganizationsSection', () => {
         expect(within(current).getByText(/current organization/i)).toBeInTheDocument();
     });
 
+    it('offers no leaving for an organization reached through an association, which is no membership', async () => {
+        vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
+            organizations(
+                { slug: 'buehnefrei-ev', name: 'Bühnefrei e.V.', role: 'OWNER', current: true },
+                { slug: 'gruenes-herz-ev', name: 'Grünes Herz e.V.', role: undefined, viaVerband: 'landesverband-beispiel' }
+            )
+        );
+        renderWithProviders(<MyOrganizationsSection />);
+
+        const viaAssociation = (await screen.findByText('Grünes Herz e.V.')).closest('li') as HTMLElement;
+        expect(within(viaAssociation).getByText(/through an association/i)).toBeInTheDocument();
+        expect(within(viaAssociation).queryByRole('button', { name: /leave organization/i })).not.toBeInTheDocument();
+        const own = screen.getByText('Bühnefrei e.V.').closest('li') as HTMLElement;
+        expect(within(own).getByRole('button', { name: /leave organization/i })).toBeInTheDocument();
+    });
+
     it('leaves another organization after confirming and refreshes the list', async () => {
         vi.mocked(apiService.orgService.getMyOrganizations)
             .mockResolvedValueOnce(BOTH)

@@ -1,4 +1,5 @@
-import type { MyOrganizationResponse } from '@hopps/api-client';
+import type { MyOrganizationResponse, MyVerbandResponse } from '@hopps/api-client';
+import { useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OrganizationSwitcher } from '..';
@@ -6,12 +7,14 @@ import { OrganizationSwitcher } from '..';
 import { useUnsavedChangesWarning } from '@/hooks/use-unsaved-changes-warning';
 import apiService from '@/services/ApiService';
 import { organizationSelection } from '@/services/organizationSelection';
+import { useStore } from '@/store/store';
 import { renderWithProviders, screen, userEvent, waitFor } from '@/test/test-utils';
 
 vi.mock('@/services/ApiService', () => ({
     default: {
         orgService: {
             getMyOrganizations: vi.fn(),
+            getMyVerbaende: vi.fn(),
             setMyCurrentOrganization: vi.fn().mockResolvedValue(undefined),
         },
     },
@@ -42,6 +45,9 @@ describe('OrganizationSwitcher', () => {
 
     beforeEach(() => {
         vi.mocked(apiService.orgService.getMyOrganizations).mockReset();
+        vi.mocked(apiService.orgService.getMyVerbaende).mockReset().mockResolvedValue([]);
+        useStore.setState({ organization: null, associationHome: null, instance: null });
+        window.history.replaceState(null, '', '/dashboard');
         vi.mocked(apiService.orgService.setMyCurrentOrganization).mockClear();
         assign = vi.fn();
         vi.stubGlobal('location', { ...window.location, assign });
@@ -165,5 +171,92 @@ describe('OrganizationSwitcher', () => {
         const trigger = await screen.findByRole('button', { name: /switch organization/i });
         expect(trigger).not.toHaveTextContent('Grünes Herz e.V.');
         expect(trigger).toHaveTextContent('G');
+    });
+
+    describe('with associations', () => {
+        const ASSOCIATIONS = [{ slug: 'landesverband-beispiel', name: 'Landesverband Beispiel' }] as MyVerbandResponse[];
+
+        function CurrentPath() {
+            return <span data-testid="path">{useLocation().pathname}</span>;
+        }
+
+        it('shows up with a single organization once the user manages an association', async () => {
+            vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
+                organizations({ slug: 'buehnefrei-ev', name: 'Bühnefrei e.V.', current: true })
+            );
+            vi.mocked(apiService.orgService.getMyVerbaende).mockResolvedValue(ASSOCIATIONS);
+            renderWithProviders(<OrganizationSwitcher collapsed={false} />);
+
+            await userEvent.click(await screen.findByRole('button', { name: /switch organization/i }));
+
+            expect(await screen.findByRole('menuitem', { name: /landesverband beispiel/i })).toHaveTextContent(/association overview/i);
+            expect(screen.getByRole('menuitemcheckbox', { name: /bühnefrei e\.v\./i })).toHaveAttribute('aria-checked', 'true');
+        });
+
+        it('opens the association overview without switching the organization', async () => {
+            // The router reads the real location; the stub of beforeEach would freeze it.
+            vi.unstubAllGlobals();
+            vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
+                organizations({ slug: 'buehnefrei-ev', name: 'Bühnefrei e.V.', current: true })
+            );
+            vi.mocked(apiService.orgService.getMyVerbaende).mockResolvedValue(ASSOCIATIONS);
+            renderWithProviders(
+                <>
+                    <OrganizationSwitcher collapsed={false} />
+                    <CurrentPath />
+                </>
+            );
+
+            await userEvent.click(await screen.findByRole('button', { name: /switch organization/i }));
+            await userEvent.click(await screen.findByRole('menuitem', { name: /landesverband beispiel/i }));
+
+            await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/verband/landesverband-beispiel'));
+            expect(apiService.orgService.setMyCurrentOrganization).not.toHaveBeenCalled();
+            expect(organizationSelection.get()).toBeUndefined();
+        });
+
+        it('marks the organizations reached through an association', async () => {
+            vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
+                organizations(
+                    { slug: 'buehnefrei-ev', name: 'Bühnefrei e.V.', current: true },
+                    { slug: 'gruenes-herz-ev', name: 'Grünes Herz e.V.', role: undefined, viaVerband: 'landesverband-beispiel' }
+                )
+            );
+            vi.mocked(apiService.orgService.getMyVerbaende).mockResolvedValue(ASSOCIATIONS);
+            renderWithProviders(<OrganizationSwitcher collapsed={false} />);
+
+            await userEvent.click(await screen.findByRole('button', { name: /switch organization/i }));
+
+            expect(await screen.findByRole('menuitemcheckbox', { name: /grünes herz e\.v\./i })).toHaveTextContent(/via landesverband beispiel/i);
+            expect(screen.getByRole('menuitemcheckbox', { name: /bühnefrei e\.v\./i })).not.toHaveTextContent(/via/i);
+        });
+
+        it('names the association on screen while the user works in no organization, and switches into one', async () => {
+            useStore.setState({ associationHome: 'landesverband-beispiel' });
+            window.history.replaceState(null, '', '/verband/landesverband-beispiel');
+            vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
+                organizations({ slug: 'gruenes-herz-ev', name: 'Grünes Herz e.V.', role: undefined, viaVerband: 'landesverband-beispiel' })
+            );
+            vi.mocked(apiService.orgService.getMyVerbaende).mockResolvedValue(ASSOCIATIONS);
+            renderWithProviders(<OrganizationSwitcher collapsed={false} />);
+
+            const trigger = await screen.findByRole('button', { name: /switch organization/i });
+            expect(trigger).toHaveTextContent('Landesverband Beispiel');
+
+            await userEvent.click(trigger);
+            await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /grünes herz e\.v\./i }));
+
+            await waitFor(() => expect(assign).toHaveBeenCalledWith('/dashboard'));
+            expect(organizationSelection.get()).toBe('gruenes-herz-ev');
+        });
+
+        it('does not ask for associations on a single-tenant installation', async () => {
+            useStore.setState({ instance: { tenancy: 'single', setupRequired: false, organizationName: 'Test e.V.' } });
+            vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(TWO_ORGANIZATIONS);
+            renderWithProviders(<OrganizationSwitcher collapsed={false} />);
+
+            await screen.findByRole('button', { name: /switch organization/i });
+            expect(apiService.orgService.getMyVerbaende).not.toHaveBeenCalled();
+        });
     });
 });

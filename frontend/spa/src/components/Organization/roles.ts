@@ -11,9 +11,18 @@ export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
  * The entries of a role select, each with a line saying what the role allows. Everyone sees the owner role, but only
  * owners may hand it out, so for anyone else it is greyed out with a lock. A member who already holds the hidden
  * auditor role keeps it in their own select (`current`), so the field does not show an empty value.
+ *
+ * In an organization of an association the managers of the association act as its owners, and the owner role cannot
+ * be given (`ownerAssignable: false`): it is left out, unless the member holds it already.
  */
-export function roleSelectItems(t: TFunction, canManageOwners: boolean, current?: Role): SelectItem[] {
-    const roles: Role[] = current === 'AUDITOR' ? [...ASSIGNABLE_ROLES, 'AUDITOR'] : [...ASSIGNABLE_ROLES];
+export function roleSelectItems(
+    t: TFunction,
+    canManageOwners: boolean,
+    current?: Role,
+    { ownerAssignable = true }: { ownerAssignable?: boolean } = {}
+): SelectItem[] {
+    const assignable: Role[] = ownerAssignable || current === 'OWNER' ? [...ASSIGNABLE_ROLES] : ASSIGNABLE_ROLES.filter((role) => role !== 'OWNER');
+    const roles: Role[] = current === 'AUDITOR' ? [...assignable, 'AUDITOR'] : assignable;
     return roles.map((role) => {
         const ownerOnly = role === 'OWNER' && !canManageOwners;
         return {

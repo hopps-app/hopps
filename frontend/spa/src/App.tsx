@@ -1,3 +1,4 @@
+import type { ApiService } from '@hopps/api-client';
 import { useEffect } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 
@@ -22,6 +23,28 @@ function isOrganizationNotAccessible(error: unknown): boolean {
     return getErrorStatus(error) === 403 && getErrorBody(error)?.code === 'ORGANIZATION_NOT_ACCESSIBLE';
 }
 
+/** 403 NO_ORGANIZATION_ACCESS: the account can log in but may act in no organization at all. */
+function isNoOrganizationAccess(error: unknown): boolean {
+    return getErrorStatus(error) === 403 && getErrorBody(error)?.code === 'NO_ORGANIZATION_ACCESS';
+}
+
+/**
+ * For a person who may act in no organization: the first association they manage, whose overview they land on instead
+ * of the error screen. Associations exist only on a multi-tenant installation. Asked without an organization prefix,
+ * since the person can act in none; undefined if they manage none or the question fails.
+ */
+async function findAssociationHome(apiService: ApiService): Promise<string | undefined> {
+    if (useStore.getState().instance?.tenancy === 'single') return undefined;
+    organizationSelection.clear();
+    try {
+        const verbaende = await apiService.orgService.getMyVerbaende();
+        return verbaende.find((verband) => verband.slug)?.slug;
+    } catch (error) {
+        console.error('Failed to load the associations:', error);
+        return undefined;
+    }
+}
+
 function App() {
     const { isInitialized, setIsInitialized, organizationError, isAuthenticated, instance } = useStore();
     // const queryClient = useQueryClient();
@@ -29,6 +52,7 @@ function App() {
         const apiService = (await import('@/services/ApiService.ts')).default;
         const user = useStore.getState().user;
 
+        useStore.getState().setAssociationHome(null);
         if (!user) {
             useStore.getState().setOrganization(null);
             useStore.getState().setOrganizationError(false);
@@ -51,10 +75,18 @@ function App() {
             useStore.getState().setOrganization(organisation);
             useStore.getState().setOrganizationError(false);
         } catch (error: unknown) {
+            useStore.getState().setOrganization(null);
+            // A manager of an association who belongs to no organization works in the association overview; the
+            // routes lead there (AssociationOnlyGuard) and the app asks nothing that needs an organization.
+            const associationHome = isNoOrganizationAccess(error) ? await findAssociationHome(apiService) : undefined;
+            if (associationHome) {
+                useStore.getState().setAssociationHome(associationHome);
+                useStore.getState().setOrganizationError(false);
+                return;
+            }
             // 403 NO_ORGANIZATION_ACCESS: the account can log in but is not a member of any organization (older
             // backends said 404). Any other failure lands on the same screen for now, so the two are not told apart.
             console.error('Failed to load organization:', error);
-            useStore.getState().setOrganization(null);
             useStore.getState().setOrganizationError(true);
         }
     };
