@@ -60,10 +60,18 @@ public class OrganizationMemberService {
     @Inject
     AccessService accessService;
 
+    @Inject
+    MembershipNotifier membershipNotifier;
+
     @ConfigProperty(name = "app.hopps.org.auth.member-role")
     String memberRoleName;
 
     /**
+     * Invites a person into the organization. Someone new gets an account at the identity provider, which emails them
+     * the invitation. Someone who already has a hopps account (from another organization) keeps it: they get the
+     * membership right away and a notice from hopps itself. The inviting member cannot tell the two apart, since the
+     * new membership is listed with the entered name and the status of the email either way.
+     *
      * @param organization
      *            the organization to add the person to
      * @param member
@@ -74,8 +82,8 @@ public class OrganizationMemberService {
      *            the member making the request, who needs {@link Permission#MANAGE_MEMBERS}, and
      *            {@link Permission#MANAGE_OWNERS} to invite an owner
      *
-     * @return the persisted member, whose {@link app.hopps.member.domain.MemberStatus} says whether the invitation
-     *         email reached them
+     * @return the persisted member, whose membership in the organization says whether the invitation email or notice
+     *         went out ({@link MemberStatus#INVITED}) or not ({@link MemberStatus#INVITATION_FAILED})
      *
      * @throws ForbiddenException
      *             if the current user may not manage members, or not owners when the role is the owner's
@@ -83,8 +91,8 @@ public class OrganizationMemberService {
      *             if the role cannot be assigned
      * @throws ConstraintViolationException
      *             if the member is missing required fields
-     * @throws NonUniqueConstraintViolation.NonUniqueConstraintViolationException
-     *             if a member with that email already exists
+     * @throws AlreadyMemberException
+     *             if the person already belongs to the organization
      * @throws jakarta.ws.rs.WebApplicationException
      *             if the identity provider account cannot be provisioned
      */
@@ -101,10 +109,10 @@ public class OrganizationMemberService {
             throw new ConstraintViolationException(violations);
         }
 
-        // the email is unique across all members, not just within this organization
-        if (memberRepository.findByEmail(member.getEmail()) != null) {
-            throw new NonUniqueConstraintViolation.NonUniqueConstraintViolationException(
-                    Set.of(new NonUniqueConstraintViolation("email", member)));
+        // the email is unique across all members: an existing one is the same person, who keeps their account
+        Member existing = memberRepository.findByEmail(member.getEmail());
+        if (existing != null) {
+            return addExistingAccount(organization, existing, member, role, currentUser);
         }
 
         // provision the identity provider account and send the invitation, deliberately before and outside of the
@@ -127,6 +135,31 @@ public class OrganizationMemberService {
         LOG.info("Added member {} to organization {} as {} with status {}", member.getEmail(),
                 organization.getSlug(), role, member.getStatus());
         return member;
+    }
+
+    /**
+     * Adds a person who already has a hopps account. Their account stays untouched (no call to the identity provider),
+     * the membership is written under the entered name, and hopps tells them by email. If that email cannot be sent,
+     * the membership is {@link MemberStatus#INVITATION_FAILED}, just like a failed invitation of a new account.
+     */
+    private Member addExistingAccount(Organization organization, Member existing, Member invitation, Role role,
+            Member currentUser) {
+        if (existing.membershipIn(organization).isPresent()) {
+            throw new AlreadyMemberException();
+        }
+
+        Member added = persistenceDelegate.addMembership(existing.id, organization, role,
+                invitation.getFirstName(), invitation.getLastName());
+
+        // Deliberately after and outside of the transaction, like the identity provider's invitation.
+        if (!membershipNotifier.notifyAddedToOrganization(added, organization, role, currentUser)) {
+            persistenceDelegate.markInvitationFailed(added.id, organization);
+            added.membershipIn(organization)
+                    .ifPresent(membership -> membership.setStatus(MemberStatus.INVITATION_FAILED));
+        }
+
+        LOG.info("Added existing member {} to organization {} as {}", added.id, organization.getSlug(), role);
+        return added;
     }
 
     /**

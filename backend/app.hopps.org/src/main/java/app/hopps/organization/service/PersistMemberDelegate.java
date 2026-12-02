@@ -54,6 +54,65 @@ public class PersistMemberDelegate {
     }
 
     /**
+     * Adds a person who already has an account to a further organization. Only a new membership is written: the
+     * account, its name, email and other memberships stay as they are. The membership starts out
+     * {@link MemberStatus#INVITED} under the name the person was invited with.
+     *
+     * @param memberId
+     *            the person with the existing account
+     * @param organization
+     *            the organization they are added to, read before this transaction
+     * @param role
+     *            the role they get there
+     * @param invitedFirstName
+     *            the first name entered with the invitation, listed until the person works in the organization
+     * @param invitedLastName
+     *            the last name entered with the invitation
+     *
+     * @return the stored member, including the new membership
+     *
+     * @throws AlreadyMemberException
+     *             if the person belongs to the organization already
+     */
+    @Transactional
+    public Member addMembership(Long memberId, Organization organization, Role role, String invitedFirstName,
+            String invitedLastName) {
+        Member stored = memberRepository.findById(memberId);
+        if (stored == null) {
+            throw new NotFoundException("Member " + memberId + " no longer exists");
+        }
+        Organization attached = organizationRepository.findById(organization.getId());
+        if (attached == null) {
+            throw new NotFoundException("Organization " + organization.getId() + " no longer exists");
+        }
+        // Reading the memberships also loads them for the caller, who works with the member after this transaction.
+        if (stored.membershipIn(attached).isPresent()) {
+            throw new AlreadyMemberException();
+        }
+
+        MemberOrganization membership = stored.addOrganization(attached, role);
+        membership.setStatus(MemberStatus.INVITED);
+        membership.setInvitedFirstName(invitedFirstName);
+        membership.setInvitedLastName(invitedLastName);
+        return stored;
+    }
+
+    /**
+     * Records that the notice about a new membership could not be sent. Only touches a membership that is still
+     * {@link MemberStatus#INVITED}, so it never undoes a person having started to work in the organization meanwhile.
+     */
+    @Transactional
+    public void markInvitationFailed(Long memberId, Organization organization) {
+        Member stored = memberRepository.findById(memberId);
+        if (stored == null) {
+            return;
+        }
+        stored.membershipIn(organization)
+                .filter(membership -> membership.getStatus() == MemberStatus.INVITED)
+                .ifPresent(membership -> membership.setStatus(MemberStatus.INVITATION_FAILED));
+    }
+
+    /**
      * Writes corrected details onto the stored member: name, email, and the identity provider's user id and status from
      * a repeated invitation.
      * <p>

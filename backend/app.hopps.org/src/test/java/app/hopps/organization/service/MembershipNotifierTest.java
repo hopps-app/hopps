@@ -1,0 +1,92 @@
+package app.hopps.organization.service;
+
+import app.hopps.member.domain.Member;
+import app.hopps.member.domain.Role;
+import app.hopps.organization.domain.Organization;
+import io.quarkus.mailer.Mailer;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+
+/** The notice to a person with an existing account, without a running application. */
+class MembershipNotifierTest {
+
+    private MembershipNotifier notifier;
+    private Member invited;
+    private Member inviter;
+    private Organization organization;
+
+    @BeforeEach
+    void setUp() {
+        notifier = new MembershipNotifier();
+        notifier.mailer = mock(Mailer.class);
+        notifier.appUrl = "https://hopps.example/";
+
+        invited = new Member();
+        invited.setEmail("person@example.test");
+        inviter = new Member();
+        inviter.setFirstName("Erika");
+        inviter.setLastName("Einladend");
+        inviter.setEmail("erika@example.test");
+        inviter.setPhoneNumber("+49 170 1111111");
+        organization = new Organization();
+        organization.setName("Testverein e.V.");
+        organization.setSlug("testverein");
+    }
+
+    @Test
+    void reportsAMailServerThatIsDown() {
+        doThrow(new IllegalStateException("connection refused")).when(notifier.mailer).send(any());
+
+        assertFalse(notifier.notifyAddedToOrganization(invited, organization, Role.VIEWER, inviter));
+    }
+
+    @Test
+    void reportsASentNotice() {
+        assertTrue(notifier.notifyAddedToOrganization(invited, organization, Role.VIEWER, inviter));
+    }
+
+    @Test
+    void namesOrganizationRoleAndInviterInGermanThenEnglish() {
+        String text = MembershipNotifier.text(organization, Role.ADMIN, MembershipNotifier.displayName(inviter),
+                "https://hopps.example/");
+
+        assertTrue(text.startsWith(
+                "Mit dem bestehenden hopps-Konto besteht jetzt Zugriff auf „Testverein e.V.“ als Vorstand, eingeladen von Erika Einladend."),
+                text);
+        assertTrue(text.contains("access to \"Testverein e.V.\" as Board, invited by Erika Einladend."), text);
+        assertTrue(text.indexOf("Vorstand") < text.indexOf("Board"), text);
+        assertTrue(text.contains("https://hopps.example/"), text);
+        // Nothing about the inviter but their name.
+        assertFalse(text.contains("erika@example.test"), text);
+        assertFalse(text.contains("+49"), text);
+    }
+
+    @Test
+    void addressesNobodyInTheGermanText() {
+        String text = MembershipNotifier.text(organization, Role.TREASURER, "Erika Einladend",
+                "https://hopps.example/");
+        String german = text.substring(0, text.indexOf("---"));
+
+        assertFalse(Pattern.compile("\\b(Sie|Ihr|Ihre|Ihnen|du|dich|dir|dein|deine)\\b").matcher(german).find(),
+                german);
+    }
+
+    @Test
+    void leavesOutTheInviterWithoutAName() {
+        String text = MembershipNotifier.text(organization, Role.TREASURER,
+                MembershipNotifier.displayName(new Member()),
+                "https://hopps.example/");
+
+        assertTrue(text.contains("als Kassier:in.\n"), text);
+        assertFalse(text.contains("eingeladen von"), text);
+        assertFalse(text.contains("invited by"), text);
+    }
+}

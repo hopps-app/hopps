@@ -402,13 +402,13 @@ public class OrganizationResource {
     @PermissionsAllowed(Permission.Names.MANAGE_MEMBERS)
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "addOrganizationMember", summary = "Add a member to my organization", description = "Adds a person to the current user's organization with the given role (ADMIN for the board, TREASURER or VIEWER; OWNER to appoint a further owner; TREASURER if none is given) and gives them access to the app. Needs the MANAGE_MEMBERS permission, and MANAGE_OWNERS for the owner role. With Keycloak, an account is provisioned and Keycloak emails them an invitation link in which they set their own password. With Authentik, an existing account for that email is linked as is; otherwise one is created and Authentik emails the link, or, without a mail server, the returned member carries it as setupLink for the inviting admin to pass on. The status says whether an email went out (INVITED) or not (INVITATION_FAILED); the account exists either way.")
+    @Operation(operationId = "addOrganizationMember", summary = "Add a member to my organization", description = "Adds a person to the current user's organization with the given role (ADMIN for the board, TREASURER or VIEWER; OWNER to appoint a further owner; TREASURER if none is given) and gives them access to the app. Needs the MANAGE_MEMBERS permission, and MANAGE_OWNERS for the owner role. With Keycloak, an account is provisioned and Keycloak emails them an invitation link in which they set their own password. With Authentik, an existing account for that email is linked as is; otherwise one is created and Authentik emails the link, or, without a mail server, the returned member carries it as setupLink for the inviting admin to pass on. A person who already has a hopps account (from another organization) keeps it: they become a member right away and hopps emails them a notice instead. The answer is the same in both cases, so it does not tell whether the person had an account: the entered name, the role, and the status of the email, INVITED if it went out, INVITATION_FAILED if not (the account exists either way). Until the person first works in the organization, the entry carries no phone number or position. Only a person who already belongs to this organization is answered differently, with 409 ALREADY_MEMBER.")
     @APIResponse(responseCode = "201", description = "Member added to the organization", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OrganizationMemberResponse.class)))
     @APIResponse(responseCode = "400", description = "Validation of fields failed, or a role that cannot be given")
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "The current user may not manage members, or not owners when the owner role was given")
     @APIResponse(responseCode = "404", description = "Organization not found for user")
-    @APIResponse(responseCode = "409", description = "A member with that email already exists", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+    @APIResponse(responseCode = "409", description = "The person already belongs to the organization (code ALREADY_MEMBER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public Response addMemberToMyOrganization(@Context SecurityContext securityContext,
             @Parameter(description = "The person to add") NewMemberInput input) {
         Member currentUser = securityUtils.getCurrentUser(securityContext);
@@ -425,15 +425,6 @@ public class OrganizationResource {
                     .collect(Collectors.joining(", "));
             LOG.warn("Validation failed for new member: {}", message);
             throw new BadRequestException(Response.status(Response.Status.BAD_REQUEST).entity(message).build());
-        } catch (NonUniqueConstraintViolation.NonUniqueConstraintViolationException e) {
-            Set<String> conflictingFields = e.getViolations()
-                    .stream()
-                    .map(NonUniqueConstraintViolation::field)
-                    .collect(Collectors.toSet());
-            LOG.warn("Uniqueness constraint violation for new member: {}", conflictingFields);
-            return Response.status(Response.Status.CONFLICT)
-                    .entity(Map.of("conflictingFields", conflictingFields))
-                    .build();
         }
 
         return Response.status(Response.Status.CREATED)

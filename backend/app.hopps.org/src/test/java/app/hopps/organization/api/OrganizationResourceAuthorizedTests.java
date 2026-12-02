@@ -158,7 +158,8 @@ class OrganizationResourceAuthorizedTests {
                 .then()
                 .statusCode(201)
                 .body("email", is("kim.rakete@example.test"))
-                .body("position", is("Kassenwart"))
+                // Stored, but not shown while the invitation is pending, like anything else from the person's account.
+                .body("position", is(nullValue()))
                 // Without a chosen role, the person becomes Treasurer.
                 .body("role", is("TREASURER"))
                 // The account is provisioned, but Dev Services builds the test realm without an SMTP server, so the
@@ -308,7 +309,7 @@ class OrganizationResourceAuthorizedTests {
     }
 
     @Test
-    @DisplayName("should reject a member whose email is already taken")
+    @DisplayName("should reject inviting someone who is already a member of the organization")
     @TestSecurity(user = "emanuel_urban@domain.none")
     @OidcSecurity(claims = {
             @Claim(key = "sub", value = "00000000-0000-0000-0000-000000000002")
@@ -321,7 +322,7 @@ class OrganizationResourceAuthorizedTests {
                 .post("my/members")
                 .then()
                 .statusCode(409)
-                .body("conflictingFields", hasItem("email"));
+                .body("code", is("ALREADY_MEMBER"));
     }
 
     @Test

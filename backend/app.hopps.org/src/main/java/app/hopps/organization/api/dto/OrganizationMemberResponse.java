@@ -16,8 +16,8 @@ import java.util.Optional;
  * Entry of the member list: the member's contact data, invitation status and role in the organization.
  * <p>
  * Status and name come from the membership: while the invitation to this organization is pending, the entry shows the
- * name the person was invited under and the invitation's status, never what their account says. So the list reads the
- * same whether or not the invited person already had an account.
+ * name the person was invited under and the invitation's status, never what their account says, and neither their phone
+ * number nor their position. So the list reads the same whether or not the invited person already had an account.
  */
 @Schema(description = "A member of the current user's organization, with their role in it")
 public record OrganizationMemberResponse(
@@ -25,8 +25,8 @@ public record OrganizationMemberResponse(
         @Schema(description = "First name; while the invitation is pending, the one the member was invited under", examples = "Kim") String firstName,
         @Schema(description = "Last name; while the invitation is pending, the one the member was invited under", examples = "Rakete") String lastName,
         @Schema(description = "Email address", examples = "kim.rakete@example.com") String email,
-        @Schema(description = "Free-text office from older invitations; no longer asked for", examples = "Kassenwart") String position,
-        @Schema(description = "Phone number the member entered on their profile", examples = "+49 170 1234567") String phoneNumber,
+        @Schema(description = "Free-text office from older invitations; no longer asked for. Not shown while the invitation is pending", examples = "Kassenwart") String position,
+        @Schema(description = "Phone number the member entered on their profile. Not shown while the invitation is pending", examples = "+49 170 1234567") String phoneNumber,
         @Schema(description = "How far the invitation to this organization got, ACTIVE once the member has worked in it", examples = "INVITED") MemberStatus status,
         @Schema(description = "The member's role in the organization", examples = "ADMIN") Role role,
         @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(description = "One-time link in which the invited person sets their password, to be passed on by the "
@@ -52,8 +52,8 @@ public record OrganizationMemberResponse(
                 pending.map(MemberOrganization::getInvitedFirstName).orElse(member.getFirstName()),
                 pending.map(MemberOrganization::getInvitedLastName).orElse(member.getLastName()),
                 member.getEmail(),
-                member.getPosition(),
-                member.getPhoneNumber(),
+                pending.isPresent() ? null : member.getPosition(),
+                pending.isPresent() ? null : member.getPhoneNumber(),
                 status,
                 membership.map(MemberOrganization::getRole).orElse(null),
                 member.getSetupLink());

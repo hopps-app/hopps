@@ -1,0 +1,300 @@
+package app.hopps.organization;
+
+import app.hopps.member.domain.Member;
+import app.hopps.member.domain.MemberOrganization;
+import app.hopps.member.domain.MemberStatus;
+import app.hopps.member.domain.Role;
+import app.hopps.member.repository.MemberRepository;
+import app.hopps.organization.repository.OrganizationRepository;
+import app.hopps.organization.service.KeycloakIdentityProvisioningService;
+import app.hopps.organization.service.MembershipNotifier;
+import app.hopps.shared.bootstrap.TestdataBootstrapper;
+import io.quarkus.mailer.Mail;
+import io.quarkus.mailer.MockMailbox;
+import io.quarkus.narayana.jta.QuarkusTransaction;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.mockito.InjectSpy;
+import io.quarkus.test.security.TestSecurity;
+import io.quarkus.test.security.oidc.Claim;
+import io.quarkus.test.security.oidc.OidcSecurity;
+import io.restassured.response.ExtractableResponse;
+import io.restassured.response.Response;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.core.MediaType;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.keycloak.admin.client.Keycloak;
+import org.keycloak.admin.client.resource.UsersResource;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+/**
+ * Inviting a person who already has a hopps account, here Bob, a board member of buehnefrei-ev, invited into
+ * gruenes-herz-ev by its owner Emanuel. The account is reused as it is, the membership exists right away, and hopps
+ * itself tells Bob by email. The inviting owner gets the same answer as for an address nobody has used yet, so it does
+ * not tell them that the account exists.
+ */
+@QuarkusTest
+@TestSecurity(user = "emanuel_urban@domain.none")
+@OidcSecurity(claims = @Claim(key = "sub", value = "00000000-0000-0000-0000-000000000002"))
+class InviteExistingAccountTests {
+
+    private static final String BOB_EMAIL = "bob@example.test";
+    private static final String BOB_KEYCLOAK_ID = "00000000-0000-0000-0000-000000000023";
+    private static final String NEW_EMAIL = "noch-kein-konto@example.test";
+    private static final String GRUENES_HERZ = "gruenes-herz-ev";
+    private static final String BUEHNEFREI = "buehnefrei-ev";
+
+    @Inject
+    Flyway flyway;
+
+    @Inject
+    TestdataBootstrapper testdataBootstrapper;
+
+    @Inject
+    MemberRepository memberRepository;
+
+    @Inject
+    OrganizationRepository organizationRepository;
+
+    @Inject
+    MockMailbox mailbox;
+
+    @Inject
+    Keycloak keycloak;
+
+    @Inject
+    @ConfigProperty(name = "app.hopps.org.auth.realm-name")
+    String realmName;
+
+    @Inject
+    @ConfigProperty(name = "app.hopps.org.auth.invitation.redirect-uri")
+    String spaUrl;
+
+    @InjectSpy
+    KeycloakIdentityProvisioningService identityProvisioning;
+
+    @InjectSpy
+    MembershipNotifier membershipNotifier;
+
+    @BeforeEach
+    void setUp() {
+        flyway.clean();
+        flyway.migrate();
+        testdataBootstrapper.loadTestdata();
+        mailbox.clear();
+        UsersResource users = keycloak.realm(realmName).users();
+        users.searchByEmail(NEW_EMAIL, true).forEach(user -> users.delete(user.getId()).close());
+        // Something only the account knows, which the inviting owner must not get to see.
+        QuarkusTransaction.requiringNew()
+                .run(() -> memberRepository.update("phoneNumber = ?1, position = ?2 where email = ?3",
+                        "+49 170 0000023", "Intendant", BOB_EMAIL));
+    }
+
+    @Test
+    @DisplayName("adds a person from another organization, keeps their account and tells them by email")
+    void invitesPersonFromAnotherOrganization() {
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(invitation(BOB_EMAIL))
+                .when()
+                .post("/organization/my/members")
+                .then()
+                .statusCode(201)
+                .body("email", is(BOB_EMAIL))
+                .body("firstName", is("Robert"))
+                .body("lastName", is("Baumeister"))
+                .body("status", is("INVITED"))
+                .body("role", is("TREASURER"))
+                .body("phoneNumber", is(nullValue()))
+                .body("position", is(nullValue()))
+                .body("setupLink", is(nullValue()));
+
+        // The account stays as it is: same identity, same name, the other organization untouched.
+        verify(identityProvisioning, never()).inviteMember(any(), anyString());
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member bob = memberRepository.findByEmail(BOB_EMAIL);
+            assertEquals(BOB_KEYCLOAK_ID, bob.getKeycloakId());
+            assertEquals("Bob", bob.getFirstName());
+            assertEquals("Mustermann", bob.getLastName());
+            assertEquals(MemberStatus.ACTIVE, bob.getStatus());
+
+            MemberOrganization invited = bob.membershipIn(organizationRepository.findBySlug(GRUENES_HERZ))
+                    .orElseThrow();
+            assertEquals(Role.TREASURER, invited.getRole());
+            assertEquals(MemberStatus.INVITED, invited.getStatus());
+            assertEquals("Robert", invited.getInvitedFirstName());
+            assertEquals("Baumeister", invited.getInvitedLastName());
+
+            MemberOrganization own = bob.membershipIn(organizationRepository.findBySlug(BUEHNEFREI)).orElseThrow();
+            assertEquals(Role.ADMIN, own.getRole());
+        });
+
+        // The member list shows the invitation, not the account.
+        given()
+                .when()
+                .get("/organization/" + GRUENES_HERZ + "/members")
+                .then()
+                .statusCode(200)
+                .body("find { it.email == '" + BOB_EMAIL + "' }.firstName", is("Robert"))
+                .body("find { it.email == '" + BOB_EMAIL + "' }.status", is("INVITED"))
+                .body("find { it.email == '" + BOB_EMAIL + "' }.phoneNumber", is(nullValue()));
+
+        List<Mail> mails = mailbox.getMailsSentTo(BOB_EMAIL);
+        assertEquals(1, mails.size());
+        Mail mail = mails.get(0);
+        assertTrue(mail.getSubject().contains("Grünes Herz e.V."), mail.getSubject());
+        String text = mail.getText();
+        assertTrue(text.contains("Grünes Herz e.V."), text);
+        assertTrue(text.contains("Kassier:in"), text);
+        assertTrue(text.contains("Treasurer"), text);
+        assertTrue(text.contains("Emanuel Urban"), text);
+        assertTrue(text.contains(spaUrl), text);
+        // German first, English below.
+        assertTrue(text.indexOf("Kassier:in") < text.indexOf("Treasurer"), text);
+        // Only the inviter's name, nothing else about them.
+        assertTrue(!text.contains("emanuel_urban@domain.none"), text);
+    }
+
+    @Test
+    @DisplayName("answers the same for an existing account and a new address when the emails went out")
+    void sameAnswerWhenTheEmailsWentOut() {
+        // Dev Services' Keycloak has no mail server; pretend it sent the invitation like a configured one would.
+        doAnswer(invocation -> {
+            boolean created = (boolean) invocation.callRealMethod();
+            invocation.<Member> getArgument(0).setStatus(MemberStatus.INVITED);
+            return created;
+        }).when(identityProvisioning).inviteMember(any(), anyString());
+
+        Map<String, Object> existing = withoutIdAndEmail(invite(BOB_EMAIL));
+        Map<String, Object> fresh = withoutIdAndEmail(invite(NEW_EMAIL));
+
+        assertEquals(fresh, existing);
+        assertEquals("INVITED", existing.get("status"));
+    }
+
+    @Test
+    @DisplayName("answers the same for an existing account and a new address when the emails failed")
+    void sameAnswerWhenTheEmailsFailed() {
+        // Dev Services' Keycloak has no mail server, so the invitation of a new address fails on its own.
+        doReturn(false).when(membershipNotifier).notifyAddedToOrganization(any(), any(), any(), any());
+
+        Map<String, Object> existing = withoutIdAndEmail(invite(BOB_EMAIL));
+        Map<String, Object> fresh = withoutIdAndEmail(invite(NEW_EMAIL));
+
+        assertEquals(fresh, existing);
+        assertEquals("INVITATION_FAILED", existing.get("status"));
+    }
+
+    @Test
+    @DisplayName("rejects inviting someone who is already a member of this organization")
+    void rejectsAnExistingMember() {
+        invite(BOB_EMAIL);
+        mailbox.clear();
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(invitation(BOB_EMAIL))
+                .when()
+                .post("/organization/my/members")
+                .then()
+                .statusCode(409)
+                .body("code", is("ALREADY_MEMBER"))
+                .body("message", is(org.hamcrest.Matchers.notNullValue()));
+
+        assertTrue(mailbox.getMailsSentTo(BOB_EMAIL).isEmpty());
+        // The other organization stays as it was.
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member bob = memberRepository.findByEmail(BOB_EMAIL);
+            assertEquals(2, bob.getMemberships().size());
+            assertEquals(Role.ADMIN,
+                    bob.getRole(organizationRepository.findBySlug(BUEHNEFREI)).orElseThrow());
+        });
+    }
+
+    @Test
+    @DisplayName("rejects inviting a member who joined the organization long ago")
+    void rejectsAnActiveMember() {
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"firstName\": \"Emanuel\", \"lastName\": \"Urban\", \"email\": \"emanuel_urban@domain.none\"}")
+                .when()
+                .post("/organization/my/members")
+                .then()
+                .statusCode(409)
+                .body("code", is("ALREADY_MEMBER"));
+    }
+
+    @Test
+    @DisplayName("marks the membership as failed when the email cannot be sent")
+    void marksMembershipFailedWhenTheEmailCannotBeSent() {
+        doReturn(false).when(membershipNotifier).notifyAddedToOrganization(any(), any(), any(), any());
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(invitation(BOB_EMAIL))
+                .when()
+                .post("/organization/my/members")
+                .then()
+                .statusCode(201)
+                .body("status", is("INVITATION_FAILED"))
+                .body("setupLink", is(nullValue()));
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member bob = memberRepository.findByEmail(BOB_EMAIL);
+            assertEquals(MemberStatus.INVITATION_FAILED,
+                    bob.membershipIn(organizationRepository.findBySlug(GRUENES_HERZ)).orElseThrow().getStatus());
+            // The account itself can still log in as before.
+            assertEquals(MemberStatus.ACTIVE, bob.getStatus());
+        });
+
+        given()
+                .when()
+                .get("/organization/" + GRUENES_HERZ + "/members")
+                .then()
+                .statusCode(200)
+                .body("find { it.email == '" + BOB_EMAIL + "' }.status", is("INVITATION_FAILED"));
+    }
+
+    private static String invitation(String email) {
+        return """
+                {"firstName": "Robert", "lastName": "Baumeister", "email": "%s", "position": "Kassenwart",
+                 "role": "TREASURER"}
+                """.formatted(email);
+    }
+
+    private ExtractableResponse<Response> invite(String email) {
+        return given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(invitation(email))
+                .when()
+                .post("/organization/my/members")
+                .then()
+                .statusCode(201)
+                .extract();
+    }
+
+    private static Map<String, Object> withoutIdAndEmail(ExtractableResponse<Response> response) {
+        Map<String, Object> body = new HashMap<>(response.jsonPath().getMap(""));
+        body.remove("id");
+        body.remove("email");
+        return body;
+    }
+}
