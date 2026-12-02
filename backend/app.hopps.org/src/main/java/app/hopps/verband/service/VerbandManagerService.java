@@ -55,12 +55,7 @@ public class VerbandManagerService {
      *             if the caller does not manage the association, or it does not exist
      */
     public List<VerbandManagerResponse> list(Member caller, String slug) {
-        Verband verband = verbandService.requireManaged(caller, slug);
-        return verbandManagerRepository.listWithMembers(Set.of(verband.getId()))
-                .stream()
-                .map(VerbandManagerResponse::of)
-                .sorted(VerbandManagerResponse.BY_NAME)
-                .toList();
+        return listOf(verbandService.requireManaged(caller, slug));
     }
 
     /**
@@ -77,11 +72,56 @@ public class VerbandManagerService {
      */
     public VerbandManagerResponse appoint(Member caller, String slug, NewManagerInput input) {
         Verband verband = verbandService.requireManaged(caller, slug);
-        Member appointed = accountInvitations.invite(input.toMember(), new ManagerTarget(verband), caller);
-        verbandAccess.forget(appointed);
-        LOG.info("Member {} appointed member {} as manager of association {}", caller.id, appointed.id,
+        VerbandManagerResponse appointed = appointIn(verband, input, caller);
+        LOG.info("Member {} appointed member {} as manager of association {}", caller.id, appointed.id(),
                 verband.getSlug());
+        return appointed;
+    }
+
+    /**
+     * Appoints a person as a manager of the association on behalf of the platform admin, who needs no hopps account:
+     * the notice names nobody as the one who appointed them. Otherwise the same as {@link #appoint}.
+     *
+     * @throws jakarta.validation.ConstraintViolationException
+     *             if a name or the email is missing or invalid
+     * @throws AlreadyManagerException
+     *             if the person manages the association already
+     */
+    public VerbandManagerResponse appointAsPlatformAdmin(Verband verband, NewManagerInput input) {
+        VerbandManagerResponse appointed = appointIn(verband, input, new Member());
+        LOG.info("The platform admin appointed member {} as manager of association {}", appointed.id(),
+                verband.getSlug());
+        return appointed;
+    }
+
+    /**
+     * Ends a person's appointment for the association on behalf of the platform admin, who may also remove the last
+     * manager: the association then waits for the platform admin to appoint a new one.
+     *
+     * @throws jakarta.ws.rs.NotFoundException
+     *             if the person has no appointment for the association
+     */
+    public void removeAsPlatformAdmin(Verband verband, long memberId) {
+        delegate.removeAppointment(verband.getId(), memberId, false);
+        verbandAccess.forgetAll();
+        LOG.info("The platform admin removed member {} as manager of association {}", memberId, verband.getSlug());
+    }
+
+    private VerbandManagerResponse appointIn(Verband verband, NewManagerInput input, Member invitedBy) {
+        Member appointed = accountInvitations.invite(input.toMember(), new ManagerTarget(verband), invitedBy);
+        verbandAccess.forget(appointed);
         return VerbandManagerResponse.of(delegate.findAppointment(verband.getId(), appointed.id));
+    }
+
+    /**
+     * The people appointed for the association itself, sorted by name, without checking who asks.
+     */
+    public List<VerbandManagerResponse> listOf(Verband verband) {
+        return verbandManagerRepository.listWithMembers(Set.of(verband.getId()))
+                .stream()
+                .map(VerbandManagerResponse::of)
+                .sorted(VerbandManagerResponse.BY_NAME)
+                .toList();
     }
 
     /**
@@ -95,7 +135,7 @@ public class VerbandManagerService {
      */
     public void remove(Member caller, String slug, long memberId) {
         Verband verband = verbandService.requireManaged(caller, slug);
-        delegate.removeAppointment(verband.getId(), memberId);
+        delegate.removeAppointment(verband.getId(), memberId, true);
         // The removed person may be the caller, and with them what they reach.
         verbandAccess.forgetAll();
         LOG.info("Member {} removed member {} as manager of association {}", caller.id, memberId, verband.getSlug());

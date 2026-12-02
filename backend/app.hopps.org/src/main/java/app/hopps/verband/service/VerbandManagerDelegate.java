@@ -113,13 +113,17 @@ public class VerbandManagerDelegate {
      * the check that somebody still manages it; the person's row is locked like when they are added. A person left
      * without any membership or appointment is deleted, their identity provider account stays.
      *
+     * @param keepLastManager
+     *            whether somebody must still manage the association afterwards, directly or through an association
+     *            above it; only the platform admin may remove the last manager
+     *
      * @throws NotFoundException
      *             if the person has no appointment for the association itself
      * @throws LastManagerException
-     *             if nobody else would manage the association, neither directly nor through an association above it
+     *             if {@code keepLastManager} is set and nobody else would manage the association
      */
     @Transactional
-    public void removeAppointment(long verbandId, long memberId) {
+    public void removeAppointment(long verbandId, long memberId, boolean keepLastManager) {
         verbandRepository.lockForManagerChange(verbandId);
         Member member = memberRepository.findById(memberId, LockModeType.PESSIMISTIC_WRITE);
         VerbandManager appointment = member == null
@@ -128,7 +132,7 @@ public class VerbandManagerDelegate {
         if (appointment == null) {
             throw new NotFoundException("No manager " + memberId + " of association " + verbandId);
         }
-        if (verbandRepository.countManagersExcept(verbandId, memberId) == 0) {
+        if (keepLastManager && verbandRepository.countManagersExcept(verbandId, memberId) == 0) {
             throw new LastManagerException();
         }
         verbandManagerRepository.delete(appointment);

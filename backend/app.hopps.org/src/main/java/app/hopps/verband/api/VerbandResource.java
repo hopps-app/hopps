@@ -174,7 +174,7 @@ public class VerbandResource {
         return securityUtils.getCurrentUser(securityContext);
     }
 
-    private static <T> T requireBody(T input) {
+    static <T> T requireBody(T input) {
         if (input == null) {
             throw new BadRequestException("A request body is required");
         }
@@ -185,9 +185,17 @@ public class VerbandResource {
      * Answers 201 with what the action created; invalid fields as 400 with the violations, a taken slug as 409 with
      * {@code conflictingFields}, like registering an organization.
      */
-    private static Response created(Supplier<Object> action) {
+    static Response created(Supplier<Object> action) {
+        return respond(Response.Status.CREATED, action);
+    }
+
+    /**
+     * Answers with the status and what the action returned; invalid fields as 400 with the violations, a taken slug as
+     * 409 with {@code conflictingFields}, like registering an organization.
+     */
+    static Response respond(Response.Status status, Supplier<Object> action) {
         try {
-            return Response.status(Response.Status.CREATED).entity(action.get()).build();
+            return Response.status(status).entity(action.get()).build();
         } catch (ConstraintViolationException e) {
             String message = e.getConstraintViolations()
                     .stream()

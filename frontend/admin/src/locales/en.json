@@ -11,7 +11,8 @@
         "expand": "Expand",
         "logout": "Log out",
         "userMenu": "User menu",
-        "userFallback": "User"
+        "userFallback": "User",
+        "verbaende": "Associations"
     },
     "common": {
         "loading": "Loading…",
@@ -158,6 +159,97 @@
             "impersonateHint": "Open this user's view",
             "delete": "Delete",
             "deleteHint": "Remove access · cannot be undone"
+        }
+    },
+    "verbaende": {
+        "title": "Associations",
+        "subtitle": "Associations group organizations and sub-associations.",
+        "count_one": "{{formatted}} association",
+        "count_other": "{{formatted}} associations",
+        "loadError": "Associations could not be loaded. Please try again.",
+        "emptyTitle": "No associations yet",
+        "emptyText": "An association groups organizations; its managers have the rights of owners in all of them.",
+        "noManager": "No managers",
+        "columns": {
+            "verband": "Association",
+            "parent": "Parent association",
+            "organizations": "Organizations",
+            "managers": "Managers",
+            "created": "Created"
+        },
+        "fields": {
+            "name": "Name",
+            "namePlaceholder": "e.g. Landesverband Beispiel",
+            "slug": "Short name",
+            "slugHint": "Lowercase letters, digits and hyphens; cannot be changed later.",
+            "slugInvalid": "Only lowercase letters, digits and hyphens, not at the start or end.",
+            "parent": "Parent association",
+            "noParent": "None (top level)",
+            "firstName": "First name",
+            "lastName": "Last name",
+            "email": "Email"
+        },
+        "create": {
+            "open": "Create association",
+            "title": "Create association",
+            "text": "The new association has no managers yet. The managers of the associations above it manage it too.",
+            "submit": "Create",
+            "saving": "Creating…"
+        },
+        "detail": {
+            "back": "Back to associations",
+            "notFound": "This association does not exist.",
+            "below": "below",
+            "createSub": "Create sub-association",
+            "unterverbaende": "Sub-associations",
+            "noUnterverbaende": "No sub-associations."
+        },
+        "managers": {
+            "title": "Managers",
+            "hint": "Have the rights of owners in every organization of this association and its sub-associations.",
+            "hintSub": "Have the rights of owners in every organization of this association and its sub-associations, in addition to the managers of the associations above.",
+            "empty": "Nobody appointed yet.",
+            "appointFirst": "Appoint the first manager",
+            "appoint": "Appoint",
+            "appointing": "Appointing…",
+            "appointTitle": "Appoint a manager",
+            "appointText": "The person gets access to \"{{name}}\". A new address gets an invitation to set a password, an existing login gets a notice.",
+            "remove": "Remove {{name}}",
+            "removeConfirm": "Really remove",
+            "status": {
+                "ACTIVE": "Active",
+                "INVITED": "Invited",
+                "INVITATION_FAILED": "Email not sent"
+            }
+        },
+        "organizations": {
+            "title": "Organizations",
+            "empty": "No organizations in this association yet.",
+            "attach": "Attach organization",
+            "attaching": "Attaching…",
+            "attachTitle": "Attach an organization",
+            "attachText": "The organization then belongs to \"{{name}}\". Its owners become admins, as the association's managers have the rights of owners there.",
+            "organization": "Organization",
+            "choose": "Choose an organization",
+            "noneFree": "Every organization belongs to an association already.",
+            "detach": "Detach",
+            "detachFor": "Detach {{name}} from the association",
+            "detaching": "Detaching…",
+            "detachTitle": "Detach an organization",
+            "detachText": "\"{{organization}}\" then no longer belongs to \"{{verband}}\" and needs an owner again. Choose one of the organization's members.",
+            "newOwner": "New owner",
+            "chooseOwner": "Choose a member",
+            "noMembers": "The organization has no members and therefore cannot be detached."
+        },
+        "errors": {
+            "failed": "That did not work. Please try again.",
+            "invalid": "The details are not valid.",
+            "slugTaken": "This short name is taken already.",
+            "alreadyManager": "This person manages the association already.",
+            "alreadyInVerband": "The organization belongs to another association already.",
+            "notAMember": "The chosen person is not a member of the organization.",
+            "loadOrganizations": "Organizations could not be loaded.",
+            "loadMembers": "Members could not be loaded."
         }
     },
     "templates": {

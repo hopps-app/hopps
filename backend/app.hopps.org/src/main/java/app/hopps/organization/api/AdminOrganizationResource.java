@@ -78,7 +78,10 @@ public class AdminOrganizationResource {
                         resolveContactEmail(org),
                         belegeCounts.getOrDefault(org.getId(), 0L),
                         lastActivity.get(org.getId()),
-                        org.getCreatedAt()))
+                        org.getCreatedAt(),
+                        org.getVerband() == null || org.getVerband().getDeletedAt() != null
+                                ? null
+                                : org.getVerband().getSlug()))
                 .toList();
     }
 

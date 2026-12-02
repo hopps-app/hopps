@@ -224,6 +224,12 @@ public class OrganizationMemberService {
                 .orElseThrow(() -> new NotFoundException(
                         "No member " + memberId + " in organization " + organization.getSlug()));
         requireManageOwnersIfOwnerRole(currentRole, currentUser, organization);
+        // The organization of the request was read before the lock: the platform admin may have attached it to an
+        // association since, and attaching takes the same lock.
+        if (role.isOwnerRole() && organizationRepository.belongsToVerband(organization)) {
+            throw new BadRequestException("An organization of an association has no owners; the association's "
+                    + "managers act as its owners");
+        }
         if (currentRole.isOwnerRole() && !role.isOwnerRole()) {
             requireAnotherOwnerLocked(organization, member);
         }

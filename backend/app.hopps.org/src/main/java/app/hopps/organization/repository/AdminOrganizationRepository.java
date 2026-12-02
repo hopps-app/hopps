@@ -7,7 +7,6 @@ import app.hopps.organization.api.dto.MonthlyCount;
 import app.hopps.organization.api.dto.MonthlyExtraction;
 import app.hopps.organization.domain.Organization;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
-import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -43,10 +42,11 @@ public class AdminOrganizationRepository implements PanacheRepository<Organizati
     EntityManager entityManager;
 
     /**
-     * Returns all active (non-soft-deleted) organizations, newest first.
+     * Returns all active (non-soft-deleted) organizations, newest first, each with its association loaded.
      */
     public List<Organization> listByCreatedAt() {
-        return listAll(Sort.by("createdAt").descending().and("id", Sort.Direction.Descending));
+        return find("select o from Organization o left join fetch o.verband order by o.createdAt desc, o.id desc")
+                .list();
     }
 
     /**

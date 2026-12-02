@@ -16,6 +16,9 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 public class VerbandRepository implements PanacheRepository<Verband> {
 
+    /** Key of the transaction-scoped advisory lock taken by {@link #lockHierarchy()}; any constant unique to it. */
+    private static final long HIERARCHY_LOCK_KEY = 0x7665726261L;
+
     /**
      * The associations above and including the given one, as far as they are not deleted: the chain stops at the first
      * deleted association, as nothing below a deleted association is reached through it. Empty if the given association
@@ -172,6 +175,37 @@ public class VerbandRepository implements PanacheRepository<Verband> {
                 .setParameter("verbandId", verbandId)
                 .setParameter("memberId", memberId)
                 .getSingleResult()).longValue();
+    }
+
+    /**
+     * Makes changes to the tree of associations (moving one below another) happen one after the other until the current
+     * transaction ends, so two moves at the same moment cannot each pass the cycle check and together put two
+     * associations below each other. Creating an association needs no lock, as nothing can be below a new one.
+     */
+    public void lockHierarchy() {
+        getEntityManager().createNativeQuery("select count(pg_advisory_xact_lock(:key))")
+                .setParameter("key", HIERARCHY_LOCK_KEY)
+                .getSingleResult();
+    }
+
+    /**
+     * Whether {@code descendantId} is {@code verbandId} itself or one of the associations below it, at any depth and
+     * deleted or not: moving {@code verbandId} below such an association would close a cycle. Walks up from
+     * {@code descendantId}; {@code union} ends the walk even if the data ever held a cycle.
+     */
+    public boolean isSelfOrBelow(long descendantId, long verbandId) {
+        return ((Number) getEntityManager()
+                .createNativeQuery("""
+                        with recursive up(id, parent_id) as (
+                            select v.id, v.parent_id from verband v where v.id = :descendantId
+                          union
+                            select p.id, p.parent_id from verband p join up u on p.id = u.parent_id
+                        )
+                        select count(*) from up where id = :verbandId
+                        """)
+                .setParameter("descendantId", descendantId)
+                .setParameter("verbandId", verbandId)
+                .getSingleResult()).longValue() > 0;
     }
 
     /** The association the organization belongs to, as stored; null if none, or if there is no such organization. */

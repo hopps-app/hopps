@@ -212,6 +212,23 @@ class SingleTenantOrganizationResourceTest {
                 .get("/admin/dashboard")
                 .then()
                 .statusCode(404);
+        given()
+                .when()
+                .get("/admin/verbaende")
+                .then()
+                .statusCode(404);
+        given()
+                .when()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\":\"Landesverband\",\"slug\":\"landesverband\"}")
+                .post("/admin/verbaende")
+                .then()
+                .statusCode(404);
+        given()
+                .when()
+                .post("/admin/verbaende/landesverband/organizations/1")
+                .then()
+                .statusCode(404);
         // The organization prefix is taken off before the tenancy filter looks at the path.
         given()
                 .when()

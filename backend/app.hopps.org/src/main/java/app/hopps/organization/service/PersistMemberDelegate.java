@@ -14,6 +14,7 @@ import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 
 @ApplicationScoped
@@ -52,6 +53,7 @@ public class PersistMemberDelegate {
      */
     @Transactional
     public void persistMember(@Valid Member member, Organization organization, Role role, boolean accountCreated) {
+        requireOwnerAssignableLocked(organization, role);
         Organization attached = organizationRepository.findById(organization.getId());
         if (attached == null) {
             throw new NotFoundException("Organization " + organization.getId() + " no longer exists");
@@ -107,6 +109,8 @@ public class PersistMemberDelegate {
     @Transactional
     public Member addMembership(Long memberId, String invitedEmail, Organization organization, Role role,
             String invitedFirstName, String invitedLastName, MemberStatus status, String newIdentityId) {
+        // The organization before the person, in the order removing a member takes the two locks.
+        requireOwnerAssignableLocked(organization, role);
         Member stored = lockInvitedPerson(memberId, invitedEmail);
         Organization attached = organizationRepository.findById(organization.getId());
         if (attached == null) {
@@ -123,6 +127,27 @@ public class PersistMemberDelegate {
         membership.setInvitedFirstName(invitedFirstName);
         membership.setInvitedLastName(invitedLastName);
         return stored;
+    }
+
+    /**
+     * Refuses the owner's role in an organization of an association, decided on the organization as stored under its
+     * row lock ({@link OrganizationRepository#lockForOwnerChange}): the check before the invitation went out read the
+     * organization at the start of the request, and the platform admin may have attached it to an association since.
+     * Attaching takes the same lock, so either it comes first and the owner is refused here, or it comes after and
+     * turns the new owner into an admin like the others. Other roles need neither the lock nor the check.
+     *
+     * @throws BadRequestException
+     *             if the role is the owner's and the organization belongs to an association
+     */
+    private void requireOwnerAssignableLocked(Organization organization, Role role) {
+        if (role == null || !role.isOwnerRole()) {
+            return;
+        }
+        organizationRepository.lockForOwnerChange(organization);
+        if (organizationRepository.belongsToVerband(organization)) {
+            throw new BadRequestException("An organization of an association has no owners; the association's "
+                    + "managers act as its owners");
+        }
     }
 
     /**

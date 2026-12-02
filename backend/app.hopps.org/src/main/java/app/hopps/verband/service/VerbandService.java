@@ -203,21 +203,36 @@ public class VerbandService {
     @Transactional
     public VerbandRef createSubAssociation(Member member, String slug, NewVerbandInput input) {
         Verband parent = requireManaged(member, slug);
-        Verband child = new Verband(trim(input.name()), trim(input.slug()), parent);
-        Set<ConstraintViolation<Verband>> violations = validator.validate(child);
-        if (!violations.isEmpty()) {
-            throw new ConstraintViolationException(violations);
-        }
-        if (verbandRepository.findBySlug(child.getSlug()) != null) {
-            throw new NonUniqueConstraintViolation.NonUniqueConstraintViolationException(
-                    Set.of(new NonUniqueConstraintViolation("slug", child)));
-        }
-        verbandRepository.persist(child);
-        // Everyone who manages the parent manages the new one too.
-        verbandAccess.forgetAll();
+        Verband child = persistNew(input.name(), input.slug(), parent);
 
         LOG.info("Member {} created sub-association {} below {}", member.id, child.getSlug(), parent.getSlug());
         return VerbandRef.of(child);
+    }
+
+    /**
+     * Creates an association, below the given one or at the top. Nobody is appointed for it; whoever manages the parent
+     * manages it too.
+     *
+     * @throws ConstraintViolationException
+     *             if the name or slug is missing or invalid, or the slug is reserved
+     * @throws NonUniqueConstraintViolation.NonUniqueConstraintViolationException
+     *             if the slug is taken, also by a deleted association
+     */
+    @Transactional
+    public Verband persistNew(String name, String slug, Verband parent) {
+        Verband verband = new Verband(trim(name), trim(slug), parent);
+        Set<ConstraintViolation<Verband>> violations = validator.validate(verband);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
+        if (verbandRepository.findBySlug(verband.getSlug()) != null) {
+            throw new NonUniqueConstraintViolation.NonUniqueConstraintViolationException(
+                    Set.of(new NonUniqueConstraintViolation("slug", verband)));
+        }
+        verbandRepository.persist(verband);
+        // Everyone who manages the parent manages the new one too.
+        verbandAccess.forgetAll();
+        return verband;
     }
 
     /**
@@ -281,7 +296,7 @@ public class VerbandService {
     }
 
     /** The association above, unless there is none or it is deleted. */
-    private static Verband activeParent(Verband verband) {
+    static Verband activeParent(Verband verband) {
         Verband parent = verband.getParent();
         return parent == null || parent.getDeletedAt() != null ? null : parent;
     }
@@ -290,7 +305,7 @@ public class VerbandService {
         return value == null ? null : value.trim();
     }
 
-    private static Collator collator() {
+    static Collator collator() {
         return Collator.getInstance(Locale.GERMAN);
     }
 }
