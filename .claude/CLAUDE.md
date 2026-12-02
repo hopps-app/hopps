@@ -54,7 +54,7 @@ Hopps ist eine cloud-basierte Open-Source Buchhaltungssoftware mit KI für gemei
 - `/organization`, `/organizations` - Organisation CRUD, Registrierungsworkflow, Bommel-Zuordnung
 - `/bommel` - Baumstruktur-Management mit rekursiven Operationen
 - `/member` - Member-Verwaltung
-- `/category` - Kategorie-Verwaltung
+- `/category-groups` - Kategoriegruppen und Kategorien; Vorgaben des Besitzers über `PUT /category-groups/{id}/preset` und `PUT /category-groups/{id}/values/{valueId}/preset` (`MANAGE_CATEGORY_PRESETS`), vorgegebene Kategorien nur ausblendbar, Ergänzungsregel `NONE`/`CHILDREN_ONLY`/`FREE`
 - `/transactions` - Transaktionsdatensätze
 - `/documents` - Dokumenten-Upload und Abruf
 - `/statistics` - Auswertungen/Kennzahlen
@@ -62,6 +62,7 @@ Hopps ist eine cloud-basierte Open-Source Buchhaltungssoftware mit KI für gemei
 - `/upload-links/{bommelId}` - Upload-Link eines Bommels verwalten (erzeugen/neu erzeugen, widerrufen)
 - `/public/upload-links/{token}` - öffentlich (ohne Login): Upload-Seite-Infos und Beleg einreichen; rate-limitiert
 - `/verbaende` - Verbände (Übersicht, Organisationen und Unterverbände anlegen, Manager:innen)
+- `/verbaende/{slug}/category-groups` - Kategorien-Vorgaben eines Verbands (Vorlagen, als Kopie in jede Organisation darunter synchronisiert, `VerbandPresetService`)
 - `/admin/verbaende` - Verbände verwalten (Betreiber; anlegen, verschieben/umbenennen per PUT, Manager:innen, Organisationen zuordnen/lösen)
 - `/organization/my/verband-access` - Verband und Manager:innen der aktuellen Organisation
 - `/health` - Health-Check
@@ -82,9 +83,9 @@ ZUGFeRD-Rechnungsverarbeitung (XML aus PDFs extrahieren)
 
 ### Datenbank Setup
 - **Flyway Migrations:** `/src/main/resources/db/migration`
-- **Testdaten:** `/src/main/resources/db/testdata` (dev mode); Beispiel-Verband `landesverband-beispiel` mit Unterverband `bezirk-nord` (alice als Managerin) nur im Profil `%dev` in `src/main/resources/testdata/testdata-dev.yaml`
+- **Testdaten:** `/src/main/resources/db/testdata` (dev mode); Beispiel-Verband `landesverband-beispiel` (Kategorien-Vorgabe „Kostenstellen“, `CHILDREN_ONLY`) mit Unterverband `bezirk-nord` (alice als Managerin) nur im Profil `%dev` in `src/main/resources/testdata/testdata-dev.yaml`
 - **Multi-Database:** Separate DBs für org, keycloak
-- **Schema Version:** aktuell V1.0.51 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
+- **Schema Version:** aktuell V1.0.53 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
 
 ## Frontend
 
@@ -479,6 +480,8 @@ Organisation, nicht beim Identity Provider.
    gewährt eine Permission, wenn die Rolle des Members in seiner Organisation sie enthält (`AccessService`).
    Neue Permission: Enum-Wert plus Konstante in `Permission.Names`, Checker-Methode in `MemberPermissionCheckers`
    (mit `@Blocking` und `@ActivateRequestContext`, sonst gibt es ein stilles 403 ohne Log), Zuordnung in `Role`.
+   Beispiel: Kategorien pflegen Besitzer und Admins (`MANAGE_CATEGORIES`), Vorgaben festlegen nur Besitzer
+   (`MANAGE_CATEGORY_PRESETS`).
 3. **Im Endpoint bzw. Service erneut prüfen, auf welche Daten zugegriffen wird.** Die Annotation weiß nicht, welche
    Organisation oder welcher Bommel betroffen ist.
    - Entities nur über org-gescopte Repository-Methoden laden (z. B. `findByIdScoped`); gehört die Entity zu einer

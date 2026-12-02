@@ -16,6 +16,8 @@ import app.hopps.organization.domain.OrganizationType;
 import app.hopps.organization.model.OrganizationInput;
 import app.hopps.organization.repository.OrganizationRepository;
 import app.hopps.shared.bootstrap.TestdataBootstrapper;
+import app.hopps.shared.bootstrap.TestdataConfig;
+import app.hopps.shared.bootstrap.VerbandPresetDataLoader;
 import app.hopps.transaction.domain.Transaction;
 import app.hopps.transaction.domain.TransactionStatus;
 import app.hopps.transaction.repository.TransactionRepository;
@@ -146,6 +148,9 @@ class VerbandPresetTests {
 
     @Inject
     EntityManager entityManager;
+
+    @Inject
+    VerbandPresetDataLoader verbandPresetDataLoader;
 
     private long landesverbandId;
     private long bezirkId;
@@ -809,6 +814,32 @@ class VerbandPresetTests {
                 .statusCode(200)
                 .body("name", containsInAnyOrder("Turniere"))
                 .body("[0].inheritedExtensionRule", nullValue());
+    }
+
+    @Test
+    @DisplayName("a preset in the test data reaches the organizations below as it would through the association")
+    void testdataPresetIsSyncedBelow() {
+        TestdataConfig.VerbandCategoryGroupData preset = new TestdataConfig.VerbandCategoryGroupData();
+        preset.setVerbandId(landesverbandId);
+        preset.setName("Kostenstellen");
+        preset.setExtensionRule("CHILDREN_ONLY");
+        preset.setValues(List.of("Projekte", "Verwaltung"));
+        TestdataConfig config = new TestdataConfig();
+        config.setVerbandCategoryGroups(List.of(preset));
+
+        QuarkusTransaction.requiringNew().run(() -> verbandPresetDataLoader.loadData(config, entityManager));
+
+        for (String slug : List.of(KAELTEKRIEGER, BUEHNEFREI)) {
+            CategoryGroup copy = copy(slug, "Kostenstellen");
+            assertNotNull(copy, slug);
+            assertEquals(PresetSource.VERBAND, copy.getPresetSource());
+            assertEquals(ExtensionRule.CHILDREN_ONLY, copy.getExtensionRule());
+            assertFalse(copy.isRequired());
+            Map<String, CategoryGroupValue> values = values(copy.getId());
+            assertEquals(Set.of("Projekte", "Verwaltung"), values.keySet());
+            assertTrue(values.values().stream().allMatch(v -> v.isPreset() && v.getSourceValueId() != null));
+        }
+        assertNull(copy(GRUENES_HERZ, "Kostenstellen"));
     }
 
     // --- helpers --------------------------------------------------------------------------------------------------
