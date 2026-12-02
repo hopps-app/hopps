@@ -33,6 +33,7 @@ import { BaseButton } from '@/components/ui/shadecn/BaseButton';
 import TextField from '@/components/ui/TextField';
 import { useHasPermission } from '@/hooks/queries';
 import { useCountries } from '@/hooks/use-countries';
+import { useInstance } from '@/hooks/use-instance';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { useToast } from '@/hooks/use-toast';
 import { useUnsavedChangesWarning } from '@/hooks/use-unsaved-changes-warning';
@@ -488,6 +489,9 @@ function OrganizationDetailsSettingsView() {
     // Only the owner changes the organization details; everyone else sees them (issue #959).
     const canManageOrganization = useHasPermission('MANAGE_ORGANIZATION');
     const currentUserEmail = useStore((state) => state.user?.email)?.toLowerCase();
+    // With several organizations, a member who works here already changes their name and address themselves, so there
+    // is nothing to edit for them (the backend refuses a new name too).
+    const isSingleOrganization = useInstance().tenancy === 'single';
 
     const [memberToRemove, setMemberToRemove] = useState<OrganizationMemberResponse | null>(null);
     const [removingMember, setRemovingMember] = useState(false);
@@ -1000,17 +1004,19 @@ function OrganizationDetailsSettingsView() {
                                                     <StatusPill status={user.status ?? 'NO_ACCESS'} />
                                                     {canManageMembers && (
                                                         <span className="flex justify-end gap-1">
-                                                            <BaseButton
-                                                                type="button"
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                onClick={() => setMemberToEdit(user)}
-                                                                aria-label={t('organization.details.users.edit.button', { name })}
-                                                                title={t('organization.details.users.edit.button', { name })}
-                                                                className="h-8 w-8 text-[#9A9AA3] dark:text-[#7A7A86]"
-                                                            >
-                                                                <Pencil size={16} aria-hidden="true" />
-                                                            </BaseButton>
+                                                            {(user.status !== 'ACTIVE' || isSingleOrganization) && (
+                                                                <BaseButton
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    onClick={() => setMemberToEdit(user)}
+                                                                    aria-label={t('organization.details.users.edit.button', { name })}
+                                                                    title={t('organization.details.users.edit.button', { name })}
+                                                                    className="h-8 w-8 text-[#9A9AA3] dark:text-[#7A7A86]"
+                                                                >
+                                                                    <Pencil size={16} aria-hidden="true" />
+                                                                </BaseButton>
+                                                            )}
                                                             {/* Nobody can remove themselves, and only owners remove owners (the backend refuses too). */}
                                                             {!isCurrentUser && (user.role !== 'OWNER' || canManageOwners) && (
                                                                 <BaseButton

@@ -1,8 +1,7 @@
 import { OrganizationMemberResponse } from '@hopps/api-client';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { EditUserDialog } from '@/components/Organization/EditUserDialog';
-import { useStore } from '@/store/store';
 import { renderWithProviders, screen } from '@/test/test-utils';
 
 function member(status: 'ACTIVE' | 'INVITED'): OrganizationMemberResponse {
@@ -14,27 +13,15 @@ function renderDialog(status: 'ACTIVE' | 'INVITED') {
 }
 
 describe('EditUserDialog', () => {
-    beforeEach(() => {
-        useStore.setState({ instance: { tenancy: 'multi', setupRequired: false, organizationName: null } });
-    });
-
-    it('leaves the name of an active member to the person while there can be several organizations', () => {
-        renderDialog('ACTIVE');
-
-        expect(screen.getByLabelText(/First name/)).toHaveAttribute('readonly');
-        expect(screen.getByLabelText(/Last name/)).toHaveAttribute('readonly');
-        expect(screen.getByText('After their first sign-in, the person changes their name and email address in their profile.')).toBeInTheDocument();
-    });
-
-    it('lets the name of a pending invitation be corrected', () => {
+    it('lets name and address of a pending invitation be corrected', () => {
         renderDialog('INVITED');
 
         expect(screen.getByLabelText(/First name/)).not.toHaveAttribute('readonly');
         expect(screen.getByLabelText(/Last name/)).not.toHaveAttribute('readonly');
+        expect(screen.getByLabelText(/Email/)).not.toHaveAttribute('readonly');
     });
 
-    it('lets the admin correct the name of an active member with a single organization', () => {
-        useStore.setState({ instance: { tenancy: 'single', setupRequired: false, organizationName: 'Musterverein e.V.' } });
+    it('keeps the address of an active member, who changes it themselves', () => {
         renderDialog('ACTIVE');
 
         expect(screen.getByLabelText(/First name/)).not.toHaveAttribute('readonly');

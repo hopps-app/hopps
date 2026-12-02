@@ -426,7 +426,6 @@
                     "submit": "Save",
                     "success": "Changes saved",
                     "alreadyMember": "This person is already a member of the organization.",
-                    "allLocked": "After their first sign-in, the person changes their name and email address in their profile.",
                     "nameManagedByPerson": "The person changes their name in their profile.",
                     "error": "The changes could not be saved."
                 },
