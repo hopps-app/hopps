@@ -8,6 +8,7 @@ import app.hopps.member.domain.Role;
 import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.OrganizationRepository;
+import app.hopps.verband.repository.VerbandManagerRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
@@ -27,6 +28,9 @@ public class PersistMemberDelegate {
 
     @Inject
     BommelRepository bommelRepository;
+
+    @Inject
+    VerbandManagerRepository verbandManagerRepository;
 
     /**
      * Links an invited member to their organization and persists them. {@code Member} owns the {@code member_verein}
@@ -270,7 +274,8 @@ public class PersistMemberDelegate {
     /**
      * Takes a person out of an organization: the membership and the role on it go, they are no longer the responsible
      * person of any of its bommels (also when they stay in another organization), and a person without any membership
-     * left is deleted. Their identity provider account stays untouched.
+     * left is deleted, unless they manage an association and so still work in hopps. Their identity provider account
+     * stays untouched.
      */
     @Transactional
     public void removeMembership(Long memberId, Organization organization) {
@@ -293,7 +298,8 @@ public class PersistMemberDelegate {
                 .setParameter("memberId", member.id)
                 .setParameter("organizationId", attached.getId())
                 .getSingleResult();
-        if (otherMemberships == 0) {
+        // An association manager needs no membership: they stay, and keep their access through the association.
+        if (otherMemberships == 0 && !verbandManagerRepository.isManagerAnywhere(member.id)) {
             // Safety net for bommels outside their organizations (stored before body ids were checked).
             bommelRepository.update("responsibleMember = null where responsibleMember = ?1", member);
             memberRepository.delete(member);

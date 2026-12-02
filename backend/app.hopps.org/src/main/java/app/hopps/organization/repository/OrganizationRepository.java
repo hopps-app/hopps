@@ -36,6 +36,14 @@ public class OrganizationRepository implements PanacheRepository<Organization> {
     }
 
     /**
+     * Whether the organization belongs to an association, as stored. Call it after {@link #lockForOwnerChange}, so it
+     * stays that way until the current transaction ends.
+     */
+    public boolean belongsToVerband(Organization organization) {
+        return count("id = ?1 and verband is not null", organization.getId()) > 0;
+    }
+
+    /**
      * The member's role in the organization as stored, read from the database even if the member and their memberships
      * are already loaded, so a role changed by another transaction in the meantime counts. Call it after
      * {@link #lockForOwnerChange}, so it stays that way until the current transaction ends.

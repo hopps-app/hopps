@@ -104,7 +104,7 @@ public class OrganizationMemberService {
      */
     public Member addMember(Organization organization, Member member, Role role, Member currentUser) {
         accessService.require(currentUser, Permission.MANAGE_MEMBERS, organization);
-        requireAssignable(role);
+        requireAssignable(role, organization);
         requireManageOwnersIfOwnerRole(role, currentUser, organization);
 
         LOG.info("Adding member {} to organization {}", member.getEmail(), organization.getSlug());
@@ -272,7 +272,7 @@ public class OrganizationMemberService {
     @Transactional
     public Member changeRole(Organization organization, long memberId, Role role, Member currentUser) {
         accessService.require(currentUser, Permission.MANAGE_ROLES, organization);
-        requireAssignable(role);
+        requireAssignable(role, organization);
         requireManageOwnersIfOwnerRole(role, currentUser, organization);
 
         Member member = memberRepository.findById(memberId);
@@ -441,9 +441,21 @@ public class OrganizationMemberService {
         return value == null || value.isBlank() ? fallback : value.trim();
     }
 
-    private static void requireAssignable(Role role) {
+    /**
+     * Checked before whether the current user may hand out the role, so that the owner's role in an organization of an
+     * association is refused as not assignable (400) to anyone, rather than as forbidden to an admin only.
+     *
+     * @throws BadRequestException
+     *             if no role is given, the role is hidden, or it is the owner's and the organization belongs to an
+     *             association, whose managers act as its owners instead
+     */
+    private static void requireAssignable(Role role, Organization organization) {
         if (role == null || !role.isAssignable()) {
             throw new BadRequestException("Role " + role + " cannot be assigned");
+        }
+        if (role.isOwnerRole() && organization.getVerband() != null) {
+            throw new BadRequestException("An organization of an association has no owners; the association's "
+                    + "managers act as its owners");
         }
     }
 
@@ -451,11 +463,18 @@ public class OrganizationMemberService {
      * Keeps at least one owner. Called with the organization's row lock taken ({@link #lockAndReadRole}), which makes
      * owner changes run one after the other, so two owners who demote or remove each other at once cannot both pass:
      * the second one finds the first one's change committed and no owner left besides themselves.
+     * <p>
+     * An organization of an association needs no owner of its own, as the association's managers act as its owners: an
+     * owner left there from before can step down or go. Whether it belongs to an association is read as stored, under
+     * the same lock.
      *
      * @throws LastOwnerException
-     *             if the member is the organization's last owner
+     *             if the member is the last owner of an organization without an association
      */
     private void requireAnotherOwnerLocked(Organization organization, Member leaving) {
+        if (organizationRepository.belongsToVerband(organization)) {
+            return;
+        }
         if (organizationRepository.countOwnersExcept(organization, leaving) == 0) {
             throw new LastOwnerException();
         }
@@ -485,7 +504,7 @@ public class OrganizationMemberService {
      * provider (Keycloak or Authentik) stays untouched, so they can still log in there, just no longer into this
      * organization. Their roles within the organization go with them, they are no longer the responsible person of any
      * of its bommels (also when they stay in another organization), and a member without any organization left is
-     * deleted entirely.
+     * deleted entirely, unless they manage an association.
      *
      * @param organization
      *            the current user's organization
@@ -529,8 +548,8 @@ public class OrganizationMemberService {
 
     /**
      * Lets a person leave an organization themselves. It ends the same way as {@link #removeMember}: their role there
-     * and their responsibility for its bommels go, a person without any organization left is deleted, and their account
-     * at the identity provider stays.
+     * and their responsibility for its bommels go, a person without any organization left is deleted (unless they
+     * manage an association), and their account at the identity provider stays.
      *
      * @param currentUser
      *            the member leaving

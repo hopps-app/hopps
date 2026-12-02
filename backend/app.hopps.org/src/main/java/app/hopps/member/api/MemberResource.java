@@ -4,6 +4,7 @@ import app.hopps.member.api.dto.CurrentOrganizationInput;
 import app.hopps.member.api.dto.MyOrganizationResponse;
 import app.hopps.member.api.dto.MyProfileResponse;
 import app.hopps.member.domain.Member;
+import app.hopps.member.domain.Role;
 import app.hopps.member.model.MemberProfileInput;
 import app.hopps.organization.domain.Organization;
 import app.hopps.organization.service.OrganizationMemberService;
@@ -84,7 +85,7 @@ public class MemberResource {
     @GET
     @Path("me/organizations")
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "getMyOrganizations", summary = "List my organizations", description = "Returns every organization the current user may act in, sorted by name, with their role in each. `current` marks the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one).")
+    @Operation(operationId = "getMyOrganizations", summary = "List my organizations", description = "Returns every organization the current user may act in, sorted by name, with their role in each. Organizations the user reaches as a manager of their association, without a membership, have no role and name the association in `viaVerband`. `current` marks the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one).")
     @APIResponse(responseCode = "200", description = "The organizations of the current user", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = MyOrganizationResponse.class)))
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "User is not a member of any organization (code NO_ORGANIZATION_ACCESS), or the requested organization is not accessible (code ORGANIZATION_NOT_ACCESSIBLE)")
@@ -93,22 +94,35 @@ public class MemberResource {
         Organization current = securityUtils.getUserOrganization(securityContext);
         return organizationResolver.accessibleOrganizations(me)
                 .stream()
-                .map(organization -> new MyOrganizationResponse(
-                        organization.getSlug(),
-                        organization.getName(),
-                        me.getRole(organization).orElse(null),
-                        organization.getId().equals(current.getId())))
+                .map(organization -> myOrganization(me, organization, current))
                 .toList();
+    }
+
+    /**
+     * The organization with the user's role there, or, without a membership, the association the organization belongs
+     * to: the user can only reach it as a manager of that association or of one above it.
+     */
+    private static MyOrganizationResponse myOrganization(Member me, Organization organization, Organization current) {
+        Role role = me.getRole(organization).orElse(null);
+        String viaVerband = role == null && organization.getVerband() != null
+                ? organization.getVerband().getSlug()
+                : null;
+        return new MyOrganizationResponse(
+                organization.getSlug(),
+                organization.getName(),
+                role,
+                organization.getId().equals(current.getId()),
+                viaVerband);
     }
 
     @DELETE
     @Path("me/organizations/{slug}")
-    @Operation(operationId = "leaveMyOrganization", summary = "Leave an organization", description = "Ends the current user's membership in the organization. Their role there and their responsibility for its bommels go with it. Someone who leaves their last organization is removed from hopps entirely; their login account at the identity provider stays. The last owner cannot leave.")
+    @Operation(operationId = "leaveMyOrganization", summary = "Leave an organization", description = "Ends the current user's membership in the organization. Their role there and their responsibility for its bommels go with it. Someone who leaves their last organization is removed from hopps entirely, unless they manage an association; their login account at the identity provider stays. The last owner cannot leave, except in an organization of an association, whose managers act as its owners.")
     @APIResponse(responseCode = "204", description = "Membership ended")
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "No member is linked to this account (code NO_ORGANIZATION_ACCESS)")
     @APIResponse(responseCode = "404", description = "The user has no membership in an organization with that slug")
-    @APIResponse(responseCode = "409", description = "The user is the organization's last owner (code LAST_OWNER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+    @APIResponse(responseCode = "409", description = "The user is the last owner of an organization without an association (code LAST_OWNER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public Response leaveMyOrganization(@Context SecurityContext securityContext,
             @PathParam("slug") @Parameter(description = "The slug of the organization to leave") String slug) {
         Member me = securityUtils.getCurrentUser(securityContext);

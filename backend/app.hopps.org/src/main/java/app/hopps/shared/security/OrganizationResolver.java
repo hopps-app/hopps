@@ -4,6 +4,7 @@ import app.hopps.member.domain.Member;
 import app.hopps.member.domain.MemberOrganization;
 import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.OrganizationRepository;
+import app.hopps.verband.service.VerbandAccess;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -13,13 +14,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The one place that decides which organization a request acts in, and which organizations a member may act in at all.
  * {@link OrganizationContext}, {@link SecurityUtils} and {@link MemberPermissionCheckers} all go through here, so
  * repositories, endpoints and permission checks agree on the organization.
  * <p>
- * Access means membership for now; deleted organizations are never accessible. Every decision goes through
+ * Access means a membership, or managing the association the organization belongs to (or one above it, see
+ * {@link VerbandAccess}); deleted organizations are never accessible. Every decision goes through
  * {@link #accessibleOrganizations(Member)}, so a further kind of access is added there and nowhere else.
  */
 @ApplicationScoped
@@ -28,12 +31,16 @@ public class OrganizationResolver {
     @Inject
     OrganizationRepository organizationRepository;
 
+    @Inject
+    VerbandAccess verbandAccess;
+
     /**
      * Resolves the organization a request acts in.
      * <ol>
      * <li>With a requested slug: the accessible organization with that slug.</li>
      * <li>Otherwise the organization the member last selected, if they still have access to it.</li>
-     * <li>Otherwise the organization of their oldest membership.</li>
+     * <li>Otherwise the organization of their oldest membership. An organization reached through an association only is
+     * never picked on its own: a manager without a membership selects one first, and until then has none.</li>
      * </ol>
      *
      * @param member
@@ -77,7 +84,8 @@ public class OrganizationResolver {
     }
 
     /**
-     * The organizations the member may act in, sorted by name the German way (so "Ä" sorts with "A").
+     * The organizations the member may act in, sorted by name the German way (so "Ä" sorts with "A"): those of their
+     * memberships and those of the associations they manage, including all sub-associations.
      * <p>
      * Loaded by the ids of the memberships, never through the memberships' organizations themselves: those are lazy
      * proxies, and initializing one of a deleted organization fails, since {@link Organization} hides deleted rows.
@@ -88,12 +96,19 @@ public class OrganizationResolver {
                 .map(OrganizationResolver::organizationIdOf)
                 .distinct()
                 .toList();
-        if (ids.isEmpty()) {
+        Set<Long> verbandIds = verbandAccess.managedVerbandIds(member);
+        List<Organization> organizations;
+        if (ids.isEmpty() && verbandIds.isEmpty()) {
             return List.of();
+        } else if (verbandIds.isEmpty()) {
+            organizations = organizationRepository.list("id in ?1", ids);
+        } else if (ids.isEmpty()) {
+            organizations = organizationRepository.list("verband.id in ?1", verbandIds);
+        } else {
+            organizations = organizationRepository.list("id in ?1 or verband.id in ?2", ids, verbandIds);
         }
         Collator collator = Collator.getInstance(Locale.GERMAN);
-        return organizationRepository.list("id in ?1", ids)
-                .stream()
+        return organizations.stream()
                 .filter(OrganizationResolver::isActive)
                 .sorted(Comparator.comparing(Organization::getName, collator))
                 .toList();

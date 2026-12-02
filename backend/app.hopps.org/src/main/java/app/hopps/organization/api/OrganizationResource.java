@@ -397,7 +397,7 @@ public class OrganizationResource {
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(operationId = "addOrganizationMember", summary = "Add a member to my organization", description = "Adds a person to the current user's organization with the given role (ADMIN for the board, TREASURER or VIEWER; OWNER to appoint a further owner; TREASURER if none is given) and gives them access to the app. Needs the MANAGE_MEMBERS permission, and MANAGE_OWNERS for the owner role. With Keycloak, an account is provisioned and Keycloak emails them an invitation link in which they set their own password. With Authentik, an existing account for that email is linked: if it was never used, Authentik emails it the set-password link; if its person logs in with it already, hopps emails them a notice. Otherwise an account is created and Authentik emails the link, or, without a mail server, the returned member carries it as setupLink for the inviting admin to pass on. The link is only handed out on an installation with a single organization (tenancy mode single); with several organizations an invitation that could not be emailed is INVITATION_FAILED without a link. A person who already has a hopps account (from another organization) keeps it: they become a member right away and hopps emails them a notice instead. The answer is the same in both cases, so it does not tell whether the person had an account: the entered name, the role, and the status of the email, INVITED if it went out, INVITATION_FAILED if not (the account exists either way). Until the person first works in the organization, the entry carries no phone number or position. Only a person who already belongs to this organization is answered differently, with 409 ALREADY_MEMBER.")
     @APIResponse(responseCode = "201", description = "Member added to the organization", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OrganizationMemberResponse.class)))
-    @APIResponse(responseCode = "400", description = "Validation of fields failed, or a role that cannot be given")
+    @APIResponse(responseCode = "400", description = "Validation of fields failed, or a role that cannot be given (also the owner role in an organization of an association, whose managers act as its owners)")
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "The current user may not manage members, or not owners when the owner role was given")
     @APIResponse(responseCode = "404", description = "Organization not found for user")
@@ -432,11 +432,11 @@ public class OrganizationResource {
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(operationId = "changeOrganizationMemberRole", summary = "Change a member's role", description = "Gives a member of the current user's organization another role: OWNER, ADMIN (board), TREASURER or VIEWER. Needs the MANAGE_ROLES permission, and MANAGE_OWNERS to make someone an owner or to change an owner, so there is always at least one owner. Nobody can change their own role. The new role applies with the member's next request.")
     @APIResponse(responseCode = "200", description = "Role changed; the member with the new role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OrganizationMemberResponse.class)))
-    @APIResponse(responseCode = "400", description = "No role, or a role that cannot be given, was given")
+    @APIResponse(responseCode = "400", description = "No role, or a role that cannot be given, was given (also the owner role in an organization of an association, whose managers act as its owners)")
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "The current user may not manage roles, or not owners when an owner is involved")
     @APIResponse(responseCode = "404", description = "No member with that id in the current user's organization")
-    @APIResponse(responseCode = "409", description = "The member is the current user, or the organization's last owner, who stays an owner (code LAST_OWNER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+    @APIResponse(responseCode = "409", description = "The member is the current user, or the last owner of an organization without an association, who stays an owner (code LAST_OWNER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public OrganizationMemberResponse changeMemberRole(@Context SecurityContext securityContext,
             @PathParam("memberId") @Parameter(description = "Id of the member whose role changes") long memberId,
             @Parameter(description = "The new role") MemberRoleInput input) {
@@ -499,7 +499,7 @@ public class OrganizationResource {
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "The current user may not manage members, or not owners when the member is one")
     @APIResponse(responseCode = "404", description = "No member with that id in the current user's organization")
-    @APIResponse(responseCode = "409", description = "The member to remove is the current user, or the organization's last owner (code LAST_OWNER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+    @APIResponse(responseCode = "409", description = "The member to remove is the current user, or the last owner of an organization without an association (code LAST_OWNER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public Response removeMemberFromMyOrganization(@Context SecurityContext securityContext,
             @PathParam("memberId") @Parameter(description = "Id of the member to remove") long memberId) {
         Member currentUser = securityUtils.getCurrentUser(securityContext);
