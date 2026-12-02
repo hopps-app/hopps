@@ -568,7 +568,24 @@ categoryGroups:
     bommelIds: [28, 30]
     values: ["Kulturfonds Bayern 2026", "Jugendkultur Pfaffenhofen"]
 
+# A sample association to try association management with alice: she manages "Landesverband Beispiel" and through it
+# its district "Bezirk Nord". Grünes Herz (2) belongs to the state association, Kältekrieger (3) to the district; their
+# owners became admins, as the managers act as owners there. Bühnefrei (4), where alice is the owner, belongs to none.
+verbaende:
+  - id: 1
+    slug: "landesverband-beispiel"
+    name: "Landesverband Beispiel"
+    organizationIds: [2]
+    managerIds: [21]
+
+  - id: 2
+    slug: "bezirk-nord"
+    name: "Bezirk Nord"
+    parentId: 1
+    organizationIds: [3]
+
 sequences:
+  verband_seq: 2
   Document_SEQ: 300
   BankTransaction_SEQ: 400
   Transaction_SEQ: 700
