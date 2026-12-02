@@ -1,5 +1,6 @@
 package app.hopps.organization.service;
 
+import app.hopps.bommel.repository.BommelRepository;
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.MemberOrganization;
 import app.hopps.member.domain.MemberStatus;
@@ -11,7 +12,9 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
+import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response;
 
 @ApplicationScoped
 @SuppressWarnings("java:S6813")
@@ -22,6 +25,9 @@ public class PersistMemberDelegate {
 
     @Inject
     OrganizationRepository organizationRepository;
+
+    @Inject
+    BommelRepository bommelRepository;
 
     /**
      * Links an invited member to their organization and persists them. {@code Member} owns the {@code member_verein}
@@ -36,9 +42,13 @@ public class PersistMemberDelegate {
      * <p>
      * The membership takes the invitation's status from the member (set by the identity provider call) and the name it
      * was sent to.
+     *
+     * @param accountCreated
+     *            whether the invitation created the identity provider account, rather than linking one that existed
+     *            already
      */
     @Transactional
-    public void persistMember(@Valid Member member, Organization organization, Role role) {
+    public void persistMember(@Valid Member member, Organization organization, Role role, boolean accountCreated) {
         Organization attached = organizationRepository.findById(organization.getId());
         if (attached == null) {
             throw new NotFoundException("Organization " + organization.getId() + " no longer exists");
@@ -49,6 +59,7 @@ public class PersistMemberDelegate {
         membership.setStatus(member.getStatus());
         membership.setInvitedFirstName(member.getFirstName());
         membership.setInvitedLastName(member.getLastName());
+        membership.setCreatedByInvitation(accountCreated);
         attached.addMember(member, role);
         memberRepository.persist(member);
     }
@@ -127,46 +138,129 @@ public class PersistMemberDelegate {
     }
 
     /**
-     * Writes corrected details onto the stored member: name, email, and the identity provider's user id and status from
-     * a repeated invitation.
-     * <p>
-     * A pending invitation is listed under the name it went out to, so a name sent with the correction applies there
-     * too, but only to the membership in the organization of the request: another organization's list is never touched
-     * from here. Names that were not sent leave the invitation name as it is, so the account's name never shows up in
-     * place of the one the person was invited under.
+     * Corrects the name of a member in the organization of the request. While the membership there is pending, only the
+     * name the invitation went out under changes: the person's own name stays, as it belongs to their account and shows
+     * in every other organization. Once the membership is {@link MemberStatus#ACTIVE}, the person's name changes.
      *
+     * @param firstName
+     *            the first name sent with the correction, or null if none was sent
+     * @param lastName
+     *            the last name sent with the correction, or null if none was sent
+     *
+     * @return the stored member
+     */
+    @Transactional
+    public Member correctName(Long memberId, Organization organization, String firstName, String lastName) {
+        Member stored = memberRepository.findById(memberId);
+        if (stored == null) {
+            throw new NotFoundException("Member " + memberId + " no longer exists");
+        }
+        MemberOrganization membership = stored.membershipIn(organization)
+                .orElseThrow(() -> new NotFoundException("Member " + memberId + " left the organization"));
+        if (membership.getStatus() == MemberStatus.ACTIVE) {
+            if (firstName != null) {
+                stored.setFirstName(firstName);
+            }
+            if (lastName != null) {
+                stored.setLastName(lastName);
+            }
+        } else {
+            if (firstName != null) {
+                membership.setInvitedFirstName(firstName);
+            }
+            if (lastName != null) {
+                membership.setInvitedLastName(lastName);
+            }
+        }
+        return stored;
+    }
+
+    /**
+     * Moves a pending invitation to a corrected address: the email, the identity provider's user id and the outcome of
+     * the repeated invitation are written onto the person. Only allowed for a person that exists for this invitation
+     * alone (see {@link #isOwnedByInvitation}); this is checked again here, inside the transaction, so a membership
+     * added or a login made meanwhile is never overwritten. The person's own name stays, only a name sent with the
+     * correction goes to the invitation.
+     *
+     * @param corrected
+     *            the person's id with the new email, user id, status and setup link
      * @param organization
      *            the organization of the request
      * @param invitedFirstName
      *            the first name sent with the correction, or null if none was sent
      * @param invitedLastName
      *            the last name sent with the correction, or null if none was sent
+     * @param accountCreated
+     *            whether the repeated invitation created the identity provider account for the new address
      *
      * @return the stored member with the new details
+     *
+     * @throws ClientErrorException
+     *             (409 Conflict) if the person no longer exists for this invitation alone
      */
     @Transactional
-    public Member updateMember(@Valid Member corrected, Organization organization, String invitedFirstName,
-            String invitedLastName) {
+    public Member moveInvitation(@Valid Member corrected, Organization organization, String invitedFirstName,
+            String invitedLastName, boolean accountCreated) {
         Member stored = memberRepository.findById(corrected.id);
         if (stored == null) {
             throw new NotFoundException("Member " + corrected.id + " no longer exists");
         }
-        stored.setFirstName(corrected.getFirstName());
-        stored.setLastName(corrected.getLastName());
-        stored.membershipIn(organization)
-                .filter(membership -> membership.getStatus() != MemberStatus.ACTIVE)
-                .ifPresent(membership -> {
-                    if (invitedFirstName != null) {
-                        membership.setInvitedFirstName(invitedFirstName);
-                    }
-                    if (invitedLastName != null) {
-                        membership.setInvitedLastName(invitedLastName);
-                    }
-                });
+        if (!isOwnedByInvitation(stored, organization)) {
+            throw new ClientErrorException("The invited person has another membership or has logged in meanwhile",
+                    Response.Status.CONFLICT);
+        }
+        MemberOrganization membership = stored.membershipIn(organization).orElseThrow();
+        if (invitedFirstName != null) {
+            membership.setInvitedFirstName(invitedFirstName);
+        }
+        if (invitedLastName != null) {
+            membership.setInvitedLastName(invitedLastName);
+        }
+        membership.setStatus(corrected.getStatus());
+        membership.setCreatedByInvitation(accountCreated);
         stored.setEmail(corrected.getEmail());
         stored.setKeycloakId(corrected.getKeycloakId());
         stored.setStatus(corrected.getStatus());
         stored.setSetupLink(corrected.getSetupLink());
         return stored;
+    }
+
+    /**
+     * Whether the person exists for their pending invitation into this organization alone: it is their only membership,
+     * the invitation created their identity provider account, and they have never logged in. Only such a person may
+     * move to a corrected address; anyone else keeps their account.
+     */
+    public static boolean isOwnedByInvitation(Member member, Organization organization) {
+        if (member.getStatus() == MemberStatus.ACTIVE || member.getMemberships().size() != 1) {
+            return false;
+        }
+        return member.membershipIn(organization)
+                .filter(membership -> membership.getStatus() != MemberStatus.ACTIVE)
+                .filter(MemberOrganization::isCreatedByInvitation)
+                .isPresent();
+    }
+
+    /**
+     * Takes a person out of an organization: the membership and the role on it go, they are no longer the responsible
+     * person of any of its bommels (also when they stay in another organization), and a person without any membership
+     * left is deleted. Their identity provider account stays untouched.
+     */
+    @Transactional
+    public void removeMembership(Long memberId, Organization organization) {
+        Member member = memberRepository.findById(memberId);
+        Organization attached = organizationRepository.findById(organization.getId());
+        if (member == null || attached == null) {
+            return;
+        }
+        // A former member is no longer responsible for any bommel of the organization, even if they stay in another.
+        bommelRepository.clearResponsibleMember(member, attached);
+        // Role lives on the same membership row, so removing it takes the role with it.
+        member.removeOrganization(attached);
+
+        if (member.getOrganizations().isEmpty()) {
+            // Safety net for bommels outside their organizations (stored before body ids were checked).
+            bommelRepository.update("responsibleMember = null where responsibleMember = ?1", member);
+            memberRepository.delete(member);
+        }
     }
 }

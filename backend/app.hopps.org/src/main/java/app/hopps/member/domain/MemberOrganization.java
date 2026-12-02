@@ -60,6 +60,14 @@ public class MemberOrganization extends PanacheEntity {
     @Column(name = "invited_last_name")
     private String invitedLastName;
 
+    /**
+     * Whether the invitation behind this membership created the person's identity provider account. Only then, while
+     * the account is unused and this is the person's only membership, may correcting the address move the person and
+     * their account to the new address; any other person keeps their account.
+     */
+    @Column(name = "created_by_invitation", nullable = false)
+    private boolean createdByInvitation;
+
     protected MemberOrganization() {
         // for JPA
     }
@@ -108,5 +116,13 @@ public class MemberOrganization extends PanacheEntity {
 
     public void setInvitedLastName(String invitedLastName) {
         this.invitedLastName = invitedLastName;
+    }
+
+    public boolean isCreatedByInvitation() {
+        return createdByInvitation;
+    }
+
+    public void setCreatedByInvitation(boolean createdByInvitation) {
+        this.createdByInvitation = createdByInvitation;
     }
 }

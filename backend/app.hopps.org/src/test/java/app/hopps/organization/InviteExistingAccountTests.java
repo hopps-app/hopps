@@ -63,6 +63,9 @@ class InviteExistingAccountTests {
     private static final String BOB_EMAIL = "bob@example.test";
     private static final String BOB_KEYCLOAK_ID = "00000000-0000-0000-0000-000000000023";
     private static final String NEW_EMAIL = "noch-kein-konto@example.test";
+    /** An address of Emanuel's that has no hopps account, for him to try to take an invited person's account over. */
+    private static final String EMANUEL_PRIVATE_EMAIL = "emanuel.privat@example.test";
+    private static final String CORRECTED_EMAIL = "korrigiert@example.test";
     private static final String GRUENES_HERZ = "gruenes-herz-ev";
     private static final String BUEHNEFREI = "buehnefrei-ev";
     /** "Fundraising & Spenden", a child of gruenes-herz-ev's root. */
@@ -119,6 +122,8 @@ class InviteExistingAccountTests {
         UsersResource users = keycloak.realm(realmName).users();
         users.searchByEmail(NEW_EMAIL, true).forEach(user -> users.delete(user.getId()).close());
         users.searchByEmail(BOB_EMAIL, true).forEach(user -> users.delete(user.getId()).close());
+        users.searchByEmail(EMANUEL_PRIVATE_EMAIL, true).forEach(user -> users.delete(user.getId()).close());
+        users.searchByEmail(CORRECTED_EMAIL, true).forEach(user -> users.delete(user.getId()).close());
     }
 
     @Test
@@ -439,6 +444,193 @@ class InviteExistingAccountTests {
                 .then()
                 .statusCode(200)
                 .body("responsibleMember", is(Map.of("id", bobId)));
+    }
+
+    @Test
+    @DisplayName("never hands the account of a person who never logged in to the address of a correction")
+    void correctingTheAddressNeverTakesOverAnAccountThatWasNeverUsed() {
+        // Bob was invited to buehnefrei-ev and has never logged in: an account without a password.
+        String accountId = bobNeverLoggedIn();
+        pretendTheIdentityProviderSendsInvitations();
+        int bobId = invite(BOB_EMAIL).path("id");
+
+        // Emanuel tries to move Bob's invitation, and with it Bob's account, to an address of his own.
+        ExtractableResponse<Response> corrected = correct(bobId,
+                "{\"email\": \"" + EMANUEL_PRIVATE_EMAIL + "\"}");
+
+        assertEquals(EMANUEL_PRIVATE_EMAIL, corrected.path("email"));
+        assertEquals("Robert", corrected.path("firstName"));
+        assertEquals("TREASURER", corrected.path("role"));
+        int newId = corrected.path("id");
+        assertTrue(newId != bobId, "the new address is an invitation of its own");
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member bob = memberRepository.findById((long) bobId);
+            assertEquals(BOB_EMAIL, bob.getEmail());
+            assertEquals(accountId, bob.getKeycloakId());
+            assertEquals("Bob", bob.getFirstName());
+            assertEquals("Mustermann", bob.getLastName());
+            assertEquals(MemberStatus.INVITED, bob.getStatus());
+            assertTrue(bob.membershipIn(organizationRepository.findBySlug(GRUENES_HERZ)).isEmpty());
+            MemberOrganization own = bob.membershipIn(organizationRepository.findBySlug(BUEHNEFREI)).orElseThrow();
+            assertEquals(Role.ADMIN, own.getRole());
+            assertEquals(MemberStatus.INVITED, own.getStatus());
+
+            Member invited = memberRepository.findByEmail(EMANUEL_PRIVATE_EMAIL);
+            assertEquals((long) newId, invited.id);
+            assertTrue(!accountId.equals(invited.getKeycloakId()), "the new address has an account of its own");
+            MemberOrganization invitation = invited.membershipIn(organizationRepository.findBySlug(GRUENES_HERZ))
+                    .orElseThrow();
+            assertEquals(Role.TREASURER, invitation.getRole());
+            assertEquals("Robert", invitation.getInvitedFirstName());
+            assertEquals("Baumeister", invitation.getInvitedLastName());
+        });
+        // Bob's account at the identity provider stays his.
+        List<UserRepresentation> bobsAccounts = keycloak.realm(realmName).users().searchByEmail(BOB_EMAIL, true);
+        assertEquals(1, bobsAccounts.size());
+        assertEquals(accountId, bobsAccounts.get(0).getId());
+        verify(identityProvisioning, never()).deleteUnusedUser(accountId);
+    }
+
+    @Test
+    @DisplayName("takes a person with an account out of the organization and invites the corrected address instead")
+    void correctingTheAddressOfAnExistingPersonInvitesTheNewAddress() {
+        int bobId = invite(BOB_EMAIL).path("id");
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\":\"Fundraising & Spenden\",\"emoji\":\"\",\"responsibleMember\":{\"id\":" + bobId
+                        + "}}")
+                .when()
+                .put("/bommel/{id}", GRUENES_HERZ_CHILD_BOMMEL)
+                .then()
+                .statusCode(200);
+
+        ExtractableResponse<Response> corrected = correct(bobId, "{\"email\": \"" + CORRECTED_EMAIL + "\"}");
+
+        assertEquals(CORRECTED_EMAIL, corrected.path("email"));
+        assertEquals("Robert", corrected.path("firstName"));
+        assertEquals("Baumeister", corrected.path("lastName"));
+        assertTrue((int) corrected.path("id") != bobId);
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member bob = memberRepository.findById((long) bobId);
+            assertEquals(BOB_EMAIL, bob.getEmail());
+            assertEquals(BOB_KEYCLOAK_ID, bob.getKeycloakId());
+            assertEquals("Bob", bob.getFirstName());
+            assertEquals(MemberStatus.ACTIVE, bob.getStatus());
+            assertEquals(1, bob.getMemberships().size());
+            assertEquals(Role.ADMIN, bob.getRole(organizationRepository.findBySlug(BUEHNEFREI)).orElseThrow());
+
+            Member invited = memberRepository.findByEmail(CORRECTED_EMAIL);
+            assertEquals(Role.TREASURER,
+                    invited.getRole(organizationRepository.findBySlug(GRUENES_HERZ)).orElseThrow());
+        });
+
+        given()
+                .when()
+                .get("/organization/" + GRUENES_HERZ + "/members")
+                .then()
+                .statusCode(200)
+                .body("find { it.email == '" + BOB_EMAIL + "' }", nullValue())
+                .body("find { it.email == '" + CORRECTED_EMAIL + "' }.firstName", is("Robert"));
+        // Bob is no longer responsible for anything in the organization he left.
+        given()
+                .when()
+                .get("/bommel/{id}", GRUENES_HERZ_CHILD_BOMMEL)
+                .then()
+                .statusCode(200)
+                .body("responsibleMember", nullValue());
+    }
+
+    @Test
+    @DisplayName("moves an invitation whose account was made for it and drops that unused account, like before")
+    void correctingTheAddressOfANewAccountMovesTheInvitation() {
+        int id = invite(NEW_EMAIL).path("id");
+        String oldAccountId = keycloak.realm(realmName).users().searchByEmail(NEW_EMAIL, true).get(0).getId();
+        pretendTheIdentityProviderSendsInvitations();
+
+        ExtractableResponse<Response> corrected = correct(id, "{\"email\": \"" + CORRECTED_EMAIL + "\"}");
+
+        assertEquals(id, (int) corrected.path("id"));
+        assertEquals(CORRECTED_EMAIL, corrected.path("email"));
+        assertEquals("INVITED", corrected.path("status"));
+        UsersResource users = keycloak.realm(realmName).users();
+        assertTrue(users.searchByEmail(NEW_EMAIL, true).isEmpty(), "the unused account is gone");
+        String newAccountId = users.searchByEmail(CORRECTED_EMAIL, true).get(0).getId();
+        verify(identityProvisioning).deleteUnusedUser(oldAccountId);
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member moved = memberRepository.findById((long) id);
+            assertEquals(CORRECTED_EMAIL, moved.getEmail());
+            assertEquals(newAccountId, moved.getKeycloakId());
+            assertEquals(MemberStatus.INVITED,
+                    moved.membershipIn(organizationRepository.findBySlug(GRUENES_HERZ)).orElseThrow().getStatus());
+        });
+    }
+
+    @Test
+    @DisplayName("corrects only the invitation's name of a pending invitation, never the account's")
+    void correctingTheNameOfAPendingInvitationLeavesTheAccount() {
+        int bobId = invite(BOB_EMAIL).path("id");
+
+        ExtractableResponse<Response> corrected = correct(bobId, "{\"firstName\": \"Roberta\"}");
+
+        assertEquals(bobId, (int) corrected.path("id"));
+        assertEquals("Roberta", corrected.path("firstName"));
+        assertEquals("Baumeister", corrected.path("lastName"));
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member bob = memberRepository.findById((long) bobId);
+            assertEquals("Bob", bob.getFirstName());
+            assertEquals("Mustermann", bob.getLastName());
+            assertEquals(BOB_EMAIL, bob.getEmail());
+            MemberOrganization invitation = bob.membershipIn(organizationRepository.findBySlug(GRUENES_HERZ))
+                    .orElseThrow();
+            assertEquals("Roberta", invitation.getInvitedFirstName());
+            assertEquals("Baumeister", invitation.getInvitedLastName());
+        });
+    }
+
+    /**
+     * Makes Bob a person who was invited to buehnefrei-ev and never logged in: an identity provider account without a
+     * password, and neither the person nor the membership active. The test realm has no users of its own, so the
+     * account is made here.
+     *
+     * @return the id of Bob's identity provider account
+     */
+    private String bobNeverLoggedIn() {
+        UserRepresentation account = new UserRepresentation();
+        account.setEmail(BOB_EMAIL);
+        account.setUsername(BOB_EMAIL);
+        account.setEnabled(true);
+        UsersResource users = keycloak.realm(realmName).users();
+        users.create(account).close();
+        String accountId = users.searchByEmail(BOB_EMAIL, true).get(0).getId();
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member bob = memberRepository.findByEmail(BOB_EMAIL);
+            bob.setStatus(MemberStatus.INVITED);
+            bob.setKeycloakId(accountId);
+            bob.membershipIn(organizationRepository.findBySlug(BUEHNEFREI))
+                    .orElseThrow()
+                    .setStatus(MemberStatus.INVITED);
+        });
+        return accountId;
+    }
+
+    /** Dev Services' Keycloak has no mail server; pretend it sent the invitation like a configured one would. */
+    private void pretendTheIdentityProviderSendsInvitations() {
+        doAnswer(invocation -> {
+            boolean created = (boolean) invocation.callRealMethod();
+            invocation.<Member> getArgument(0).setStatus(MemberStatus.INVITED);
+            return created;
+        }).when(identityProvisioning).inviteMember(any(), anyString());
+    }
+
+    private ExtractableResponse<Response> correct(int memberId, String body) {
+        return given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .when()
+                .put("/organization/my/members/{id}", memberId)
+                .then()
+                .statusCode(200)
+                .extract();
     }
 
     private static String invitation(String email) {

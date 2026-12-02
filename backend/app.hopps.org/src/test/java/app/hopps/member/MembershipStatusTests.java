@@ -27,6 +27,7 @@ import java.sql.SQLException;
 import static io.restassured.RestAssured.given;
 import static io.restassured.http.ContentType.JSON;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -186,7 +187,8 @@ class MembershipStatusTests {
     @Test
     void correctingOnlyTheEmailKeepsTheInvitationName() {
         inviteHartliebIntoBoth();
-        // The person's email may only change while they have not logged in yet.
+        // Hartlieb has never logged in, but is in another organization: the corrected address becomes an invitation
+        // of its own under the same name, and Hartlieb keeps his address there.
         QuarkusTransaction.requiringNew()
                 .run(() -> memberRepository.findById(HARTLIEB).setStatus(MemberStatus.INVITED));
 
@@ -202,13 +204,15 @@ class MembershipStatusTests {
                 .then()
                 .statusCode(200)
                 .body(entry("hartlieb.neu@example.test", "firstName"), is("Harti"))
-                .body(entry("hartlieb.neu@example.test", "lastName"), is("Grün-Name"));
+                .body(entry("hartlieb.neu@example.test", "lastName"), is("Grün-Name"))
+                .body(entry(HARTLIEB_EMAIL, "firstName"), is(nullValue()));
 
         given().get(prefixed(GRUENES_HERZ, "/organization/" + BUEHNEFREI + "/members"))
                 .then()
                 .statusCode(200)
-                .body(entry("hartlieb.neu@example.test", "firstName"), is("Hartwig"))
-                .body(entry("hartlieb.neu@example.test", "lastName"), is("Bühne-Name"));
+                .body(entry(HARTLIEB_EMAIL, "firstName"), is("Hartwig"))
+                .body(entry(HARTLIEB_EMAIL, "lastName"), is("Bühne-Name"))
+                .body(entry("hartlieb.neu@example.test", "firstName"), is(nullValue()));
     }
 
     /**

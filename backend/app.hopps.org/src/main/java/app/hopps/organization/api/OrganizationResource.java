@@ -459,13 +459,13 @@ public class OrganizationResource {
     @PermissionsAllowed(Permission.Names.MANAGE_MEMBERS)
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "updateOrganizationMember", summary = "Correct a member's details", description = "Corrects the first name, last name and, while the invitation is pending (INVITED or INVITATION_FAILED), the email address of a member of the current user's organization. A new address gets the invitation again; the account for the old address is deleted if it was never used. Fields left out keep their value. Needs the MANAGE_MEMBERS permission.")
-    @APIResponse(responseCode = "200", description = "Member corrected", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OrganizationMemberResponse.class)))
+    @Operation(operationId = "updateOrganizationMember", summary = "Correct a member's details", description = "Corrects the first name, last name and, while the membership in the current user's organization is pending (INVITED or INVITATION_FAILED), the email address of a member. While pending, a name corrects only the name the invitation went out under, never the person's account. A corrected address never takes the person's account along: a person who exists for this invitation alone (only membership, account made by the invitation, never logged in) moves to the new address and the unused account for the old address is deleted; anyone else is taken out of the organization and the new address gets an invitation of its own, which is returned (with a new id). Fields left out keep their value. Needs the MANAGE_MEMBERS permission, and MANAGE_OWNERS to correct the address of an owner's invitation.")
+    @APIResponse(responseCode = "200", description = "Member corrected, or the invitation of the corrected address", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OrganizationMemberResponse.class)))
     @APIResponse(responseCode = "400", description = "A name is blank or the email is invalid")
     @APIResponse(responseCode = "401", description = "User not logged in")
-    @APIResponse(responseCode = "403", description = "The current user may not manage members")
+    @APIResponse(responseCode = "403", description = "The current user may not manage members, or not owners when an owner's invitation gets a new address")
     @APIResponse(responseCode = "404", description = "No member with that id in the current user's organization")
-    @APIResponse(responseCode = "409", description = "The email belongs to another member, or the member has logged in and keeps their email", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+    @APIResponse(responseCode = "409", description = "The email belongs to another member, or the member works in the organization already and keeps their email", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public Response updateMember(@Context SecurityContext securityContext,
             @PathParam("memberId") @Parameter(description = "Id of the member to correct") long memberId,
             @Parameter(description = "The corrected details") MemberUpdateInput input) {

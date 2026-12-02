@@ -1,7 +1,7 @@
 package app.hopps.organization.service;
 
-import app.hopps.bommel.repository.BommelRepository;
 import app.hopps.member.domain.Member;
+import app.hopps.member.domain.MemberOrganization;
 import app.hopps.member.domain.MemberStatus;
 import app.hopps.member.domain.Permission;
 import app.hopps.member.domain.Role;
@@ -54,9 +54,6 @@ public class OrganizationMemberService {
 
     @Inject
     PersistMemberDelegate persistenceDelegate;
-
-    @Inject
-    BommelRepository bommelRepository;
 
     @Inject
     AccessService accessService;
@@ -122,7 +119,7 @@ public class OrganizationMemberService {
         boolean userCreated = identityProvisioningService.inviteMember(member, memberRoleName);
 
         try {
-            persistenceDelegate.persistMember(member, organization, role);
+            persistenceDelegate.persistMember(member, organization, role, userCreated);
         } catch (RuntimeException e) {
             // Undo the invitation so a failed request does not leave an account behind that nothing points at. Only
             // an account we created ourselves may go — a linked, pre-existing one belongs to someone else.
@@ -266,8 +263,15 @@ public class OrganizationMemberService {
     }
 
     /**
-     * Corrects a member's name and, while their invitation is pending, their email address. A new address gets the
-     * invitation again, and the account for the old address is deleted if it was never used.
+     * Corrects a member's name and, while their invitation into the organization is pending, their email address.
+     * <p>
+     * A pending invitation never changes the person behind it: a corrected name goes to the name the invitation went
+     * out under, and a corrected address never takes the person's account along. Only a person who exists for this
+     * invitation alone (their only membership, an identity provider account the invitation created, never logged in)
+     * moves to the new address in place, and the account for the old address is deleted if it was never used. Anyone
+     * else, a person with another membership or an account from before, is taken out of the organization, and the new
+     * address gets an invitation of its own, which is what is returned then. Whether the address may be corrected at
+     * all depends on the membership in this organization, not on whether the person has logged in elsewhere.
      *
      * @param organization
      *            the current user's organization
@@ -276,18 +280,20 @@ public class OrganizationMemberService {
      * @param input
      *            the corrected details; fields left out keep their value
      * @param currentUser
-     *            the member making the request, who needs {@link Permission#MANAGE_MEMBERS}
+     *            the member making the request, who needs {@link Permission#MANAGE_MEMBERS}, and
+     *            {@link Permission#MANAGE_OWNERS} to correct the address of an owner's invitation
      *
-     * @return the member with the corrected details
+     * @return the member with the corrected details, or the new invitation if the address went to a new person
      *
      * @throws ForbiddenException
-     *             if the current user may not manage members
+     *             if the current user may not manage members, or not owners when an owner's invitation gets a new
+     *             address
      * @throws NotFoundException
      *             if no member with that id belongs to the organization
      * @throws ConstraintViolationException
      *             if a name is blank or the email is invalid
      * @throws ClientErrorException
-     *             (409 Conflict) if the email of a member who has logged in would change
+     *             (409 Conflict) if the email would change while the member works in the organization already
      * @throws NonUniqueConstraintViolation.NonUniqueConstraintViolationException
      *             if another member already has the new email
      */
@@ -296,21 +302,27 @@ public class OrganizationMemberService {
         accessService.require(currentUser, Permission.MANAGE_MEMBERS, organization);
 
         Member stored = memberRepository.findById(memberId);
-        if (stored == null || stored.getRole(organization).isEmpty()) {
+        MemberOrganization membership = stored == null ? null : stored.membershipIn(organization).orElse(null);
+        if (membership == null) {
             throw new NotFoundException("No member " + memberId + " in organization " + organization.getSlug());
         }
+        boolean pending = membership.getStatus() != MemberStatus.ACTIVE;
 
+        // Only names actually sent are corrected.
+        String sentFirstName = valueOr(input.firstName(), null);
+        String sentLastName = valueOr(input.lastName(), null);
+        String sentEmail = valueOr(input.email(), null);
+
+        // The details as they are to stand: while pending, the invitation's name rather than the account's.
         Member corrected = new Member();
         corrected.id = stored.id;
-        corrected.setFirstName(valueOr(input.firstName(), stored.getFirstName()));
-        corrected.setLastName(valueOr(input.lastName(), stored.getLastName()));
-        String sentEmail = valueOr(input.email(), null);
+        corrected.setFirstName(valueOr(sentFirstName,
+                pending ? valueOr(membership.getInvitedFirstName(), stored.getFirstName()) : stored.getFirstName()));
+        corrected.setLastName(valueOr(sentLastName,
+                pending ? valueOr(membership.getInvitedLastName(), stored.getLastName()) : stored.getLastName()));
         corrected.setEmail(sentEmail == null ? stored.getEmail() : sentEmail.toLowerCase(Locale.ROOT));
         corrected.setKeycloakId(stored.getKeycloakId());
         corrected.setStatus(stored.getStatus());
-        // Only names actually sent correct the invitation name of the membership in this organization.
-        String sentFirstName = valueOr(input.firstName(), null);
-        String sentLastName = valueOr(input.lastName(), null);
 
         Set<ConstraintViolation<Member>> violations = validator.validate(corrected);
         if (!violations.isEmpty()) {
@@ -319,27 +331,42 @@ public class OrganizationMemberService {
 
         boolean emailChanged = !corrected.getEmail().equalsIgnoreCase(stored.getEmail());
         if (!emailChanged) {
-            Member updated = persistenceDelegate.updateMember(corrected, organization, sentFirstName, sentLastName);
-            LOG.info("Corrected the name of member {} in organization {}", updated.getEmail(), organization.getSlug());
+            Member updated = persistenceDelegate.correctName(stored.id, organization, sentFirstName, sentLastName);
+            LOG.info("Corrected the name of member {} in organization {}", updated.id, organization.getSlug());
             return updated;
         }
 
-        if (stored.getStatus() == MemberStatus.ACTIVE) {
-            throw new ClientErrorException("The email of a member who has logged in can only be changed by them",
-                    Response.Status.CONFLICT);
+        if (!pending) {
+            throw new ClientErrorException("The email of a member who works in the organization can only be changed "
+                    + "by them", Response.Status.CONFLICT);
         }
+        // Redirecting an owner's invitation hands out ownership, which is for owners only.
+        requireManageOwnersIfOwnerRole(membership.getRole(), currentUser, organization);
         if (memberRepository.findByEmailIgnoreCase(corrected.getEmail()) != null) {
             throw new NonUniqueConstraintViolation.NonUniqueConstraintViolationException(
                     Set.of(new NonUniqueConstraintViolation("email", corrected)));
         }
 
-        // The invitation moves to the new address, deliberately before and outside of the transaction.
+        if (PersistMemberDelegate.isOwnedByInvitation(stored, organization)) {
+            return moveInvitation(organization, stored, corrected, sentFirstName, sentLastName);
+        }
+        return replaceInvitation(organization, stored, corrected, membership.getRole(), currentUser);
+    }
+
+    /**
+     * Moves the invitation of a person who exists for it alone to the corrected address. The identity provider is
+     * called first and outside of the transaction; the person and their account for the old address go with the
+     * invitation, and that account is deleted if nobody used it.
+     */
+    private Member moveInvitation(Organization organization, Member stored, Member corrected, String sentFirstName,
+            String sentLastName) {
         String oldIdentityId = stored.getKeycloakId();
         boolean userCreated = identityProvisioningService.inviteMember(corrected, memberRoleName);
 
         Member updated;
         try {
-            updated = persistenceDelegate.updateMember(corrected, organization, sentFirstName, sentLastName);
+            updated = persistenceDelegate.moveInvitation(corrected, organization, sentFirstName, sentLastName,
+                    userCreated);
         } catch (RuntimeException e) {
             if (userCreated) {
                 identityProvisioningService.deleteUser(corrected.getKeycloakId());
@@ -351,9 +378,28 @@ public class OrganizationMemberService {
                 && memberRepository.findByKeycloakId(oldIdentityId) == null) {
             identityProvisioningService.deleteUnusedUser(oldIdentityId);
         }
-        LOG.info("Moved the invitation of member {} in organization {} to {}, status {}", stored.getEmail(),
-                organization.getSlug(), updated.getEmail(), updated.getStatus());
+        LOG.info("Moved the invitation of member {} in organization {} to a corrected address, status {}",
+                updated.id, organization.getSlug(), updated.getStatus());
         return updated;
+    }
+
+    /**
+     * Corrects the address of an invitation to a person who has an account of their own: they keep it, with its address
+     * and other memberships, and leave this organization, while the corrected address is invited the usual way, with
+     * the same role and name. The new invitation comes first, so if it fails the old one stays as it was.
+     */
+    private Member replaceInvitation(Organization organization, Member stored, Member corrected, Role role,
+            Member currentUser) {
+        Member invitation = new Member();
+        invitation.setEmail(corrected.getEmail());
+        invitation.setFirstName(corrected.getFirstName());
+        invitation.setLastName(corrected.getLastName());
+        Member invited = addMember(organization, invitation, role, currentUser);
+
+        persistenceDelegate.removeMembership(stored.id, organization);
+        LOG.info("Withdrew the invitation of member {} into organization {} and invited member {} instead",
+                stored.id, organization.getSlug(), invited.id);
+        return invited;
     }
 
     /** The trimmed value, or the fallback if the value is missing or blank. */
@@ -426,16 +472,7 @@ public class OrganizationMemberService {
             requireAnotherOwner(organization, member);
         }
 
-        // A former member is no longer responsible for any bommel of the organization, even if they stay in another.
-        bommelRepository.clearResponsibleMember(member, organization);
-        // Role lives on the same membership row, so removing it takes the role with it.
-        member.removeOrganization(organization);
-
-        if (member.getOrganizations().isEmpty()) {
-            // Safety net for bommels outside their organizations (stored before body ids were checked).
-            bommelRepository.update("responsibleMember = null where responsibleMember = ?1", member);
-            memberRepository.delete(member);
-        }
+        persistenceDelegate.removeMembership(member.id, organization);
         LOG.info("Removed member {} from organization {}", member.getEmail(), organization.getSlug());
     }
 }
