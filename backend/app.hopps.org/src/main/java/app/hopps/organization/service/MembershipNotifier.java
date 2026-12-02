@@ -12,9 +12,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Tells a person who already has a hopps account that they were added to a further organization. They need no new
- * account and no invitation from the identity provider, so hopps sends this notice itself, in German with the English
- * version below.
+ * Tells a person who already has a hopps account, or a login hopps links (an Authentik account they use already), that
+ * they were added to a further organization. The text speaks of their existing login, not of a hopps account, as the
+ * person may know hopps only through it. They need no new account and no invitation from the identity provider, so
+ * hopps sends this notice itself, in German with the English version below.
  * <p>
  * Sent synchronously, unlike {@link RegistrationNotifier}: whether it went out becomes the status of the new membership
  * ({@code INVITED} or {@code INVITATION_FAILED}), which the inviting admin sees in the answer. A mail server that is
@@ -70,14 +71,14 @@ public class MembershipNotifier {
         String invitedByDe = inviterName.isEmpty() ? "" : ", eingeladen von " + inviterName;
         String invitedByEn = inviterName.isEmpty() ? "" : ", invited by " + inviterName;
         return """
-                Mit dem bestehenden hopps-Konto besteht jetzt Zugriff auf „%s“ als %s%s.
+                Mit dem bestehenden Zugang besteht jetzt Zugriff auf „%s“ als %s%s.
 
                 Die Anmeldung funktioniert wie gewohnt mit den bisherigen Zugangsdaten:
                 %s
 
                 ---
 
-                With your existing hopps account, you now have access to "%s" as %s%s.
+                Your existing login now gives access to "%s" as %s%s.
 
                 Sign in as usual with your current credentials:
                 %s
