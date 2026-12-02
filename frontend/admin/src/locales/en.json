@@ -202,7 +202,8 @@
             "below": "below",
             "createSub": "Create sub-association",
             "unterverbaende": "Sub-associations",
-            "noUnterverbaende": "No sub-associations."
+            "noUnterverbaende": "No sub-associations.",
+            "loadError": "The association could not be loaded. Please try again."
         },
         "managers": {
             "title": "Managers",
@@ -239,7 +240,8 @@
             "detachText": "\"{{organization}}\" then no longer belongs to \"{{verband}}\" and needs an owner again. Choose one of the organization's members.",
             "newOwner": "New owner",
             "chooseOwner": "Choose a member",
-            "noMembers": "The organization has no members and therefore cannot be detached."
+            "noMembers": "The organization has no active members and therefore cannot be detached.",
+            "newOwnerHint": "Only members who are active in the organization already; pending invitations do not count."
         },
         "errors": {
             "failed": "That did not work. Please try again.",
@@ -249,7 +251,10 @@
             "alreadyInVerband": "The organization belongs to another association already.",
             "notAMember": "The chosen person is not a member of the organization.",
             "loadOrganizations": "Organizations could not be loaded.",
-            "loadMembers": "Members could not be loaded."
+            "loadMembers": "Members could not be loaded.",
+            "ownerNotActive": "The chosen person is not active in the organization yet and cannot become its owner.",
+            "alreadyDetached": "The organization no longer belongs to this association; it was detached already.",
+            "loadVerbaende": "Associations could not be loaded. Please try again."
         }
     },
     "templates": {

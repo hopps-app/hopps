@@ -8,7 +8,7 @@ import {
     type VerbandRef as GenVerbandRef,
 } from '@hopps/api-client';
 
-import type { ManagerStatus, OwnerCandidate, VerbandDetail, VerbandError, VerbandManager, VerbandRef, VerbandRow } from './types';
+import type { ManagerStatus, VerbandDetail, VerbandError, VerbandManager, VerbandRef, VerbandRow } from './types';
 
 import { apiClient } from '@/services/apiClient';
 
@@ -53,7 +53,16 @@ function mapDetail(d: AdminVerbandDetail): VerbandDetail {
         parent: d.parent ? mapRef(d.parent) : null,
         unterverbaende: (d.unterverbaende ?? []).map(mapRef),
         managers: (d.managers ?? []).map(mapManager),
-        organizations: (d.organizations ?? []).map((o) => ({ id: o.id ?? 0, slug: o.slug ?? '', name: o.name ?? '' })),
+        organizations: (d.organizations ?? []).map((o) => ({
+            id: o.id ?? 0,
+            slug: o.slug ?? '',
+            name: o.name ?? '',
+            ownerCandidates: (o.ownerCandidates ?? []).map((m) => ({
+                id: m.id ?? 0,
+                name: `${m.firstName ?? ''} ${m.lastName ?? ''}`.trim(),
+                email: m.email ?? '',
+            })),
+        })),
         createdAt: toIso(d.createdAt),
     };
 }
@@ -75,6 +84,7 @@ export function verbandError(e: unknown): VerbandError {
     if (e.status === 409 && body?.conflictingFields?.includes('slug')) return 'slugTaken';
     if (e.status === 409 && body?.code === 'ALREADY_MANAGER') return 'alreadyManager';
     if (e.status === 409 && body?.code === 'ALREADY_IN_VERBAND') return 'alreadyInVerband';
+    if (e.status === 400 && body?.code === 'OWNER_NOT_ACTIVE') return 'ownerNotActive';
     if (e.status === 400) return 'invalid';
     if (e.status === 404) return 'notFound';
     return 'failed';
@@ -125,14 +135,4 @@ export async function attachOrganization(slug: string, organizationId: number): 
 
 export async function detachOrganization(slug: string, organizationId: number, newOwnerMemberId: number): Promise<void> {
     await apiClient.detachAdminVerbandOrganization(organizationId, slug, newOwnerMemberId);
-}
-
-/** The members of an organization, who may become its owner when it leaves the association. */
-export async function fetchOwnerCandidates(organizationId: number): Promise<OwnerCandidate[]> {
-    const detail = await apiClient.organizationsGET(organizationId);
-    return (detail.members ?? []).map((m) => ({
-        id: m.id ?? 0,
-        name: `${m.firstName ?? ''} ${m.lastName ?? ''}`.trim(),
-        email: m.email ?? '',
-    }));
 }

@@ -8,6 +8,7 @@ import app.hopps.verband.api.dto.NewManagerInput;
 import app.hopps.verband.api.dto.VerbandManagerResponse;
 import app.hopps.verband.service.AlreadyInVerbandException;
 import app.hopps.verband.service.AlreadyManagerException;
+import app.hopps.verband.service.OwnerNotActiveException;
 import app.hopps.verband.service.VerbandAdminService;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -145,9 +146,10 @@ public class AdminVerbandResource {
 
     @DELETE
     @Path("/{slug}/organizations/{organizationId}")
-    @Operation(operationId = "detachAdminVerbandOrganization", summary = "Detach an organization", description = "Detaches an organization from the association. Without the association's managers it needs an owner of its own: the given member becomes its owner.")
+    @Operation(operationId = "detachAdminVerbandOrganization", summary = "Detach an organization", description = "Detaches an organization from the association. Without the association's managers it needs an owner of its own: the given member becomes its owner. Only a member who works in the organization already (active membership, listed as ownerCandidates) can.")
     @APIResponse(responseCode = "204", description = "Organization detached")
-    @APIResponse(responseCode = "400", description = "No new owner given, or the person is no member of the organization")
+    @APIResponse(responseCode = "400", description = "No new owner given, the person is no member of the organization, or their membership is not active yet (code "
+            + OwnerNotActiveException.CODE + ")", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     @APIResponse(responseCode = "401", description = NOT_LOGGED_IN)
     @APIResponse(responseCode = "403", description = NOT_ADMIN)
     @APIResponse(responseCode = "404", description = "No association with that slug, or the organization does not belong to it")

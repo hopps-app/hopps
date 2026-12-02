@@ -35,7 +35,9 @@ import static io.restassured.RestAssured.given;
 import static io.restassured.http.ContentType.JSON;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -71,6 +73,7 @@ class AdminVerbandResourceTests {
     private static final long HERLIND = 9;
     private static final long ANNEKATHRIN = 10;
     private static final long ALICE = 21;
+    private static final long BOB = 23;
 
     @Inject
     Flyway flyway;
@@ -443,6 +446,58 @@ class AdminVerbandResourceTests {
         given().queryParam("newOwnerMemberId", ANNEKATHRIN).delete(organization).then().statusCode(404);
     }
 
+    @Test
+    @DisplayName("only an active member can become the owner of an organization that leaves its association")
+    void detachRefusesAPendingMember() {
+        createAssociation("Landesverband Test", LANDESVERBAND, null);
+        given().post(PATH + "/" + LANDESVERBAND + "/organizations/" + KAELTEKRIEGER).then().statusCode(204);
+        // Alice is invited into kaeltekrieger but never worked there; Bob's invitation could not be emailed.
+        addMembership(ALICE, KAELTEKRIEGER, Role.VIEWER, MemberStatus.INVITED);
+        addMembership(BOB, KAELTEKRIEGER, Role.VIEWER, MemberStatus.INVITATION_FAILED);
+        String organization = PATH + "/" + LANDESVERBAND + "/organizations/" + KAELTEKRIEGER;
+
+        // Only the active members are offered.
+        given().get(PATH + "/" + LANDESVERBAND)
+                .then()
+                .statusCode(200)
+                .body("organizations[0].ownerCandidates.id", hasItem((int) ANNEKATHRIN))
+                .body("organizations[0].ownerCandidates.id", not(hasItem((int) ALICE)))
+                .body("organizations[0].ownerCandidates.id", not(hasItem((int) BOB)));
+
+        for (long pending : List.of(ALICE, BOB)) {
+            given().queryParam("newOwnerMemberId", pending)
+                    .delete(organization)
+                    .then()
+                    .statusCode(400)
+                    .body("code", is("OWNER_NOT_ACTIVE"));
+        }
+
+        assertEquals(LANDESVERBAND, verbandSlugOf(KAELTEKRIEGER));
+        assertEquals(Role.VIEWER, roleOf(ALICE, KAELTEKRIEGER));
+        assertEquals(Role.VIEWER, roleOf(BOB, KAELTEKRIEGER));
+        assertEquals(Role.ADMIN, roleOf(HERLIND, KAELTEKRIEGER));
+
+        given().queryParam("newOwnerMemberId", ANNEKATHRIN).delete(organization).then().statusCode(204);
+        assertEquals(Role.OWNER, roleOf(ANNEKATHRIN, KAELTEKRIEGER));
+    }
+
+    @Test
+    @DisplayName("attaching turns a pending owner invitation into an admin invitation too")
+    void attachDemotesAPendingOwner() {
+        createAssociation("Landesverband Test", LANDESVERBAND, null);
+        addMembership(ALICE, GRUENES_HERZ, Role.OWNER, MemberStatus.INVITED);
+
+        given().post(PATH + "/" + LANDESVERBAND + "/organizations/" + GRUENES_HERZ).then().statusCode(204);
+
+        assertEquals(Role.ADMIN, roleOf(ALICE, GRUENES_HERZ));
+        assertEquals(Role.ADMIN, roleOf(EMANUEL, GRUENES_HERZ));
+        assertEquals(MemberStatus.INVITED, QuarkusTransaction.requiringNew()
+                .call(() -> MemberOrganization
+                        .<MemberOrganization> find("member.id = ?1 and organization.id = ?2", ALICE, GRUENES_HERZ)
+                        .firstResult()
+                        .getStatus()));
+    }
+
     // --- helpers ----------------------------------------------------------------------------------------------------
 
     private static String association(String name, String slug, String parentSlug) {
@@ -476,6 +531,15 @@ class AdminVerbandResourceTests {
         return QuarkusTransaction.requiringNew().call(() -> {
             Verband verband = organizationRepository.findById(organizationId).getVerband();
             return verband == null ? null : verband.getSlug();
+        });
+    }
+
+    private void addMembership(long memberId, long organizationId, Role role, MemberStatus status) {
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member member = memberRepository.findById(memberId);
+            MemberOrganization membership = member.addOrganization(organizationRepository.findById(organizationId),
+                    role);
+            membership.setStatus(status);
         });
     }
 

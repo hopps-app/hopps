@@ -202,7 +202,8 @@
             "below": "unter",
             "createSub": "Unterverband anlegen",
             "unterverbaende": "Unterverbände",
-            "noUnterverbaende": "Keine Unterverbände."
+            "noUnterverbaende": "Keine Unterverbände.",
+            "loadError": "Der Verband konnte nicht geladen werden. Bitte erneut versuchen."
         },
         "managers": {
             "title": "Verbandsmanagement",
@@ -239,7 +240,8 @@
             "detachText": "„{{organization}}“ gehört danach nicht mehr zu „{{verband}}“ und braucht wieder eine Besitzerin oder einen Besitzer. Dafür eine Person aus den Mitgliedern des Vereins auswählen.",
             "newOwner": "Neue Besitzerin oder neuer Besitzer",
             "chooseOwner": "Mitglied auswählen",
-            "noMembers": "Der Verein hat keine Mitglieder und kann deshalb nicht gelöst werden."
+            "noMembers": "Der Verein hat keine aktiven Mitglieder und kann deshalb nicht gelöst werden.",
+            "newOwnerHint": "Nur Mitglieder, die im Verein bereits aktiv sind; offene Einladungen zählen nicht."
         },
         "errors": {
             "failed": "Das hat nicht geklappt. Bitte erneut versuchen.",
@@ -249,7 +251,10 @@
             "alreadyInVerband": "Der Verein gehört bereits zu einem anderen Verband.",
             "notAMember": "Die ausgewählte Person ist kein Mitglied des Vereins.",
             "loadOrganizations": "Vereine konnten nicht geladen werden.",
-            "loadMembers": "Mitglieder konnten nicht geladen werden."
+            "loadMembers": "Mitglieder konnten nicht geladen werden.",
+            "ownerNotActive": "Die ausgewählte Person ist im Verein noch nicht aktiv und kann nicht Besitzer:in werden.",
+            "alreadyDetached": "Der Verein gehört nicht mehr zu diesem Verband; er wurde bereits gelöst.",
+            "loadVerbaende": "Verbände konnten nicht geladen werden. Bitte erneut versuchen."
         }
     },
     "templates": {

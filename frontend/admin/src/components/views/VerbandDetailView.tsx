@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import Button from '@/components/ui/Button';
-import { fetchVerbaende, fetchVerband, removeManager } from '@/features/verbaende/api';
+import { fetchVerbaende, fetchVerband, removeManager, verbandError } from '@/features/verbaende/api';
 import AppointManagerDialog from '@/features/verbaende/AppointManagerDialog';
 import AttachOrganizationDialog from '@/features/verbaende/AttachOrganizationDialog';
 import CreateVerbandDialog from '@/features/verbaende/CreateVerbandDialog';
@@ -35,25 +35,27 @@ export default function VerbandDetailView() {
     const { slug = '' } = useParams<{ slug: string }>();
 
     // Remembers which association was loaded, so another slug (a sub-association opened from here) shows as loading.
-    const [loaded, setLoaded] = useState<{ slug: string; verband: VerbandDetail | null } | null>(null);
+    // A failed load keeps whether the association does not exist (404) or the request failed otherwise.
+    const [loaded, setLoaded] = useState<{ slug: string; verband: VerbandDetail | null; failure?: 'notfound' | 'failed' } | null>(null);
     const [modal, setModal] = useState<Modal>({ kind: 'none' });
     const [confirmRemove, setConfirmRemove] = useState<number | null>(null);
     const [removeError, setRemoveError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    const [subError, setSubError] = useState<string | null>(null);
 
     const load = useCallback(() => {
         fetchVerband(slug)
             .then((v) => setLoaded({ slug, verband: v }))
             .catch((e) => {
                 console.error('Failed to load association:', e);
-                setLoaded({ slug, verband: null });
+                setLoaded({ slug, verband: null, failure: verbandError(e) === 'notFound' ? 'notfound' : 'failed' });
             });
     }, [slug]);
 
     useEffect(load, [load]);
 
     const verband = loaded?.slug === slug ? loaded.verband : null;
-    const state = loaded?.slug !== slug ? 'loading' : verband ? 'ready' : 'notfound';
+    const state = loaded?.slug !== slug ? 'loading' : verband ? 'ready' : (loaded.failure ?? 'failed');
 
     const closeAndReload = () => {
         setModal({ kind: 'none' });
@@ -76,9 +78,13 @@ export default function VerbandDetailView() {
     };
 
     const openSubAssociation = () => {
+        setSubError(null);
         fetchVerbaende()
             .then((verbaende) => setModal({ kind: 'sub', verbaende }))
-            .catch((e) => console.error('Failed to load associations:', e));
+            .catch((e) => {
+                console.error('Failed to load associations:', e);
+                setSubError(t('verbaende.errors.loadVerbaende'));
+            });
     };
 
     if (state === 'loading') {
@@ -90,12 +96,16 @@ export default function VerbandDetailView() {
         );
     }
 
-    if (state === 'notfound' || !verband) {
+    if (state !== 'ready' || !verband) {
         return (
             <div className="fade-up">
                 <BackLink label={t('verbaende.detail.back')} onClick={() => navigate('/verbaende')} />
                 <div className="card card--flat p-10 text-center mt-4">
-                    <p className="text-[14px] text-ink-2">{t('verbaende.detail.notFound')}</p>
+                    {state === 'notfound' ? (
+                        <p className="text-[14px] text-ink-2">{t('verbaende.detail.notFound')}</p>
+                    ) : (
+                        <p className="text-[14px] text-neg-ink">{t('verbaende.detail.loadError')}</p>
+                    )}
                 </div>
             </div>
         );
@@ -126,10 +136,13 @@ export default function VerbandDetailView() {
                         )}
                     </p>
                 </div>
-                <Button variant="outline" className="px-4" onClick={openSubAssociation}>
-                    <Plus size={16} />
-                    {t('verbaende.detail.createSub')}
-                </Button>
+                <div className="flex flex-col items-end gap-1.5">
+                    <Button variant="outline" className="px-4" onClick={openSubAssociation}>
+                        <Plus size={16} />
+                        {t('verbaende.detail.createSub')}
+                    </Button>
+                    {subError && <p className="text-[13px] text-neg-ink">{subError}</p>}
+                </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-6 items-start">

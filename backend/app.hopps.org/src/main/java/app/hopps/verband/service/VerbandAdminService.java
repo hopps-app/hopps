@@ -1,11 +1,13 @@
 package app.hopps.verband.service;
 
 import app.hopps.member.domain.MemberOrganization;
+import app.hopps.member.domain.MemberStatus;
 import app.hopps.member.domain.Role;
 import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.OrganizationRepository;
 import app.hopps.verband.api.dto.AdminVerbandDetail;
 import app.hopps.verband.api.dto.AdminVerbandInput;
+import app.hopps.verband.api.dto.AdminVerbandMember;
 import app.hopps.verband.api.dto.AdminVerbandOrganization;
 import app.hopps.verband.api.dto.AdminVerbandRow;
 import app.hopps.verband.api.dto.AdminVerbandUpdateInput;
@@ -27,6 +29,7 @@ import jakarta.ws.rs.NotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -208,8 +211,8 @@ public class VerbandAdminService {
     }
 
     /**
-     * Detaches an organization from the association. As it has no association's managers any more, one of its members
-     * becomes its owner.
+     * Detaches an organization from the association. As it has no association's managers any more, one of its active
+     * members becomes its owner.
      *
      * @param newOwnerMemberId
      *            the member who becomes the organization's owner
@@ -218,6 +221,8 @@ public class VerbandAdminService {
      *             if there is no active association with the slug, or the organization does not belong to it
      * @throws BadRequestException
      *             if no new owner is given, or the person is no member of the organization
+     * @throws OwnerNotActiveException
+     *             if the person has not started to work in the organization yet: their membership is not active
      */
     @Transactional
     public void detach(String slug, long organizationId, Long newOwnerMemberId) {
@@ -235,6 +240,10 @@ public class VerbandAdminService {
                 .firstResult();
         if (membership == null) {
             throw new BadRequestException("Member " + newOwnerMemberId + " is no member of the organization");
+        }
+        // Read under the organization's lock; a pending invitee could not act as the only owner.
+        if (membership.getStatus() != MemberStatus.ACTIVE) {
+            throw new OwnerNotActiveException();
         }
         organization.setVerband(null);
         membership.setRole(Role.OWNER);
@@ -263,15 +272,42 @@ public class VerbandAdminService {
                 .sorted(Comparator.comparing(Verband::getName, VerbandService.collator()))
                 .map(VerbandRef::of)
                 .toList();
-        List<AdminVerbandOrganization> organizations = organizationRepository.list("verband.id", verband.getId())
-                .stream()
+        List<Organization> belonging = organizationRepository.list("verband.id", verband.getId());
+        Map<Long, List<AdminVerbandMember>> candidates = ownerCandidates(
+                belonging.stream().map(Organization::getId).toList());
+        List<AdminVerbandOrganization> organizations = belonging.stream()
                 .sorted(Comparator.comparing(Organization::getName, VerbandService.collator()))
                 .map(organization -> new AdminVerbandOrganization(organization.getId(), organization.getSlug(),
-                        organization.getName()))
+                        organization.getName(), candidates.getOrDefault(organization.getId(), List.of())))
                 .toList();
         return new AdminVerbandDetail(verband.getSlug(), verband.getName(),
                 parent == null ? null : VerbandRef.of(parent), subAssociations,
                 verbandManagerService.listOf(verband), organizations, verband.getCreatedAt());
+    }
+
+    /**
+     * The active members of each organization, sorted by name: who can become its owner when it leaves the association
+     * ({@link #detach}).
+     */
+    private Map<Long, List<AdminVerbandMember>> ownerCandidates(List<Long> organizationIds) {
+        if (organizationIds.isEmpty()) {
+            return Map.of();
+        }
+        Comparator<AdminVerbandMember> byName = Comparator
+                .comparing((AdminVerbandMember m) -> m.lastName() == null ? "" : m.lastName(),
+                        VerbandService.collator())
+                .thenComparing(m -> m.firstName() == null ? "" : m.firstName(), VerbandService.collator());
+        Map<Long, List<AdminVerbandMember>> candidates = new HashMap<>();
+        MemberOrganization
+                .<MemberOrganization> find("select mo from MemberOrganization mo join fetch mo.member"
+                        + " where mo.organization.id in ?1 and mo.status = ?2", organizationIds, MemberStatus.ACTIVE)
+                .list()
+                .forEach(membership -> candidates
+                        .computeIfAbsent(membership.getOrganization().getId(), id -> new ArrayList<>())
+                        .add(new AdminVerbandMember(membership.getMember().id, membership.getMember().getFirstName(),
+                                membership.getMember().getLastName(), membership.getMember().getEmail())));
+        candidates.values().forEach(list -> list.sort(byName));
+        return candidates;
     }
 
     /** The parent named by its slug, or null for none. */

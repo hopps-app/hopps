@@ -34,6 +34,8 @@ export type VerbandOrganization = {
     id: number;
     slug: string;
     name: string;
+    /** Its active members, who can become its owner when it leaves the association. */
+    ownerCandidates: OwnerCandidate[];
 };
 
 /** One association with everything the admin manages there. Mirrors the backend `AdminVerbandDetail`. */
@@ -45,7 +47,7 @@ export type VerbandDetail = VerbandRef & {
     createdAt: string | null;
 };
 
-/** A member of an organization who may become its owner when it leaves the association. */
+/** An active member of an organization, who may become its owner when it leaves the association. */
 export type OwnerCandidate = {
     id: number;
     name: string;
@@ -53,4 +55,4 @@ export type OwnerCandidate = {
 };
 
 /** Why an action was refused, as far as the app tells the cases apart. */
-export type VerbandError = 'slugTaken' | 'alreadyManager' | 'alreadyInVerband' | 'invalid' | 'notFound' | 'failed';
+export type VerbandError = 'slugTaken' | 'alreadyManager' | 'alreadyInVerband' | 'ownerNotActive' | 'invalid' | 'notFound' | 'failed';

@@ -1214,7 +1214,7 @@ export class Client {
             });
         } else if (status === 400) {
             return response.text().then((_responseText) => {
-            return throwException("No new owner given, or the person is no member of the organization", status, _responseText, _headers);
+            return throwException("No new owner given, the person is no member of the organization, or their membership is not active yet (code OWNER_NOT_ACTIVE)", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -8820,6 +8820,83 @@ export interface IAdminVerbandInput {
     [key: string]: any;
 }
 
+/** An active member of an organization, who can become its owner when it leaves its association */
+export class AdminVerbandMember implements IAdminVerbandMember {
+    /** Member id, to pass as newOwnerMemberId */
+    id?: number;
+    /** First name */
+    firstName?: string;
+    /** Last name */
+    lastName?: string;
+    /** Email address */
+    email?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IAdminVerbandMember) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.firstName = _data["firstName"];
+            this.lastName = _data["lastName"];
+            this.email = _data["email"];
+        }
+    }
+
+    static fromJS(data: any): AdminVerbandMember {
+        data = typeof data === 'object' ? data : {};
+        let result = new AdminVerbandMember();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["firstName"] = this.firstName;
+        data["lastName"] = this.lastName;
+        data["email"] = this.email;
+        return data;
+    }
+
+    clone(): AdminVerbandMember {
+        const json = this.toJSON();
+        let result = new AdminVerbandMember();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An active member of an organization, who can become its owner when it leaves its association */
+export interface IAdminVerbandMember {
+    /** Member id, to pass as newOwnerMemberId */
+    id?: number;
+    /** First name */
+    firstName?: string;
+    /** Last name */
+    lastName?: string;
+    /** Email address */
+    email?: string;
+
+    [key: string]: any;
+}
+
 /** An organization that belongs to an association */
 export class AdminVerbandOrganization implements IAdminVerbandOrganization {
     /** Organization id, as in /admin/organizations */
@@ -8828,6 +8905,8 @@ export class AdminVerbandOrganization implements IAdminVerbandOrganization {
     slug?: string;
     /** Name of the organization */
     name?: string;
+    /** The members who work in the organization (their membership is active), sorted by name: those who can become its owner when it leaves the association */
+    ownerCandidates?: AdminVerbandMember[];
 
     [key: string]: any;
 
@@ -8849,6 +8928,11 @@ export class AdminVerbandOrganization implements IAdminVerbandOrganization {
             this.id = _data["id"];
             this.slug = _data["slug"];
             this.name = _data["name"];
+            if (Array.isArray(_data["ownerCandidates"])) {
+                this.ownerCandidates = [] as any;
+                for (let item of _data["ownerCandidates"])
+                    this.ownerCandidates!.push(AdminVerbandMember.fromJS(item));
+            }
         }
     }
 
@@ -8868,6 +8952,11 @@ export class AdminVerbandOrganization implements IAdminVerbandOrganization {
         data["id"] = this.id;
         data["slug"] = this.slug;
         data["name"] = this.name;
+        if (Array.isArray(this.ownerCandidates)) {
+            data["ownerCandidates"] = [];
+            for (let item of this.ownerCandidates)
+                data["ownerCandidates"].push(item ? item.toJSON() : undefined as any);
+        }
         return data;
     }
 
@@ -8887,6 +8976,8 @@ export interface IAdminVerbandOrganization {
     slug?: string;
     /** Name of the organization */
     name?: string;
+    /** The members who work in the organization (their membership is active), sorted by name: those who can become its owner when it leaves the association */
+    ownerCandidates?: AdminVerbandMember[];
 
     [key: string]: any;
 }
