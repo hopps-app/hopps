@@ -93,8 +93,6 @@ class OrganizationMemberServiceTest {
         // The role as stored is the one the member holds here, unless a test says otherwise.
         when(organizationRepository.storedRoleOf(any(), any()))
                 .thenAnswer(invocation -> invocation.<Member> getArgument(1).getRole(invocation.getArgument(0)));
-        // Like Keycloak, unless a test says otherwise.
-        when(identityProvisioningService.emailsLinkedAccounts()).thenReturn(true);
     }
 
     /** Stands in for the real invitation, which sets these two fields on the member it is given. */
@@ -103,7 +101,7 @@ class OrganizationMemberServiceTest {
             Member member = invocation.getArgument(0);
             member.setKeycloakId(KEYCLOAK_ID);
             member.setStatus(MemberStatus.INVITED);
-            return userCreated;
+            return InvitationResult.emailed(userCreated);
         }).when(identityProvisioningService).inviteMember(any(), anyString());
     }
 
@@ -150,7 +148,7 @@ class OrganizationMemberServiceTest {
             member.setKeycloakId(KEYCLOAK_ID);
             member.setStatus(MemberStatus.INVITATION_FAILED);
             member.setSetupLink("https://idp.example/set-password");
-            return true;
+            return InvitationResult.emailed(true);
         }).when(identityProvisioningService).inviteMember(any(), anyString());
     }
 
@@ -253,7 +251,7 @@ class OrganizationMemberServiceTest {
             standIn.setKeycloakId(KEYCLOAK_ID);
             standIn.setStatus(MemberStatus.INVITATION_FAILED);
             standIn.setSetupLink("https://idp.example/set-password");
-            return false;
+            return InvitationResult.emailed(false);
         }).when(identityProvisioningService).inviteMember(any(), anyString());
         when(persistenceDelegate.addMembership(any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(existing);
@@ -288,7 +286,7 @@ class OrganizationMemberServiceTest {
             standIn.setKeycloakId(KEYCLOAK_ID);
             standIn.setStatus(MemberStatus.INVITED);
             standIn.setSetupLink("https://idp.example/set-password");
-            return true;
+            return InvitationResult.emailed(true);
         }).when(identityProvisioningService).inviteMember(any(), anyString());
         when(persistenceDelegate.addMembership(any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(existing);
@@ -301,21 +299,61 @@ class OrganizationMemberServiceTest {
     }
 
     @Test
-    @DisplayName("should report a failed invitation when the provider linked the account without emailing anyone")
-    void shouldReportAFailedInvitationWhenNothingWasSent() {
+    @DisplayName("should send hopps's notice to a person who never logged in when the provider linked a used account")
+    void shouldNotifyAPersonWhoseLinkedAccountIsInUse() {
         Member existing = existingAccount();
         existing.setStatus(MemberStatus.INVITED);
         when(memberRepository.findByEmailIgnoreCase(eq("invited@example.com"))).thenReturn(existing);
-        // Authentik links an existing account and sends nothing, yet calls the result invited.
-        when(identityProvisioningService.emailsLinkedAccounts()).thenReturn(false);
-        stubSuccessfulInvite(false);
+        stubLinkedWithoutEmail();
         when(persistenceDelegate.addMembership(any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(existing);
+        when(membershipNotifier.notifyAddedToOrganization(any(), any(), any(), any())).thenReturn(true);
 
         organizationMemberService.addMember(testOrganization, testMember, Role.TREASURER, owner);
 
         verify(persistenceDelegate).addMembership(existing.id, "invited@example.com", testOrganization,
-                Role.TREASURER, "Invited", "Person", MemberStatus.INVITATION_FAILED, null);
+                Role.TREASURER, "Invited", "Person", MemberStatus.INVITED, null);
+        verify(membershipNotifier).notifyAddedToOrganization(existing, testOrganization, Role.TREASURER, owner);
+        verify(persistenceDelegate, never()).markInvitationFailed(any(), any());
+    }
+
+    @Test
+    @DisplayName("should mark the membership failed when the notice for a linked account in use cannot be sent")
+    void shouldMarkFailedWhenTheNoticeForALinkedAccountFails() {
+        Member existing = existingAccount();
+        existing.setStatus(MemberStatus.INVITED);
+        when(memberRepository.findByEmailIgnoreCase(eq("invited@example.com"))).thenReturn(existing);
+        stubLinkedWithoutEmail();
+        when(persistenceDelegate.addMembership(any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(existing);
+        when(membershipNotifier.notifyAddedToOrganization(any(), any(), any(), any())).thenReturn(false);
+
+        organizationMemberService.addMember(testOrganization, testMember, Role.TREASURER, owner);
+
+        verify(persistenceDelegate).markInvitationFailed(existing.id, testOrganization);
+    }
+
+    @Test
+    @DisplayName("should send hopps's notice when a new address belongs to an identity provider account in use")
+    void shouldNotifyANewAddressWhoseLinkedAccountIsInUse() {
+        stubLinkedWithoutEmail();
+        when(membershipNotifier.notifyAddedToOrganization(any(), any(), any(), any())).thenReturn(false);
+
+        Member added = organizationMemberService.addMember(testOrganization, testMember, Role.TREASURER, owner);
+
+        verify(persistenceDelegate).persistMember(testMember, testOrganization, Role.TREASURER, false);
+        verify(membershipNotifier).notifyAddedToOrganization(added, testOrganization, Role.TREASURER, owner);
+        verify(persistenceDelegate).markInvitationFailed(added.id, testOrganization);
+    }
+
+    /** Authentik linking an account its person has logged in with before: nothing is emailed. */
+    private void stubLinkedWithoutEmail() {
+        doAnswer(invocation -> {
+            Member member = invocation.getArgument(0);
+            member.setKeycloakId(KEYCLOAK_ID);
+            member.setStatus(MemberStatus.INVITED);
+            return InvitationResult.linkedWithoutEmail();
+        }).when(identityProvisioningService).inviteMember(any(), anyString());
     }
 
     @Test

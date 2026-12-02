@@ -209,7 +209,7 @@ class InviteExistingAccountTests {
     void sameAnswerWhenTheEmailsWentOut() {
         // Dev Services' Keycloak has no mail server; pretend it sent the invitation like a configured one would.
         doAnswer(invocation -> {
-            boolean created = (boolean) invocation.callRealMethod();
+            Object created = invocation.callRealMethod();
             invocation.<Member> getArgument(0).setStatus(MemberStatus.INVITED);
             return created;
         }).when(identityProvisioning).inviteMember(any(), anyString());
@@ -340,7 +340,7 @@ class InviteExistingAccountTests {
                         MemberStatus.INVITED, accountId, BOB_EMAIL));
         // Dev Services' Keycloak has no mail server; pretend it sent the invitation like a configured one would.
         doAnswer(invocation -> {
-            boolean created = (boolean) invocation.callRealMethod();
+            Object created = invocation.callRealMethod();
             invocation.<Member> getArgument(0).setStatus(MemberStatus.INVITED);
             return created;
         }).when(identityProvisioning).inviteMember(any(), anyString());
@@ -411,7 +411,7 @@ class InviteExistingAccountTests {
                 .run(() -> memberRepository.update("status = ?1, keycloakId = null where email = ?2",
                         MemberStatus.NO_ACCESS, BOB_EMAIL));
         doAnswer(invocation -> {
-            boolean created = (boolean) invocation.callRealMethod();
+            Object created = invocation.callRealMethod();
             invocation.<Member> getArgument(0).setStatus(MemberStatus.INVITED);
             return created;
         }).when(identityProvisioning).inviteMember(any(), anyString());
@@ -701,7 +701,7 @@ class InviteExistingAccountTests {
                     .setStatus(MemberStatus.INVITED);
         });
         doAnswer(invocation -> {
-            boolean created = (boolean) invocation.callRealMethod();
+            Object created = invocation.callRealMethod();
             Member standIn = invocation.getArgument(0);
             standIn.setStatus(MemberStatus.INVITATION_FAILED);
             standIn.setSetupLink("https://idp.example.test/set-password");
@@ -732,7 +732,7 @@ class InviteExistingAccountTests {
         bobNeverLoggedIn();
         // While the identity provider sends the invitation, buehnefrei-ev moves Bob's own invitation elsewhere.
         doAnswer(invocation -> {
-            boolean created = (boolean) invocation.callRealMethod();
+            Object created = invocation.callRealMethod();
             QuarkusTransaction.requiringNew()
                     .run(() -> memberRepository.update("email = ?1 where email = ?2", "bob.woanders@example.test",
                             BOB_EMAIL));
@@ -761,7 +761,7 @@ class InviteExistingAccountTests {
         int bobId = invite(BOB_EMAIL).path("id");
         // While the corrected address is invited, Bob starts working in gruenes-herz-ev.
         doAnswer(invocation -> {
-            boolean created = (boolean) invocation.callRealMethod();
+            Object created = invocation.callRealMethod();
             QuarkusTransaction.requiringNew()
                     .run(() -> memberRepository.findById((long) bobId)
                             .membershipIn(organizationRepository.findBySlug(GRUENES_HERZ))
@@ -793,7 +793,7 @@ class InviteExistingAccountTests {
         int bobId = invite(BOB_EMAIL).path("id");
         // While the corrected address is invited, another admin takes Bob out of gruenes-herz-ev.
         doAnswer(invocation -> {
-            boolean created = (boolean) invocation.callRealMethod();
+            Object created = invocation.callRealMethod();
             QuarkusTransaction.requiringNew()
                     .run(() -> memberRepository.findById((long) bobId)
                             .removeOrganization(organizationRepository.findBySlug(GRUENES_HERZ)));
@@ -848,7 +848,7 @@ class InviteExistingAccountTests {
      */
     private void pretendTheIdentityProviderOnlyReturnsALink() {
         doAnswer(invocation -> {
-            boolean created = (boolean) invocation.callRealMethod();
+            Object created = invocation.callRealMethod();
             Member invited = invocation.getArgument(0);
             invited.setStatus(MemberStatus.INVITATION_FAILED);
             invited.setSetupLink("https://idp.example.test/set-password");
@@ -885,7 +885,7 @@ class InviteExistingAccountTests {
     /** Dev Services' Keycloak has no mail server; pretend it sent the invitation like a configured one would. */
     private void pretendTheIdentityProviderSendsInvitations() {
         doAnswer(invocation -> {
-            boolean created = (boolean) invocation.callRealMethod();
+            Object created = invocation.callRealMethod();
             invocation.<Member> getArgument(0).setStatus(MemberStatus.INVITED);
             return created;
         }).when(identityProvisioning).inviteMember(any(), anyString());

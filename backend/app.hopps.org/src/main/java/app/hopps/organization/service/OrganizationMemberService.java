@@ -124,21 +124,24 @@ public class OrganizationMemberService {
 
         // provision the identity provider account and send the invitation, deliberately before and outside of the
         // transaction
-        boolean userCreated = identityProvisioningService.inviteMember(member, memberRoleName);
+        InvitationResult invitation = identityProvisioningService.inviteMember(member, memberRoleName);
         withholdSetupLinkUnlessSingleOrganization(member);
 
         try {
-            persistenceDelegate.persistMember(member, organization, role, userCreated);
+            persistenceDelegate.persistMember(member, organization, role, invitation.accountCreated());
         } catch (RuntimeException e) {
             // Undo the invitation so a failed request does not leave an account behind that nothing points at. Only
             // an account we created ourselves may go — a linked, pre-existing one belongs to someone else.
-            if (userCreated) {
+            if (invitation.accountCreated()) {
                 LOG.warn("Persisting member {} failed, removing the identity provider account again",
                         member.getEmail());
                 // Only while unused: a concurrent invitation may have linked it to someone who set a password since.
                 identityProvisioningService.deleteUnusedUser(member.getKeycloakId());
             }
             throw e;
+        }
+        if (invitation.noticeNeeded()) {
+            notifyOrMarkFailed(member, organization, role, currentUser);
         }
 
         LOG.info("Added member {} to organization {} as {} with status {}", member.getEmail(),
@@ -160,21 +163,28 @@ public class OrganizationMemberService {
             throw new AlreadyMemberException();
         }
         if (existing.getStatus() != MemberStatus.ACTIVE) {
-            return reinviteUnusedAccount(organization, existing, invitation, role);
+            return reinviteUnusedAccount(organization, existing, invitation, role, currentUser);
         }
 
         Member added = persistenceDelegate.addMembership(existing.id, existing.getEmail(), organization, role,
                 invitation.getFirstName(), invitation.getLastName(), MemberStatus.INVITED, null);
+        notifyOrMarkFailed(added, organization, role, currentUser);
 
-        // Deliberately after and outside of the transaction, like the identity provider's invitation.
+        LOG.info("Added existing member {} to organization {} as {}", added.id, organization.getSlug(), role);
+        return added;
+    }
+
+    /**
+     * Sends hopps's own notice about a new membership to a person who can log in already, deliberately after and
+     * outside of the transaction, like the identity provider's invitation. If it cannot be sent, the membership is
+     * {@link MemberStatus#INVITATION_FAILED}, in the database and on the member returned.
+     */
+    private void notifyOrMarkFailed(Member added, Organization organization, Role role, Member currentUser) {
         if (!membershipNotifier.notifyAddedToOrganization(added, organization, role, currentUser)) {
             persistenceDelegate.markInvitationFailed(added.id, organization);
             added.membershipIn(organization)
                     .ifPresent(membership -> membership.setStatus(MemberStatus.INVITATION_FAILED));
         }
-
-        LOG.info("Added existing member {} to organization {} as {}", added.id, organization.getSlug(), role);
-        return added;
     }
 
     /**
@@ -185,13 +195,18 @@ public class OrganizationMemberService {
      * (none yet, as for members from before accounts were provisioned, or deleted there) is linked to the one the
      * invitation created. Only such a newly created account is deleted again if persisting fails, and only while it is
      * unused, so an account a concurrent request linked and its person already set a password for stays.
+     * <p>
+     * If the provider linked an account the person signs in with already (at Authentik, used for other applications)
+     * and sent nothing, hopps sends its notice instead, as for a person who works in another organization.
      */
-    private Member reinviteUnusedAccount(Organization organization, Member existing, Member invitation, Role role) {
+    private Member reinviteUnusedAccount(Organization organization, Member existing, Member invitation, Role role,
+            Member currentUser) {
         Member standIn = new Member();
         standIn.setEmail(existing.getEmail());
         standIn.setFirstName(invitation.getFirstName());
         standIn.setLastName(invitation.getLastName());
-        boolean userCreated = identityProvisioningService.inviteMember(standIn, memberRoleName);
+        InvitationResult result = identityProvisioningService.inviteMember(standIn, memberRoleName);
+        boolean userCreated = result.accountCreated();
         String newIdentityId = Objects.equals(standIn.getKeycloakId(), existing.getKeycloakId())
                 ? null
                 : standIn.getKeycloakId();
@@ -202,11 +217,8 @@ public class OrganizationMemberService {
 
         // A set-password link is never handed out here: the account may get linked to a person who is invited
         // elsewhere, and the link would let this organization's admin log in as them. Without the provider's email
-        // the invitation failed, just like a notice that could not be sent. The same holds when the provider linked
-        // the account without emailing anyone.
-        boolean nothingSent = standIn.getSetupLink() != null
-                || !userCreated && !identityProvisioningService.emailsLinkedAccounts();
-        MemberStatus status = nothingSent ? MemberStatus.INVITATION_FAILED : standIn.getStatus();
+        // the invitation failed, just like a notice that could not be sent.
+        MemberStatus status = standIn.getSetupLink() != null ? MemberStatus.INVITATION_FAILED : standIn.getStatus();
 
         Member added;
         try {
@@ -219,6 +231,9 @@ public class OrganizationMemberService {
                 identityProvisioningService.deleteUnusedUser(standIn.getKeycloakId());
             }
             throw e;
+        }
+        if (result.noticeNeeded()) {
+            notifyOrMarkFailed(added, organization, role, currentUser);
         }
 
         LOG.info("Added member {} who never logged in to organization {} as {}, invitation sent again with status {}",
@@ -366,7 +381,8 @@ public class OrganizationMemberService {
         // it does; only a member of this organization is refused, as when inviting them.
         boolean addressTaken = memberRepository.findByEmailIgnoreCase(corrected.getEmail()) != null;
         if (!addressTaken && PersistMemberDelegate.isOwnedByInvitation(stored, organization)) {
-            return moveInvitation(organization, stored, corrected, sentFirstName, sentLastName);
+            return moveInvitation(organization, stored, corrected, sentFirstName, sentLastName, membership.getRole(),
+                    currentUser);
         }
         return replaceInvitation(organization, stored, corrected, membership.getRole(), currentUser);
     }
@@ -374,12 +390,14 @@ public class OrganizationMemberService {
     /**
      * Moves the invitation of a person who exists for it alone to the corrected address. The identity provider is
      * called first and outside of the transaction; the person and their account for the old address go with the
-     * invitation, and that account is deleted if nobody used it.
+     * invitation, and that account is deleted if nobody used it. If the provider linked an account the person at the
+     * new address signs in with already and sent nothing, hopps sends its notice.
      */
     private Member moveInvitation(Organization organization, Member stored, Member corrected, String sentFirstName,
-            String sentLastName) {
+            String sentLastName, Role role, Member currentUser) {
         String oldIdentityId = stored.getKeycloakId();
-        boolean userCreated = identityProvisioningService.inviteMember(corrected, memberRoleName);
+        InvitationResult result = identityProvisioningService.inviteMember(corrected, memberRoleName);
+        boolean userCreated = result.accountCreated();
         withholdSetupLinkUnlessSingleOrganization(corrected);
 
         Member updated;
@@ -396,6 +414,9 @@ public class OrganizationMemberService {
         if (oldIdentityId != null && !oldIdentityId.equals(updated.getKeycloakId())
                 && memberRepository.findByKeycloakId(oldIdentityId) == null) {
             identityProvisioningService.deleteUnusedUser(oldIdentityId);
+        }
+        if (result.noticeNeeded()) {
+            notifyOrMarkFailed(updated, organization, role, currentUser);
         }
         LOG.info("Moved the invitation of member {} in organization {} to a corrected address, status {}",
                 updated.id, organization.getSlug(), updated.getStatus());

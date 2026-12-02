@@ -100,10 +100,11 @@ public class KeycloakIdentityProvisioningService implements IdentityProvisioning
      *            the realm role to assign, created on the fly if the realm does not have it yet
      *
      * @return whether this call created the account. False when an account for that email already existed and was
-     *         linked instead — only an account we created ourselves may be removed again if persisting fails.
+     *         linked instead — only an account we created ourselves may be removed again if persisting fails. Keycloak
+     *         emails a linked account like a new one, so hopps never has to send a notice of its own.
      */
     @Override
-    public boolean inviteMember(Member user, String roleName) {
+    public InvitationResult inviteMember(Member user, String roleName) {
         RealmResource realmResource = keycloak.realm(realmName);
         UsersResource usersResource = realmResource.users();
         RoleRepresentation role = ensureRealmRole(realmResource, roleName);
@@ -138,7 +139,7 @@ public class KeycloakIdentityProvisioningService implements IdentityProvisioning
         boolean invitationSent = sendInvitationEmail(usersResource, userId, user.getEmail());
         user.setStatus(invitationSent ? MemberStatus.INVITED : MemberStatus.INVITATION_FAILED);
 
-        return userCreated;
+        return InvitationResult.emailed(userCreated);
     }
 
     /**
@@ -156,12 +157,6 @@ public class KeycloakIdentityProvisioningService implements IdentityProvisioning
         } catch (Exception e) {
             LOG.warn("Could not remove Keycloak user {} after a failed invitation", keycloakId, e);
         }
-    }
-
-    /** Keycloak emails the invitation to a linked account just like to a new one. */
-    @Override
-    public boolean emailsLinkedAccounts() {
-        return true;
     }
 
     /**

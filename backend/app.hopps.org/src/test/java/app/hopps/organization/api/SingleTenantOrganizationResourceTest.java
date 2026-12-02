@@ -231,7 +231,7 @@ class SingleTenantOrganizationResourceTest {
                 .statusCode(201);
         // Authentik without an email stage: nothing is emailed, a set-password link comes back instead.
         doAnswer(invocation -> {
-            boolean created = (boolean) invocation.callRealMethod();
+            Object created = invocation.callRealMethod();
             Member invited = invocation.getArgument(0);
             invited.setStatus(MemberStatus.INVITATION_FAILED);
             invited.setSetupLink(SET_PASSWORD_LINK);

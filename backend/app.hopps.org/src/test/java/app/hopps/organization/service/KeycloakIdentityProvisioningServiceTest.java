@@ -112,7 +112,7 @@ class KeycloakIdentityProvisioningServiceTest {
 
         removeTestUser(usersResource, invited);
 
-        boolean userCreated = delegate.inviteMember(invited, memberRole);
+        boolean userCreated = delegate.inviteMember(invited, memberRole).accountCreated();
 
         assertTrue(userCreated);
         var createdUsers = usersResource.searchByEmail(invited.getEmail(), true);
@@ -160,7 +160,7 @@ class KeycloakIdentityProvisioningServiceTest {
         sameEmail.setLastName("There");
         sameEmail.setEmail("already.there@bar.com");
 
-        boolean userCreated = delegate.inviteMember(sameEmail, memberRole);
+        boolean userCreated = delegate.inviteMember(sameEmail, memberRole).accountCreated();
 
         assertFalse(userCreated);
         assertEquals(firstKeycloakId, sameEmail.getKeycloakId());

@@ -2,6 +2,8 @@ package app.hopps.organization.service.authentik;
 
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.MemberStatus;
+import app.hopps.organization.service.InvitationResult;
+import app.hopps.shared.tenancy.TenancyService;
 import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.WebApplicationException;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +17,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -27,8 +31,12 @@ class AuthentikIdentityProvisioningServiceTest {
     private static final String PASSWORD = "testPassword";
     private static final AuthentikUser ACCOUNT = new AuthentikUser(42L, "uuid-42", EMAIL, "Fiona Founder", EMAIL, true,
             null);
+    private static final AuthentikUser USED_ACCOUNT = new AuthentikUser(42L, "uuid-42", EMAIL, "Fiona Founder", EMAIL,
+            true, "2026-11-30T09:15:00Z");
+    private static final String EMAIL_STAGE = "stage-1";
 
     AuthentikApi api;
+    TenancyService tenancyService;
     AuthentikIdentityProvisioningService service;
     Member founder;
 
@@ -39,6 +47,8 @@ class AuthentikIdentityProvisioningServiceTest {
         service.api = api;
         service.recoveryEmailStageId = Optional.empty();
         service.invitationLifespanSeconds = 3600;
+        tenancyService = mock(TenancyService.class);
+        service.tenancyService = tenancyService;
 
         founder = new Member();
         founder.setFirstName("Fiona");
@@ -92,7 +102,71 @@ class AuthentikIdentityProvisioningServiceTest {
     }
 
     @Test
-    void linkedAccountsGetNoEmail() {
-        assertEquals(false, service.emailsLinkedAccounts());
+    void inviteMemberEmailsAnExistingAccountThatWasNeverUsed() {
+        service.recoveryEmailStageId = Optional.of(EMAIL_STAGE);
+        when(api.findUsersByEmail(EMAIL)).thenReturn(new AuthentikList<>(List.of(ACCOUNT)));
+
+        InvitationResult result = service.inviteMember(founder, "member");
+
+        verify(api).sendRecoveryEmail(eq(42L), eq(EMAIL_STAGE), any());
+        verify(api, never()).createUser(any());
+        verify(api, never()).createRecoveryLink(anyLong(), any());
+        assertEquals(new InvitationResult(false, false), result);
+        assertEquals("uuid-42", founder.getKeycloakId());
+        assertEquals(MemberStatus.INVITED, founder.getStatus());
+        assertNull(founder.getSetupLink());
+    }
+
+    @Test
+    void inviteMemberNeverHandsOutALinkForAnExistingAccountItCannotEmail() {
+        when(tenancyService.isSingle()).thenReturn(true);
+        when(api.findUsersByEmail(EMAIL)).thenReturn(new AuthentikList<>(List.of(ACCOUNT)));
+
+        InvitationResult result = service.inviteMember(founder, "member");
+
+        verify(api, never()).createRecoveryLink(anyLong(), any());
+        assertEquals(new InvitationResult(false, false), result);
+        assertEquals(MemberStatus.INVITATION_FAILED, founder.getStatus());
+        assertNull(founder.getSetupLink());
+    }
+
+    @Test
+    void inviteMemberLeavesTellingAPersonWhoUsesTheirAccountToHopps() {
+        service.recoveryEmailStageId = Optional.of(EMAIL_STAGE);
+        when(api.findUsersByEmail(EMAIL)).thenReturn(new AuthentikList<>(List.of(USED_ACCOUNT)));
+
+        InvitationResult result = service.inviteMember(founder, "member");
+
+        verify(api, never()).sendRecoveryEmail(anyLong(), anyString(), any());
+        assertEquals(InvitationResult.linkedWithoutEmail(), result);
+        assertEquals("uuid-42", founder.getKeycloakId());
+        assertEquals(MemberStatus.INVITED, founder.getStatus());
+    }
+
+    @Test
+    void inviteMemberMakesNoSetupLinkWithSeveralOrganizations() {
+        when(tenancyService.isSingle()).thenReturn(false);
+        when(api.findUsersByEmail(EMAIL)).thenReturn(new AuthentikList<>(List.of()));
+        when(api.createUser(any())).thenReturn(ACCOUNT);
+
+        InvitationResult result = service.inviteMember(founder, "member");
+
+        verify(api, never()).createRecoveryLink(anyLong(), any());
+        assertEquals(new InvitationResult(true, false), result);
+        assertEquals(MemberStatus.INVITATION_FAILED, founder.getStatus());
+        assertNull(founder.getSetupLink());
+    }
+
+    @Test
+    void inviteMemberMakesASetupLinkWithOneOrganization() {
+        when(tenancyService.isSingle()).thenReturn(true);
+        when(api.findUsersByEmail(EMAIL)).thenReturn(new AuthentikList<>(List.of()));
+        when(api.createUser(any())).thenReturn(ACCOUNT);
+        when(api.createRecoveryLink(eq(42L), any())).thenReturn(new AuthentikLink("https://idp.example/recover"));
+
+        service.inviteMember(founder, "member");
+
+        assertEquals(MemberStatus.INVITATION_FAILED, founder.getStatus());
+        assertEquals("https://idp.example/recover", founder.getSetupLink());
     }
 }
