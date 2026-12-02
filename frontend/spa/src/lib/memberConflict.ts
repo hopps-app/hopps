@@ -5,11 +5,12 @@ import { getErrorBody, getErrorStatus } from '@/utils/errorUtils';
  * - `alreadyMember`: the person already belongs to the organization (code `ALREADY_MEMBER`),
  * - `invitationChanged`: the invitation changed while the request ran, so the member list is outdated (code
  *   `INVITATION_CHANGED`),
- * - `duplicate`: any other conflict, which for an invitation is an address in use.
+ * - `other`: any other conflict, shown with the general error text. No text says that an address is in use, since
+ *   that would tell that an account exists.
  *
  * Undefined for anything but a 409.
  */
-export type MemberConflict = 'alreadyMember' | 'invitationChanged' | 'duplicate';
+export type MemberConflict = 'alreadyMember' | 'invitationChanged' | 'other';
 
 export function memberConflict(error: unknown): MemberConflict | undefined {
     if (getErrorStatus(error) !== 409) return undefined;
@@ -19,6 +20,6 @@ export function memberConflict(error: unknown): MemberConflict | undefined {
         case 'INVITATION_CHANGED':
             return 'invitationChanged';
         default:
-            return 'duplicate';
+            return 'other';
     }
 }

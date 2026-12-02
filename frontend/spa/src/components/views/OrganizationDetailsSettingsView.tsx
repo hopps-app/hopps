@@ -381,7 +381,7 @@ function OrganizationDetailsSettingsView() {
                     toast({ title: t('organization.details.users.invitationChanged'), variant: 'error' });
                     await queryClient.invalidateQueries({ queryKey: ['organization', organization?.slug, 'members'] });
                 } else {
-                    toast({ title: t(`organization.details.users.add.${conflict ?? 'error'}`), variant: 'error' });
+                    toast({ title: t(`organization.details.users.add.${conflict === 'alreadyMember' ? 'alreadyMember' : 'error'}`), variant: 'error' });
                 }
                 // Rethrow so the dialog stays open and the entered values are not lost.
                 throw error;
@@ -521,14 +521,13 @@ function OrganizationDetailsSettingsView() {
                 updated = await apiService.orgService.updateOrganizationMember(member.id, input);
             } catch (error) {
                 console.error('Failed to update member:', error);
-                if (memberConflict(error) === 'invitationChanged') {
+                const conflict = memberConflict(error);
+                if (conflict === 'invitationChanged') {
                     toast({ title: t('organization.details.users.invitationChanged'), variant: 'error' });
                     await queryClient.invalidateQueries({ queryKey: ['organization', slug, 'members'] });
                     throw error;
                 }
-                const duplicate =
-                    ApiException.isApiException(error) && error.status === 409 && !!getErrorBody<{ conflictingFields?: string[] }>(error)?.conflictingFields;
-                toast({ title: t(`organization.details.users.edit.${duplicate ? 'duplicate' : 'error'}`), variant: 'error' });
+                toast({ title: t(`organization.details.users.edit.${conflict === 'alreadyMember' ? 'alreadyMember' : 'error'}`), variant: 'error' });
                 // Rethrow so the dialog stays open and the entered values are not lost.
                 throw error;
             }

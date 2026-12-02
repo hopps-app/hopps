@@ -68,6 +68,9 @@ class InviteExistingAccountTests {
     /** An address of Emanuel's that has no hopps account, for him to try to take an invited person's account over. */
     private static final String EMANUEL_PRIVATE_EMAIL = "emanuel.privat@example.test";
     private static final String CORRECTED_EMAIL = "korrigiert@example.test";
+    /** Addresses with a typo, invited first and then corrected. */
+    private static final String TYPO_EMAIL = "tippfehler@example.test";
+    private static final String OTHER_TYPO_EMAIL = "tippfehler-2@example.test";
     /** The token subject the person invited at {@link #NEW_EMAIL} logs in with, in the test that has them log in. */
     private static final String NEW_PERSON_SUB = "00000000-0000-0000-0000-000000000099";
     private static final String EMANUEL_EMAIL = "emanuel_urban@domain.none";
@@ -132,6 +135,8 @@ class InviteExistingAccountTests {
         users.searchByEmail(BOB_EMAIL, true).forEach(user -> users.delete(user.getId()).close());
         users.searchByEmail(EMANUEL_PRIVATE_EMAIL, true).forEach(user -> users.delete(user.getId()).close());
         users.searchByEmail(CORRECTED_EMAIL, true).forEach(user -> users.delete(user.getId()).close());
+        users.searchByEmail(TYPO_EMAIL, true).forEach(user -> users.delete(user.getId()).close());
+        users.searchByEmail(OTHER_TYPO_EMAIL, true).forEach(user -> users.delete(user.getId()).close());
     }
 
     @Test
@@ -546,6 +551,53 @@ class InviteExistingAccountTests {
                 .then()
                 .statusCode(200)
                 .body("responsibleMember", nullValue());
+    }
+
+    @Test
+    @DisplayName("answers a correction to the address of an existing account like one to an unused address")
+    void correctingToAnExistingAccountAnswersLikeANewAddress() {
+        pretendTheIdentityProviderSendsInvitations();
+        int typo = invite(TYPO_EMAIL).path("id");
+        int otherTypo = invite(OTHER_TYPO_EMAIL).path("id");
+
+        ExtractableResponse<Response> toExisting = correct(typo, "{\"email\": \"Bob@Example.test\"}");
+        ExtractableResponse<Response> toNew = correct(otherTypo, "{\"email\": \"" + NEW_EMAIL + "\"}");
+
+        assertEquals(BOB_EMAIL, toExisting.path("email"));
+        assertEquals(NEW_EMAIL, toNew.path("email"));
+        assertEquals(withoutIdAndEmail(toNew), withoutIdAndEmail(toExisting));
+        assertEquals("INVITED", toExisting.path("status"));
+        assertEquals("Robert", toExisting.path("firstName"));
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member bob = memberRepository.findByEmail(BOB_EMAIL);
+            assertEquals(BOB_KEYCLOAK_ID, bob.getKeycloakId());
+            assertEquals("Bob", bob.getFirstName());
+            assertEquals(Role.ADMIN, bob.getRole(organizationRepository.findBySlug(BUEHNEFREI)).orElseThrow());
+            assertEquals(Role.TREASURER, bob.getRole(organizationRepository.findBySlug(GRUENES_HERZ)).orElseThrow());
+            assertEquals(null, memberRepository.findByEmail(TYPO_EMAIL));
+        });
+        // The account made for the typo was never used and goes with the invitation.
+        assertTrue(keycloak.realm(realmName).users().searchByEmail(TYPO_EMAIL, true).isEmpty());
+    }
+
+    @Test
+    @DisplayName("rejects a correction to the address of a member of the organization as already a member")
+    void correctingToTheAddressOfAMemberIsRejected() {
+        pretendTheIdentityProviderSendsInvitations();
+        int typo = invite(TYPO_EMAIL).path("id");
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"email\": \"" + EMANUEL_EMAIL + "\"}")
+                .when()
+                .put("/organization/my/members/{id}", typo)
+                .then()
+                .statusCode(409)
+                .body("code", is("ALREADY_MEMBER"));
+
+        QuarkusTransaction.requiringNew()
+                .run(() -> assertEquals(TYPO_EMAIL,
+                        memberRepository.findById((long) typo).getEmail()));
     }
 
     @Test

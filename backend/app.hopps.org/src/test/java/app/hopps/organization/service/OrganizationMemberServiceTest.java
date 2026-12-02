@@ -802,17 +802,27 @@ class OrganizationMemberServiceTest {
     }
 
     @Test
-    @DisplayName("should reject an email that belongs to another member")
-    void shouldRejectEmailOfAnotherMember() {
+    @DisplayName("should invite the address of a person with an account like any other, and drop the unused account")
+    void shouldInviteTheAddressOfAnotherPersonLikeANewOne() {
         Member invited = invitedOnlyHere(2L, Role.ADMIN, true);
+        invited.setKeycloakId("old-account");
         when(memberRepository.findById(2L)).thenReturn(invited);
-        when(memberRepository.findByEmailIgnoreCase(eq("taken@example.com"))).thenReturn(new Member());
+        Member taken = existingAccount();
+        when(memberRepository.findByEmailIgnoreCase(eq("taken@example.com"))).thenReturn(taken);
+        when(persistenceDelegate.addMembership(any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(taken);
+        when(membershipNotifier.notifyAddedToOrganization(any(), any(), any(), any())).thenReturn(true);
 
-        assertThrows(NonUniqueConstraintViolation.NonUniqueConstraintViolationException.class,
-                () -> organizationMemberService.updateMember(testOrganization, 2L,
-                        new MemberUpdateInput(null, null, "taken@example.com"), owner));
+        Member result = organizationMemberService.updateMember(testOrganization, 2L,
+                new MemberUpdateInput(null, null, "TAKEN@example.com"), owner);
 
-        verify(identityProvisioningService, never()).inviteMember(any(), anyString());
+        assertEquals(taken, result);
+        verify(persistenceDelegate).addMembership(taken.id, taken.getEmail(), testOrganization, Role.ADMIN,
+                "Invited-First", "Invited-Last", MemberStatus.INVITED, null);
+        verify(persistenceDelegate).withdrawInvitation(2L, testOrganization);
+        verify(persistenceDelegate, never()).moveInvitation(any(), any(), any(), any(), anyBoolean());
+        // The person withdrawn existed for the invitation alone, so their unused account goes.
+        verify(identityProvisioningService).deleteUnusedUser("old-account");
     }
 
     /**

@@ -16,9 +16,9 @@ describe('memberConflict', () => {
         expect(memberConflict(conflict({ code: 'INVITATION_CHANGED', message: '…' }))).toBe('invitationChanged');
     });
 
-    it('takes any other conflict as a duplicate address', () => {
-        expect(memberConflict(conflict({ conflictingFields: ['email'] }))).toBe('duplicate');
-        expect(memberConflict(conflict(null))).toBe('duplicate');
+    it('says nothing more about any other conflict, so no text tells that an address is in use', () => {
+        expect(memberConflict(conflict({ conflictingFields: ['email'] }))).toBe('other');
+        expect(memberConflict(conflict(null))).toBe('other');
     });
 
     it('is no conflict for other errors', () => {

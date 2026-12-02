@@ -362,7 +362,6 @@
                     "emailInvalid": "Bitte eine gültige E-Mail-Adresse angeben",
                     "submit": "Hinzufügen",
                     "success": "Benutzer hinzugefügt",
-                    "duplicate": "Diese E-Mail-Adresse wird bereits verwendet.",
                     "error": "Benutzer konnte nicht hinzugefügt werden.",
                     "role": "Rolle",
                     "alreadyMember": "Diese Person ist bereits Mitglied des Vereins."
@@ -425,7 +424,7 @@
                     "emailLocked": "Nach der ersten Anmeldung ändert die Person ihre E-Mail-Adresse selbst.",
                     "submit": "Speichern",
                     "success": "Änderungen gespeichert",
-                    "duplicate": "Diese E-Mail-Adresse gehört bereits einer anderen Person.",
+                    "alreadyMember": "Diese Person ist bereits Mitglied des Vereins.",
                     "error": "Die Änderungen konnten nicht gespeichert werden."
                 },
                 "you": "(ich)",

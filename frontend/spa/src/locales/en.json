@@ -363,7 +363,6 @@
                     "emailInvalid": "Please enter a valid email address",
                     "submit": "Add",
                     "success": "User added",
-                    "duplicate": "This email address is already in use.",
                     "error": "The user could not be added.",
                     "role": "Role",
                     "alreadyMember": "This person is already a member of the organization."
@@ -426,7 +425,7 @@
                     "emailLocked": "After their first login, the person changes their email address themselves.",
                     "submit": "Save",
                     "success": "Changes saved",
-                    "duplicate": "This email address already belongs to someone else.",
+                    "alreadyMember": "This person is already a member of the organization.",
                     "error": "The changes could not be saved."
                 },
                 "you": "(you)",

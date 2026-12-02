@@ -325,7 +325,6 @@
                     "emailInvalid": "Veuillez saisir une adresse e-mail valide",
                     "submit": "Ajouter",
                     "success": "Utilisateur ajouté",
-                    "duplicate": "Cette adresse e-mail est déjà utilisée.",
                     "error": "L'utilisateur n'a pas pu être ajouté."
                 }
             }
