@@ -172,7 +172,9 @@ In Authentik:
    flow** whose Authentication is *No requirement*. Optionally put the UUID of
    an **Email stage** into `AUTHENTIK_EMAIL_STAGE_ID` so Authentik mails the
    set-password link; without it the inviting admin sees the link and passes it
-   on.
+   on, but only with a single organization (`HOPPS_TENANCY_MODE=single`). With
+   several organizations, an invitation that could not be mailed is marked as
+   failed and no link is made.
 
 If the `org` container cannot reach the issuer under its public address, set `OIDC_INTERNAL_URL` to the same
 URL with an internal host. The issuer inside the tokens is still checked
