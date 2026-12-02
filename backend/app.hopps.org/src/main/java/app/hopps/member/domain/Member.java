@@ -135,15 +135,26 @@ public class Member extends PanacheEntity {
         return membershipIn(organization).map(MemberOrganization::getRole);
     }
 
-    /** This member's membership in the given organization, which carries their role there, if they belong to it. */
-    private Optional<MemberOrganization> membershipIn(Organization organization) {
+    /**
+     * This member's membership in the given organization, which carries their role and invitation status there, if they
+     * belong to it.
+     */
+    public Optional<MemberOrganization> membershipIn(Organization organization) {
         return organizationMemberships.stream()
                 .filter(link -> Objects.equals(link.getOrganization().getId(), organization.getId()))
                 .findFirst();
     }
 
-    public void addOrganization(Organization organization, Role role) {
-        organizationMemberships.add(new MemberOrganization(this, organization, role));
+    /**
+     * Makes this member a member of the given organization with the given role. The membership is
+     * {@link MemberStatus#ACTIVE}; an invitation sets its own status and name on the returned membership.
+     *
+     * @return the new membership
+     */
+    public MemberOrganization addOrganization(Organization organization, Role role) {
+        MemberOrganization membership = new MemberOrganization(this, organization, role);
+        organizationMemberships.add(membership);
+        return membership;
     }
 
     /** Changes the role this member holds in the given organization; does nothing if they do not belong to it. */

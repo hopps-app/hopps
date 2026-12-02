@@ -1,6 +1,8 @@
 package app.hopps.organization.service;
 
 import app.hopps.member.domain.Member;
+import app.hopps.member.domain.MemberOrganization;
+import app.hopps.member.domain.MemberStatus;
 import app.hopps.member.domain.Role;
 import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.domain.Organization;
@@ -31,6 +33,9 @@ public class PersistMemberDelegate {
      * <p>
      * The organization the caller hands in was read before this transaction began and is therefore detached from its
      * session. So it is re-read here, inside the transaction, before the new membership is wired in.
+     * <p>
+     * The membership takes the invitation's status from the member (set by the identity provider call) and the name it
+     * was sent to.
      */
     @Transactional
     public void persistMember(@Valid Member member, Organization organization, Role role) {
@@ -39,7 +44,11 @@ public class PersistMemberDelegate {
             throw new NotFoundException("Organization " + organization.getId() + " no longer exists");
         }
 
-        member.addOrganization(attached, role);
+        MemberOrganization membership = member.addOrganization(attached, role);
+        // The membership remembers how the invitation went and the name it went out under.
+        membership.setStatus(member.getStatus());
+        membership.setInvitedFirstName(member.getFirstName());
+        membership.setInvitedLastName(member.getLastName());
         attached.addMember(member, role);
         memberRepository.persist(member);
     }
@@ -58,6 +67,14 @@ public class PersistMemberDelegate {
         }
         stored.setFirstName(corrected.getFirstName());
         stored.setLastName(corrected.getLastName());
+        // A pending invitation is listed under the name it went out to, so the correction applies there too.
+        stored.getMemberships()
+                .stream()
+                .filter(membership -> membership.getStatus() != MemberStatus.ACTIVE)
+                .forEach(membership -> {
+                    membership.setInvitedFirstName(corrected.getFirstName());
+                    membership.setInvitedLastName(corrected.getLastName());
+                });
         stored.setEmail(corrected.getEmail());
         stored.setKeycloakId(corrected.getKeycloakId());
         stored.setStatus(corrected.getStatus());

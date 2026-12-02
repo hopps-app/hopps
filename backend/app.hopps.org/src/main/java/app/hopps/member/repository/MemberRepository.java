@@ -30,6 +30,24 @@ public class MemberRepository implements PanacheRepository<Member> {
     }
 
     /**
+     * Flips the member's membership in the given organization to {@link MemberStatus#ACTIVE}: they have started working
+     * there. A bulk update for the same reasons as {@link #markActive(Long)}; a no-op for a membership that already is
+     * active, and for one that does not exist.
+     *
+     * @return whether this call changed the row
+     */
+    public boolean markMembershipActive(Long memberId, Long organizationId) {
+        return getEntityManager()
+                .createQuery("update MemberOrganization mo set mo.status = :active"
+                        + " where mo.member.id = :memberId and mo.organization.id = :organizationId"
+                        + " and mo.status <> :active")
+                .setParameter("active", MemberStatus.ACTIVE)
+                .setParameter("memberId", memberId)
+                .setParameter("organizationId", organizationId)
+                .executeUpdate() > 0;
+    }
+
+    /**
      * Loads a member named by an id in a request body (e.g. the responsible member of a bommel). Only members of the
      * given organization are found, so a foreign id never links (and later shows) someone of another organization.
      *

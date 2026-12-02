@@ -126,5 +126,8 @@ public class OrganizationContext {
             organizationResolved = false;
             throw e;
         }
+
+        // Same here for the membership: whoever works in an organization has taken up their invitation to it.
+        securityUtils.recordActivity(member, cachedOrganization);
     }
 }
