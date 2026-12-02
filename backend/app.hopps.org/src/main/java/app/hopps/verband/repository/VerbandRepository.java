@@ -56,13 +56,18 @@ public class VerbandRepository implements PanacheRepository<Verband> {
      * Locks the associations' rows until the current transaction ends, in the order of their ids so that two
      * transactions never wait for each other. Changes to an association's category presets and the organizations taking
      * them over happen one after the other this way.
+     * <p>
+     * {@code for no key update}, the mode {@code PESSIMISTIC_WRITE} takes on PostgreSQL, too: these locks exclude each
+     * other, but not the {@code for key share} that inserting a row referencing an association (an organization, a
+     * preset) takes, so a transaction that has inserted such a row and waits for these locks cannot deadlock with one
+     * that holds them.
      */
     public void lockAll(Collection<Long> verbandIds) {
         if (verbandIds.isEmpty()) {
             return;
         }
         getEntityManager()
-                .createNativeQuery("select id from verband where id in (:ids) order by id for update")
+                .createNativeQuery("select id from verband where id in (:ids) order by id for no key update")
                 .setParameter("ids", verbandIds)
                 .getResultList();
     }
@@ -227,6 +232,18 @@ public class VerbandRepository implements PanacheRepository<Verband> {
      */
     public void lockHierarchy() {
         getEntityManager().createNativeQuery("select count(pg_advisory_xact_lock(:key))")
+                .setParameter("key", HIERARCHY_LOCK_KEY)
+                .getSingleResult();
+    }
+
+    /**
+     * The shared side of {@link #lockHierarchy()}, until the current transaction ends: whoever relies on the
+     * associations above one staying where they are while it works with them (category presets, organizations joining
+     * or leaving) takes it before reading them, so no move happens in between. Shared holders do not wait for each
+     * other.
+     */
+    public void lockHierarchyShared() {
+        getEntityManager().createNativeQuery("select count(pg_advisory_xact_lock_shared(:key))")
                 .setParameter("key", HIERARCHY_LOCK_KEY)
                 .getSingleResult();
     }

@@ -167,7 +167,10 @@ public class VerbandService {
      */
     @Transactional
     public VerbandVereinResponse createOrganization(Member member, String slug, OrganizationInput input) {
+        verbandRepository.lockHierarchyShared();
         Verband verband = requireManaged(member, slug);
+        // before the organization is inserted, which locks the association for key share (see VerbandPresetService)
+        verbandPresetService.lockFor(verband);
         if (input.country() != null && !Currency.isSupportedCountry(input.country())) {
             throw new BadRequestException("Organizations can only be registered in a euro or Swiss franc country");
         }

@@ -12,6 +12,8 @@ import app.hopps.member.domain.MemberStatus;
 import app.hopps.member.domain.Role;
 import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.domain.Organization;
+import app.hopps.organization.domain.OrganizationType;
+import app.hopps.organization.model.OrganizationInput;
 import app.hopps.organization.repository.OrganizationRepository;
 import app.hopps.shared.bootstrap.TestdataBootstrapper;
 import app.hopps.transaction.domain.Transaction;
@@ -26,6 +28,7 @@ import app.hopps.verband.repository.VerbandManagerRepository;
 import app.hopps.verband.repository.VerbandRepository;
 import app.hopps.verband.service.VerbandAdminService;
 import app.hopps.verband.service.VerbandPresetService;
+import app.hopps.verband.service.VerbandService;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.mockito.InjectSpy;
@@ -35,6 +38,7 @@ import io.quarkus.test.security.oidc.OidcSecurity;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +50,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static io.restassured.RestAssured.given;
 import static io.restassured.http.ContentType.JSON;
@@ -131,6 +140,12 @@ class VerbandPresetTests {
 
     @Inject
     VerbandPresetService verbandPresetService;
+
+    @Inject
+    VerbandService verbandService;
+
+    @Inject
+    EntityManager entityManager;
 
     private long landesverbandId;
     private long bezirkId;
@@ -515,12 +530,7 @@ class VerbandPresetTests {
                 .post(groups(BEZIRK) + "/" + id + "/values")
                 .then()
                 .statusCode(200);
-        long oberverband = QuarkusTransaction.requiringNew().call(() -> {
-            Verband other = new Verband("Oberverband Test", OBERVERBAND, null);
-            verbandRepository.persist(other);
-            verbandManagerRepository.persist(new VerbandManager(other, memberRepository.findByEmail(MARA_EMAIL)));
-            return other.getId();
-        });
+        long oberverband = createOberverband();
         create(OBERVERBAND, "{\"name\":\"Turniere\",\"values\":[{\"value\":\"Pokal\"}]}");
         clearInvocations(verbandRepository);
 
@@ -548,6 +558,28 @@ class VerbandPresetTests {
                 .then()
                 .statusCode(200);
         assertTrue(values(copy(BUEHNEFREI, "Kostenstellen").getId()).get("Eishockey").isPreset());
+    }
+
+    @Test
+    @DisplayName("moving an association drops the stricter rules it set on presets of its old place")
+    void movingAnAssociationDropsItsStricterRules() {
+        long id = create(LANDESVERBAND, KOSTENSTELLEN);
+        given().contentType(JSON)
+                .body("{\"name\":\"Kostenstellen\",\"required\":false,\"extensionRule\":\"NONE\"}")
+                .put(groups(BEZIRK) + "/" + id)
+                .then()
+                .statusCode(200);
+        assertEquals(ExtensionRule.NONE, copy(KAELTEKRIEGER, "Kostenstellen").getExtensionRule());
+        createOberverband();
+
+        verbandAdminService.update(BEZIRK, new AdminVerbandUpdateInput("Bezirk Test", OBERVERBAND));
+
+        assertEquals(0L, ruleOverrides(id));
+        // back below the association: the preset's own rule applies again, not the one set before the move
+        verbandAdminService.update(BEZIRK, new AdminVerbandUpdateInput("Bezirk Test", LANDESVERBAND));
+        CategoryGroup copy = copy(KAELTEKRIEGER, "Kostenstellen");
+        assertTrue(copy.isPreset());
+        assertEquals(ExtensionRule.CHILDREN_ONLY, copy.getExtensionRule());
     }
 
     @Test
@@ -647,6 +679,67 @@ class VerbandPresetTests {
         assertEquals("Fußball", booked(1L, copyId));
     }
 
+    // --- locking --------------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("association locks do not wait for the key share that inserting a row referencing one takes")
+    void associationLocksLeaveKeyShareAlone() throws Exception {
+        CountDownLatch shared = new CountDownLatch(1);
+        CountDownLatch done = new CountDownLatch(1);
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try {
+            Future<?> keyShare = executor.submit(() -> QuarkusTransaction.requiringNew().run(() -> {
+                entityManager.createNativeQuery("select id from verband where id = :id for key share")
+                        .setParameter("id", landesverbandId)
+                        .getResultList();
+                shared.countDown();
+                await(done);
+            }));
+            await(shared);
+            QuarkusTransaction.requiringNew().run(() -> {
+                entityManager.createNativeQuery("set local lock_timeout = '3s'").executeUpdate();
+                verbandRepository.lockAll(List.of(landesverbandId, bezirkId));
+            });
+            done.countDown();
+            keyShare.get(10, TimeUnit.SECONDS);
+        } finally {
+            done.countDown();
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    @DisplayName("an organization created below waits for a preset change above instead of deadlocking with it")
+    void organizationCreationWaitsForAPresetChange() throws Exception {
+        Member mara = QuarkusTransaction.requiringNew().call(() -> memberRepository.findByEmail(MARA_EMAIL));
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch goOn = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            // a preset change of the sub-association: holds the association above, later needs its own
+            Future<?> presetChange = executor.submit(() -> QuarkusTransaction.requiringNew().run(() -> {
+                entityManager.createNativeQuery("set local lock_timeout = '5s'").executeUpdate();
+                verbandRepository.lockAll(List.of(landesverbandId));
+                locked.countDown();
+                await(goOn);
+                verbandRepository.lockAll(List.of(bezirkId));
+            }));
+            await(locked);
+            Future<?> creation = executor.submit(() -> verbandService.createOrganization(mara, BEZIRK,
+                    new OrganizationInput("KG Ost e.V.", "kg-ost", OrganizationType.EINGETRAGENER_VEREIN, null, null,
+                            null, null, null, null, "DE", null, null, null, null, null)));
+            awaitLockWait();
+            goOn.countDown();
+
+            presetChange.get(20, TimeUnit.SECONDS);
+            creation.get(20, TimeUnit.SECONDS);
+        } finally {
+            goOn.countDown();
+            executor.shutdownNow();
+        }
+        assertNotNull(QuarkusTransaction.requiringNew().call(() -> organizationRepository.findBySlug("kg-ost")));
+    }
+
     // --- access ---------------------------------------------------------------------------------------------------
 
     @Test
@@ -719,6 +812,51 @@ class VerbandPresetTests {
     }
 
     // --- helpers --------------------------------------------------------------------------------------------------
+
+    /** A further top-level association "oberverband-test", managed by Mara too. */
+    private long createOberverband() {
+        return QuarkusTransaction.requiringNew().call(() -> {
+            Verband other = new Verband("Oberverband Test", OBERVERBAND, null);
+            verbandRepository.persist(other);
+            verbandManagerRepository.persist(new VerbandManager(other, memberRepository.findByEmail(MARA_EMAIL)));
+            return other.getId();
+        });
+    }
+
+    private long ruleOverrides(long groupId) {
+        return QuarkusTransaction.requiringNew()
+                .call(() -> ((Number) entityManager
+                        .createNativeQuery("select count(*) from verband_category_group_rule where group_id = :id")
+                        .setParameter("id", groupId)
+                        .getSingleResult()).longValue());
+    }
+
+    /** Waits until some transaction waits for a lock, as the organization being created does for the association. */
+    private void awaitLockWait() throws InterruptedException {
+        for (int i = 0; i < 200; i++) {
+            long waiting = QuarkusTransaction.requiringNew()
+                    .call(() -> ((Number) entityManager
+                            .createNativeQuery("select count(*) from pg_stat_activity"
+                                    + " where wait_event_type = 'Lock' and datname = current_database()")
+                            .getSingleResult()).longValue());
+            if (waiting > 0) {
+                return;
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("Nobody waits for a lock");
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            if (!latch.await(20, TimeUnit.SECONDS)) {
+                throw new AssertionError("Timed out");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
 
     private static String groups(String slug) {
         return "/verbaende/" + slug + "/category-groups";

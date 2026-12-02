@@ -71,8 +71,20 @@ import java.util.stream.Collectors;
  * the one transaction of the request, so a failure anywhere rolls back all of it. Every change to a template first
  * locks the rows of the acting association and of all associations above it (among them the template's own); an
  * organization joining or leaving locks the rows of all associations above it, an association moving those of its old
- * and new place and everything below it. All locks are taken in one go in the order of the ids. So a change and a
+ * and new place and everything below it. All row locks are taken in one go in the order of the ids. So a change and a
  * joining or leaving organization never miss each other, and two changes never interleave.
+ * <p>
+ * <b>Lock order</b>, the same in every path (template changes here; {@link VerbandService#createOrganization};
+ * {@link VerbandAdminService#attach}, {@link VerbandAdminService#detach} and {@link VerbandAdminService#update}):
+ * <ol>
+ * <li>the hierarchy lock: shared ({@link VerbandRepository#lockHierarchyShared}) for everything that reads the
+ * associations above one, exclusive ({@link VerbandRepository#lockHierarchy}) for a move; taken before any path is
+ * read, so the path cannot change underneath;</li>
+ * <li>the association rows, all at once in the order of their ids ({@link VerbandRepository#lockAll},
+ * {@code for no key update});</li>
+ * <li>organization rows, where needed (attach, detach); and only then anything inserted that references an
+ * association.</li>
+ * </ol>
  */
 @ApplicationScoped
 public class VerbandPresetService {
@@ -160,6 +172,7 @@ public class VerbandPresetService {
      */
     @Transactional
     public VerbandCategoryGroupResponse create(Member member, String slug, VerbandCategoryGroupCreateRequest request) {
+        verbandRepository.lockHierarchyShared();
         Verband verband = verbandService.requireManaged(member, slug);
         List<Long> path = path(verband);
         verbandRepository.lockAll(path);
@@ -205,6 +218,7 @@ public class VerbandPresetService {
     @Transactional
     public VerbandCategoryGroupResponse update(Member member, String slug, long id,
             VerbandCategoryGroupUpdateRequest request) {
+        verbandRepository.lockHierarchyShared();
         Verband verband = verbandService.requireManaged(member, slug);
         List<Long> path = path(verband);
         VerbandCategoryGroup group = lockVisible(id, path);
@@ -259,6 +273,7 @@ public class VerbandPresetService {
     @Transactional
     public VerbandCategoryGroupResponse addValues(Member member, String slug, long id,
             VerbandCategoryValuesRequest request) {
+        verbandRepository.lockHierarchyShared();
         Verband verband = verbandService.requireManaged(member, slug);
         List<Long> path = path(verband);
         Set<Long> pathIds = Set.copyOf(path);
@@ -336,6 +351,7 @@ public class VerbandPresetService {
     @Transactional
     public VerbandCategoryGroupResponse updateValue(Member member, String slug, long id, long valueId,
             VerbandCategoryValueUpdateRequest request) {
+        verbandRepository.lockHierarchyShared();
         Verband verband = verbandService.requireManaged(member, slug);
         List<Long> path = path(verband);
         Set<Long> pathIds = Set.copyOf(path);
@@ -378,6 +394,7 @@ public class VerbandPresetService {
      */
     @Transactional
     public void withdrawValue(Member member, String slug, long id, long valueId) {
+        verbandRepository.lockHierarchyShared();
         Verband verband = verbandService.requireManaged(member, slug);
         List<Long> path = path(verband);
         VerbandCategoryGroup group = lockVisible(id, path);
@@ -407,6 +424,7 @@ public class VerbandPresetService {
      */
     @Transactional
     public void withdraw(Member member, String slug, long id) {
+        verbandRepository.lockHierarchyShared();
         Verband verband = verbandService.requireManaged(member, slug);
         VerbandCategoryGroup group = lockVisible(id, path(verband));
         if (!owns(verband, group)) {
@@ -438,16 +456,10 @@ public class VerbandPresetService {
      * Brings the organization's copies in line with the associations above it, after it joined, left or moved: copies
      * of presets that no longer apply become own groups with own values, presets that apply now are taken over, and the
      * others are synced. Bookings stay as they are; confirmed transactions are not reset to draft by a mandatory preset
-     * taken over here.
+     * taken over here. The caller holds the locks (see the class), e.g. {@link #lockFor} of the association joined or
+     * left.
      */
     public void reconcile(Organization organization) {
-        Verband verband = organization.getVerband();
-        verbandRepository.lockAll(verband == null ? List.of() : path(verband));
-        reconcileLocked(organization);
-    }
-
-    /** {@link #reconcile}, with the associations above the organization locked by the caller already. */
-    private void reconcileLocked(Organization organization) {
         Verband verband = organization.getVerband();
         List<Long> path = verband == null ? List.of() : path(verband);
         List<VerbandCategoryGroup> groups = groupRepository.listOf(path);
@@ -462,6 +474,15 @@ public class VerbandPresetService {
             syncCopy(organization, group, valueRepository.listOf(group.getId()),
                     segment(path, group.getVerband().getId()), Set.of());
         }
+    }
+
+    /**
+     * Locks what an organization joining or leaving the association needs, before anything about the organization is
+     * read or written (see the class): the hierarchy, shared, then the association and all above it.
+     */
+    public void lockFor(Verband verband) {
+        verbandRepository.lockHierarchyShared();
+        verbandRepository.lockAll(path(verband));
     }
 
     /**
@@ -510,7 +531,7 @@ public class VerbandPresetService {
         }
         if (!below.isEmpty()) {
             organizationRepository.list("verband.id in ?1 and deletedAt is null", below)
-                    .forEach(this::reconcileLocked);
+                    .forEach(this::reconcile);
         }
     }
 

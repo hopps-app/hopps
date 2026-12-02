@@ -200,7 +200,10 @@ public class VerbandAdminService {
      */
     @Transactional
     public void attach(String slug, long organizationId) {
+        verbandRepository.lockHierarchyShared();
         Verband verband = require(slug);
+        // association rows before the organization's (lock order: see VerbandPresetService)
+        verbandPresetService.lockFor(verband);
         Organization organization = lockOrganization(organizationId);
         if (organization.getVerband() != null) {
             if (organization.getVerband().getId().equals(verband.getId())) {
@@ -238,16 +241,18 @@ public class VerbandAdminService {
      */
     @Transactional
     public void detach(String slug, long organizationId, Long newOwnerMemberId) {
+        verbandRepository.lockHierarchyShared();
         Verband verband = require(slug);
         if (newOwnerMemberId == null) {
             throw new BadRequestException("A member who becomes the organization's owner is required");
         }
+        // the associations it leaves, before the organization's row (lock order: see VerbandPresetService): no sync of
+        // their presets may add to it while it lets them go
+        verbandPresetService.lockFor(verband);
         Organization organization = lockOrganization(organizationId);
         if (organization.getVerband() == null || !organization.getVerband().getId().equals(verband.getId())) {
             throw new NotFoundException("Organization " + organizationId + " does not belong to " + slug);
         }
-        // the associations it leaves: no sync of their presets may add to it while it lets them go
-        verbandRepository.lockAll(VerbandPresetService.path(verband));
         MemberOrganization membership = MemberOrganization
                 .<MemberOrganization> find("member.id = ?1 and organization.id = ?2", newOwnerMemberId,
                         organizationId)
@@ -268,8 +273,9 @@ public class VerbandAdminService {
     }
 
     /**
-     * Loads the organization with its row locked, as the first thing in the transaction, so it is read as stored under
-     * the lock that every change to who owns it takes.
+     * Loads the organization with its row locked, before it is read anywhere else in the transaction, so it is read as
+     * stored under the lock that every change to who owns it takes. Only the hierarchy and association locks come
+     * before it (lock order: see VerbandPresetService).
      */
     private Organization lockOrganization(long organizationId) {
         Organization organization = organizationRepository.findById(organizationId, LockModeType.PESSIMISTIC_WRITE);
