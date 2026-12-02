@@ -107,10 +107,7 @@ public class PersistMemberDelegate {
     @Transactional
     public Member addMembership(Long memberId, String invitedEmail, Organization organization, Role role,
             String invitedFirstName, String invitedLastName, MemberStatus status, String newIdentityId) {
-        Member stored = memberRepository.findById(memberId, LockModeType.PESSIMISTIC_WRITE);
-        if (stored == null || !stored.getEmail().equalsIgnoreCase(invitedEmail)) {
-            throw new InvitationChangedException("Member " + memberId + " no longer has the invited address");
-        }
+        Member stored = lockInvitedPerson(memberId, invitedEmail);
         Organization attached = organizationRepository.findById(organization.getId());
         if (attached == null) {
             throw new NotFoundException("Organization " + organization.getId() + " no longer exists");
@@ -119,17 +116,68 @@ public class PersistMemberDelegate {
         if (stored.membershipIn(attached).isPresent()) {
             throw new AlreadyMemberException();
         }
-
-        if (newIdentityId != null && stored.getStatus() != MemberStatus.ACTIVE) {
-            stored.setKeycloakId(newIdentityId);
-            stored.setStatus(status);
-        }
+        takeOverInvitedAccount(stored, status, newIdentityId);
 
         MemberOrganization membership = stored.addOrganization(attached, role);
         membership.setStatus(status);
         membership.setInvitedFirstName(invitedFirstName);
         membership.setInvitedLastName(invitedLastName);
         return stored;
+    }
+
+    /**
+     * Locks the row of a person with an account who is being invited into something further (a membership, an
+     * appointment as association manager) for the rest of the transaction, so a correction of their own invitation
+     * elsewhere cannot run at the same time. Needs an open transaction.
+     *
+     * @return the person as stored
+     *
+     * @throws InvitationChangedException
+     *             if the person no longer exists or no longer has the address they were invited at: if a correction
+     *             moved them to another address meanwhile, they are no longer the invited person
+     */
+    public Member lockInvitedPerson(Long memberId, String invitedEmail) {
+        Member stored = memberRepository.findById(memberId, LockModeType.PESSIMISTIC_WRITE);
+        if (stored == null || !stored.getEmail().equalsIgnoreCase(invitedEmail)) {
+            throw new InvitationChangedException("Member " + memberId + " no longer has the invited address");
+        }
+        return stored;
+    }
+
+    /**
+     * Links a person who has never logged in to the identity provider account their invitation just went to, if they
+     * were not linked to it yet (they had none, or it was gone), along with the invitation's status: otherwise they
+     * could set a password but never get in. Call it on a person locked by {@link #lockInvitedPerson}.
+     *
+     * @param newIdentityId
+     *            the account the invitation went to, or null to keep the account as it is
+     */
+    public static void takeOverInvitedAccount(Member stored, MemberStatus status, String newIdentityId) {
+        if (newIdentityId != null && stored.getStatus() != MemberStatus.ACTIVE) {
+            stored.setKeycloakId(newIdentityId);
+            stored.setStatus(status);
+        }
+    }
+
+    /**
+     * Deletes a person who has neither a membership nor an appointment as association manager left, as stored, and
+     * clears them as the responsible person of any bommel first. Their identity provider account stays untouched. Call
+     * it with the person's row locked, after their last access was removed.
+     *
+     * @return whether the person was deleted
+     */
+    public boolean deleteIfWithoutAccess(Member member) {
+        memberRepository.flush();
+        long memberships = memberRepository.getEntityManager()
+                .createQuery("select count(mo) from MemberOrganization mo where mo.member.id = :memberId", Long.class)
+                .setParameter("memberId", member.id)
+                .getSingleResult();
+        if (memberships > 0 || verbandManagerRepository.isManagerAnywhere(member.id)) {
+            return false;
+        }
+        bommelRepository.update("responsibleMember = null where responsibleMember = ?1", member);
+        memberRepository.delete(member);
+        return true;
     }
 
     /**

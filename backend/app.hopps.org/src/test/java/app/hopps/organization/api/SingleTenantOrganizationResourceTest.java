@@ -221,6 +221,21 @@ class SingleTenantOrganizationResourceTest {
     }
 
     @Test
+    @DisplayName("hides the association API")
+    @TestSecurity(user = "someone@example.test")
+    void associationApiIsGone() {
+        given().when().get("/verbaende/mine").then().statusCode(404);
+        given().when().get("/verbaende/landesverband-beispiel").then().statusCode(404);
+        given().when()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\":\"Bezirk\",\"slug\":\"bezirk\"}")
+                .post("/verbaende/landesverband-beispiel/unterverbaende")
+                .then()
+                .statusCode(404);
+        given().when().get("/v/musterverein-ev/verbaende/mine").then().statusCode(404);
+    }
+
+    @Test
     @DisplayName("hands the inviting admin the set-password link when the invitation could not be emailed")
     @TestSecurity(user = "someone@example.test")
     @OidcSecurity(claims = {

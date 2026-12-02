@@ -5,6 +5,7 @@ import app.hopps.member.domain.MemberOrganization;
 import app.hopps.member.domain.MemberStatus;
 import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.domain.Organization;
+import app.hopps.verband.service.VerbandAccess;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -31,6 +32,9 @@ public class SecurityUtils {
 
     @Inject
     RequestedOrganization requestedOrganization;
+
+    @Inject
+    VerbandAccess verbandAccess;
 
     /**
      * Retrieves the organization the current request acts in, as decided by {@link OrganizationResolver}: the one named
@@ -150,6 +154,9 @@ public class SecurityUtils {
      * leaves their other memberships as they are, so the member list of an organization never tells whether an invited
      * person already had an account elsewhere.
      * <p>
+     * Working in an organization of an association also takes up the member's pending appointments as a manager of that
+     * association or one above it ({@link VerbandAccess#recordActivity}).
+     * <p>
      * Like {@link #recordAuthentication(Member)}: nothing to do for an active membership (the common case, decided on
      * the memberships the resolver has already loaded), its own transaction, and failures are logged, not thrown.
      *
@@ -161,6 +168,10 @@ public class SecurityUtils {
     public void recordActivity(Member member, Organization organization) {
         if (member == null || organization == null) {
             return;
+        }
+        if (organization.getVerband() != null) {
+            // Reading the id leaves the lazy association uninitialized.
+            verbandAccess.recordActivity(member, organization.getVerband().getId());
         }
         MemberOrganization membership = member.membershipIn(organization).orElse(null);
         if (membership == null || membership.getStatus() == MemberStatus.ACTIVE) {

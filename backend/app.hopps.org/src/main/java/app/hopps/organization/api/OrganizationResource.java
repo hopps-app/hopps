@@ -26,6 +26,8 @@ import app.hopps.shared.security.SecurityUtils;
 import app.hopps.shared.validation.NonUniqueConstraintViolation;
 import app.hopps.shared.validation.RestValidator;
 import app.hopps.shared.validation.RestValidator.ValidationResult;
+import app.hopps.verband.api.dto.VerbandAccessResponse;
+import app.hopps.verband.service.VerbandService;
 import io.quarkus.security.Authenticated;
 import io.quarkus.security.PermissionsAllowed;
 import jakarta.annotation.security.PermitAll;
@@ -103,13 +105,16 @@ public class OrganizationResource {
     @Inject
     RegistrationNotifier registrationNotifier;
 
+    @Inject
+    VerbandService verbandService;
+
     @GET
     @Path("{slug}")
     @Authenticated
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Get organization", description = "Retrieves the details of an organization the current user is a member of, using its unique slug identifier. Other organizations are not visible: their slugs answer 404 just like unknown ones.")
+    @Operation(summary = "Get organization", description = "Retrieves the details of an organization the current user may act in, using its unique slug identifier: one they are a member of, or one they reach as a manager of its association (or of one above it). Other organizations are not visible: their slugs answer 404 just like unknown ones.")
     @APIResponse(responseCode = "200", description = "Organization retrieved successfully", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Organization.class)))
-    @APIResponse(responseCode = "403", description = "User is not a member of any organization")
+    @APIResponse(responseCode = "403", description = "No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)")
     @APIResponse(responseCode = "404", description = "Organization not found for provided slug")
     public Response getOrganizationBySlug(@Context SecurityContext securityContext, @PathParam("slug") String slug) {
         Organization organization = accessibleOrganizationBySlug(securityContext, slug);
@@ -135,11 +140,23 @@ public class OrganizationResource {
     @Path("/my")
     @Authenticated
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Get my organization", description = "Retrieves the details of the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one). A logged-in account that has not been invited into an organization gets 403 with code NO_ORGANIZATION_ACCESS.")
+    @Operation(summary = "Get my organization", description = "Retrieves the details of the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one, otherwise the one of the oldest membership). The current user may act in an organization they are a member of, or in one they reach as a manager of its association (or of one above it). A logged-in account without either gets 403 with code NO_ORGANIZATION_ACCESS, as does a manager without a membership who has not selected an organization yet; a prefix naming an organization the user may not act in gets 403 with code ORGANIZATION_NOT_ACCESSIBLE.")
     @APIResponse(responseCode = "200", description = "Own organization retrieved successfully", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Organization.class)))
-    @APIResponse(responseCode = "403", description = "User is not a member of any organization (code NO_ORGANIZATION_ACCESS)")
+    @APIResponse(responseCode = "403", description = "User may act in no organization, or has none selected (code NO_ORGANIZATION_ACCESS), or the prefix names one they may not act in (code ORGANIZATION_NOT_ACCESSIBLE)")
     public Organization getMyOrganization(@Context SecurityContext securityContext) {
         return organizationCurrencyService.withCurrencyLock(securityUtils.getUserOrganization(securityContext));
+    }
+
+    @GET
+    @Path("/my/verband-access")
+    @Authenticated
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(operationId = "getMyVerbandAccess", summary = "Get who reaches my organization through its association", description = "Returns the association the organization this request acts in belongs to, and the names of the managers of that association and of the associations above it: they act as the organization's owners without being members. Visible to every member, so everyone sees who has access; they cannot be removed in the organization. Without an association, verband is null and the list is empty.")
+    @APIResponse(responseCode = "200", description = "The association and its managers, or none", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = VerbandAccessResponse.class)))
+    @APIResponse(responseCode = "401", description = "User not logged in")
+    @APIResponse(responseCode = "403", description = "User may act in no organization (code NO_ORGANIZATION_ACCESS), or the prefix names one they may not act in (code ORGANIZATION_NOT_ACCESSIBLE)")
+    public VerbandAccessResponse getMyVerbandAccess(@Context SecurityContext securityContext) {
+        return verbandService.accessTo(securityUtils.getUserOrganization(securityContext));
     }
 
     @PUT
@@ -328,7 +345,7 @@ public class OrganizationResource {
     @Path("{slug}/members")
     @Authenticated
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Get organization members", description = "Retrieves the members of an organization the current user is a member of, using its unique slug identifier, each with their role in it, ordered by role (owner, board, treasurer, reader, auditor) and then by name. Other organizations' slugs answer 404.")
+    @Operation(summary = "Get organization members", description = "Retrieves the members of an organization the current user may act in (as a member, or as a manager of its association), using its unique slug identifier, each with their role in it, ordered by role (owner, board, treasurer, reader, auditor) and then by name. Other organizations' slugs answer 404.")
     @APIResponse(responseCode = "200", description = "Members retrieved successfully", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = OrganizationMemberResponse.class)))
     @APIResponse(responseCode = "403", description = "User is not a member of any organization")
     @APIResponse(responseCode = "404", description = "Organization not found for provided slug")

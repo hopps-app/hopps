@@ -6,6 +6,7 @@ import app.hopps.audit.domain.AuditLog;
 import app.hopps.member.domain.Member;
 import app.hopps.shared.security.KeycloakPrincipals;
 import app.hopps.shared.security.OrganizationContext;
+import app.hopps.verband.service.VerbandAccess;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.ContextNotActiveException;
@@ -21,6 +22,9 @@ import java.util.Map;
  * Writes the audit trail: what a user changed or deleted. Entries are added to the caller's transaction, so an action
  * and its audit entry stand or fall together; a failed request leaves no entry behind.
  * <p>
+ * A change by an association manager who is no member of the organization is marked with the association they acted
+ * through ({@link AuditLog#viaVerbandId}).
+ * <p>
  * This is the part that is the same for every entity. What is specific to one entity lives in its
  * {@link EntityAuditor}, which is what callers use.
  */
@@ -34,6 +38,9 @@ public class AuditService {
 
     @Inject
     OrganizationContext organizationContext;
+
+    @Inject
+    VerbandAccess verbandAccess;
 
     public <T> void created(EntityAuditor<T> auditor, T entity) {
         record(auditor.entityType(), auditor.organizationId(entity), auditor.entityId(entity), AuditAction.CREATE, null,
@@ -71,6 +78,7 @@ public class AuditService {
         Member member = actor == null ? null : currentMember();
         entry.actorMemberId = member == null ? null : member.id;
         entry.actorName = member == null ? null : fullName(member);
+        entry.viaVerbandId = member == null ? null : verbandAccess.actingVerbandId(member, organizationId);
         entry.occurredAt = Instant.now();
         entry.changes = changes;
         entry.snapshot = snapshot;

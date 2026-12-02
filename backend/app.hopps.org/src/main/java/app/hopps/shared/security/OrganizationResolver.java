@@ -15,6 +15,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The one place that decides which organization a request acts in, and which organizations a member may act in at all.
@@ -22,8 +23,9 @@ import java.util.Set;
  * repositories, endpoints and permission checks agree on the organization.
  * <p>
  * Access means a membership, or managing the association the organization belongs to (or one above it, see
- * {@link VerbandAccess}); deleted organizations are never accessible. Every decision goes through
- * {@link #accessibleOrganizations(Member)}, so a further kind of access is added there and nowhere else.
+ * {@link VerbandAccess}); deleted organizations are never accessible. Every decision, for the list of accessible
+ * organizations as for a single one, goes through {@link #grantsAccess}, so a further kind of access is added there and
+ * nowhere else.
  */
 @ApplicationScoped
 public class OrganizationResolver {
@@ -54,15 +56,17 @@ public class OrganizationResolver {
      *             (403) if the member has no accessible organization at all
      */
     public Organization resolve(Member member, Optional<String> requestedSlug) {
-        List<Organization> accessible = accessibleOrganizations(member);
-
         if (requestedSlug.isPresent()) {
+            // Only the requested organization is read, and decided on like any in the list of accessible ones.
             String slug = requestedSlug.get();
-            return accessible.stream()
-                    .filter(organization -> slug.equals(organization.getSlug()))
-                    .findFirst()
-                    .orElseThrow(() -> new OrganizationNotAccessibleException(slug));
+            Organization requested = organizationRepository.findBySlug(slug);
+            if (!canAccess(member, requested)) {
+                throw new OrganizationNotAccessibleException(slug);
+            }
+            return requested;
         }
+
+        List<Organization> accessible = accessibleOrganizations(member);
 
         // Compared by id, so the stored selection's lazy proxy is never initialized: a deleted or foreign
         // organization behind it stays untouched.
@@ -91,11 +95,7 @@ public class OrganizationResolver {
      * proxies, and initializing one of a deleted organization fails, since {@link Organization} hides deleted rows.
      */
     public List<Organization> accessibleOrganizations(Member member) {
-        List<Long> ids = member.getMemberships()
-                .stream()
-                .map(OrganizationResolver::organizationIdOf)
-                .distinct()
-                .toList();
+        Set<Long> ids = membershipOrganizationIds(member);
         Set<Long> verbandIds = verbandAccess.managedVerbandIds(member);
         List<Organization> organizations;
         if (ids.isEmpty() && verbandIds.isEmpty()) {
@@ -109,14 +109,39 @@ public class OrganizationResolver {
         }
         Collator collator = Collator.getInstance(Locale.GERMAN);
         return organizations.stream()
-                .filter(OrganizationResolver::isActive)
+                .filter(organization -> grantsAccess(organization, ids, verbandIds))
                 .sorted(Comparator.comparing(Organization::getName, collator))
                 .toList();
     }
 
-    /** Whether the member may act in the given organization. */
+    /**
+     * Whether the member may act in the given organization: the same decision as {@link #accessibleOrganizations}, made
+     * for this one organization without loading the others.
+     */
     public boolean canAccess(Member member, Organization organization) {
-        return organization != null && byId(accessibleOrganizations(member), organization.getId()).isPresent();
+        return organization != null && grantsAccess(organization, membershipOrganizationIds(member),
+                verbandAccess.managedVerbandIds(member));
+    }
+
+    /**
+     * The rule behind every access decision: an organization that is not deleted, with a membership of the member or
+     * belonging to an association they manage (including all sub-associations).
+     */
+    private static boolean grantsAccess(Organization organization, Set<Long> membershipOrganizationIds,
+            Set<Long> managedVerbandIds) {
+        if (!isActive(organization)) {
+            return false;
+        }
+        // Reading the id leaves the lazy association uninitialized.
+        return membershipOrganizationIds.contains(organization.getId())
+                || organization.getVerband() != null && managedVerbandIds.contains(organization.getVerband().getId());
+    }
+
+    private static Set<Long> membershipOrganizationIds(Member member) {
+        return member.getMemberships()
+                .stream()
+                .map(OrganizationResolver::organizationIdOf)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     private static Optional<Organization> byId(List<Organization> organizations, Long organizationId) {
