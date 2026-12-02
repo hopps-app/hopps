@@ -7,6 +7,7 @@ import apiService from '@/services/ApiService';
 
 export const profileKeys = {
     mine: ['member', 'me'] as const,
+    organizations: ['my-organizations'] as const,
 };
 
 /** The current user's profile: their details, organization, role and permissions. */
@@ -33,5 +34,22 @@ export function useUpdateMyProfile() {
             queryClient.invalidateQueries({ queryKey: ['organization'] });
             queryClient.invalidateQueries({ queryKey: permissionKeys.mine });
         },
+    });
+}
+
+/** The organizations the current user is a member of, with their role in each; `current` marks the one this tab acts in. */
+export function useMyOrganizations() {
+    return useQuery({
+        queryKey: profileKeys.organizations,
+        queryFn: () => apiService.orgService.getMyOrganizations(),
+    });
+}
+
+/** Ends the current user's membership in an organization; refreshes the list of their organizations. */
+export function useLeaveOrganization() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (slug: string) => apiService.orgService.leaveMyOrganization(slug),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: profileKeys.organizations }),
     });
 }

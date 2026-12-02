@@ -1969,6 +1969,21 @@
             "twoFactor": "Zwei-Faktor-Anmeldung",
             "twoFactorHint": "Zusätzlicher Code beim Anmelden",
             "noteKeycloak": "Führt zum Anmeldedienst und danach zurück zu hopps."
+        },
+        "organizations": {
+            "title": "Meine Vereine",
+            "note": "Vereine, in denen dieses Konto Mitglied ist, mit der Rolle in jedem",
+            "leave": {
+                "button": "Verein verlassen",
+                "buttonFor": "Verein {{organization}} verlassen",
+                "title": "Verein verlassen?",
+                "description": "Danach besteht kein Zugang mehr zu {{organization}}. Ein neuer Zugang ist nur über eine neue Einladung möglich.",
+                "descriptionLast": "Danach besteht kein Zugang mehr zu {{organization}}. Da es der letzte Verein dieses Kontos ist, werden auch die persönlichen Angaben in hopps gelöscht. Die Anmeldung beim Anmeldedienst bleibt bestehen.",
+                "confirm": "Verlassen",
+                "success": "{{organization}} verlassen",
+                "lastOwner": "Der letzte Besitzer kann den Verein nicht verlassen. Vorher eine weitere Person zum Besitzer machen.",
+                "error": "Der Verein konnte nicht verlassen werden."
+            }
         }
     }
 }

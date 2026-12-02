@@ -103,6 +103,7 @@ Status-Skala siehe [README.md](README.md). Pfade relativ zu
 | Rechte pro Bommel (z. B. nur eigener Anlass) | ❌ | `checkUserHasPermission()` ist ein TODO | BE `bommel/api/BommelResource.java` |
 | Einladung / Direktlink zu einem Bommel | ❌ / 💡 | – | – |
 | Mitglied entfernen, Rollen ändern (UI) | ✅ | Entfernen und Rollen ändern: Besitzer und Vorstand; die eigene Rolle ist nicht änderbar, die eines Besitzers nur durch einen anderen Besitzer (Stand 2026-11-24) | `DELETE /organization/my/members/{id}`, `PUT /organization/my/members/{id}/role` |
+| Verein selbst verlassen | ✅ | Im Profil unter „Meine Vereine“ mit Rolle je Verein und Bestätigungsdialog. Der letzte Besitzer kann nicht verlassen (`409`). Wer den letzten Verein verlässt, wird in hopps gelöscht; das Konto beim Anmeldedienst bleibt (Stand 2026-12-02) | `DELETE /member/me/organizations/{slug}`, SPA `components/Profile/MyOrganizationsSection.tsx` |
 | Einstellungen: Sprache, Theme | ✅ | Im Browser gespeichert, erreichbar über das Benutzermenü (Stand 2026-11-18) | SPA `/settings` |
 | Eigenes Profil: Name, Telefonnummer, Rolle und Berechtigungen | ✅ | E-Mail-Adresse nur lesbar (verwaltet beim Anmeldedienst); Passwort und Zwei-Faktor-Anmeldung über Links zum Konto beim Anmeldedienst (Stand 2026-11-18) | `GET/PUT /member/me`, SPA `/profile` |
 | Eigenes Profil: IBAN/Auszahlungskonto | ❌ | – | – |

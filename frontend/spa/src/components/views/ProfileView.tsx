@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { SectionCard } from '@/components/common/SectionCard';
 import { CARD } from '@/components/Organization/layout';
+import { MyOrganizationsSection } from '@/components/Profile/MyOrganizationsSection';
 import { ProfileSkeleton } from '@/components/Profile/ProfileSkeleton';
 import { FONT } from '@/components/Transactions/layout';
 import Button from '@/components/ui/Button';
@@ -178,6 +179,9 @@ function ProfileView() {
                             ))}
                         </ul>
                     </SectionCard>
+
+                    {/* The organizations of this account, each with a way to leave it */}
+                    <MyOrganizationsSection />
 
                     {/* Password and two-factor sign-in live at the sign-in service: Keycloak opens the screens in the login
                         flow and returns here, Authentik only has its user settings, opened in a new tab. */}

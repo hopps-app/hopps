@@ -1,7 +1,6 @@
 import { CurrentOrganizationInput } from '@hopps/api-client';
 import { CaretSortIcon } from '@radix-ui/react-icons';
 import * as Tooltip from '@radix-ui/react-tooltip';
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -12,12 +11,11 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/shadecn/BaseDropdownMenu';
+import { useMyOrganizations } from '@/hooks/queries/useProfile';
 import { allowLeavingPage, hasUnsavedChanges } from '@/hooks/use-unsaved-changes-warning';
 import apiService from '@/services/ApiService';
 import { organizationSelection } from '@/services/organizationSelection';
 import { useStore } from '@/store/store';
-
-const myOrganizationsKey = ['my-organizations'] as const;
 
 /** First letter of the organization's name, the switcher's icon. */
 function initialOf(name: string | undefined): string {
@@ -34,10 +32,7 @@ function initialOf(name: string | undefined): string {
 export function OrganizationSwitcher({ collapsed }: { collapsed: boolean }) {
     const { t } = useTranslation();
     const storeOrganizationName = useStore((s) => s.organization?.name);
-    const { data: organizations } = useQuery({
-        queryKey: myOrganizationsKey,
-        queryFn: () => apiService.orgService.getMyOrganizations(),
-    });
+    const { data: organizations } = useMyOrganizations();
 
     if (!organizations || organizations.length <= 1) {
         return null;
