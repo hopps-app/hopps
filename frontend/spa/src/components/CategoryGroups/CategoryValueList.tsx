@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import LockedAction from './LockedAction';
 import PresetLock from './PresetLock';
-import { PresetRules, presetRules, rowActions } from './presetRules';
+import { PresetRules, presetRules, rowActions, verbandTextOptions } from './presetRules';
 
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/Command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/shadecn/Popover';
@@ -45,13 +45,20 @@ type CategoryValueListProps = {
     className?: string;
     onMove: (row: CategoryRow, parent: ParentOption | null) => void;
     onToggleBookable: (row: CategoryRow) => void;
-    onToggleHidden: (row: CategoryRow) => void;
+    /** Hides or shows a category; without it the list offers no hiding (an association's presets). */
+    onToggleHidden?: (row: CategoryRow) => void;
     onAddChild: (row: CategoryRow) => void;
     onRemove: (row: CategoryRow) => void;
     /** What is preset in the group and what the user may do about it; omitted, everything is allowed. */
     rules?: PresetRules;
     /** Marks or releases a category as preset; offered only to whoever presets the group. */
     onTogglePreset?: (row: CategoryRow) => void;
+    /**
+     * `association`: the list edits an association's preset. Removing withdraws a category together with its
+     * subcategories (so it is never blocked by the rule), and the categories from an association above are explained
+     * as such. Default `organization`.
+     */
+    level?: 'organization' | 'association';
 };
 
 /** Rules of a group that is no preset (or still being created). */
@@ -84,6 +91,7 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
     onRemove,
     rules = FREE_RULES,
     onTogglePreset,
+    level = 'organization',
 }) => {
     const { t } = useTranslation();
     // Only what the user toggled is stored; everything else follows the default for the list's size
@@ -118,7 +126,7 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                 const hidden = row.hidden || row.parentHidden;
                 const foldable = !isChild && row.childCount > 0;
                 const open = foldable && isOpen(row.value);
-                const actions = rowActions(rules, row);
+                const actions = rowAction(rules, row, level);
                 const presetToggle = onTogglePreset && rules.canPreset;
                 return (
                     <li
@@ -156,8 +164,18 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                         </span>
                         {actions.locked && (
                             <PresetLock
-                                label={t(rules.fromVerband ? 'categoryGroups.preset.lockedVerband' : 'categoryGroups.preset.locked', { name: row.value })}
-                                hint={t(rules.fromVerband ? 'categoryGroups.preset.valueHintVerband' : 'categoryGroups.preset.valueHint')}
+                                label={t(rules.fromVerband ? 'categoryGroups.preset.lockedVerband' : 'categoryGroups.preset.locked', {
+                                    name: row.value,
+                                    ...verbandTextOptions(rules),
+                                })}
+                                hint={t(
+                                    level === 'association'
+                                        ? 'verband.presets.valueHint'
+                                        : rules.fromVerband
+                                          ? 'categoryGroups.preset.valueHintVerband'
+                                          : 'categoryGroups.preset.valueHint',
+                                    { verband: rules.verbandName, ...verbandTextOptions(rules) }
+                                )}
                             />
                         )}
                         {!row.bookable && <Badge hint={t('categoryGroups.values.collectionHint')}>{t('categoryGroups.values.collection')}</Badge>}
@@ -213,21 +231,25 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                                         <FolderInput size={15} />
                                     </LockedAction>
                                 ))}
-                            <button
-                                type="button"
-                                className={rowButton}
-                                aria-pressed={row.hidden}
-                                aria-label={t(row.hidden ? 'categoryGroups.values.show' : 'categoryGroups.values.hide', { name: row.value })}
-                                title={t(row.hidden ? 'categoryGroups.values.show' : 'categoryGroups.values.hide', { name: row.value })}
-                                onClick={() => onToggleHidden(row)}
-                            >
-                                {row.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
-                            </button>
+                            {onToggleHidden && (
+                                <button
+                                    type="button"
+                                    className={rowButton}
+                                    aria-pressed={row.hidden}
+                                    aria-label={t(row.hidden ? 'categoryGroups.values.show' : 'categoryGroups.values.hide', { name: row.value })}
+                                    title={t(row.hidden ? 'categoryGroups.values.show' : 'categoryGroups.values.hide', { name: row.value })}
+                                    onClick={() => onToggleHidden(row)}
+                                >
+                                    {row.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
+                                </button>
+                            )}
                             {actions.remove && (
                                 <button
                                     type="button"
                                     className={cn(rowButton, 'hover:text-[var(--negative)]')}
-                                    aria-label={t('categoryGroups.modal.remove', { name: row.value })}
+                                    aria-label={t(level === 'association' ? 'verband.presets.withdrawValue' : 'categoryGroups.modal.remove', {
+                                        name: row.value,
+                                    })}
                                     onClick={() => onRemove(row)}
                                 >
                                     <X size={15} />
@@ -268,6 +290,12 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
         </ul>
     );
 };
+
+/** The row's actions; an association withdraws a category with its subcategories, so removing is never blocked. */
+function rowAction(rules: PresetRules, row: CategoryRow, level: 'organization' | 'association') {
+    const actions = rowActions(rules, row);
+    return level === 'association' ? { ...actions, remove: !actions.locked, removeBlocked: false } : actions;
+}
 
 const Badge: FC<{ hint: string; children: ReactNode }> = ({ hint, children }) => (
     <TooltipProvider delayDuration={100}>

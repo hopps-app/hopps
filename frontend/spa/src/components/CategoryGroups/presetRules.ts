@@ -13,6 +13,8 @@ export type PresetRules = {
     canPreset: boolean;
     /** The association presets the group; nobody in the organization changes that. */
     fromVerband: boolean;
+    /** Name of the association that presets the group, where known; the texts then name it. */
+    verbandName?: string;
     rule: ExtensionRule;
     /** New top-level categories can be added. */
     canAddTopLevel: boolean;
@@ -20,7 +22,7 @@ export type PresetRules = {
     canAddChild: boolean;
 };
 
-type PresetState = Pick<CategoryGroupResponse, 'preset' | 'presetSource' | 'extensionRule'>;
+type PresetState = Pick<CategoryGroupResponse, 'preset' | 'presetSource' | 'extensionRule' | 'presetVerbandName'>;
 
 /** The rules for a group; a group still being created (undefined) is free. */
 export function presetRules(group: PresetState | undefined, mayPreset: boolean): PresetRules {
@@ -32,10 +34,19 @@ export function presetRules(group: PresetState | undefined, mayPreset: boolean):
         bound,
         canPreset,
         fromVerband,
+        verbandName: fromVerband ? (group?.presetVerbandName ?? undefined) : undefined,
         rule,
         canAddTopLevel: !bound || rule === 'FREE',
         canAddChild: !bound || rule !== 'NONE',
     };
+}
+
+/**
+ * Translation options that name the association in the texts about a group it presets: they pick the `…_named`
+ * variant of a key (i18next context) with the name as `verband`. Without a known name the general texts stay.
+ */
+export function verbandTextOptions(rules: PresetRules): { context?: string; verband?: string } {
+    return rules.verbandName ? { context: 'named', verband: rules.verbandName } : {};
 }
 
 /** Which actions a category row offers under the given rules. */

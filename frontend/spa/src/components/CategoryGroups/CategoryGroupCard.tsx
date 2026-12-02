@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { RequiredBadge } from './CategoryGroupSetup';
 import LockedAction from './LockedAction';
 import PresetLock from './PresetLock';
-import { presetRules } from './presetRules';
+import { presetRules, verbandTextOptions } from './presetRules';
 
 import Emoji from '@/components/ui/Emoji';
 import { useCategoryGroupValues } from '@/hooks/queries/useCategoryGroups';
@@ -37,6 +37,7 @@ const CategoryGroupCard: FC<CategoryGroupCardProps> = ({ group, rootId, onEdit, 
     // Everyone sees the groups and can export them; owner and admins change them, within what is preset.
     const canEdit = useHasPermission('MANAGE_CATEGORIES');
     const rules = presetRules(group, useHasPermission('MANAGE_CATEGORY_PRESETS'));
+    const byVerband = verbandTextOptions(rules);
     const { data: values } = useCategoryGroupValues(group.id, '', true, { topLevel: true });
 
     const valueCount = group.valueCount ?? 0;
@@ -58,17 +59,27 @@ const CategoryGroupCard: FC<CategoryGroupCardProps> = ({ group, rootId, onEdit, 
                             {group.preset && (
                                 <PresetLock
                                     size={15}
-                                    label={t(rules.fromVerband ? 'categoryGroups.preset.lockedVerband' : 'categoryGroups.preset.locked', { name: group.name })}
+                                    label={t(rules.fromVerband ? 'categoryGroups.preset.lockedVerband' : 'categoryGroups.preset.locked', {
+                                        name: group.name,
+                                        ...byVerband,
+                                    })}
                                     hint={t(
                                         rules.fromVerband
                                             ? 'categoryGroups.preset.groupHintVerband'
                                             : rules.canPreset
                                               ? 'categoryGroups.preset.groupHintOwner'
-                                              : 'categoryGroups.preset.groupHint'
+                                              : 'categoryGroups.preset.groupHint',
+                                        byVerband
                                     )}
                                 />
                             )}
                         </div>
+                        {/* Who the group comes from, at a glance: an organization below several associations has presets of each */}
+                        {rules.verbandName && (
+                            <div className="mt-0.5 truncate text-[12.5px] font-semibold text-purple-700">
+                                {t('categoryGroups.preset.presetBy', { verband: rules.verbandName })}
+                            </div>
+                        )}
                         <div className="mt-1 flex items-center gap-[9px]">
                             <RequiredBadge required={!!group.required} />
                             <span className="whitespace-nowrap text-[12.5px] text-[var(--muted)]">
@@ -103,7 +114,7 @@ const CategoryGroupCard: FC<CategoryGroupCardProps> = ({ group, rootId, onEdit, 
                             <LockedAction
                                 className="grid rounded-lg p-1 text-[var(--muted)]"
                                 label={t('common.delete')}
-                                reason={t(rules.fromVerband ? 'categoryGroups.preset.deleteLockedVerband' : 'categoryGroups.preset.deleteLocked')}
+                                reason={t(rules.fromVerband ? 'categoryGroups.preset.deleteLockedVerband' : 'categoryGroups.preset.deleteLocked', byVerband)}
                             >
                                 <Trash2 size={16} />
                             </LockedAction>

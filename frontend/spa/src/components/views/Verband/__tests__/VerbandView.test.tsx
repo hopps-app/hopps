@@ -124,6 +124,22 @@ describe('VerbandView', () => {
         expect(kgWest).toHaveTextContent(/no admin yet/i);
     });
 
+    it('leads to the category presets', async () => {
+        renderView();
+
+        await userEvent.click(await screen.findByRole('button', { name: /^category presets$/i }));
+
+        expect(screen.getByTestId('path')).toHaveTextContent('/verband/landesverband-beispiel/vorgaben');
+    });
+
+    it('offers the presets only to managers', async () => {
+        vi.mocked(apiService.orgService.getVerband).mockResolvedValue({ ...OVERVIEW, canManage: false } as VerbandOverviewResponse);
+        renderView();
+
+        expect(await screen.findByRole('heading', { name: 'Landesverband Beispiel' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /category presets/i })).not.toBeInTheDocument();
+    });
+
     it('names the association above and leads there', async () => {
         vi.mocked(apiService.orgService.getVerband).mockResolvedValue({
             ...OVERVIEW,

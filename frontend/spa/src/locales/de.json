@@ -163,7 +163,13 @@
             "topLevelBlocked": "Die Erweiterungsregel lässt keine eigenen Oberkategorien zu.",
             "releaseTitle": "Vorgabe aufheben?",
             "releaseDescription": "Alle Kategorien der Gruppe werden dann eigene Kategorien, und die Erweiterungsregel entfällt. Admins können die Gruppe danach frei ändern und löschen.",
-            "releaseConfirm": "Vorgabe aufheben"
+            "releaseConfirm": "Vorgabe aufheben",
+            "presetBy": "Vorgabe von {{verband}}",
+            "lockedVerband_named": "{{name}} ist von {{verband}} vorgegeben",
+            "groupHintVerband_named": "Vorgabe von {{verband}}: Kategorien lassen sich ausblenden und im Rahmen der Erweiterungsregel ergänzen. Alles andere legt {{verband}} fest.",
+            "valueHintVerband_named": "Vorgabe von {{verband}}: lässt sich ausblenden, aber nicht ändern, verschieben oder löschen.",
+            "groupLockedVerband_named": "Diese Gruppe gibt {{verband}} vor. Name, Pflichtfeld und Bommel ändert nur {{verband}}.",
+            "deleteLockedVerband_named": "Eine Vorgabe von {{verband}} lässt sich im Verein nicht löschen."
         }
     },
     "banner": {
@@ -2088,6 +2094,56 @@
             "removed": "{{name}} wurde entfernt.",
             "lastManager": "Die letzte Manager:in eines Verbands kann sich nicht selbst entfernen. Bitte das hopps-Team kontaktieren.",
             "removeError": "Die Manager:in konnte nicht entfernt werden."
+        },
+        "presets": {
+            "title": "Kategorien-Vorgaben",
+            "description": "Kategoriengruppen, die in allen Vereinen dieses Verbands und seiner Unterverbände gelten, jeweils für den ganzen Verein. Die Admins vor Ort können vorgegebene Kategorien ausblenden und im Rahmen der Erweiterungsregel ergänzen. Jede Änderung gilt sofort in allen Vereinen.",
+            "create": "Vorgabe anlegen",
+            "empty": "Noch keine Vorgaben.",
+            "fromAbove": "Von Verbänden darüber",
+            "rule": "Regel: {{rule}}",
+            "edit": "{{name}} bearbeiten",
+            "withdraw": "{{name}} zurückziehen",
+            "withdrawTitle": "Vorgabe zurückziehen?",
+            "withdrawDescription": "„{{name}}“ bleibt in den Vereinen als eigene Gruppe mit allen Kategorien erhalten; Buchungen behalten ihre Werte. Vereine, die später dazukommen, bekommen die Gruppe nicht.",
+            "withdrawConfirm": "Zurückziehen",
+            "withdrawn": "{{name}} wurde zurückgezogen.",
+            "withdrawValue": "{{name}} zurückziehen",
+            "withdrawValueTitle": "Kategorie zurückziehen?",
+            "withdrawValueDescription": "„{{name}}“ bleibt mit den Unterkategorien in den Vereinen als eigene, ausgeblendete Kategorie erhalten; Buchungen behalten sie. Vereine, die später dazukommen, bekommen sie nicht.",
+            "created": "Vorgabe angelegt",
+            "saved": "Vorgabe gespeichert",
+            "groupHint": "Vorgabe von {{verband}}: Kategorien lassen sich im Rahmen der Regel ergänzen, und die Regel lässt sich strenger stellen. Alles andere legt {{verband}} fest.",
+            "valueHint": "Vorgabe von {{verband}}: lässt sich hier nicht ändern, verschieben oder zurückziehen.",
+            "ruleHints": {
+                "NONE": "Die Vereine können vorgegebene Kategorien nur ausblenden.",
+                "CHILDREN_ONLY": "Die Vereine ergänzen eigene Unterkategorien unter den Oberkategorien, aber keine neuen Oberkategorien.",
+                "FREE": "Die Vereine ergänzen auch eigene Oberkategorien."
+            },
+            "modal": {
+                "createTitle": "Vorgabe anlegen",
+                "editTitle": "Vorgabe bearbeiten",
+                "subtitle": "Gilt in allen Vereinen darunter, ab dem obersten Bommel.",
+                "inheritedNotice": "Diese Gruppe gibt {{verband}} vor. Name und Pflichtfeld legt {{verband}} fest; hier lassen sich Kategorien im Rahmen der Regel ergänzen und die Regel für die Vereine darunter strenger stellen.",
+                "ruleLooser": "Lockerer als die Regel von {{verband}}",
+                "requiredHint": "Transaktionen in den Vereinen lassen sich erst bestätigen, wenn eine Kategorie dieser Gruppe gewählt ist.",
+                "addNone": "Die Regel von {{verband}} lässt keine Ergänzungen zu."
+            },
+            "reopen": {
+                "title": "Bestätigte Transaktionen betroffen",
+                "description_one": "{{count}} bestätigte Transaktion in {{organizations}} hat noch keinen Wert für die Pflichtgruppe „{{group}}“. Beim Speichern wird sie auf Entwurf zurückgesetzt, damit die Kategorie nachgetragen werden kann.",
+                "description_other": "{{count}} bestätigte Transaktionen in {{organizations}} haben noch keinen Wert für die Pflichtgruppe „{{group}}“. Beim Speichern werden sie auf Entwurf zurückgesetzt, damit die Kategorie nachgetragen werden kann.",
+                "organizations_one": "{{count}} Verein",
+                "organizations_other": "{{count}} Vereinen",
+                "confirm": "Speichern und auf Entwurf setzen"
+            },
+            "errors": {
+                "nameTaken": "Eine Vorgabe mit diesem Namen gibt es schon in einem Verband darüber oder darunter.",
+                "valueTaken": "Ein anderer Unterverband hat eine Kategorie mit diesem Namen schon ergänzt.",
+                "locked": "Das gibt ein Verband darüber vor; es lässt sich hier nicht ändern.",
+                "invalid": "Das lässt sich so nicht speichern: Kategorien haben höchstens zwei Ebenen, und die Regel kann nur strenger werden als die von oben.",
+                "generic": "Die Vorgabe konnte nicht geändert werden."
+            }
         }
     }
 }

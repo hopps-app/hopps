@@ -71,4 +71,18 @@ describe('CategoryGroupCard', () => {
         expect(screen.getByRole('img', { name: /preset by the association/i })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /^category$/i })).not.toBeInTheDocument();
     });
+    it('names the association that presets the group', async () => {
+        renderCard(group({ preset: true, presetSource: 'VERBAND', presetVerbandName: 'Landesverband Beispiel', extensionRule: 'CHILDREN_ONLY' }));
+
+        expect(await screen.findByText('Preset by Landesverband Beispiel')).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: /kostenstelle is preset by landesverband beispiel/i })).toBeInTheDocument();
+        expect(await screen.findByRole('button', { name: /delete/i })).toHaveAccessibleDescription(/preset by landesverband beispiel cannot be deleted/i);
+    });
+
+    it('marks no association on a group the owner presets', async () => {
+        renderCard(group({ preset: true, presetSource: 'OWNER', extensionRule: 'CHILDREN_ONLY' }));
+
+        expect(await screen.findByRole('img', { name: /kostenstelle is preset/i })).toBeInTheDocument();
+        expect(screen.queryByText(/preset by/i)).not.toBeInTheDocument();
+    });
 });

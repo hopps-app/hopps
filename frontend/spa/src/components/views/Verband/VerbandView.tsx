@@ -1,5 +1,5 @@
 import type { VerbandVereinResponse } from '@hopps/api-client';
-import { Building2, ChevronRight, Network, Plus, Users } from 'lucide-react';
+import { Building2, ChevronRight, Network, Plus, Tag, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
@@ -60,7 +60,8 @@ function VereinRow({ verein, onOpen }: { verein: VerbandVereinResponse; onOpen: 
 
 /**
  * The start page of an association for its managers: the association above, its sub-associations and organizations
- * (name, admins, last activity), and from there creating organizations and sub-associations and managing the managers.
+ * (name, admins, last activity), and from there creating organizations and sub-associations, the category presets and
+ * the managers.
  * Opening an organization switches the tab into it, like the organization switcher.
  */
 export function VerbandView() {
@@ -112,6 +113,10 @@ export function VerbandView() {
                         <button type="button" className={HEADER_BUTTON} onClick={() => setDialog('unterverband')}>
                             <Plus size={15} aria-hidden="true" />
                             {t('verband.createUnterverband.button')}
+                        </button>
+                        <button type="button" className={HEADER_BUTTON} onClick={() => navigate(`/verband/${slug}/vorgaben`)}>
+                            <Tag size={15} aria-hidden="true" />
+                            {t('verband.presets.title')}
                         </button>
                         <button type="button" className={HEADER_BUTTON} onClick={() => setDialog('managers')}>
                             <Users size={15} aria-hidden="true" />

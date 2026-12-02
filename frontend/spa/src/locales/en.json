@@ -163,7 +163,13 @@
             "topLevelBlocked": "The extension rule does not allow own top-level categories.",
             "releaseTitle": "Release the preset?",
             "releaseDescription": "All categories of the group then become the organization's own, and the extension rule no longer applies. Admins can then change and delete the group freely.",
-            "releaseConfirm": "Release preset"
+            "releaseConfirm": "Release preset",
+            "presetBy": "Preset by {{verband}}",
+            "lockedVerband_named": "{{name}} is preset by {{verband}}",
+            "groupHintVerband_named": "Preset by {{verband}}: categories can be hidden and added as the extension rule allows. Everything else is set by {{verband}}.",
+            "valueHintVerband_named": "Preset by {{verband}}: can be hidden, but not changed, moved or deleted.",
+            "groupLockedVerband_named": "This group is preset by {{verband}}. Only {{verband}} changes its name, required flag and bommels.",
+            "deleteLockedVerband_named": "A group preset by {{verband}} cannot be deleted in the organization."
         }
     },
     "banner": {
@@ -2088,6 +2094,56 @@
             "removed": "{{name}} was removed.",
             "lastManager": "The last manager of an association cannot leave. Please contact the hopps team.",
             "removeError": "The manager could not be removed."
+        },
+        "presets": {
+            "title": "Category presets",
+            "description": "Category groups that apply in every organization of this association and its sub-associations, each for the whole organization. Admins there can hide preset categories and add their own as the extension rule allows. Every change applies in all organizations right away.",
+            "create": "Create preset",
+            "empty": "No presets yet.",
+            "fromAbove": "From the associations above",
+            "rule": "Rule: {{rule}}",
+            "edit": "Edit {{name}}",
+            "withdraw": "Withdraw {{name}}",
+            "withdrawTitle": "Withdraw preset?",
+            "withdrawDescription": "\"{{name}}\" stays in the organizations as their own group with all its categories; transactions keep their values. Organizations that join later do not get the group.",
+            "withdrawConfirm": "Withdraw",
+            "withdrawn": "{{name}} was withdrawn.",
+            "withdrawValue": "Withdraw {{name}}",
+            "withdrawValueTitle": "Withdraw category?",
+            "withdrawValueDescription": "\"{{name}}\" stays in the organizations as their own, hidden category, with its subcategories; transactions keep it. Organizations that join later do not get it.",
+            "created": "Preset created",
+            "saved": "Preset saved",
+            "groupHint": "Preset by {{verband}}: categories can be added within its rule, and the rule can be made stricter. Everything else is set by {{verband}}.",
+            "valueHint": "Preset by {{verband}}: cannot be changed, moved or withdrawn here.",
+            "ruleHints": {
+                "NONE": "Organizations can only hide the preset categories.",
+                "CHILDREN_ONLY": "Organizations add their own subcategories below the top-level categories, but no new top-level ones.",
+                "FREE": "Organizations add their own top-level categories as well."
+            },
+            "modal": {
+                "createTitle": "New preset",
+                "editTitle": "Edit preset",
+                "subtitle": "Applies in every organization below, from the root bommel.",
+                "inheritedNotice": "{{verband}} sets this group. Name and required flag are set there; here categories can be added within its rule, and the rule can be made stricter for the organizations below.",
+                "ruleLooser": "Looser than the rule of {{verband}}",
+                "requiredHint": "Transactions in the organizations can only be confirmed once a category of this group is chosen.",
+                "addNone": "The rule of {{verband}} allows no additions."
+            },
+            "reopen": {
+                "title": "Confirmed transactions affected",
+                "description_one": "{{count}} confirmed transaction in {{organizations}} has no value for the required group \"{{group}}\" yet. Saving resets it to draft so the category can be added.",
+                "description_other": "{{count}} confirmed transactions in {{organizations}} have no value for the required group \"{{group}}\" yet. Saving resets them to draft so the category can be added.",
+                "organizations_one": "{{count}} organization",
+                "organizations_other": "{{count}} organizations",
+                "confirm": "Save and reset to draft"
+            },
+            "errors": {
+                "nameTaken": "An association above or below already has a preset of this name.",
+                "valueTaken": "Another sub-association has already added a category of this name.",
+                "locked": "An association above presets this; it cannot be changed here.",
+                "invalid": "This cannot be saved: categories have at most two levels, and the rule can only get stricter than the one from above.",
+                "generic": "The preset could not be changed."
+            }
         }
     }
 }

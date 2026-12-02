@@ -148,4 +148,12 @@ describe('CategoryGroupModal – presets', () => {
         expect(screen.queryByRole('button', { name: /^add$/i })).not.toBeInTheDocument();
         expect(screen.getByText(/cannot be extended/i)).toBeInTheDocument();
     });
+    it('names the association that presets the group in the lock notice', async () => {
+        vi.mocked(apiService.orgService.getMyPermissions).mockResolvedValue(OWNER);
+        renderModal(group({ preset: true, presetSource: 'VERBAND', presetVerbandName: 'Landesverband Beispiel', extensionRule: 'FREE' }));
+
+        expect(await screen.findByText(/this group is preset by landesverband beispiel/i)).toBeInTheDocument();
+        expect(screen.getByDisplayValue('Kostenstelle')).toHaveAccessibleDescription(/only landesverband beispiel changes/i);
+        expect(await screen.findByRole('img', { name: /sport is preset by landesverband beispiel/i })).toBeInTheDocument();
+    });
 });

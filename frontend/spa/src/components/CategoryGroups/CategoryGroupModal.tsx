@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import BommelMultiSelector from './BommelMultiSelector';
 import CategoryValueList, { CategoryRow, ParentOption } from './CategoryValueList';
 import { inTreeOrder, PendingCategory, withoutCategory } from './categoryValues';
-import { categoryErrorKey, presetRules } from './presetRules';
+import { categoryErrorKey, presetRules, verbandTextOptions } from './presetRules';
 import ReopenAffectedTransactionsDialog from './ReopenAffectedTransactionsDialog';
 
 import Button from '@/components/ui/Button';
@@ -64,7 +64,7 @@ const EXTENSION_RULES: ExtensionRule[] = ['NONE', 'CHILDREN_ONLY', 'FREE'];
 /** The rule a group gets when it is preset: the one for a uniform chart that organizations extend by subcategories. */
 const DEFAULT_RULE: ExtensionRule = 'CHILDREN_ONLY';
 
-type PresetState = Pick<CategoryGroupResponse, 'preset' | 'presetSource' | 'extensionRule'>;
+type PresetState = Pick<CategoryGroupResponse, 'preset' | 'presetSource' | 'extensionRule' | 'presetVerbandName'>;
 
 const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template, onClose, onSaved }) => {
     const { t } = useTranslation();
@@ -136,7 +136,11 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                 setPendingValues([]);
             }
             setBommelIds(group?.bommelIds ?? []);
-            setPresetState(group ? { preset: group.preset, presetSource: group.presetSource, extensionRule: group.extensionRule } : undefined);
+            setPresetState(
+                group
+                    ? { preset: group.preset, presetSource: group.presetSource, extensionRule: group.extensionRule, presetVerbandName: group.presetVerbandName }
+                    : undefined
+            );
             setValueInput('');
             setValueQuery('');
             setAddUnder(undefined);
@@ -198,7 +202,13 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
         setPresetMutation.mutate(
             { id: group?.id as number, preset, extensionRule },
             {
-                onSuccess: (saved) => setPresetState({ preset: saved.preset, presetSource: saved.presetSource, extensionRule: saved.extensionRule }),
+                onSuccess: (saved) =>
+                    setPresetState({
+                        preset: saved.preset,
+                        presetSource: saved.presetSource,
+                        extensionRule: saved.extensionRule,
+                        presetVerbandName: saved.presetVerbandName,
+                    }),
                 onError: (e) => showError(t(categoryErrorKey(e))),
             }
         );
@@ -318,7 +328,10 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                     className="flex items-start gap-2 rounded-xl bg-[var(--accent-surface)] px-3.5 py-2.5 text-[13px] leading-snug text-purple-700"
                                 >
                                     <Lock size={15} className="mt-px shrink-0" aria-hidden="true" />
-                                    {t(rules.fromVerband ? 'categoryGroups.preset.groupLockedVerband' : 'categoryGroups.preset.groupLocked')}
+                                    {t(
+                                        rules.fromVerband ? 'categoryGroups.preset.groupLockedVerband' : 'categoryGroups.preset.groupLocked',
+                                        verbandTextOptions(rules)
+                                    )}
                                 </div>
                             )}
 

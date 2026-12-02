@@ -1,7 +1,7 @@
 import { ApiException } from '@hopps/api-client';
 import { describe, expect, it } from 'vitest';
 
-import { categoryErrorKey, presetRules, rowActions } from '../presetRules';
+import { categoryErrorKey, presetRules, rowActions, verbandTextOptions } from '../presetRules';
 
 const own = { preset: false, childCount: 0 };
 const preset = { preset: true, childCount: 0 };
@@ -46,6 +46,16 @@ describe('presetRules', () => {
     it('binds everyone in the organization to a group the association presets', () => {
         const rules = presetRules({ preset: true, presetSource: 'VERBAND', extensionRule: 'CHILDREN_ONLY' }, true);
         expect(rules).toMatchObject({ bound: true, canPreset: false, fromVerband: true, canAddTopLevel: false, canAddChild: true });
+    });
+
+    it('names the association that presets the group in its texts, when the organization knows it', () => {
+        const named = presetRules({ preset: true, presetSource: 'VERBAND', presetVerbandName: 'Landesverband Beispiel', extensionRule: 'FREE' }, false);
+        expect(named.verbandName).toBe('Landesverband Beispiel');
+        expect(verbandTextOptions(named)).toEqual({ context: 'named', verband: 'Landesverband Beispiel' });
+        // without a name the general texts about "the association" stay
+        expect(verbandTextOptions(presetRules({ preset: true, presetSource: 'VERBAND', extensionRule: 'FREE' }, false))).toEqual({});
+        // an owner's preset names nobody, whatever the response says
+        expect(presetRules({ preset: true, presetSource: 'OWNER', presetVerbandName: 'X', extensionRule: 'FREE' }, false).verbandName).toBeUndefined();
     });
 
     it('treats a group being created as free', () => {
