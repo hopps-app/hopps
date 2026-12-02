@@ -8,6 +8,7 @@ import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.OrganizationRepository;
 import app.hopps.organization.service.KeycloakIdentityProvisioningService;
+import app.hopps.organization.service.OrganizationMemberService;
 import app.hopps.shared.bootstrap.TestdataBootstrapper;
 import app.hopps.shared.security.RequestedOrganization;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -17,6 +18,8 @@ import io.quarkus.test.security.TestSecurity;
 import io.quarkus.test.security.oidc.Claim;
 import io.quarkus.test.security.oidc.OidcSecurity;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.ClientErrorException;
+import jakarta.ws.rs.ForbiddenException;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -27,6 +30,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -65,6 +69,9 @@ class LeaveOrganizationTests {
 
     @Inject
     BommelRepository bommelRepository;
+
+    @Inject
+    OrganizationMemberService organizationMemberService;
 
     @InjectSpy
     KeycloakIdentityProvisioningService identityProvisioning;
@@ -198,6 +205,58 @@ class LeaveOrganizationTests {
 
         QuarkusTransaction.requiringNew()
                 .run(() -> assertEquals(2, memberRepository.findById(hartlieb).getMemberships().size()));
+    }
+
+    @Test
+    @DisplayName("the role of the leaving member is read under the lock, not from the member loaded before")
+    void leaveReadsTheRoleAsStoredUnderTheLock() {
+        // Loaded while still a treasurer, like the member of a request that started just before the change below.
+        Member stale = QuarkusTransaction.requiringNew().call(() -> {
+            Member member = memberRepository.findById(hartlieb);
+            member.getMemberships().forEach(membership -> membership.getOrganization().getId());
+            return member;
+        });
+        // Meanwhile Emanuel made Hartlieb the owner and stepped down, so Hartlieb is the last owner.
+        QuarkusTransaction.requiringNew().run(() -> {
+            Organization gruenesHerz = organizationRepository.findBySlug(GRUENES_HERZ);
+            memberRepository.findById(hartlieb).changeRole(gruenesHerz, Role.OWNER);
+            memberRepository.findByEmail(EMANUEL_EMAIL).changeRole(gruenesHerz, Role.TREASURER);
+        });
+
+        ClientErrorException conflict = assertThrows(ClientErrorException.class,
+                () -> organizationMemberService.leaveOrganization(stale, GRUENES_HERZ));
+
+        assertEquals(409, conflict.getResponse().getStatus());
+        QuarkusTransaction.requiringNew()
+                .run(() -> assertEquals(Role.OWNER, memberRepository.findById(hartlieb)
+                        .getRole(organizationRepository.findBySlug(GRUENES_HERZ))
+                        .orElseThrow()));
+    }
+
+    @Test
+    @DisplayName("removing a member reads their role under the lock too, so the board cannot remove a new owner")
+    void removeReadsTheRoleAsStoredUnderTheLock() {
+        QuarkusTransaction.requiringNew()
+                .run(() -> memberRepository.findByEmail("elgard-nicklas@trashmail.none")
+                        .changeRole(organizationRepository.findBySlug(GRUENES_HERZ), Role.ADMIN));
+
+        assertThrows(ForbiddenException.class, () -> QuarkusTransaction.requiringNew().run(() -> {
+            Organization gruenesHerz = organizationRepository.findBySlug(GRUENES_HERZ);
+            Member board = memberRepository.findByEmail("elgard-nicklas@trashmail.none");
+            // Loaded into this transaction while still a treasurer...
+            memberRepository.findById(hartlieb).getMemberships().size();
+            // ...and made an owner by Emanuel right after.
+            QuarkusTransaction.requiringNew()
+                    .run(() -> memberRepository.findById(hartlieb)
+                            .changeRole(organizationRepository.findBySlug(GRUENES_HERZ), Role.OWNER));
+
+            organizationMemberService.removeMember(gruenesHerz, hartlieb, board);
+        }));
+
+        QuarkusTransaction.requiringNew()
+                .run(() -> assertEquals(Role.OWNER, memberRepository.findById(hartlieb)
+                        .getRole(organizationRepository.findBySlug(GRUENES_HERZ))
+                        .orElseThrow()));
     }
 
     private Bommel firstChild(Bommel parent) {

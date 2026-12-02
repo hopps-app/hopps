@@ -8,6 +8,8 @@ import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.LockModeType;
 
+import java.util.Optional;
+
 @ApplicationScoped
 public class OrganizationRepository implements PanacheRepository<Organization> {
 
@@ -31,5 +33,20 @@ public class OrganizationRepository implements PanacheRepository<Organization> {
     public long countOwnersExcept(Organization organization, Member member) {
         return MemberOrganization.count("organization.id = ?1 and role = ?2 and member.id <> ?3",
                 organization.getId(), Role.OWNER, member.id);
+    }
+
+    /**
+     * The member's role in the organization as stored, read from the database even if the member and their memberships
+     * are already loaded, so a role changed by another transaction in the meantime counts. Call it after
+     * {@link #lockForOwnerChange}, so it stays that way until the current transaction ends.
+     */
+    public Optional<Role> storedRoleOf(Organization organization, Member member) {
+        return getEntityManager()
+                .createQuery("select mo.role from MemberOrganization mo"
+                        + " where mo.organization.id = :organizationId and mo.member.id = :memberId", Role.class)
+                .setParameter("organizationId", organization.getId())
+                .setParameter("memberId", member.id)
+                .getResultStream()
+                .findFirst();
     }
 }

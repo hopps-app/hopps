@@ -90,6 +90,9 @@ class OrganizationMemberServiceTest {
         when(memberRepository.findByEmail(anyString())).thenReturn(null);
         // Another owner exists, unless a test says otherwise.
         when(organizationRepository.countOwnersExcept(any(), any())).thenReturn(1L);
+        // The role as stored is the one the member holds here, unless a test says otherwise.
+        when(organizationRepository.storedRoleOf(any(), any()))
+                .thenAnswer(invocation -> invocation.<Member> getArgument(1).getRole(invocation.getArgument(0)));
         // Like Keycloak, unless a test says otherwise.
         when(identityProvisioningService.emailsLinkedAccounts()).thenReturn(true);
     }

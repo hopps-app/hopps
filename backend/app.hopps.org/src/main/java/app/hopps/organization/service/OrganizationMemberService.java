@@ -30,6 +30,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -453,9 +454,25 @@ public class OrganizationMemberService {
      */
     private void requireAnotherOwner(Organization organization, Member leaving) {
         organizationRepository.lockForOwnerChange(organization);
+        requireAnotherOwnerLocked(organization, leaving);
+    }
+
+    /** Like {@link #requireAnotherOwner}, with the organization's row lock already taken. */
+    private void requireAnotherOwnerLocked(Organization organization, Member leaving) {
         if (organizationRepository.countOwnersExcept(organization, leaving) == 0) {
             throw new ClientErrorException("The last owner cannot be demoted or removed", Response.Status.CONFLICT);
         }
+    }
+
+    /**
+     * Takes the organization's row lock, then reads the member's role there as stored. A member about to leave or be
+     * removed may have been made an owner after they were loaded (appointing takes no lock), and a role read from the
+     * loaded member would miss that and let the last owner go. Read under the lock, it is the role the owner check has
+     * to protect, and no owner change of another request can come in between.
+     */
+    private Optional<Role> lockAndReadRole(Organization organization, Member member) {
+        organizationRepository.lockForOwnerChange(organization);
+        return organizationRepository.storedRoleOf(organization, member);
     }
 
     /** Appointing, changing and removing an owner is for owners only, so the board cannot promote or oust anyone. */
@@ -499,10 +516,12 @@ public class OrganizationMemberService {
         if (Objects.equals(member.id, currentUser.id)) {
             throw new ClientErrorException("Members cannot remove themselves", Response.Status.CONFLICT);
         }
-        Role currentRole = member.getRole(organization).orElseThrow();
+        Role currentRole = lockAndReadRole(organization, member)
+                .orElseThrow(() -> new NotFoundException(
+                        "No member " + memberId + " in organization " + organization.getSlug()));
         requireManageOwnersIfOwnerRole(currentRole, currentUser, organization);
         if (currentRole.isOwnerRole()) {
-            requireAnotherOwner(organization, member);
+            requireAnotherOwnerLocked(organization, member);
         }
 
         persistenceDelegate.removeMembership(member.id, organization);
@@ -531,10 +550,10 @@ public class OrganizationMemberService {
                 .filter(accessible -> accessible.getSlug().equals(slug))
                 .findFirst()
                 .orElseThrow(() -> new NotFoundException("No membership in organization " + slug));
-        Role role = currentUser.getRole(organization)
+        Role role = lockAndReadRole(organization, currentUser)
                 .orElseThrow(() -> new NotFoundException("No membership in organization " + slug));
         if (role.isOwnerRole()) {
-            requireAnotherOwner(organization, currentUser);
+            requireAnotherOwnerLocked(organization, currentUser);
         }
 
         persistenceDelegate.removeMembership(currentUser.id, organization);
