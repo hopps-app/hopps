@@ -65,7 +65,9 @@
             "updated": "Category group saved",
             "deleted": "Category group deleted",
             "error": "Action failed",
-            "lastSelectable": "A mandatory group needs at least one category that can be chosen."
+            "lastSelectable": "A mandatory group needs at least one category that can be chosen.",
+            "presetLocked": "This is preset and cannot be changed here.",
+            "extensionNotAllowed": "The extension rule of this group does not allow that."
         },
         "reopen": {
             "title": "Confirmed transactions affected",
@@ -126,6 +128,37 @@
             "created": "Category group imported",
             "extended_one": "{{count}} category added",
             "extended_other": "{{count}} categories added"
+        },
+        "preset": {
+            "locked": "{{name}} is preset",
+            "lockedVerband": "{{name}} is preset by the association",
+            "groupHint": "Preset: categories can be hidden and added as the extension rule allows. Only whoever presets the group changes its name, required flag, bommels and preset categories.",
+            "groupHintVerband": "Preset by the association: categories can be hidden and added as the extension rule allows. Everything else is set by the association.",
+            "valueHint": "Preset: can be hidden, but not changed, moved or deleted.",
+            "valueHintVerband": "Preset by the association: can be hidden, but not changed, moved or deleted.",
+            "groupLocked": "This group is preset. Only whoever presets it changes its name, required flag and bommels.",
+            "groupLockedVerband": "This group is preset by the association. Only the association changes its name, required flag and bommels.",
+            "deleteLocked": "Only whoever presets this group can delete it.",
+            "deleteLockedVerband": "A group of the association cannot be deleted in the organization.",
+            "toggle": "Set as preset",
+            "toggleHint": "Admins can then only hide the preset categories and add their own as the extension rule allows. Name, required flag and bommels stay as they are. Which categories are preset is set on each category with the lock.",
+            "rule": "Extension rule",
+            "rules": {
+                "NONE": "No additions",
+                "CHILDREN_ONLY": "Subcategories only",
+                "FREE": "Free additions"
+            },
+            "ruleHints": {
+                "NONE": "Categories can only be hidden.",
+                "CHILDREN_ONLY": "Own subcategories below existing top-level categories, no new top-level ones.",
+                "FREE": "Own top-level categories as well."
+            },
+            "markValue": "Preset {{name}}",
+            "releaseValue": "Release the preset of {{name}}",
+            "addNone": "This group cannot be extended: categories can only be hidden.",
+            "addChildrenOnly": "New categories only as subcategories: use the plus next to a top-level category.",
+            "moveNone": "The extension rule does not allow moving own categories.",
+            "removeBlocked": "Its subcategories would become top-level categories, which the extension rule does not allow."
         }
     },
     "banner": {

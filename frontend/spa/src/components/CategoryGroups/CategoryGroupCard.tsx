@@ -4,6 +4,8 @@ import { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { RequiredBadge } from './CategoryGroupSetup';
+import PresetLock from './PresetLock';
+import { presetRules } from './presetRules';
 
 import Emoji from '@/components/ui/Emoji';
 import { useCategoryGroupValues } from '@/hooks/queries/useCategoryGroups';
@@ -31,8 +33,9 @@ const sectionLabel = 'mb-2 text-[11.5px] font-bold uppercase tracking-[0.08em] t
 const CategoryGroupCard: FC<CategoryGroupCardProps> = ({ group, rootId, onEdit, onExport, onDelete }) => {
     const { t } = useTranslation();
     const allBommels = useBommelsStore((s) => s.allBommels);
-    // Everyone sees the groups and can export them; only the owner changes them (issue #959).
+    // Everyone sees the groups and can export them; owner and admins change them, within what is preset.
     const canEdit = useHasPermission('MANAGE_CATEGORIES');
+    const rules = presetRules(group, useHasPermission('MANAGE_CATEGORY_PRESETS'));
     const { data: values } = useCategoryGroupValues(group.id, '', true, { topLevel: true });
 
     const valueCount = group.valueCount ?? 0;
@@ -49,7 +52,16 @@ const CategoryGroupCard: FC<CategoryGroupCardProps> = ({ group, rootId, onEdit, 
                         <Tag size={19} />
                     </span>
                     <div className="min-w-0">
-                        <div className="truncate text-[15.5px] font-extrabold text-[var(--font-color)]">{group.name}</div>
+                        <div className="flex min-w-0 items-center gap-1.5">
+                            <div className="truncate text-[15.5px] font-extrabold text-[var(--font-color)]">{group.name}</div>
+                            {group.preset && (
+                                <PresetLock
+                                    size={15}
+                                    label={t(rules.fromVerband ? 'categoryGroups.preset.lockedVerband' : 'categoryGroups.preset.locked', { name: group.name })}
+                                    hint={t(rules.fromVerband ? 'categoryGroups.preset.groupHintVerband' : 'categoryGroups.preset.groupHint')}
+                                />
+                            )}
+                        </div>
                         <div className="mt-1 flex items-center gap-[9px]">
                             <RequiredBadge required={!!group.required} />
                             <span className="whitespace-nowrap text-[12.5px] text-[var(--muted)]">
@@ -78,16 +90,29 @@ const CategoryGroupCard: FC<CategoryGroupCardProps> = ({ group, rootId, onEdit, 
                     >
                         <Download size={16} />
                     </button>
-                    {canEdit && (
-                        <button
-                            type="button"
-                            onClick={onDelete}
-                            aria-label={t('common.delete')}
-                            className="grid rounded-lg p-1 text-[var(--muted)] hover:bg-[var(--negative-surface)] hover:text-[var(--negative)]"
-                        >
-                            <Trash2 size={16} />
-                        </button>
-                    )}
+                    {canEdit &&
+                        (rules.bound ? (
+                            // Only whoever presets the group deletes it; the reason shows on hover
+                            <span title={t(rules.fromVerband ? 'categoryGroups.preset.deleteLockedVerband' : 'categoryGroups.preset.deleteLocked')}>
+                                <button
+                                    type="button"
+                                    disabled
+                                    aria-label={t('common.delete')}
+                                    className="pointer-events-none grid rounded-lg p-1 text-[var(--muted)] opacity-40"
+                                >
+                                    <Trash2 size={16} />
+                                </button>
+                            </span>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={onDelete}
+                                aria-label={t('common.delete')}
+                                className="grid rounded-lg p-1 text-[var(--muted)] hover:bg-[var(--negative-surface)] hover:text-[var(--negative)]"
+                            >
+                                <Trash2 size={16} />
+                            </button>
+                        ))}
                 </div>
             </div>
 
@@ -156,7 +181,7 @@ const CategoryGroupCard: FC<CategoryGroupCardProps> = ({ group, rootId, onEdit, 
                                 {t('categoryGroups.setup.moreValues', { count: notShown })}
                             </span>
                         ))}
-                    {canEdit && (
+                    {canEdit && (rules.canAddTopLevel || rules.canAddChild) && (
                         <button
                             type="button"
                             onClick={onEdit}

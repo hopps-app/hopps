@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import BommelMultiSelector from './BommelMultiSelector';
 import { parseCategoryGroupFile } from './categoryValues';
+import { categoryErrorKey } from './presetRules';
 import ReopenAffectedTransactionsDialog from './ReopenAffectedTransactionsDialog';
 
 import Button from '@/components/ui/Button';
@@ -83,8 +84,8 @@ const CategoryGroupImportDialog: FC<CategoryGroupImportDialogProps> = ({ open, g
             setWizardOpen(false);
             onImported();
             onClose();
-        } catch {
-            showError(t('categoryGroups.toast.error'));
+        } catch (e) {
+            showError(t(categoryErrorKey(e)));
         }
     };
 

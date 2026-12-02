@@ -11,6 +11,7 @@ import CategoryGroupSetup from '@/components/CategoryGroups/CategoryGroupSetup';
 import { CategoryGroupsSkeleton } from '@/components/CategoryGroups/CategoryGroupsSkeleton';
 import { downloadCategoryGroupFile } from '@/components/CategoryGroups/categoryValues';
 import { rootBommel } from '@/components/CategoryGroups/helpers';
+import { categoryErrorKey } from '@/components/CategoryGroups/presetRules';
 import Button from '@/components/ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/Dialog';
 import { useCategoryGroups, useCategoryGroupTemplates, useCategoryGroupUsage, useDeleteCategoryGroup } from '@/hooks/queries/useCategoryGroups';
@@ -32,7 +33,7 @@ function CategoryGroupsView() {
     const isSetup = !isLoading && groups.length === 0;
     usePageTitle(isSetup ? t('categoryGroups.setup.title') : t('categoryGroups.title'));
     const deleteMutation = useDeleteCategoryGroup();
-    // Everyone sees the groups; only the owner sets up, imports, creates or changes them (issue #959).
+    // Everyone sees the groups; owner and admins set up, import, create or change them, within what is preset.
     const canEdit = useHasPermission('MANAGE_CATEGORIES');
     const { showSuccess, showError } = useToast();
     const allBommels = useBommelsStore((s) => s.allBommels);
@@ -93,8 +94,8 @@ function CategoryGroupsView() {
         try {
             await deleteMutation.mutateAsync(toDelete.id);
             showSuccess(t('categoryGroups.toast.deleted'));
-        } catch {
-            showError(t('categoryGroups.toast.error'));
+        } catch (e) {
+            showError(t(categoryErrorKey(e)));
         } finally {
             setToDelete(undefined);
         }

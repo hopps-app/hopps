@@ -6,16 +6,17 @@ import {
     CategoryGroupValueResponse,
     CategoryGroupValueUpdateRequest,
     CategoryValueEntry,
+    ExtensionRule,
     ReopenImpactRequest,
-    ApiException,
 } from '@hopps/api-client';
-import { Check, CornerDownRight, Plus, Search, X } from 'lucide-react';
+import { Check, CornerDownRight, Lock, Plus, Search, X } from 'lucide-react';
 import { FC, ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import BommelMultiSelector from './BommelMultiSelector';
 import CategoryValueList, { CategoryRow, ParentOption } from './CategoryValueList';
 import { inTreeOrder, PendingCategory, withoutCategory } from './categoryValues';
+import { categoryErrorKey, presetRules } from './presetRules';
 import ReopenAffectedTransactionsDialog from './ReopenAffectedTransactionsDialog';
 
 import Button from '@/components/ui/Button';
@@ -30,9 +31,12 @@ import {
     useCategoryGroupValuesInfinite,
     useCreateCategoryGroup,
     useDeleteCategoryGroupValue,
+    useSetCategoryGroupPreset,
+    useSetCategoryGroupValuePreset,
     useUpdateCategoryGroup,
     useUpdateCategoryGroupValue,
 } from '@/hooks/queries/useCategoryGroups';
+import { useHasPermission } from '@/hooks/queries/usePermissions';
 import { useToast } from '@/hooks/use-toast';
 import apiService from '@/services/ApiService';
 
@@ -52,6 +56,14 @@ const NO_TEMPLATE = '0';
 /** Above this many categories a search field helps to find one. */
 const VALUE_SEARCH_THRESHOLD = 8;
 
+/** Order of the extension rules in the select, from the strictest. */
+const EXTENSION_RULES: ExtensionRule[] = ['NONE', 'CHILDREN_ONLY', 'FREE'];
+
+/** The rule a group gets when it is preset: the one for a uniform chart that organizations extend by subcategories. */
+const DEFAULT_RULE: ExtensionRule = 'CHILDREN_ONLY';
+
+type PresetState = Pick<CategoryGroupResponse, 'preset' | 'presetSource' | 'extensionRule'>;
+
 const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template, onClose, onSaved }) => {
     const { t } = useTranslation();
     const { showSuccess, showError } = useToast();
@@ -69,12 +81,22 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
     const [wizardCount, setWizardCount] = useState(0);
     const [wizardOpen, setWizardOpen] = useState(false);
     const [saving, setSaving] = useState(false);
+    /** Whether and how the group is preset; changes are saved right away, so this follows the server's answer. */
+    const [presetState, setPresetState] = useState<PresetState | undefined>(undefined);
 
     const createMutation = useCreateCategoryGroup();
     const updateMutation = useUpdateCategoryGroup();
     const addValuesMutation = useAddCategoryGroupValues();
     const deleteValueMutation = useDeleteCategoryGroupValue();
     const updateValueMutation = useUpdateCategoryGroupValue();
+    const setPresetMutation = useSetCategoryGroupPreset();
+    const setValuePresetMutation = useSetCategoryGroupValuePreset();
+
+    // What is preset binds admins (and everyone, for a group of the association); the owner sets it.
+    const mayPreset = useHasPermission('MANAGE_CATEGORY_PRESETS');
+    const rules = presetRules(isCreate ? undefined : (presetState ?? group), mayPreset);
+    // A new category goes under the chosen parent or onto the top level
+    const canAdd = addUnder ? rules.canAddChild : rules.canAddTopLevel;
 
     // A template passed in from the setup screen fixes the source; otherwise a new group can still start from one.
     const fromSetupTemplate = template != null;
@@ -105,6 +127,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                 setPendingValues([]);
             }
             setBommelIds(group?.bommelIds ?? []);
+            setPresetState(group ? { preset: group.preset, presetSource: group.presetSource, extensionRule: group.extensionRule } : undefined);
             setValueInput('');
             setValueQuery('');
             setAddUnder(undefined);
@@ -129,7 +152,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
 
     const addValue = () => {
         const value = valueInput.trim();
-        if (!value) {
+        if (!value || !canAdd) {
             return;
         }
         if (isCreate) {
@@ -139,7 +162,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
         } else {
             addValuesMutation.mutate(
                 { id: group.id as number, values: [value], parentId: addUnder?.id },
-                { onError: () => showError(t('categoryGroups.toast.error')) }
+                { onError: (e) => showError(t(categoryErrorKey(e))) }
             );
         }
         setValueInput('');
@@ -157,12 +180,19 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
         });
         updateValueMutation.mutate(
             { id: group?.id as number, valueId: item.id as number, body },
-            {
-                onError: (e) =>
-                    showError(ApiException.isApiException(e) && e.status === 409 ? t('categoryGroups.toast.lastSelectable') : t('categoryGroups.toast.error')),
-            }
+            { onError: (e) => showError(t(categoryErrorKey(e, 'categoryGroups.toast.lastSelectable'))) }
         );
     };
+
+    /** Presets the group with a rule, or releases it. */
+    const changePreset = (preset: boolean, extensionRule?: ExtensionRule) =>
+        setPresetMutation.mutate(
+            { id: group?.id as number, preset, extensionRule },
+            {
+                onSuccess: (saved) => setPresetState({ preset: saved.preset, presetSource: saved.presetSource, extensionRule: saved.extensionRule }),
+                onError: (e) => showError(t(categoryErrorKey(e))),
+            }
+        );
 
     const doSave = async (reopenAffectedTransactions: boolean) => {
         setSaving(true);
@@ -189,8 +219,8 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
             setWizardOpen(false);
             onSaved();
             onClose();
-        } catch {
-            showError(t('categoryGroups.toast.error'));
+        } catch (e) {
+            showError(t(categoryErrorKey(e)));
         } finally {
             setSaving(false);
         }
@@ -240,6 +270,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
               hidden: item.hidden ?? false,
               parentHidden: item.parentHidden ?? false,
               childCount: item.childCount ?? 0,
+              preset: item.preset ?? false,
           }));
     // All categories of the group, whatever the search shows
     const categoryCount = isCreate ? pendingValues.length : valueQuery.trim() ? (group?.valueCount ?? serverTotal) : serverTotal;
@@ -272,17 +303,25 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                 />
                             )}
 
+                            {rules.bound && (
+                                <div className="flex items-start gap-2 rounded-xl bg-[var(--accent-surface)] px-3.5 py-2.5 text-[13px] leading-snug text-purple-700">
+                                    <Lock size={15} className="mt-px shrink-0" aria-hidden="true" />
+                                    {t(rules.fromVerband ? 'categoryGroups.preset.groupLockedVerband' : 'categoryGroups.preset.groupLocked')}
+                                </div>
+                            )}
+
                             <div className="flex flex-col gap-3">
                                 <Field label={t('categoryGroups.modal.name')}>
                                     <BaseInput
                                         autoFocus={isCreate && !fromSetupTemplate}
+                                        disabled={rules.bound}
                                         value={name}
                                         onChange={(e) => setName(e.target.value)}
                                         placeholder={t('categoryGroups.modal.namePlaceholder')}
                                     />
                                 </Field>
                                 <div className="flex items-center gap-3">
-                                    <BaseSwitch id="category-group-required" checked={required} onCheckedChange={setRequired} />
+                                    <BaseSwitch id="category-group-required" checked={required} disabled={rules.bound} onCheckedChange={setRequired} />
                                     <label
                                         htmlFor="category-group-required"
                                         className="flex items-center gap-1.5 text-[14.5px] font-bold text-[var(--font-color)]"
@@ -298,8 +337,42 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                             </div>
 
                             <Field label={t('categoryGroups.modal.bommel')} info={t('categoryGroups.modal.bommelHint')}>
-                                <BommelMultiSelector value={bommelIds} onChange={setBommelIds} />
+                                <BommelMultiSelector value={bommelIds} onChange={setBommelIds} disabled={rules.bound} />
                             </Field>
+
+                            {rules.canPreset && (
+                                <div className="flex flex-col gap-3 border-t border-[var(--border-soft)] pt-4">
+                                    <div className="flex items-center gap-3">
+                                        <BaseSwitch
+                                            id="category-group-preset"
+                                            checked={!!presetState?.preset}
+                                            disabled={setPresetMutation.isPending}
+                                            onCheckedChange={(checked) => changePreset(checked, checked ? DEFAULT_RULE : undefined)}
+                                        />
+                                        <label htmlFor="category-group-preset" className="text-[14.5px] font-bold text-[var(--font-color)]">
+                                            {t('categoryGroups.preset.toggle')}
+                                        </label>
+                                        <InfoTooltip
+                                            content={t('categoryGroups.preset.toggleHint')}
+                                            label={t('categoryGroups.preset.toggleHint')}
+                                            className="-ml-1.5"
+                                        />
+                                    </div>
+                                    {presetState?.preset && (
+                                        <Select
+                                            label={t('categoryGroups.preset.rule')}
+                                            value={presetState.extensionRule ?? DEFAULT_RULE}
+                                            disabled={setPresetMutation.isPending}
+                                            onValueChanged={(rule) => rule !== presetState.extensionRule && changePreset(true, rule as ExtensionRule)}
+                                            items={EXTENSION_RULES.map((rule) => ({
+                                                value: rule,
+                                                label: t(`categoryGroups.preset.rules.${rule}`),
+                                                description: t(`categoryGroups.preset.ruleHints.${rule}`),
+                                            }))}
+                                        />
+                                    )}
+                                </div>
+                            )}
                         </div>
 
                         <section className="flex min-h-[360px] flex-col px-7 pb-4 pt-5 md:min-h-0">
@@ -344,24 +417,32 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                     </button>
                                 </div>
                             )}
-                            <div className="flex gap-2.5">
-                                <BaseInput
-                                    value={valueInput}
-                                    onChange={(e) => setValueInput(e.target.value)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                            e.preventDefault();
-                                            addValue();
-                                        }
-                                    }}
-                                    placeholder={t('categoryGroups.modal.valuePlaceholder')}
-                                    className="flex-1"
-                                />
-                                <Button variant="tonal" size="sm" className="h-10" onClick={addValue}>
-                                    <Plus />
-                                    {t('categoryGroups.modal.addValue')}
-                                </Button>
-                            </div>
+                            {rules.bound && !canAdd && (
+                                <div className="mb-2 text-[13px] leading-snug text-[var(--muted)]">
+                                    {t(rules.canAddChild ? 'categoryGroups.preset.addChildrenOnly' : 'categoryGroups.preset.addNone')}
+                                </div>
+                            )}
+                            {(rules.canAddTopLevel || rules.canAddChild) && (
+                                <div className="flex gap-2.5">
+                                    <BaseInput
+                                        disabled={!canAdd}
+                                        value={valueInput}
+                                        onChange={(e) => setValueInput(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                e.preventDefault();
+                                                addValue();
+                                            }
+                                        }}
+                                        placeholder={t('categoryGroups.modal.valuePlaceholder')}
+                                        className="flex-1"
+                                    />
+                                    <Button variant="tonal" size="sm" className="h-10" disabled={!canAdd} onClick={addValue}>
+                                        <Plus />
+                                        {t('categoryGroups.modal.addValue')}
+                                    </Button>
+                                </div>
+                            )}
 
                             <div className="mt-2.5 flex min-h-0 flex-1 flex-col">
                                 {valueRows.length > 0 ? (
@@ -369,6 +450,16 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                         className="flex-1"
                                         rows={valueRows}
                                         groupId={group?.id}
+                                        rules={rules}
+                                        onTogglePreset={
+                                            rules.canPreset && presetState?.preset
+                                                ? (row) =>
+                                                      setValuePresetMutation.mutate(
+                                                          { id: group?.id as number, valueId: serverItem(row).id as number, preset: !row.preset },
+                                                          { onError: (e) => showError(t(categoryErrorKey(e))) }
+                                                      )
+                                                : undefined
+                                        }
                                         expandAll={valueQuery.trim().length > 0}
                                         hasMore={!isCreate && hasNextPage}
                                         loadingMore={isFetchingNextPage}
@@ -393,7 +484,10 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                         onRemove={(row) =>
                                             isCreate
                                                 ? setPendingValues((prev) => withoutCategory(prev, row.value))
-                                                : deleteValueMutation.mutate({ id: group.id as number, valueId: serverItem(row).id as number })
+                                                : deleteValueMutation.mutate(
+                                                      { id: group.id as number, valueId: serverItem(row).id as number },
+                                                      { onError: (e) => showError(t(categoryErrorKey(e))) }
+                                                  )
                                         }
                                     />
                                 ) : (
@@ -406,13 +500,16 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                     </div>
 
                     <div className="flex shrink-0 justify-end gap-2.5 border-t border-[var(--border-soft)] px-7 py-4">
+                        {/* A preset group has nothing to save here: its categories change right away, the rest is fixed */}
                         <Button variant="outline" size="sm" className="h-10" onClick={onClose}>
-                            {t('common.cancel')}
+                            {rules.bound ? t('common.close') : t('common.cancel')}
                         </Button>
-                        <Button size="sm" className="h-10" disabled={!canSave || saving} onClick={handleSave}>
-                            <Check />
-                            {t('common.save')}
-                        </Button>
+                        {!rules.bound && (
+                            <Button size="sm" className="h-10" disabled={!canSave || saving} onClick={handleSave}>
+                                <Check />
+                                {t('common.save')}
+                            </Button>
+                        )}
                     </div>
                 </DialogContent>
             </Dialog>

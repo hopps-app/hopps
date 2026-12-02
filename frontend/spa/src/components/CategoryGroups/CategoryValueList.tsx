@@ -1,7 +1,10 @@
 import { CheckIcon } from '@radix-ui/react-icons';
-import { ChevronRight, CornerDownRight, Eye, EyeOff, FolderInput, Layers, Loader2, Plus, X } from 'lucide-react';
+import { ChevronRight, CornerDownRight, Eye, EyeOff, FolderInput, Layers, Loader2, Lock, LockOpen, Plus, X } from 'lucide-react';
 import { FC, ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import PresetLock from './PresetLock';
+import { PresetRules, presetRules, rowActions } from './presetRules';
 
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/Command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/shadecn/Popover';
@@ -19,6 +22,8 @@ export type CategoryRow = {
     /** Hidden through its parent. */
     parentHidden: boolean;
     childCount: number;
+    /** Preset by the owner or the association; a new group has none. */
+    preset?: boolean;
 };
 
 /** A category that can take children. The id is only known for saved categories. */
@@ -42,7 +47,14 @@ type CategoryValueListProps = {
     onToggleHidden: (row: CategoryRow) => void;
     onAddChild: (row: CategoryRow) => void;
     onRemove: (row: CategoryRow) => void;
+    /** What is preset in the group and what the user may do about it; omitted, everything is allowed. */
+    rules?: PresetRules;
+    /** Marks or releases a category as preset; offered only to whoever presets the group. */
+    onTogglePreset?: (row: CategoryRow) => void;
 };
+
+/** Rules of a group that is no preset (or still being created). */
+const FREE_RULES = presetRules(undefined, false);
 
 /** With more rows than this, categories with subcategories start collapsed, so the list opens as an overview. */
 const COLLAPSE_ABOVE = 30;
@@ -69,6 +81,8 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
     onToggleHidden,
     onAddChild,
     onRemove,
+    rules = FREE_RULES,
+    onTogglePreset,
 }) => {
     const { t } = useTranslation();
     // Only what the user toggled is stored; everything else follows the default for the list's size
@@ -103,6 +117,8 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                 const hidden = row.hidden || row.parentHidden;
                 const foldable = !isChild && row.childCount > 0;
                 const open = foldable && isOpen(row.value);
+                const actions = rowActions(rules, row);
+                const presetToggle = onTogglePreset && rules.canPreset;
                 return (
                     <li
                         key={row.value}
@@ -137,12 +153,18 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                             {row.value}
                             {foldable && <span className="ml-1.5 text-[12px] font-semibold text-[var(--ink-faint)]">{row.childCount}</span>}
                         </span>
+                        {actions.locked && (
+                            <PresetLock
+                                label={t(rules.fromVerband ? 'categoryGroups.preset.lockedVerband' : 'categoryGroups.preset.locked', { name: row.value })}
+                                hint={t(rules.fromVerband ? 'categoryGroups.preset.valueHintVerband' : 'categoryGroups.preset.valueHint')}
+                            />
+                        )}
                         {!row.bookable && <Badge hint={t('categoryGroups.values.collectionHint')}>{t('categoryGroups.values.collection')}</Badge>}
                         {hidden && <Badge hint={t('categoryGroups.values.hiddenHint')}>{t('categoryGroups.values.hidden')}</Badge>}
 
                         {/* Out of the way until the row is hovered or focused; touch screens have no hover, so there they stay */}
                         <div className="flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
-                            {!isChild && (
+                            {actions.addChild && (
                                 <button
                                     type="button"
                                     className={rowButton}
@@ -157,7 +179,7 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                                     <Plus size={15} />
                                 </button>
                             )}
-                            {!isChild && (
+                            {!isChild && actions.changeBookable && (
                                 <button
                                     type="button"
                                     className={cn(rowButton, !row.bookable && 'text-purple-700')}
@@ -171,9 +193,28 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                                     <Layers size={15} />
                                 </button>
                             )}
-                            {row.childCount === 0 && (
-                                <ParentPicker row={row} groupId={groupId} options={parentOptions} onPick={(parent) => onMove(row, parent)} />
-                            )}
+                            {row.childCount === 0 &&
+                                !actions.locked &&
+                                (actions.move ? (
+                                    <ParentPicker
+                                        row={row}
+                                        groupId={groupId}
+                                        options={parentOptions}
+                                        allowTopLevel={actions.moveToTopLevel}
+                                        onPick={(parent) => onMove(row, parent)}
+                                    />
+                                ) : (
+                                    <span title={t('categoryGroups.preset.moveNone')}>
+                                        <button
+                                            type="button"
+                                            disabled
+                                            className={cn(rowButton, 'disabled:pointer-events-none disabled:opacity-40')}
+                                            aria-label={t('categoryGroups.values.move', { name: row.value })}
+                                        >
+                                            <FolderInput size={15} />
+                                        </button>
+                                    </span>
+                                ))}
                             <button
                                 type="button"
                                 className={rowButton}
@@ -184,15 +225,42 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                             >
                                 {row.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
                             </button>
+                            {actions.remove && (
+                                <button
+                                    type="button"
+                                    className={cn(rowButton, 'hover:text-[var(--negative)]')}
+                                    aria-label={t('categoryGroups.modal.remove', { name: row.value })}
+                                    onClick={() => onRemove(row)}
+                                >
+                                    <X size={15} />
+                                </button>
+                            )}
+                            {actions.removeBlocked && (
+                                <span title={t('categoryGroups.preset.removeBlocked')}>
+                                    <button
+                                        type="button"
+                                        disabled
+                                        className={cn(rowButton, 'disabled:pointer-events-none disabled:opacity-40')}
+                                        aria-label={t('categoryGroups.modal.remove', { name: row.value })}
+                                    >
+                                        <X size={15} />
+                                    </button>
+                                </span>
+                            )}
+                        </div>
+                        {/* Always in view for whoever presets the group, so the preset categories show at a glance */}
+                        {presetToggle && (
                             <button
                                 type="button"
-                                className={cn(rowButton, 'hover:text-[var(--negative)]')}
-                                aria-label={t('categoryGroups.modal.remove', { name: row.value })}
-                                onClick={() => onRemove(row)}
+                                className={cn(rowButton, row.preset && 'text-purple-700')}
+                                aria-pressed={!!row.preset}
+                                aria-label={t(row.preset ? 'categoryGroups.preset.releaseValue' : 'categoryGroups.preset.markValue', { name: row.value })}
+                                title={t(row.preset ? 'categoryGroups.preset.releaseValue' : 'categoryGroups.preset.markValue', { name: row.value })}
+                                onClick={() => onTogglePreset(row)}
                             >
-                                <X size={15} />
+                                {row.preset ? <Lock size={15} /> : <LockOpen size={15} />}
                             </button>
-                        </div>
+                        )}
                     </li>
                 );
             })}
@@ -232,11 +300,13 @@ type ParentPickerProps = {
     row: CategoryRow;
     groupId?: number;
     options?: ParentOption[];
+    /** The top level is offered as a place; a preset group's extension rule can rule it out. */
+    allowTopLevel: boolean;
     onPick: (parent: ParentOption | null) => void;
 };
 
 /** Popover to move a category under a top-level category or back to the top level. */
-const ParentPicker: FC<ParentPickerProps> = ({ row, groupId, options, onPick }) => {
+const ParentPicker: FC<ParentPickerProps> = ({ row, groupId, options, allowTopLevel, onPick }) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
@@ -273,7 +343,12 @@ const ParentPicker: FC<ParentPickerProps> = ({ row, groupId, options, onPick }) 
                     <CommandList className="max-h-[220px]">
                         <CommandEmpty>{t('categoryGroups.fields.noValues')}</CommandEmpty>
                         <CommandGroup className="p-0">
-                            <CommandItem value="__top-level" className="rounded-[10px] px-2.5 py-2 text-sm font-medium" onSelect={() => pick(null)}>
+                            <CommandItem
+                                value="__top-level"
+                                disabled={!allowTopLevel}
+                                className="rounded-[10px] px-2.5 py-2 text-sm font-medium"
+                                onSelect={() => pick(null)}
+                            >
                                 <span className="truncate">{t('categoryGroups.values.topLevel')}</span>
                                 <CheckIcon className={cn('ml-auto h-4 w-4', row.parent == null ? 'opacity-100' : 'opacity-0')} aria-hidden="true" />
                             </CommandItem>

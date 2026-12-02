@@ -65,7 +65,9 @@
             "updated": "Kategoriegruppe gespeichert",
             "deleted": "Kategoriegruppe gelöscht",
             "error": "Aktion fehlgeschlagen",
-            "lastSelectable": "Eine Pflichtgruppe braucht mindestens eine wählbare Kategorie."
+            "lastSelectable": "Eine Pflichtgruppe braucht mindestens eine wählbare Kategorie.",
+            "presetLocked": "Das ist eine Vorgabe und lässt sich hier nicht ändern.",
+            "extensionNotAllowed": "Die Erweiterungsregel dieser Gruppe lässt das nicht zu."
         },
         "reopen": {
             "title": "Bestätigte Transaktionen betroffen",
@@ -126,6 +128,37 @@
             "created": "Kategoriegruppe importiert",
             "extended_one": "{{count}} Kategorie ergänzt",
             "extended_other": "{{count}} Kategorien ergänzt"
+        },
+        "preset": {
+            "locked": "{{name}} ist vorgegeben",
+            "lockedVerband": "{{name}} ist vom Verband vorgegeben",
+            "groupHint": "Vorgabe: Kategorien lassen sich ausblenden und im Rahmen der Erweiterungsregel ergänzen. Name, Pflichtfeld, Bommel und vorgegebene Kategorien ändert nur, wer die Gruppe vorgibt.",
+            "groupHintVerband": "Vorgabe des Verbands: Kategorien lassen sich ausblenden und im Rahmen der Erweiterungsregel ergänzen. Alles andere legt der Verband fest.",
+            "valueHint": "Vorgabe: lässt sich ausblenden, aber nicht ändern, verschieben oder löschen.",
+            "valueHintVerband": "Vorgabe des Verbands: lässt sich ausblenden, aber nicht ändern, verschieben oder löschen.",
+            "groupLocked": "Diese Gruppe ist eine Vorgabe. Name, Pflichtfeld und Bommel ändert nur, wer sie vorgibt.",
+            "groupLockedVerband": "Diese Gruppe gibt der Verband vor. Name, Pflichtfeld und Bommel ändert nur der Verband.",
+            "deleteLocked": "Eine vorgegebene Gruppe löscht nur, wer sie vorgibt.",
+            "deleteLockedVerband": "Eine Gruppe des Verbands lässt sich im Verein nicht löschen.",
+            "toggle": "Als Vorgabe festlegen",
+            "toggleHint": "Admins können vorgegebene Kategorien dann nur ausblenden und eigene im Rahmen der Erweiterungsregel ergänzen. Name, Pflichtfeld und Bommel bleiben fest. Welche Kategorien vorgegeben sind, wird an der Kategorie mit dem Schloss festgelegt.",
+            "rule": "Erweiterungsregel",
+            "rules": {
+                "NONE": "Nichts ergänzen",
+                "CHILDREN_ONLY": "Nur Unterkategorien",
+                "FREE": "Frei ergänzen"
+            },
+            "ruleHints": {
+                "NONE": "Kategorien lassen sich nur ausblenden.",
+                "CHILDREN_ONLY": "Eigene Unterkategorien unter vorhandenen Oberkategorien, keine neuen Oberkategorien.",
+                "FREE": "Auch eigene Oberkategorien."
+            },
+            "markValue": "{{name}} als Vorgabe festlegen",
+            "releaseValue": "Vorgabe für {{name}} aufheben",
+            "addNone": "Diese Gruppe lässt sich nicht ergänzen: Kategorien lassen sich nur ausblenden.",
+            "addChildrenOnly": "Neue Kategorien nur als Unterkategorie: über das Plus an einer Oberkategorie.",
+            "moveNone": "Die Erweiterungsregel lässt kein Verschieben eigener Kategorien zu.",
+            "removeBlocked": "Die Unterkategorien würden zu Oberkategorien; das lässt die Erweiterungsregel nicht zu."
         }
     },
     "banner": {
