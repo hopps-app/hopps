@@ -8064,6 +8064,533 @@ export class Client {
     }
 
     /**
+     * List an association's category presets
+     * @param slug Unique short name of the association
+     * @return The presets, possibly none
+     */
+    getVerbandCategoryGroups(slug: string): Promise<VerbandCategoryGroupResponse[]> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetVerbandCategoryGroups(_response);
+        });
+    }
+
+    protected processGetVerbandCategoryGroups(response: Response): Promise<VerbandCategoryGroupResponse[]> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(VerbandCategoryGroupResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandCategoryGroupResponse[]>(null as any);
+    }
+
+    /**
+     * Create a category preset
+     * @param slug Unique short name of the association
+     * @return Preset created
+     */
+    createVerbandCategoryGroup(slug: string, body: VerbandCategoryGroupCreateRequest): Promise<VerbandCategoryGroupResponse> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processCreateVerbandCategoryGroup(_response);
+        });
+    }
+
+    protected processCreateVerbandCategoryGroup(response: Response): Promise<VerbandCategoryGroupResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = VerbandCategoryGroupResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Name missing, or the categories are nested deeper than two levels", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("A preset of that name applies above or below already (code PRESET_NAME_TAKEN), or confirmed transactions would be reset to draft (code REOPEN_CONFIRMATION_REQUIRED, with affectedCount and organizationCount)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandCategoryGroupResponse>(null as any);
+    }
+
+    /**
+     * Withdraw a category preset
+     * @param id Id of the preset
+     * @param slug Unique short name of the association
+     * @return Preset withdrawn
+     */
+    withdrawVerbandCategoryGroup(id: number, slug: string): Promise<void> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processWithdrawVerbandCategoryGroup(_response);
+        });
+    }
+
+    protected processWithdrawVerbandCategoryGroup(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The preset comes from an association above (code PRESET_LOCKED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * Change a category preset
+     * @param id Id of the preset
+     * @param slug Unique short name of the association
+     * @return Preset changed
+     */
+    updateVerbandCategoryGroup(id: number, slug: string, body: VerbandCategoryGroupUpdateRequest): Promise<VerbandCategoryGroupResponse> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateVerbandCategoryGroup(_response);
+        });
+    }
+
+    protected processUpdateVerbandCategoryGroup(response: Response): Promise<VerbandCategoryGroupResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = VerbandCategoryGroupResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Name or rule missing, or the rule would be looser than the one from above", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("Name or mandatory flag of a preset from above (code PRESET_LOCKED), a taken name (code PRESET_NAME_TAKEN), or confirmed transactions would be reset to draft (code REOPEN_CONFIRMATION_REQUIRED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandCategoryGroupResponse>(null as any);
+    }
+
+    /**
+     * Preview the re-draft impact of a preset
+     * @param id Id of the preset
+     * @param slug Unique short name of the association
+     * @return Impact preview
+     */
+    getVerbandCategoryGroupImpact(id: number, slug: string, body: VerbandCategoryImpactRequest): Promise<VerbandCategoryImpactResponse> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups/{id}/impact";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetVerbandCategoryGroupImpact(_response);
+        });
+    }
+
+    protected processGetVerbandCategoryGroupImpact(response: Response): Promise<VerbandCategoryImpactResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = VerbandCategoryImpactResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Bad Request", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandCategoryImpactResponse>(null as any);
+    }
+
+    /**
+     * Add categories to a preset
+     * @param id Id of the preset
+     * @param slug Unique short name of the association
+     * @return Categories added
+     */
+    addVerbandCategoryValues(id: number, slug: string, body: VerbandCategoryValuesRequest): Promise<VerbandCategoryGroupResponse> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups/{id}/values";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processAddVerbandCategoryValues(_response);
+        });
+    }
+
+    protected processAddVerbandCategoryValues(response: Response): Promise<VerbandCategoryGroupResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = VerbandCategoryGroupResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The parent is no top-level category of the preset, or a category with subcategories would get a parent", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The rule from above does not allow the categories there (code EXTENSION_NOT_ALLOWED), or another sub-association has a category of that text (code PRESET_VALUE_TAKEN)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandCategoryGroupResponse>(null as any);
+    }
+
+    /**
+     * Withdraw a preset category
+     * @param id Id of the preset
+     * @param slug Unique short name of the association
+     * @param valueId Id of the category
+     * @return Category withdrawn
+     */
+    withdrawVerbandCategoryValue(id: number, slug: string, valueId: number): Promise<void> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups/{id}/values/{valueId}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        if (valueId === undefined || valueId === null)
+            throw new globalThis.Error("The parameter 'valueId' must be defined.");
+        url_ = url_.replace("{valueId}", encodeURIComponent("" + valueId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processWithdrawVerbandCategoryValue(_response);
+        });
+    }
+
+    protected processWithdrawVerbandCategoryValue(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The category comes from an association above (code PRESET_LOCKED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * Move a preset category
+     * @param id Id of the preset
+     * @param slug Unique short name of the association
+     * @param valueId Id of the category
+     * @return Category changed
+     */
+    updateVerbandCategoryValue(id: number, slug: string, valueId: number, body: VerbandCategoryValueUpdateRequest): Promise<VerbandCategoryGroupResponse> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups/{id}/values/{valueId}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        if (valueId === undefined || valueId === null)
+            throw new globalThis.Error("The parameter 'valueId' must be defined.");
+        url_ = url_.replace("{valueId}", encodeURIComponent("" + valueId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateVerbandCategoryValue(_response);
+        });
+    }
+
+    protected processUpdateVerbandCategoryValue(response: Response): Promise<VerbandCategoryGroupResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = VerbandCategoryGroupResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The parent is no top-level category of the preset, or a category with subcategories would get a parent", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The category comes from an association above (code PRESET_LOCKED), or the rule from above does not allow the new place (code EXTENSION_NOT_ALLOWED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandCategoryGroupResponse>(null as any);
+    }
+
+    /**
      * List an association's managers
      * @param slug Unique short name of the association
      * @return The managers
@@ -11510,6 +12037,8 @@ export class CategoryGroupResponse implements ICategoryGroupResponse {
     presetSource?: PresetSource;
     /** What may be added to the group while it is preset */
     extensionRule?: ExtensionRule;
+    /** For a group preset by an association (preset source VERBAND): the association's name, e.g. to say who it comes from; null otherwise */
+    presetVerbandName?: string;
 
     [key: string]: any;
 
@@ -11542,6 +12071,7 @@ export class CategoryGroupResponse implements ICategoryGroupResponse {
             this.preset = _data["preset"];
             this.presetSource = _data["presetSource"];
             this.extensionRule = _data["extensionRule"];
+            this.presetVerbandName = _data["presetVerbandName"];
         }
     }
 
@@ -11572,6 +12102,7 @@ export class CategoryGroupResponse implements ICategoryGroupResponse {
         data["preset"] = this.preset;
         data["presetSource"] = this.presetSource;
         data["extensionRule"] = this.extensionRule;
+        data["presetVerbandName"] = this.presetVerbandName;
         return data;
     }
 
@@ -11600,6 +12131,8 @@ export interface ICategoryGroupResponse {
     presetSource?: PresetSource;
     /** What may be added to the group while it is preset */
     extensionRule?: ExtensionRule;
+    /** For a group preset by an association (preset source VERBAND): the association's name, e.g. to say who it comes from; null otherwise */
+    presetVerbandName?: string;
 
     [key: string]: any;
 }
@@ -17205,6 +17738,628 @@ export interface IVerbandAccessResponse {
     verband?: Verband | undefined;
     /** Names of the managers of that association and of the associations above it, sorted; they act as the organization's owners without being members */
     managers?: string[];
+
+    [key: string]: any;
+}
+
+/** A category group an association presets for every organization below it */
+export class VerbandCategoryGroupCreateRequest implements IVerbandCategoryGroupCreateRequest {
+    /** Name of the group */
+    name!: string;
+    /** Whether a value is mandatory before a transaction can be confirmed, in every organization below */
+    required?: boolean;
+    /** What the organizations and sub-associations below may add; FREE when left out */
+    extensionRule?: ExtensionRule;
+    /** The categories with their hierarchy (order preserved); hidden is ignored */
+    values?: CategoryValueEntry[];
+    /** Confirms that the confirmed transactions a mandatory group affects in the organizations below are reset to draft; without it, such a change answers 409 REOPEN_CONFIRMATION_REQUIRED */
+    confirmReopen?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryGroupCreateRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.required = _data["required"];
+            this.extensionRule = _data["extensionRule"];
+            if (Array.isArray(_data["values"])) {
+                this.values = [] as any;
+                for (let item of _data["values"])
+                    this.values!.push(CategoryValueEntry.fromJS(item));
+            }
+            this.confirmReopen = _data["confirmReopen"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryGroupCreateRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryGroupCreateRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["required"] = this.required;
+        data["extensionRule"] = this.extensionRule;
+        if (Array.isArray(this.values)) {
+            data["values"] = [];
+            for (let item of this.values)
+                data["values"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["confirmReopen"] = this.confirmReopen;
+        return data;
+    }
+
+    clone(): VerbandCategoryGroupCreateRequest {
+        const json = this.toJSON();
+        let result = new VerbandCategoryGroupCreateRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A category group an association presets for every organization below it */
+export interface IVerbandCategoryGroupCreateRequest {
+    /** Name of the group */
+    name: string;
+    /** Whether a value is mandatory before a transaction can be confirmed, in every organization below */
+    required?: boolean;
+    /** What the organizations and sub-associations below may add; FREE when left out */
+    extensionRule?: ExtensionRule;
+    /** The categories with their hierarchy (order preserved); hidden is ignored */
+    values?: CategoryValueEntry[];
+    /** Confirms that the confirmed transactions a mandatory group affects in the organizations below are reset to draft; without it, such a change answers 409 REOPEN_CONFIRMATION_REQUIRED */
+    confirmReopen?: boolean;
+
+    [key: string]: any;
+}
+
+/** A category group an association presets, as seen from one association: its own or one from an association above */
+export class VerbandCategoryGroupResponse implements IVerbandCategoryGroupResponse {
+    id?: number;
+    name?: string;
+    required?: boolean;
+    /** The rule that applies below this association: the group's own, or a stricter one set here or between */
+    extensionRule?: ExtensionRule;
+    /** For a group from above: the rule this association's own additions follow, and the loosest it may set. Null for its own group. */
+    inheritedExtensionRule?: ExtensionRule;
+    /** Whether the group comes from an association above: then only categories within the rule and a stricter rule can be added here */
+    inherited?: boolean;
+    /** The association the group belongs to */
+    verband?: VerbandRef;
+    /** The categories that apply below this association, in tree order */
+    values?: VerbandCategoryValueResponse[];
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryGroupResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.required = _data["required"];
+            this.extensionRule = _data["extensionRule"];
+            this.inheritedExtensionRule = _data["inheritedExtensionRule"];
+            this.inherited = _data["inherited"];
+            this.verband = _data["verband"] ? VerbandRef.fromJS(_data["verband"]) : undefined as any;
+            if (Array.isArray(_data["values"])) {
+                this.values = [] as any;
+                for (let item of _data["values"])
+                    this.values!.push(VerbandCategoryValueResponse.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryGroupResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryGroupResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["required"] = this.required;
+        data["extensionRule"] = this.extensionRule;
+        data["inheritedExtensionRule"] = this.inheritedExtensionRule;
+        data["inherited"] = this.inherited;
+        data["verband"] = this.verband ? this.verband.toJSON() : undefined as any;
+        if (Array.isArray(this.values)) {
+            data["values"] = [];
+            for (let item of this.values)
+                data["values"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+
+    clone(): VerbandCategoryGroupResponse {
+        const json = this.toJSON();
+        let result = new VerbandCategoryGroupResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A category group an association presets, as seen from one association: its own or one from an association above */
+export interface IVerbandCategoryGroupResponse {
+    id?: number;
+    name?: string;
+    required?: boolean;
+    /** The rule that applies below this association: the group's own, or a stricter one set here or between */
+    extensionRule?: ExtensionRule;
+    /** For a group from above: the rule this association's own additions follow, and the loosest it may set. Null for its own group. */
+    inheritedExtensionRule?: ExtensionRule;
+    /** Whether the group comes from an association above: then only categories within the rule and a stricter rule can be added here */
+    inherited?: boolean;
+    /** The association the group belongs to */
+    verband?: VerbandRef;
+    /** The categories that apply below this association, in tree order */
+    values?: VerbandCategoryValueResponse[];
+
+    [key: string]: any;
+}
+
+/** Name, mandatory flag and extension rule of an association's preset. For a preset from an association above, only a stricter rule can be set; name and mandatory flag are sent unchanged. */
+export class VerbandCategoryGroupUpdateRequest implements IVerbandCategoryGroupUpdateRequest {
+    /** Name of the group */
+    name!: string;
+    /** Whether a value is mandatory before a transaction can be confirmed */
+    required?: boolean;
+    /** What may be added below this association */
+    extensionRule!: ExtensionRule;
+    /** Confirms that the affected confirmed transactions are reset to draft when the group becomes mandatory */
+    confirmReopen?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryGroupUpdateRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.required = _data["required"];
+            this.extensionRule = _data["extensionRule"];
+            this.confirmReopen = _data["confirmReopen"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryGroupUpdateRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryGroupUpdateRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["required"] = this.required;
+        data["extensionRule"] = this.extensionRule;
+        data["confirmReopen"] = this.confirmReopen;
+        return data;
+    }
+
+    clone(): VerbandCategoryGroupUpdateRequest {
+        const json = this.toJSON();
+        let result = new VerbandCategoryGroupUpdateRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** Name, mandatory flag and extension rule of an association's preset. For a preset from an association above, only a stricter rule can be set; name and mandatory flag are sent unchanged. */
+export interface IVerbandCategoryGroupUpdateRequest {
+    /** Name of the group */
+    name: string;
+    /** Whether a value is mandatory before a transaction can be confirmed */
+    required?: boolean;
+    /** What may be added below this association */
+    extensionRule: ExtensionRule;
+    /** Confirms that the affected confirmed transactions are reset to draft when the group becomes mandatory */
+    confirmReopen?: boolean;
+
+    [key: string]: any;
+}
+
+/** The pending state of an association's preset */
+export class VerbandCategoryImpactRequest implements IVerbandCategoryImpactRequest {
+    /** Whether the group would be mandatory */
+    required?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryImpactRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.required = _data["required"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryImpactRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryImpactRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["required"] = this.required;
+        return data;
+    }
+
+    clone(): VerbandCategoryImpactRequest {
+        const json = this.toJSON();
+        let result = new VerbandCategoryImpactRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The pending state of an association's preset */
+export interface IVerbandCategoryImpactRequest {
+    /** Whether the group would be mandatory */
+    required?: boolean;
+
+    [key: string]: any;
+}
+
+/** The confirmed transactions a mandatory preset would reset to draft, over all organizations below */
+export class VerbandCategoryImpactResponse implements IVerbandCategoryImpactResponse {
+    /** Number of confirmed transactions without a value for the group */
+    affectedCount?: number;
+    /** Number of organizations with at least one of them */
+    organizationCount?: number;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryImpactResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.affectedCount = _data["affectedCount"];
+            this.organizationCount = _data["organizationCount"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryImpactResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryImpactResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["affectedCount"] = this.affectedCount;
+        data["organizationCount"] = this.organizationCount;
+        return data;
+    }
+
+    clone(): VerbandCategoryImpactResponse {
+        const json = this.toJSON();
+        let result = new VerbandCategoryImpactResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The confirmed transactions a mandatory preset would reset to draft, over all organizations below */
+export interface IVerbandCategoryImpactResponse {
+    /** Number of confirmed transactions without a value for the group */
+    affectedCount?: number;
+    /** Number of organizations with at least one of them */
+    organizationCount?: number;
+
+    [key: string]: any;
+}
+
+/** A category of an association's preset */
+export class VerbandCategoryValueResponse implements IVerbandCategoryValueResponse {
+    id?: number;
+    value?: string;
+    /** Id of the parent category, or null for a top-level category */
+    parentId?: number;
+    /** Name of the parent category, or null */
+    parentValue?: string;
+    /** Whether transactions can carry this category */
+    bookable?: boolean;
+    sortIndex?: number;
+    /** Whether an association above added the category: then this association cannot change, move or withdraw it */
+    inherited?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryValueResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.value = _data["value"];
+            this.parentId = _data["parentId"];
+            this.parentValue = _data["parentValue"];
+            this.bookable = _data["bookable"];
+            this.sortIndex = _data["sortIndex"];
+            this.inherited = _data["inherited"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryValueResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryValueResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["value"] = this.value;
+        data["parentId"] = this.parentId;
+        data["parentValue"] = this.parentValue;
+        data["bookable"] = this.bookable;
+        data["sortIndex"] = this.sortIndex;
+        data["inherited"] = this.inherited;
+        return data;
+    }
+
+    clone(): VerbandCategoryValueResponse {
+        const json = this.toJSON();
+        let result = new VerbandCategoryValueResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A category of an association's preset */
+export interface IVerbandCategoryValueResponse {
+    id?: number;
+    value?: string;
+    /** Id of the parent category, or null for a top-level category */
+    parentId?: number;
+    /** Name of the parent category, or null */
+    parentValue?: string;
+    /** Whether transactions can carry this category */
+    bookable?: boolean;
+    sortIndex?: number;
+    /** Whether an association above added the category: then this association cannot change, move or withdraw it */
+    inherited?: boolean;
+
+    [key: string]: any;
+}
+
+/** A preset category's place in the hierarchy and whether it can be booked */
+export class VerbandCategoryValueUpdateRequest implements IVerbandCategoryValueUpdateRequest {
+    /** Top-level category to move it under, or null for the top level */
+    parentId?: number;
+    /** Whether transactions can carry this category */
+    bookable?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryValueUpdateRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.parentId = _data["parentId"];
+            this.bookable = _data["bookable"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryValueUpdateRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryValueUpdateRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["parentId"] = this.parentId;
+        data["bookable"] = this.bookable;
+        return data;
+    }
+
+    clone(): VerbandCategoryValueUpdateRequest {
+        const json = this.toJSON();
+        let result = new VerbandCategoryValueUpdateRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A preset category's place in the hierarchy and whether it can be booked */
+export interface IVerbandCategoryValueUpdateRequest {
+    /** Top-level category to move it under, or null for the top level */
+    parentId?: number;
+    /** Whether transactions can carry this category */
+    bookable?: boolean;
+
+    [key: string]: any;
+}
+
+/** Categories to add to an association's preset */
+export class VerbandCategoryValuesRequest implements IVerbandCategoryValuesRequest {
+    /** Categories to add; those the preset has already are left as they are */
+    values?: string[];
+    /** Top-level category to add them under, or null for the top level */
+    parentId?: number;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryValuesRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["values"])) {
+                this.values = [] as any;
+                for (let item of _data["values"])
+                    this.values!.push(item);
+            }
+            this.parentId = _data["parentId"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryValuesRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryValuesRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.values)) {
+            data["values"] = [];
+            for (let item of this.values)
+                data["values"].push(item);
+        }
+        data["parentId"] = this.parentId;
+        return data;
+    }
+
+    clone(): VerbandCategoryValuesRequest {
+        const json = this.toJSON();
+        let result = new VerbandCategoryValuesRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** Categories to add to an association's preset */
+export interface IVerbandCategoryValuesRequest {
+    /** Categories to add; those the preset has already are left as they are */
+    values?: string[];
+    /** Top-level category to add them under, or null for the top level */
+    parentId?: number;
 
     [key: string]: any;
 }
