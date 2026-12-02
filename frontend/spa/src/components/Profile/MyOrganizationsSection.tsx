@@ -7,6 +7,7 @@ import { SectionCard } from '@/components/common/SectionCard';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { BaseButton } from '@/components/ui/shadecn/BaseButton';
 import { useLeaveOrganization, useMyOrganizations } from '@/hooks/queries/useProfile';
+import { useMyVerbaende } from '@/hooks/queries/useVerband';
 import { useToast } from '@/hooks/use-toast';
 import { allowLeavingPage, hasUnsavedChanges } from '@/hooks/use-unsaved-changes-warning';
 import { organizationSelection } from '@/services/organizationSelection';
@@ -23,6 +24,7 @@ export function MyOrganizationsSection() {
     const { t } = useTranslation();
     const { toast } = useToast();
     const { data: organizations } = useMyOrganizations();
+    const { data: verbaende = [] } = useMyVerbaende();
     const leaveOrganization = useLeaveOrganization();
     // Kept after the dialog closes, so its text does not lose the name while it fades out.
     const [toLeave, setToLeave] = useState<MyOrganizationResponse | null>(null);
@@ -31,6 +33,12 @@ export function MyOrganizationsSection() {
     if (!organizations || organizations.length === 0) {
         return null;
     }
+
+    // Leaving the last membership deletes the person's details in hopps, unless they still manage an association: then
+    // they keep them. Organizations reached through an association are no membership and do not count.
+    const memberships = organizations.filter((organization) => !organization.viaVerband);
+    const managesAnAssociation = verbaende.length > 0 || memberships.length < organizations.length;
+    const leavingLastMembership = memberships.length === 1 && !managesAnAssociation;
 
     const leave = async () => {
         const organization = toLeave;
@@ -110,7 +118,7 @@ export function MyOrganizationsSection() {
                 open={confirmOpen}
                 onOpenChange={(open) => !open && !leaveOrganization.isPending && setConfirmOpen(false)}
                 title={t('myProfile.organizations.leave.title')}
-                description={t(organizations.length === 1 ? 'myProfile.organizations.leave.descriptionLast' : 'myProfile.organizations.leave.description', {
+                description={t(leavingLastMembership ? 'myProfile.organizations.leave.descriptionLast' : 'myProfile.organizations.leave.description', {
                     organization: toLeave?.name ?? '',
                 })}
                 confirmLabel={t('myProfile.organizations.leave.confirm')}

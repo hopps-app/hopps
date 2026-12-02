@@ -93,7 +93,7 @@ const MobileSidebar: React.FC = () => {
                     </div>
 
                     <div className="flex-shrink-0 px-2">
-                        <OrganizationSwitcher collapsed={false} />
+                        <OrganizationSwitcher collapsed={false} onNavigated={() => setIsOpen(false)} />
                         {!associationOnly && <SetupNavItem collapsed={false} onNavigated={() => setIsOpen(false)} />}
                         <div className="mx-1 mt-2 border-t border-separator" />
                     </div>

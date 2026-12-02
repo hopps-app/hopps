@@ -25,6 +25,7 @@ vi.mock('@/services/ApiService', () => ({
     default: {
         orgService: {
             getMyOrganizations: vi.fn(),
+            getMyVerbaende: vi.fn(),
             leaveMyOrganization: vi.fn(),
         },
     },
@@ -73,6 +74,7 @@ describe('MyOrganizationsSection', () => {
     beforeEach(() => {
         vi.mocked(apiService.orgService.getMyOrganizations).mockReset();
         vi.mocked(apiService.orgService.leaveMyOrganization).mockReset();
+        vi.mocked(apiService.orgService.getMyVerbaende).mockReset().mockResolvedValue([]);
         toast.mockReset();
         assign = vi.fn();
         vi.stubGlobal('location', { ...window.location, assign });
@@ -108,6 +110,66 @@ describe('MyOrganizationsSection', () => {
         expect(within(viaAssociation).queryByRole('button', { name: /leave organization/i })).not.toBeInTheDocument();
         const own = screen.getByText('Bühnefrei e.V.').closest('li') as HTMLElement;
         expect(within(own).getByRole('button', { name: /leave organization/i })).toBeInTheDocument();
+    });
+
+    describe('the confirmation for the last membership', () => {
+        /** Opens the confirmation for the organization's row and returns its text, without confirming. */
+        async function confirmationFor(name: RegExp) {
+            const row = (await screen.findByText(name)).closest('li') as HTMLElement;
+            await userEvent.click(within(row).getByRole('button', { name: /leave organization/i }));
+            return screen.findByRole('dialog');
+        }
+
+        it('says the personal details go when it is the only membership and nothing else is left', async () => {
+            vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
+                organizations({ slug: 'buehnefrei-ev', name: 'Bühnefrei e.V.', role: 'OWNER', current: true })
+            );
+            renderWithProviders(<MyOrganizationsSection />);
+
+            const dialog = await confirmationFor(/bühnefrei e\.v\./i);
+            await waitFor(() => expect(apiService.orgService.getMyVerbaende).toHaveBeenCalled());
+            expect(dialog).toHaveTextContent(/personal details in hopps are deleted/i);
+        });
+
+        it('does not count organizations reached through an association, and keeps the details of their manager', async () => {
+            vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
+                organizations(
+                    { slug: 'buehnefrei-ev', name: 'Bühnefrei e.V.', role: 'OWNER', current: true },
+                    { slug: 'gruenes-herz-ev', name: 'Grünes Herz e.V.', role: undefined, viaVerband: 'landesverband-beispiel' }
+                )
+            );
+            vi.mocked(apiService.orgService.getMyVerbaende).mockResolvedValue([{ slug: 'landesverband-beispiel', name: 'Landesverband Beispiel' }] as never);
+            renderWithProviders(<MyOrganizationsSection />);
+
+            const dialog = await confirmationFor(/bühnefrei e\.v\./i);
+            expect(dialog).toHaveTextContent(/getting access again takes a new invitation/i);
+            expect(dialog).not.toHaveTextContent(/personal details/i);
+        });
+
+        it('keeps the details of a manager whose association has no organization yet', async () => {
+            vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
+                organizations({ slug: 'buehnefrei-ev', name: 'Bühnefrei e.V.', role: 'OWNER', current: true })
+            );
+            vi.mocked(apiService.orgService.getMyVerbaende).mockResolvedValue([{ slug: 'landesverband-beispiel', name: 'Landesverband Beispiel' }] as never);
+            renderWithProviders(<MyOrganizationsSection />);
+
+            await waitFor(() => expect(apiService.orgService.getMyVerbaende).toHaveBeenCalled());
+            const dialog = await confirmationFor(/bühnefrei e\.v\./i);
+            await waitFor(() => expect(dialog).not.toHaveTextContent(/personal details/i));
+        });
+
+        it('speaks of no deletion while another membership is left', async () => {
+            vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
+                organizations(
+                    { slug: 'buehnefrei-ev', name: 'Bühnefrei e.V.', role: 'OWNER', current: true },
+                    { slug: 'kaeltekrieger', name: 'Kältekrieger', role: 'VIEWER' }
+                )
+            );
+            renderWithProviders(<MyOrganizationsSection />);
+
+            const dialog = await confirmationFor(/kältekrieger/i);
+            expect(dialog).not.toHaveTextContent(/personal details/i);
+        });
     });
 
     it('leaves another organization after confirming and refreshes the list', async () => {

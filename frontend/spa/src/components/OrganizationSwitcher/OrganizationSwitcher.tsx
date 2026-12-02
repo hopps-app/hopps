@@ -36,7 +36,14 @@ function verbandSlugOf(pathname: string): string | undefined {
  * A switch goes through {@link useSwitchOrganization}: it reloads into the organization, so nothing of the previous
  * one can leak into it. An association overview is a page of its own and opens without a switch.
  */
-export function OrganizationSwitcher({ collapsed }: { collapsed: boolean }) {
+export function OrganizationSwitcher({
+    collapsed,
+    onNavigated,
+}: {
+    collapsed: boolean;
+    /** Called after it led to an association overview, e.g. to close the mobile drawer. A switch reloads instead. */
+    onNavigated?: () => void;
+}) {
     const { t } = useTranslation();
     const { pathname } = useLocation();
     const navigate = useGuardedNavigate();
@@ -109,7 +116,7 @@ export function OrganizationSwitcher({ collapsed }: { collapsed: boolean }) {
                             <DropdownMenuItem
                                 key={verband.slug}
                                 onSelect={() => {
-                                    if (verband.slug) navigate(`/verband/${verband.slug}`);
+                                    if (verband.slug && navigate(`/verband/${verband.slug}`)) onNavigated?.();
                                 }}
                             >
                                 <span className="flex min-w-0 flex-col">

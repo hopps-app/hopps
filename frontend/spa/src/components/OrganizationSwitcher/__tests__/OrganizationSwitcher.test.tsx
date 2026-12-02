@@ -215,6 +215,43 @@ describe('OrganizationSwitcher', () => {
             expect(organizationSelection.get()).toBeUndefined();
         });
 
+        it('tells the caller once it navigated to an association overview, e.g. to close the mobile drawer', async () => {
+            vi.unstubAllGlobals();
+            vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
+                organizations({ slug: 'buehnefrei-ev', name: 'Bühnefrei e.V.', current: true })
+            );
+            vi.mocked(apiService.orgService.getMyVerbaende).mockResolvedValue(ASSOCIATIONS);
+            const onNavigated = vi.fn();
+            renderWithProviders(<OrganizationSwitcher collapsed={false} onNavigated={onNavigated} />);
+
+            await userEvent.click(await screen.findByRole('button', { name: /switch organization/i }));
+            await userEvent.click(await screen.findByRole('menuitem', { name: /landesverband beispiel/i }));
+
+            await waitFor(() => expect(onNavigated).toHaveBeenCalledTimes(1));
+        });
+
+        it('does not tell the caller when the user stays on a page with unsaved changes', async () => {
+            vi.unstubAllGlobals();
+            vi.spyOn(window, 'confirm').mockReturnValue(false);
+            vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
+                organizations({ slug: 'buehnefrei-ev', name: 'Bühnefrei e.V.', current: true })
+            );
+            vi.mocked(apiService.orgService.getMyVerbaende).mockResolvedValue(ASSOCIATIONS);
+            const onNavigated = vi.fn();
+            renderWithProviders(
+                <>
+                    <DirtyForm />
+                    <OrganizationSwitcher collapsed={false} onNavigated={onNavigated} />
+                </>
+            );
+
+            await userEvent.click(await screen.findByRole('button', { name: /switch organization/i }));
+            await userEvent.click(await screen.findByRole('menuitem', { name: /landesverband beispiel/i }));
+
+            expect(window.confirm).toHaveBeenCalled();
+            expect(onNavigated).not.toHaveBeenCalled();
+        });
+
         it('marks the organizations reached through an association', async () => {
             vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
                 organizations(
