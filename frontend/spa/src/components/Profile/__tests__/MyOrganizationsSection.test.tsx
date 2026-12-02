@@ -64,6 +64,9 @@ async function leave(name: RegExp) {
     await userEvent.click(within(dialog).getByRole('button', { name: /^leave$/i }));
 }
 
+/** The answer when the last owner tries to leave. */
+const LAST_OWNER = new ApiException('Conflict', 409, JSON.stringify({ code: 'LAST_OWNER', message: '…' }), {}, null);
+
 describe('MyOrganizationsSection', () => {
     let assign: ReturnType<typeof vi.fn>;
 
@@ -158,7 +161,7 @@ describe('MyOrganizationsSection', () => {
 
     it('explains that the last owner cannot leave', async () => {
         vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(BOTH);
-        vi.mocked(apiService.orgService.leaveMyOrganization).mockRejectedValue(new ApiException('Conflict', 409, '', {}, null));
+        vi.mocked(apiService.orgService.leaveMyOrganization).mockRejectedValue(LAST_OWNER);
         organizationSelection.set('gruenes-herz-ev');
         renderWithProviders(<MyOrganizationsSection />);
 
@@ -169,9 +172,20 @@ describe('MyOrganizationsSection', () => {
         expect(organizationSelection.get()).toBe('gruenes-herz-ev');
     });
 
-    it('shows a single error toast with the app query provider', async () => {
+    it('shows the general error for any other conflict', async () => {
         vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(BOTH);
         vi.mocked(apiService.orgService.leaveMyOrganization).mockRejectedValue(new ApiException('Conflict', 409, '', {}, null));
+        renderWithProviders(<MyOrganizationsSection />);
+
+        await leave(/grünes herz e\.v\./i);
+
+        await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error' })));
+        expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringMatching(/last owner/i) }));
+    });
+
+    it('shows a single error toast with the app query provider', async () => {
+        vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(BOTH);
+        vi.mocked(apiService.orgService.leaveMyOrganization).mockRejectedValue(LAST_OWNER);
         renderWithAppQueryProvider(<MyOrganizationsSection />);
 
         await leave(/grünes herz e\.v\./i);

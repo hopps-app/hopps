@@ -5241,7 +5241,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The user is the organization\'s last owner", status, _responseText, _headers);
+            return throwException("The user is the organization\'s last owner (code LAST_OWNER)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -5830,7 +5830,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The member to remove is the current user", status, _responseText, _headers);
+            return throwException("The member to remove is the current user, or the organization\'s last owner (code LAST_OWNER)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -5896,7 +5896,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The member is the current user", status, _responseText, _headers);
+            return throwException("The member is the current user, or the organization\'s last owner, who stays an owner (code LAST_OWNER)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {

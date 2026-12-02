@@ -10,7 +10,7 @@ import { useLeaveOrganization, useMyOrganizations } from '@/hooks/queries/usePro
 import { useToast } from '@/hooks/use-toast';
 import { allowLeavingPage, hasUnsavedChanges } from '@/hooks/use-unsaved-changes-warning';
 import { organizationSelection } from '@/services/organizationSelection';
-import { getErrorStatus } from '@/utils/errorUtils';
+import { getErrorBody, getErrorStatus } from '@/utils/errorUtils';
 
 /**
  * The organizations the current user belongs to, with their role in each, and a way to leave one.
@@ -46,7 +46,7 @@ export function MyOrganizationsSection() {
             await leaveOrganization.mutateAsync(organization);
         } catch (error) {
             console.error('Failed to leave the organization:', error);
-            const lastOwner = getErrorStatus(error) === 409;
+            const lastOwner = getErrorStatus(error) === 409 && getErrorBody(error)?.code === 'LAST_OWNER';
             toast({ title: t(lastOwner ? 'myProfile.organizations.leave.lastOwner' : 'myProfile.organizations.leave.error'), variant: 'error' });
             setConfirmOpen(false);
             return;
