@@ -204,9 +204,6 @@ public class OrganizationResource {
         organizationRepository.persist(organization);
         organizationRepository.flush();
 
-        // Initialize lazy collections before transaction ends to avoid LazyInitializationException during serialization
-        organization.getMembers().size();
-
         LOG.info("Successfully updated organization: {}", organization.getSlug());
         return Response.ok(organizationCurrencyService.withCurrencyLock(organization)).build();
     }
@@ -231,10 +228,6 @@ public class OrganizationResource {
         logoService.upload(organization, file);
         organizationRepository.persist(organization);
         organizationRepository.flush();
-
-        // Initialize lazy collections before the transaction ends to avoid a LazyInitializationException during
-        // serialization.
-        organization.getMembers().size();
 
         LOG.info("Successfully uploaded logo for organization: {}", organization.getSlug());
         return organization;

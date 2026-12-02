@@ -13181,7 +13181,6 @@ export class Organization implements IOrganization {
     deletedAt?: Date;
     /** Whether a logo has been uploaded for this organization */
     hasLogo?: boolean;
-    members?: Member[];
 
     [key: string]: any;
 
@@ -13221,11 +13220,6 @@ export class Organization implements IOrganization {
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
             this.deletedAt = _data["deletedAt"] ? new Date(_data["deletedAt"].toString()) : undefined as any;
             this.hasLogo = _data["hasLogo"];
-            if (Array.isArray(_data["members"])) {
-                this.members = [] as any;
-                for (let item of _data["members"])
-                    this.members!.push(Member.fromJS(item));
-            }
         }
     }
 
@@ -13263,11 +13257,6 @@ export class Organization implements IOrganization {
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
         data["deletedAt"] = this.deletedAt ? this.deletedAt.toISOString() : undefined as any;
         data["hasLogo"] = this.hasLogo;
-        if (Array.isArray(this.members)) {
-            data["members"] = [];
-            for (let item of this.members)
-                data["members"].push(item ? item.toJSON() : undefined as any);
-        }
         return data;
     }
 
@@ -13308,7 +13297,6 @@ export interface IOrganization {
     deletedAt?: Date;
     /** Whether a logo has been uploaded for this organization */
     hasLogo?: boolean;
-    members?: Member[];
 
     [key: string]: any;
 }
