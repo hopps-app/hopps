@@ -3828,6 +3828,10 @@ export class Client {
             return response.text().then((_responseText) => {
             return throwException("Not Allowed", status, _responseText, _headers);
             });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The extension rule of the preset group does not allow the file\'s new categories (code EXTENSION_NOT_ALLOWED)", status, _responseText, _headers);
+            });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
@@ -4058,6 +4062,10 @@ export class Client {
             return response.text().then((_responseText) => {
             return throwException("Group not found", status, _responseText, _headers);
             });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The group is preset (code PRESET_LOCKED)", status, _responseText, _headers);
+            });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
@@ -4106,6 +4114,10 @@ export class Client {
         } else if (status === 404) {
             return response.text().then((_responseText) => {
             return throwException("Group not found", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The group is preset (code PRESET_LOCKED)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -4166,6 +4178,71 @@ export class Client {
             });
         }
         return Promise.resolve<CategoryGroupExport>(null as any);
+    }
+
+    /**
+     * Preset a category group
+     * @return Group preset or released
+     */
+    setCategoryGroupPreset(id: number, body: CategoryGroupPresetRequest): Promise<CategoryGroupResponse> {
+        let url_ = this.baseUrl + "/category-groups/{id}/preset";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processSetCategoryGroupPreset(_response);
+        });
+    }
+
+    protected processSetCategoryGroupPreset(response: Response): Promise<CategoryGroupResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = CategoryGroupResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Bad Request", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Authorized", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Allowed", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("Group not found", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The group is preset by an association (code PRESET_LOCKED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<CategoryGroupResponse>(null as any);
     }
 
     /**
@@ -4420,6 +4497,10 @@ export class Client {
             return response.text().then((_responseText) => {
             return throwException("Group not found", status, _responseText, _headers);
             });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The extension rule of the preset group does not allow these values here (code EXTENSION_NOT_ALLOWED)", status, _responseText, _headers);
+            });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
@@ -4486,7 +4567,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("A mandatory group would be left without any value that can be chosen", status, _responseText, _headers);
+            return throwException("A mandatory group would be left without any value that can be chosen; the value is preset (code PRESET_LOCKED); or the extension rule does not allow the new place (code EXTENSION_NOT_ALLOWED)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -4540,12 +4621,84 @@ export class Client {
             return response.text().then((_responseText) => {
             return throwException("Group or value not found", status, _responseText, _headers);
             });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The value is preset, or holds preset values (code PRESET_LOCKED); or its children would move to the top level, which the extension rule does not allow (code EXTENSION_NOT_ALLOWED)", status, _responseText, _headers);
+            });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
             });
         }
         return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * Preset a category
+     * @return Category preset or released
+     */
+    setCategoryGroupValuePreset(id: number, valueId: number, body: CategoryGroupValuePresetRequest): Promise<CategoryGroupValueResponse> {
+        let url_ = this.baseUrl + "/category-groups/{id}/values/{valueId}/preset";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (valueId === undefined || valueId === null)
+            throw new globalThis.Error("The parameter 'valueId' must be defined.");
+        url_ = url_.replace("{valueId}", encodeURIComponent("" + valueId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processSetCategoryGroupValuePreset(_response);
+        });
+    }
+
+    protected processSetCategoryGroupValuePreset(response: Response): Promise<CategoryGroupValueResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = CategoryGroupValueResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The group is not preset", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Authorized", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Allowed", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("Group or value not found", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The group is preset by an association (code PRESET_LOCKED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<CategoryGroupValueResponse>(null as any);
     }
 
     /**
@@ -10688,6 +10841,9 @@ export class CategoryGroup implements ICategoryGroup {
     id?: number;
     name!: string;
     required?: boolean;
+    preset?: boolean;
+    presetSource?: PresetSource;
+    extensionRule!: ExtensionRule;
 
     [key: string]: any;
 
@@ -10709,6 +10865,9 @@ export class CategoryGroup implements ICategoryGroup {
             this.id = _data["id"];
             this.name = _data["name"];
             this.required = _data["required"];
+            this.preset = _data["preset"];
+            this.presetSource = _data["presetSource"];
+            this.extensionRule = _data["extensionRule"];
         }
     }
 
@@ -10728,6 +10887,9 @@ export class CategoryGroup implements ICategoryGroup {
         data["id"] = this.id;
         data["name"] = this.name;
         data["required"] = this.required;
+        data["preset"] = this.preset;
+        data["presetSource"] = this.presetSource;
+        data["extensionRule"] = this.extensionRule;
         return data;
     }
 
@@ -10744,6 +10906,9 @@ export interface ICategoryGroup {
     id?: number;
     name: string;
     required?: boolean;
+    preset?: boolean;
+    presetSource?: PresetSource;
+    extensionRule: ExtensionRule;
 
     [key: string]: any;
 }
@@ -11089,6 +11254,71 @@ export interface ICategoryGroupImportResponse {
     [key: string]: any;
 }
 
+/** Whether a category group is preset, and what may be added to it then */
+export class CategoryGroupPresetRequest implements ICategoryGroupPresetRequest {
+    /** True to preset the group, false to release it: then all of its categories become the organization's own and the rule goes back to FREE */
+    preset?: boolean;
+    /** What admins may add while the group is preset. Left out, the current rule stays. */
+    extensionRule?: ExtensionRule;
+
+    [key: string]: any;
+
+    constructor(data?: ICategoryGroupPresetRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.preset = _data["preset"];
+            this.extensionRule = _data["extensionRule"];
+        }
+    }
+
+    static fromJS(data: any): CategoryGroupPresetRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new CategoryGroupPresetRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["preset"] = this.preset;
+        data["extensionRule"] = this.extensionRule;
+        return data;
+    }
+
+    clone(): CategoryGroupPresetRequest {
+        const json = this.toJSON();
+        let result = new CategoryGroupPresetRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** Whether a category group is preset, and what may be added to it then */
+export interface ICategoryGroupPresetRequest {
+    /** True to preset the group, false to release it: then all of its categories become the organization's own and the rule goes back to FREE */
+    preset?: boolean;
+    /** What admins may add while the group is preset. Left out, the current rule stays. */
+    extensionRule?: ExtensionRule;
+
+    [key: string]: any;
+}
+
 export class CategoryGroupReportResponse implements ICategoryGroupReportResponse {
     groupId?: number;
     groupName?: string;
@@ -11274,6 +11504,12 @@ export class CategoryGroupResponse implements ICategoryGroupResponse {
     templateId?: number;
     /** The template or export file this group came from, or null. Importing a file with the same key extends this group. */
     sourceKey?: string;
+    /** Whether the group is preset: then only whoever preset it changes the group and its preset categories, others may hide them and add within the extension rule */
+    preset?: boolean;
+    /** Who preset the group, or null when it is no preset */
+    presetSource?: PresetSource;
+    /** What may be added to the group while it is preset */
+    extensionRule?: ExtensionRule;
 
     [key: string]: any;
 
@@ -11303,6 +11539,9 @@ export class CategoryGroupResponse implements ICategoryGroupResponse {
             this.valueCount = _data["valueCount"];
             this.templateId = _data["templateId"];
             this.sourceKey = _data["sourceKey"];
+            this.preset = _data["preset"];
+            this.presetSource = _data["presetSource"];
+            this.extensionRule = _data["extensionRule"];
         }
     }
 
@@ -11330,6 +11569,9 @@ export class CategoryGroupResponse implements ICategoryGroupResponse {
         data["valueCount"] = this.valueCount;
         data["templateId"] = this.templateId;
         data["sourceKey"] = this.sourceKey;
+        data["preset"] = this.preset;
+        data["presetSource"] = this.presetSource;
+        data["extensionRule"] = this.extensionRule;
         return data;
     }
 
@@ -11352,6 +11594,12 @@ export interface ICategoryGroupResponse {
     templateId?: number;
     /** The template or export file this group came from, or null. Importing a file with the same key extends this group. */
     sourceKey?: string;
+    /** Whether the group is preset: then only whoever preset it changes the group and its preset categories, others may hide them and add within the extension rule */
+    preset?: boolean;
+    /** Who preset the group, or null when it is no preset */
+    presetSource?: PresetSource;
+    /** What may be added to the group while it is preset */
+    extensionRule?: ExtensionRule;
 
     [key: string]: any;
 }
@@ -11885,6 +12133,7 @@ export class CategoryGroupValue implements ICategoryGroupValue {
     sortIndex?: number;
     bookable?: boolean;
     hidden?: boolean;
+    preset?: boolean;
     parentHidden?: boolean;
     selectable?: boolean;
 
@@ -11910,6 +12159,7 @@ export class CategoryGroupValue implements ICategoryGroupValue {
             this.sortIndex = _data["sortIndex"];
             this.bookable = _data["bookable"];
             this.hidden = _data["hidden"];
+            this.preset = _data["preset"];
             this.parentHidden = _data["parentHidden"];
             this.selectable = _data["selectable"];
         }
@@ -11933,6 +12183,7 @@ export class CategoryGroupValue implements ICategoryGroupValue {
         data["sortIndex"] = this.sortIndex;
         data["bookable"] = this.bookable;
         data["hidden"] = this.hidden;
+        data["preset"] = this.preset;
         data["parentHidden"] = this.parentHidden;
         data["selectable"] = this.selectable;
         return data;
@@ -11953,6 +12204,7 @@ export interface ICategoryGroupValue {
     sortIndex?: number;
     bookable?: boolean;
     hidden?: boolean;
+    preset?: boolean;
     parentHidden?: boolean;
     selectable?: boolean;
 
@@ -12032,6 +12284,65 @@ export interface ICategoryGroupValueCreateRequest {
     [key: string]: any;
 }
 
+/** Whether a category is preset */
+export class CategoryGroupValuePresetRequest implements ICategoryGroupValuePresetRequest {
+    /** True to preset the category (its parent with it), false to release it (its children with it) */
+    preset?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: ICategoryGroupValuePresetRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.preset = _data["preset"];
+        }
+    }
+
+    static fromJS(data: any): CategoryGroupValuePresetRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new CategoryGroupValuePresetRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["preset"] = this.preset;
+        return data;
+    }
+
+    clone(): CategoryGroupValuePresetRequest {
+        const json = this.toJSON();
+        let result = new CategoryGroupValuePresetRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** Whether a category is preset */
+export interface ICategoryGroupValuePresetRequest {
+    /** True to preset the category (its parent with it), false to release it (its children with it) */
+    preset?: boolean;
+
+    [key: string]: any;
+}
+
 /** One allowed value of a category group */
 export class CategoryGroupValueResponse implements ICategoryGroupValueResponse {
     id?: number;
@@ -12051,6 +12362,8 @@ export class CategoryGroupValueResponse implements ICategoryGroupValueResponse {
     selectable?: boolean;
     /** Number of values below this one */
     childCount?: number;
+    /** Whether the category is preset: it can be hidden, but only whoever preset the group may change, move or delete it */
+    preset?: boolean;
 
     [key: string]: any;
 
@@ -12079,6 +12392,7 @@ export class CategoryGroupValueResponse implements ICategoryGroupValueResponse {
             this.parentHidden = _data["parentHidden"];
             this.selectable = _data["selectable"];
             this.childCount = _data["childCount"];
+            this.preset = _data["preset"];
         }
     }
 
@@ -12105,6 +12419,7 @@ export class CategoryGroupValueResponse implements ICategoryGroupValueResponse {
         data["parentHidden"] = this.parentHidden;
         data["selectable"] = this.selectable;
         data["childCount"] = this.childCount;
+        data["preset"] = this.preset;
         return data;
     }
 
@@ -12135,6 +12450,8 @@ export interface ICategoryGroupValueResponse {
     selectable?: boolean;
     /** Number of values below this one */
     childCount?: number;
+    /** Whether the category is preset: it can be hidden, but only whoever preset the group may change, move or delete it */
+    preset?: boolean;
 
     [key: string]: any;
 }
@@ -13307,6 +13624,9 @@ export interface IDocumentUpdateRequest {
 
     [key: string]: any;
 }
+
+/** What may be added to a preset category group: NONE (nothing, values can only be hidden), CHILDREN_ONLY (own subcategories, but no own top-level categories) or FREE (own top-level categories too) */
+export type ExtensionRule = "NONE" | "CHILDREN_ONLY" | "FREE";
 
 /** All-time breakdown of an organization's documents by extraction method */
 export class ExtractionBreakdownResponse implements IExtractionBreakdownResponse {
@@ -15388,7 +15708,10 @@ export interface IPagedValuesResponse {
     [key: string]: any;
 }
 
-export type Permission = "VIEW_BOOKKEEPING" | "EDIT_BOOKKEEPING" | "MANAGE_ORGANIZATION" | "MANAGE_MEMBERS" | "MANAGE_ROLES" | "MANAGE_CATEGORIES" | "MANAGE_OWNERS";
+export type Permission = "VIEW_BOOKKEEPING" | "EDIT_BOOKKEEPING" | "MANAGE_ORGANIZATION" | "MANAGE_MEMBERS" | "MANAGE_ROLES" | "MANAGE_CATEGORIES" | "MANAGE_CATEGORY_PRESETS" | "MANAGE_OWNERS";
+
+/** Who preset a category group: OWNER (the organization's owners) or VERBAND (an association above the organization) */
+export type PresetSource = "OWNER" | "VERBAND";
 
 export class PublicReceiptForm implements IPublicReceiptForm {
     /** The receipt (PNG, JPEG or PDF) */
