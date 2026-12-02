@@ -69,9 +69,10 @@ import java.util.stream.Collectors;
  * <p>
  * <b>Atomic and serialized:</b> a change and its sync over all organizations below (some dozens) run synchronously in
  * the one transaction of the request, so a failure anywhere rolls back all of it. Every change to a template first
- * locks the row of the association it belongs to; an organization taking over presets locks the rows of all
- * associations above it. So a change and a joining organization never miss each other, and two changes never
- * interleave.
+ * locks the rows of the acting association and of all associations above it (among them the template's own); an
+ * organization joining or leaving locks the rows of all associations above it, an association moving those of its old
+ * and new place and everything below it. All locks are taken in one go in the order of the ids. So a change and a
+ * joining or leaving organization never miss each other, and two changes never interleave.
  */
 @ApplicationScoped
 public class VerbandPresetService {
@@ -160,7 +161,8 @@ public class VerbandPresetService {
     @Transactional
     public VerbandCategoryGroupResponse create(Member member, String slug, VerbandCategoryGroupCreateRequest request) {
         Verband verband = verbandService.requireManaged(member, slug);
-        verbandRepository.lockAll(List.of(verband.getId()));
+        List<Long> path = path(verband);
+        verbandRepository.lockAll(path);
         String name = request.name().trim();
         checkNameFree(verband, name, null);
 
@@ -182,7 +184,7 @@ public class VerbandPresetService {
         sync(group);
         requireConfirmedReopen(group, false, request.confirmReopen());
         LOG.info("Member {} created category preset {} in association {}", member.id, group.getId(), slug);
-        return view(group, verband, path(verband));
+        return view(group, verband, path);
     }
 
     /**
@@ -240,8 +242,9 @@ public class VerbandPresetService {
 
     /**
      * Adds values to a preset, on the top level or under a top-level value, and syncs it. Values the preset has already
-     * are left as they are. A withdrawn value comes back; a value a sub-association added becomes this association's.
-     * In a preset from above, what may be added follows the rule from above.
+     * are left as they are. A withdrawn value comes back, and is shown again in the organizations; a value a
+     * sub-association added becomes this association's. In a preset from above, what may be added follows the rule from
+     * above.
      *
      * @throws NotFoundException
      *             if the member does not manage the association, or the preset does not apply there
@@ -270,6 +273,7 @@ public class VerbandPresetService {
         Map<String, VerbandCategoryValue> byText = all.stream()
                 .collect(Collectors.toMap(VerbandCategoryValue::getValue, v -> v));
         Set<Long> below = null;
+        Set<Long> revived = new HashSet<>();
         int index = valueRepository.maxSortIndex(id) + 1;
         for (String raw : request.values() == null ? List.<String> of() : request.values()) {
             String text = raw == null ? "" : raw.trim();
@@ -304,13 +308,14 @@ public class VerbandPresetService {
             }
             if (existing.isWithdrawn()) {
                 existing.setBookable(true);
+                revived.add(existing.getId());
             }
             existing.setWithdrawn(false);
             existing.setVerband(verband);
             existing.setParent(parent);
         }
 
-        sync(group);
+        sync(group, revived);
         return view(group, verband, path);
     }
 
@@ -437,8 +442,14 @@ public class VerbandPresetService {
      */
     public void reconcile(Organization organization) {
         Verband verband = organization.getVerband();
+        verbandRepository.lockAll(verband == null ? List.of() : path(verband));
+        reconcileLocked(organization);
+    }
+
+    /** {@link #reconcile}, with the associations above the organization locked by the caller already. */
+    private void reconcileLocked(Organization organization) {
+        Verband verband = organization.getVerband();
         List<Long> path = verband == null ? List.of() : path(verband);
-        verbandRepository.lockAll(path);
         List<VerbandCategoryGroup> groups = groupRepository.listOf(path);
         Set<String> keys = groups.stream().map(VerbandCategoryGroup::getSourceKey).collect(Collectors.toSet());
         for (CategoryGroup copy : categoryGroupRepository.list("organization.id = ?1 and presetSource = ?2",
@@ -449,23 +460,72 @@ public class VerbandPresetService {
         }
         for (VerbandCategoryGroup group : groups) {
             syncCopy(organization, group, valueRepository.listOf(group.getId()),
-                    segment(path, group.getVerband().getId()));
+                    segment(path, group.getVerband().getId()), Set.of());
         }
     }
 
-    /** {@link #reconcile} for every organization below the association, e.g. after it moved. */
-    public void reconcileBelow(Verband verband) {
-        Set<Long> ids = verbandRepository.subtree(verband.getId()).keySet();
-        if (ids.isEmpty()) {
-            return;
+    /**
+     * The associations whose rows a move of the association below {@code newParent} has to lock, in one go
+     * ({@link VerbandRepository#lockAll}) before it moves: its old place (itself and all above it), its new place and
+     * everything below it.
+     */
+    public Set<Long> locksForMove(Verband verband, Verband newParent) {
+        Set<Long> ids = new HashSet<>(path(verband));
+        if (newParent != null) {
+            ids.addAll(path(newParent));
         }
-        organizationRepository.list("verband.id in ?1 and deletedAt is null", ids).forEach(this::reconcile);
+        ids.addAll(verbandRepository.subtree(verband.getId()).keySet());
+        return ids;
+    }
+
+    /**
+     * After the association moved: what it and the associations below it added to presets of associations that are no
+     * longer above it is withdrawn there (values become tombstones, stricter rules go), and every organization below it
+     * takes over the presets of its new place and keeps those of its old place as own groups. The caller holds the
+     * locks of {@link #locksForMove}.
+     *
+     * @param oldPath
+     *            the association and those above it before the move ({@link #path})
+     */
+    public void moved(Verband verband, List<Long> oldPath) {
+        Set<Long> lost = new HashSet<>(oldPath);
+        lost.removeAll(path(verband));
+        Set<Long> below = verbandRepository.subtree(verband.getId()).keySet();
+        if (!lost.isEmpty() && !below.isEmpty()) {
+            int withdrawn = entityManager
+                    .createQuery("update VerbandCategoryValue v set v.withdrawn = true"
+                            + " where v.withdrawn = false and v.verband.id in :below"
+                            + " and v.group.id in (select g.id from VerbandCategoryGroup g where g.verband.id in :lost)")
+                    .setParameter("below", below)
+                    .setParameter("lost", lost)
+                    .executeUpdate();
+            entityManager
+                    .createNativeQuery("delete from verband_category_group_rule where verband_id in (:below)"
+                            + " and group_id in (select id from verband_category_group where verband_id in (:lost))")
+                    .setParameter("below", below)
+                    .setParameter("lost", lost)
+                    .executeUpdate();
+            LOG.info("Association {} moved; {} category value(s) it or those below it added above were withdrawn",
+                    verband.getId(), withdrawn);
+        }
+        if (!below.isEmpty()) {
+            organizationRepository.list("verband.id in ?1 and deletedAt is null", below)
+                    .forEach(this::reconcileLocked);
+        }
     }
 
     // ── sync ────────────────────────────────────────────────────────────────────────────────────────────────────
 
     /** Syncs the preset into the copy of every organization below its association, creating missing copies. */
     void sync(VerbandCategoryGroup group) {
+        sync(group, Set.of());
+    }
+
+    /**
+     * {@link #sync(VerbandCategoryGroup)}, showing the copies of the given values again in every organization: they
+     * were withdrawn, and so hidden there, and have just come back.
+     */
+    private void sync(VerbandCategoryGroup group, Set<Long> shownAgain) {
         long ownerId = group.getVerband().getId();
         Map<Long, Long> parents = verbandRepository.subtree(ownerId);
         if (parents.isEmpty()) {
@@ -483,7 +543,7 @@ public class VerbandPresetService {
                     break;
                 }
             }
-            syncCopy(organization, group, values, path);
+            syncCopy(organization, group, values, path, shownAgain);
         }
     }
 
@@ -495,9 +555,11 @@ public class VerbandPresetService {
      * @param path
      *            the associations from the organization's up to the preset's: only their values apply, only their rules
      *            count
+     * @param shownAgain
+     *            template values whose copies are shown again
      */
     private void syncCopy(Organization organization, VerbandCategoryGroup group, List<VerbandCategoryValue> values,
-            List<Long> path) {
+            List<Long> path, Set<Long> shownAgain) {
         CategoryGroup copy = categoryGroupRepository
                 .find("organization.id = ?1 and sourceKey = ?2 and presetSource = ?3", organization.getId(),
                         group.getSourceKey(), PresetSource.VERBAND)
@@ -553,6 +615,9 @@ public class VerbandPresetService {
             value.setPreset(true);
             value.setSourceValueId(template.getId());
             value.setBookable(template.isBookable());
+            if (shownAgain.contains(template.getId())) {
+                value.setHidden(false);
+            }
             CategoryGroupValue parent = template.getParent() == null ? null
                     : copies.get(template.getParent().getId());
             if (!Objects.equals(idOf(value.getParent()), idOf(parent))) {
@@ -583,14 +648,14 @@ public class VerbandPresetService {
 
     /**
      * Creates the organization's copy of the preset, for its whole organization (the root bommel). An own group of the
-     * same name gets {@value #OLD_SUFFIX}; one that happens to carry the preset's source key (imported from an export
-     * of a copy) gets a key of its own.
+     * same name, regardless of case, gets {@value #OLD_SUFFIX}; one that happens to carry the preset's source key
+     * (imported from an export of a copy) gets a key of its own.
      */
     private CategoryGroup adopt(Organization organization, VerbandCategoryGroup group) {
-        for (CategoryGroup same : categoryGroupRepository.list("organization.id = ?1 and name = ?2",
+        for (CategoryGroup same : categoryGroupRepository.list("organization.id = ?1 and lower(name) = lower(?2)",
                 organization.getId(), group.getName())) {
             if (same.getPresetSource() != PresetSource.VERBAND) {
-                same.setName(group.getName() + OLD_SUFFIX);
+                same.setName(same.getName() + OLD_SUFFIX);
             }
         }
         for (CategoryGroup keyed : categoryGroupRepository.list("organization.id = ?1 and sourceKey = ?2",
@@ -722,12 +787,13 @@ public class VerbandPresetService {
     }
 
     /**
-     * {@link #requireVisible}, then locks the association the preset belongs to and reads the preset again under the
-     * lock.
+     * {@link #requireVisible}, then locks the association and all above it (among them the one the preset belongs to)
+     * and reads the preset again under the lock. Locking the whole path, not just the preset's association, keeps an
+     * association and one below it from both passing {@link #checkNameFree} at the same moment.
      */
     private VerbandCategoryGroup lockVisible(long id, List<Long> path) {
         VerbandCategoryGroup group = requireVisible(id, path);
-        verbandRepository.lockAll(List.of(group.getVerband().getId()));
+        verbandRepository.lockAll(path);
         try {
             entityManager.refresh(group);
         } catch (EntityNotFoundException e) {

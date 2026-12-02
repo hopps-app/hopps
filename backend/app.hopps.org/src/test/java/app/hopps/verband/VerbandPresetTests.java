@@ -28,6 +28,7 @@ import app.hopps.verband.service.VerbandAdminService;
 import app.hopps.verband.service.VerbandPresetService;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.mockito.InjectSpy;
 import io.quarkus.test.security.TestSecurity;
 import io.quarkus.test.security.oidc.Claim;
 import io.quarkus.test.security.oidc.OidcSecurity;
@@ -40,9 +41,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static io.restassured.RestAssured.given;
 import static io.restassured.http.ContentType.JSON;
@@ -57,6 +60,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.verify;
 
 /**
  * Category groups an association presets for every organization below it ({@code /verbaende/{slug}/category-groups}),
@@ -84,6 +90,7 @@ class VerbandPresetTests {
     private static final String KAELTEKRIEGER = "kaeltekrieger";
     private static final String BUEHNEFREI = "buehnefrei-ev";
     private static final String GRUENES_HERZ = "gruenes-herz-ev";
+    private static final String OBERVERBAND = "oberverband-test";
 
     /** Rule CHILDREN_ONLY: "Verwaltung", "Jugend" with the child "Fußball". */
     private static final String KOSTENSTELLEN = """
@@ -103,7 +110,8 @@ class VerbandPresetTests {
     @Inject
     MemberRepository memberRepository;
 
-    @Inject
+    /** A spy, so a test can tell which associations were locked; it works like the repository otherwise. */
+    @InjectSpy
     VerbandRepository verbandRepository;
 
     @Inject
@@ -123,6 +131,9 @@ class VerbandPresetTests {
 
     @Inject
     VerbandPresetService verbandPresetService;
+
+    private long landesverbandId;
+    private long bezirkId;
 
     @BeforeEach
     void setUp() {
@@ -151,6 +162,8 @@ class VerbandPresetTests {
             mara.setStatus(MemberStatus.ACTIVE);
             memberRepository.persist(mara);
             verbandManagerRepository.persist(new VerbandManager(landesverband, mara));
+            landesverbandId = landesverband.getId();
+            bezirkId = bezirk.getId();
         });
     }
 
@@ -496,12 +509,71 @@ class VerbandPresetTests {
     @Test
     @DisplayName("moving an association brings its organizations the presets of its new place, and lets go the old")
     void movingAnAssociationResyncs() {
-        create(LANDESVERBAND, KOSTENSTELLEN);
-        verbandAdminService.update(BEZIRK, new AdminVerbandUpdateInput("Bezirk Test", null));
+        long id = create(LANDESVERBAND, KOSTENSTELLEN);
+        given().contentType(JSON)
+                .body("{\"values\":[\"Eishockey\"],\"parentId\":" + templateValueId(id, "Jugend") + "}")
+                .post(groups(BEZIRK) + "/" + id + "/values")
+                .then()
+                .statusCode(200);
+        long oberverband = QuarkusTransaction.requiringNew().call(() -> {
+            Verband other = new Verband("Oberverband Test", OBERVERBAND, null);
+            verbandRepository.persist(other);
+            verbandManagerRepository.persist(new VerbandManager(other, memberRepository.findByEmail(MARA_EMAIL)));
+            return other.getId();
+        });
+        create(OBERVERBAND, "{\"name\":\"Turniere\",\"values\":[{\"value\":\"Pokal\"}]}");
+        clearInvocations(verbandRepository);
 
+        verbandAdminService.update(BEZIRK, new AdminVerbandUpdateInput("Bezirk Test", OBERVERBAND));
+
+        // old place, new place and what is below, in one go
+        verify(verbandRepository).lockAll(argThat(
+                (Collection<Long> ids) -> ids.containsAll(Set.of(landesverbandId, bezirkId, oberverband))));
         CategoryGroup released = copy(KAELTEKRIEGER, "Kostenstellen");
         assertFalse(released.isPreset());
-        assertTrue(values(released.getId()).values().stream().noneMatch(CategoryGroupValue::isPreset));
+        assertTrue(values(released.getId()).values()
+                .stream()
+                .noneMatch(v -> v.isPreset() || v.getSourceValueId() != null));
+        assertTrue(copy(KAELTEKRIEGER, "Turniere").isPreset());
+        assertTrue(values(copy(KAELTEKRIEGER, "Turniere").getId()).get("Pokal").isPreset());
+
+        // what the sub-association added above is withdrawn there, so the text is free again
+        assertTrue(QuarkusTransaction.requiringNew()
+                .call(() -> VerbandCategoryValue.<VerbandCategoryValue> find("value", "Eishockey")
+                        .firstResult()
+                        .isWithdrawn()));
+        given().contentType(JSON)
+                .body("{\"values\":[\"Eishockey\"]}")
+                .post(groups(LANDESVERBAND) + "/" + id + "/values")
+                .then()
+                .statusCode(200);
+        assertTrue(values(copy(BUEHNEFREI, "Kostenstellen").getId()).get("Eishockey").isPreset());
+    }
+
+    @Test
+    @DisplayName("a withdrawn value that comes back is preset again and shown again in the organizations")
+    void withdrawnValueComesBack() {
+        long id = create(LANDESVERBAND, KOSTENSTELLEN);
+        long copyId = copy(BUEHNEFREI, "Kostenstellen").getId();
+        long before = values(copyId).get("Fußball").getId();
+        given().delete(groups(LANDESVERBAND) + "/" + id + "/values/" + templateValueId(id, "Fußball"))
+                .then()
+                .statusCode(204);
+        assertTrue(values(copyId).get("Fußball").isHidden());
+
+        given().contentType(JSON)
+                .body("{\"values\":[\"Fußball\"],\"parentId\":" + templateValueId(id, "Jugend") + "}")
+                .post(groups(LANDESVERBAND) + "/" + id + "/values")
+                .then()
+                .statusCode(200)
+                .body("values.value", hasItem("Fußball"));
+
+        CategoryGroupValue back = values(copyId).get("Fußball");
+        assertEquals(before, back.getId());
+        assertTrue(back.isPreset());
+        assertNotNull(back.getSourceValueId());
+        assertFalse(back.isHidden());
+        assertEquals("Jugend", back.getParent().getValue());
     }
 
     // --- organizations joining and leaving ------------------------------------------------------------------------
@@ -529,13 +601,13 @@ class VerbandPresetTests {
     }
 
     @Test
-    @DisplayName("attaching an organization adopts the presets; an own group of the same name gets \"(alt)\"")
+    @DisplayName("attaching an organization adopts the presets; an own group of the same name in any case gets \"(alt)\"")
     void attachingAdoptsPresets() {
         create(LANDESVERBAND, KOSTENSTELLEN);
         QuarkusTransaction.requiringNew().run(() -> {
             Organization gruenesHerz = organizationRepository.findBySlug(GRUENES_HERZ);
             CategoryGroup own = new CategoryGroup();
-            own.setName("Kostenstellen");
+            own.setName("kostenstellen");
             own.setOrganization(gruenesHerz);
             categoryGroupRepository.persist(own);
         });
@@ -543,7 +615,7 @@ class VerbandPresetTests {
         verbandAdminService.attach(LANDESVERBAND, organizationId(GRUENES_HERZ));
 
         assertTrue(copy(GRUENES_HERZ, "Kostenstellen").isPreset());
-        CategoryGroup old = copy(GRUENES_HERZ, "Kostenstellen (alt)");
+        CategoryGroup old = copy(GRUENES_HERZ, "kostenstellen (alt)");
         assertNotNull(old);
         assertFalse(old.isPreset());
     }
@@ -555,8 +627,18 @@ class VerbandPresetTests {
         long copyId = copy(BUEHNEFREI, "Kostenstellen").getId();
         book(1L, copyId, "Fußball");
         long bob = QuarkusTransaction.requiringNew().call(() -> memberRepository.findByEmail(BOB_EMAIL).id);
+        clearInvocations(verbandRepository);
 
         verbandAdminService.detach(LANDESVERBAND, organizationId(BUEHNEFREI), bob);
+
+        // the associations it leaves are locked, so no sync of theirs adds to it meanwhile
+        verify(verbandRepository).lockAll(argThat((Collection<Long> ids) -> ids.contains(landesverbandId)));
+        assertEquals(0L, (long) QuarkusTransaction.requiringNew()
+                .call(() -> categoryGroupRepository.count("organization.slug = ?1 and presetSource = ?2", BUEHNEFREI,
+                        PresetSource.VERBAND)));
+        assertEquals(0L, (long) QuarkusTransaction.requiringNew()
+                .call(() -> categoryGroupValueRepository.count(
+                        "categoryGroup.organization.slug = ?1 and sourceValueId is not null", BUEHNEFREI)));
 
         CategoryGroup own = copy(BUEHNEFREI, "Kostenstellen");
         assertFalse(own.isPreset());
@@ -583,11 +665,44 @@ class VerbandPresetTests {
                 .then()
                 .statusCode(404);
         given().contentType(JSON).body("{\"values\":[\"X\"]}").post(base + "/" + id + "/values").then().statusCode(404);
+        given().contentType(JSON)
+                .body("{\"parentId\":null,\"bookable\":false}")
+                .put(base + "/" + id + "/values/" + templateValueId(id, "Jugend"))
+                .then()
+                .statusCode(404);
         given().delete(base + "/" + id + "/values/" + templateValueId(id, "Jugend")).then().statusCode(404);
         given().contentType(JSON).body("{\"required\":true}").post(base + "/" + id + "/impact").then().statusCode(404);
         given().delete(base + "/" + id).then().statusCode(404);
         assertNotNull(copy(BUEHNEFREI, "Kostenstellen"));
         assertTrue(copy(BUEHNEFREI, "Kostenstellen").isPreset());
+    }
+
+    @Test
+    @TestSecurity(user = BOB_EMAIL)
+    @OidcSecurity(claims = @Claim(key = "sub", value = BOB_SUB))
+    @DisplayName("an admin of an organization below gets 404 from the association's presets, too")
+    void organizationAdminGetsNotFound() {
+        long id = createKostenstellenAsMara(LANDESVERBAND);
+        String base = groups(LANDESVERBAND);
+        long jugend = templateValueId(id, "Jugend");
+
+        given().get(base).then().statusCode(404);
+        given().contentType(JSON).body(KOSTENSTELLEN).post(base).then().statusCode(404);
+        given().contentType(JSON)
+                .body("{\"name\":\"X\",\"required\":true,\"extensionRule\":\"FREE\"}")
+                .put(base + "/" + id)
+                .then()
+                .statusCode(404);
+        given().contentType(JSON).body("{\"values\":[\"X\"]}").post(base + "/" + id + "/values").then().statusCode(404);
+        given().contentType(JSON)
+                .body("{\"parentId\":null,\"bookable\":false}")
+                .put(base + "/" + id + "/values/" + jugend)
+                .then()
+                .statusCode(404);
+        given().delete(base + "/" + id + "/values/" + jugend).then().statusCode(404);
+        given().contentType(JSON).body("{\"required\":true}").post(base + "/" + id + "/impact").then().statusCode(404);
+        given().delete(base + "/" + id).then().statusCode(404);
+        assertTrue(values(copy(BUEHNEFREI, "Kostenstellen").getId()).get("Jugend").isBookable());
     }
 
     @Test

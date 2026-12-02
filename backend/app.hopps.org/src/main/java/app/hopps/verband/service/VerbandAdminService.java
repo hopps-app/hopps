@@ -131,9 +131,9 @@ public class VerbandAdminService {
      * Renames an association and moves it below another one or to the top. Its slug, managers and organizations stay;
      * whoever manages the associations above its new place manages it from now on, and those above its old place no
      * longer do; the organizations below take over the category presets of the associations above its new place and
-     * keep those of its old place as their own groups. Moves happen one after the other
-     * ({@link VerbandRepository#lockHierarchy()}), so two of them cannot together put two associations below each
-     * other.
+     * keep those of its old place as their own groups; what it and those below it added to presets of its old place is
+     * withdrawn there. Moves happen one after the other ({@link VerbandRepository#lockHierarchy()}), so two of them
+     * cannot together put two associations below each other.
      *
      * @throws NotFoundException
      *             if there is no active association with the slug
@@ -150,6 +150,9 @@ public class VerbandAdminService {
         if (parent != null && verbandRepository.isSelfOrBelow(parent.getId(), verband.getId())) {
             throw new BadRequestException("An association cannot be moved below itself or one of its sub-associations");
         }
+        // one lock set in id order: no category preset change of the old or new place interleaves with the move
+        verbandRepository.lockAll(verbandPresetService.locksForMove(verband, parent));
+        List<Long> oldPath = VerbandPresetService.path(verband);
         verband.setName(input.name() == null ? null : input.name().trim());
         verband.setParent(parent);
         Set<ConstraintViolation<Verband>> violations = validator.validate(verband);
@@ -157,7 +160,7 @@ public class VerbandAdminService {
             throw new ConstraintViolationException(violations);
         }
         verbandAccess.forgetAll();
-        verbandPresetService.reconcileBelow(verband);
+        verbandPresetService.moved(verband, oldPath);
         LOG.info("The platform admin moved association {} {}", slug,
                 parent == null ? "to the top" : "below " + parent.getSlug());
         return detailOf(verband);
@@ -243,6 +246,8 @@ public class VerbandAdminService {
         if (organization.getVerband() == null || !organization.getVerband().getId().equals(verband.getId())) {
             throw new NotFoundException("Organization " + organizationId + " does not belong to " + slug);
         }
+        // the associations it leaves: no sync of their presets may add to it while it lets them go
+        verbandRepository.lockAll(VerbandPresetService.path(verband));
         MemberOrganization membership = MemberOrganization
                 .<MemberOrganization> find("member.id = ?1 and organization.id = ?2", newOwnerMemberId,
                         organizationId)
