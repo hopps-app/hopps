@@ -1,15 +1,23 @@
 import { ApiException, type MyOrganizationResponse } from '@hopps/api-client';
+import type { ReactElement } from 'react';
+import { I18nextProvider } from 'react-i18next';
+import { BrowserRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MyOrganizationsSection } from '../MyOrganizationsSection';
 
+import { useUnsavedChangesWarning } from '@/hooks/use-unsaved-changes-warning';
+import i18n from '@/i18n';
+import { QueryProvider } from '@/providers/QueryProvider';
 import apiService from '@/services/ApiService';
 import { organizationSelection } from '@/services/organizationSelection';
-import { renderWithProviders, screen, userEvent, waitFor, within } from '@/test/test-utils';
+import { render, renderWithProviders, screen, userEvent, waitFor, within } from '@/test/test-utils';
 
 const toast = vi.fn();
 
+// The app's query provider toasts failed mutations through the same function, so a second toast would show up here.
 vi.mock('@/hooks/use-toast', () => ({
+    toast: (...args: unknown[]) => toast(...args),
     useToast: () => ({ toast }),
 }));
 
@@ -30,6 +38,23 @@ const BOTH = organizations(
     { slug: 'buehnefrei-ev', name: 'Bühnefrei e.V.', role: 'VIEWER' },
     { slug: 'gruenes-herz-ev', name: 'Grünes Herz e.V.', role: 'OWNER', current: true }
 );
+
+/** Renders with the app's own query provider, whose global mutation error handler toasts unless a mutation opts out. */
+function renderWithAppQueryProvider(ui: ReactElement) {
+    return render(
+        <QueryProvider>
+            <I18nextProvider i18n={i18n}>
+                <BrowserRouter>{ui}</BrowserRouter>
+            </I18nextProvider>
+        </QueryProvider>
+    );
+}
+
+/** Stands in for the profile form with unsaved changes. */
+function DirtyForm() {
+    useUnsavedChangesWarning(true);
+    return null;
+}
 
 /** Opens the confirmation for the organization's row and confirms it. */
 async function leave(name: RegExp) {
@@ -94,6 +119,30 @@ describe('MyOrganizationsSection', () => {
         expect(apiService.orgService.leaveMyOrganization).toHaveBeenCalledWith('gruenes-herz-ev');
         await waitFor(() => expect(assign).toHaveBeenCalledWith('/dashboard'));
         expect(organizationSelection.get()).toBeUndefined();
+        // No refetch under the prefix of the organization just left, which would only answer 403.
+        expect(apiService.orgService.getMyOrganizations).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks about unsaved changes before leaving the current organization', async () => {
+        vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(BOTH);
+        vi.mocked(apiService.orgService.leaveMyOrganization).mockResolvedValue(undefined);
+        const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+        vi.stubGlobal('confirm', confirm);
+        renderWithProviders(
+            <>
+                <DirtyForm />
+                <MyOrganizationsSection />
+            </>
+        );
+
+        await leave(/grünes herz e\.v\./i);
+        expect(confirm).toHaveBeenCalledTimes(1);
+        expect(apiService.orgService.leaveMyOrganization).not.toHaveBeenCalled();
+        expect(assign).not.toHaveBeenCalled();
+
+        await leave(/grünes herz e\.v\./i);
+        await waitFor(() => expect(assign).toHaveBeenCalledWith('/dashboard'));
+        expect(apiService.orgService.leaveMyOrganization).toHaveBeenCalledWith('gruenes-herz-ev');
     });
 
     it('does nothing until confirmed', async () => {
@@ -118,5 +167,19 @@ describe('MyOrganizationsSection', () => {
         await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: expect.stringMatching(/last owner/i) })));
         expect(assign).not.toHaveBeenCalled();
         expect(organizationSelection.get()).toBe('gruenes-herz-ev');
+    });
+
+    it('shows a single error toast with the app query provider', async () => {
+        vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(BOTH);
+        vi.mocked(apiService.orgService.leaveMyOrganization).mockRejectedValue(new ApiException('Conflict', 409, '', {}, null));
+        renderWithAppQueryProvider(<MyOrganizationsSection />);
+
+        await leave(/grünes herz e\.v\./i);
+
+        await waitFor(() => expect(toast).toHaveBeenCalled());
+        // Let the mutation cache's handler run, too.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(toast).toHaveBeenCalledTimes(1);
+        expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: expect.stringMatching(/last owner/i) }));
     });
 });

@@ -1,4 +1,4 @@
-import { MemberProfileInput, MyProfileResponse } from '@hopps/api-client';
+import { MemberProfileInput, MyOrganizationResponse, MyProfileResponse } from '@hopps/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { permissionKeys } from './usePermissions';
@@ -45,11 +45,19 @@ export function useMyOrganizations() {
     });
 }
 
-/** Ends the current user's membership in an organization; refreshes the list of their organizations. */
+/**
+ * Ends the current user's membership in an organization. After leaving another organization the list of their
+ * organizations is refreshed; after leaving the current one it is not, since every request of the tab still names the
+ * organization just left and would only get a 403 — the caller reloads instead. Failures are not toasted globally: the
+ * caller tells the last owner apart from other errors.
+ */
 export function useLeaveOrganization() {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (slug: string) => apiService.orgService.leaveMyOrganization(slug),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: profileKeys.organizations }),
+        mutationFn: (organization: MyOrganizationResponse) => apiService.orgService.leaveMyOrganization(organization.slug ?? ''),
+        onSuccess: (_result, organization) => {
+            if (!organization.current) return queryClient.invalidateQueries({ queryKey: profileKeys.organizations });
+        },
+        meta: { silent: true },
     });
 }

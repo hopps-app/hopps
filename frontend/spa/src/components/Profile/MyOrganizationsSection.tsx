@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { BaseButton } from '@/components/ui/shadecn/BaseButton';
 import { useLeaveOrganization, useMyOrganizations } from '@/hooks/queries/useProfile';
 import { useToast } from '@/hooks/use-toast';
+import { allowLeavingPage, hasUnsavedChanges } from '@/hooks/use-unsaved-changes-warning';
 import { organizationSelection } from '@/services/organizationSelection';
 import { getErrorStatus } from '@/utils/errorUtils';
 
@@ -23,7 +24,9 @@ export function MyOrganizationsSection() {
     const { toast } = useToast();
     const { data: organizations } = useMyOrganizations();
     const leaveOrganization = useLeaveOrganization();
+    // Kept after the dialog closes, so its text does not lose the name while it fades out.
     const [toLeave, setToLeave] = useState<MyOrganizationResponse | null>(null);
+    const [confirmOpen, setConfirmOpen] = useState(false);
 
     if (!organizations || organizations.length === 0) {
         return null;
@@ -32,18 +35,26 @@ export function MyOrganizationsSection() {
     const leave = async () => {
         const organization = toLeave;
         if (!organization?.slug) return;
+        // Leaving the current organization reloads the page, which drops unsaved profile changes. Ask before the
+        // membership ends: the page's own leave prompt would come after it, and declining it would strand the tab in an
+        // organization it no longer belongs to.
+        if (organization.current && hasUnsavedChanges() && !window.confirm(t('common.unsavedChangesWarning'))) {
+            setConfirmOpen(false);
+            return;
+        }
         try {
-            await leaveOrganization.mutateAsync(organization.slug);
+            await leaveOrganization.mutateAsync(organization);
         } catch (error) {
             console.error('Failed to leave the organization:', error);
             const lastOwner = getErrorStatus(error) === 409;
             toast({ title: t(lastOwner ? 'myProfile.organizations.leave.lastOwner' : 'myProfile.organizations.leave.error'), variant: 'error' });
-            setToLeave(null);
+            setConfirmOpen(false);
             return;
         }
-        setToLeave(null);
+        setConfirmOpen(false);
         if (organization.current) {
             organizationSelection.clear();
+            allowLeavingPage();
             window.location.assign('/dashboard');
             return;
         }
@@ -74,7 +85,10 @@ export function MyOrganizationsSection() {
                             type="button"
                             variant="ghost"
                             size="sm"
-                            onClick={() => setToLeave(organization)}
+                            onClick={() => {
+                                setToLeave(organization);
+                                setConfirmOpen(true);
+                            }}
                             aria-label={t('myProfile.organizations.leave.buttonFor', { organization: organization.name })}
                             className="gap-2 font-bold text-[var(--negative)] hover:text-[var(--negative)]"
                         >
@@ -86,8 +100,8 @@ export function MyOrganizationsSection() {
             </ul>
 
             <ConfirmDialog
-                open={toLeave !== null}
-                onOpenChange={(open) => !open && !leaveOrganization.isPending && setToLeave(null)}
+                open={confirmOpen}
+                onOpenChange={(open) => !open && !leaveOrganization.isPending && setConfirmOpen(false)}
                 title={t('myProfile.organizations.leave.title')}
                 description={t(organizations.length === 1 ? 'myProfile.organizations.leave.descriptionLast' : 'myProfile.organizations.leave.description', {
                     organization: toLeave?.name ?? '',

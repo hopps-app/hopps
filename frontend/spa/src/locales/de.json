@@ -1982,7 +1982,7 @@
                 "description": "Danach besteht kein Zugang mehr zu {{organization}}. Ein neuer Zugang ist nur über eine neue Einladung möglich.",
                 "descriptionLast": "Danach besteht kein Zugang mehr zu {{organization}}. Da es der letzte Verein dieses Kontos ist, werden auch die persönlichen Angaben in hopps gelöscht. Die Anmeldung beim Anmeldedienst bleibt bestehen.",
                 "confirm": "Verlassen",
-                "success": "{{organization}} verlassen",
+                "success": "{{organization}} wurde verlassen",
                 "lastOwner": "Der letzte Besitzer kann den Verein nicht verlassen. Vorher eine weitere Person zum Besitzer machen.",
                 "error": "Der Verein konnte nicht verlassen werden."
             }
