@@ -133,8 +133,29 @@ describe('VerbandPresetsView', () => {
         expect(inherited).toHaveTextContent(/preset by deutscher verband/i);
         expect(inherited).toHaveTextContent(/required/i);
         expect(within(inherited).getByRole('img', { name: /sportarten is preset by deutscher verband/i })).toBeInTheDocument();
-        expect(within(inherited).queryByRole('button', { name: /withdraw/i })).not.toBeInTheDocument();
         expect(within(inherited).getByRole('button', { name: /edit sportarten/i })).toBeInTheDocument();
+    });
+
+    it('nests the presets from above under their section heading', async () => {
+        renderView();
+
+        expect(await screen.findByRole('heading', { level: 1, name: /category presets/i })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'Kostenstellen' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: /from the associations above/i })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 3, name: 'Sportarten' })).toBeInTheDocument();
+    });
+
+    it('explains why a preset from above cannot be withdrawn here', async () => {
+        renderView();
+
+        const inherited = (await screen.findByRole('heading', { name: 'Sportarten' })).closest('article') as HTMLElement;
+        const withdraw = within(inherited).getByRole('button', { name: /withdraw sportarten/i });
+        expect(withdraw).toHaveAttribute('aria-disabled', 'true');
+        expect(withdraw).toHaveAccessibleDescription(/only deutscher verband can withdraw/i);
+
+        await userEvent.click(withdraw);
+        expect(screen.queryByText(/stays in the organizations as their own group/i)).not.toBeInTheDocument();
+        expect(apiService.orgService.withdrawVerbandCategoryGroup).not.toHaveBeenCalled();
     });
 
     it('leads back to the association', async () => {
@@ -178,6 +199,31 @@ describe('VerbandPresetsView', () => {
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         await waitFor(() => expect(apiService.orgService.getVerbandCategoryGroups).toHaveBeenCalledTimes(2));
         expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
+    });
+
+    it('says so when a new preset gets the same category twice', async () => {
+        renderView();
+        await userEvent.click(await screen.findByRole('button', { name: /create preset/i }));
+        const dialog = await screen.findByRole('dialog');
+
+        const input = within(dialog).getByPlaceholderText(/add category/i);
+        await userEvent.type(input, 'Jugend{Enter}');
+        await userEvent.type(input, 'Jugend{Enter}');
+
+        expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error', title: expect.stringMatching(/"Jugend" is already in this preset/i) }));
+        expect(input).toHaveValue('Jugend');
+        expect(within(dialog).getAllByText('Jugend')).toHaveLength(1);
+    });
+
+    it('says so when a saved preset gets a category it has already', async () => {
+        const dialog = await openEditor('Kostenstellen');
+
+        await userEvent.type(within(dialog).getByPlaceholderText(/add category/i), 'Verwaltung{Enter}');
+
+        expect(toast).toHaveBeenCalledWith(
+            expect.objectContaining({ variant: 'error', title: expect.stringMatching(/"Verwaltung" is already in this preset/i) })
+        );
+        expect(apiService.orgService.addVerbandCategoryValues).not.toHaveBeenCalled();
     });
 
     it('shows how many confirmed transactions in how many organizations become drafts before a preset turns mandatory', async () => {
@@ -264,6 +310,14 @@ describe('VerbandPresetsView', () => {
         const [id, , body] = vi.mocked(apiService.orgService.updateVerbandCategoryGroup).mock.calls[0];
         expect(id).toBe(21);
         expect(body).toMatchObject({ name: 'Sportarten', required: true, extensionRule: 'NONE', confirmReopen: false });
+    });
+
+    it('moves the focus to the input when a subcategory is to be added to a preset from above', async () => {
+        const dialog = await openEditor('Sportarten');
+
+        await userEvent.click(within(dialog).getByRole('button', { name: /add subcategory to fußball/i }));
+
+        expect(within(dialog).getByPlaceholderText(/add category/i)).toHaveFocus();
     });
 
     it('withdraws its own preset after confirming', async () => {

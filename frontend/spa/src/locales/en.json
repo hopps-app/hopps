@@ -2107,6 +2107,7 @@
             "withdrawTitle": "Withdraw preset?",
             "withdrawDescription": "\"{{name}}\" stays in the organizations as their own group with all its categories; transactions keep their values. Organizations that join later do not get the group.",
             "withdrawConfirm": "Withdraw",
+            "withdrawLocked": "Only {{verband}} can withdraw this preset.",
             "withdrawn": "{{name}} was withdrawn.",
             "withdrawValue": "Withdraw {{name}}",
             "withdrawValueTitle": "Withdraw category?",
@@ -2127,7 +2128,8 @@
                 "inheritedNotice": "{{verband}} sets this group. Name and required flag are set there; here categories can be added within its rule, and the rule can be made stricter for the organizations below.",
                 "ruleLooser": "Looser than the rule of {{verband}}",
                 "requiredHint": "Transactions in the organizations can only be confirmed once a category of this group is chosen.",
-                "addNone": "The rule of {{verband}} allows no additions."
+                "addNone": "The rule of {{verband}} allows no additions.",
+                "valueExists": "\"{{name}}\" is already in this preset."
             },
             "reopen": {
                 "title": "Confirmed transactions affected",

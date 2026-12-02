@@ -156,4 +156,16 @@ describe('CategoryGroupModal – presets', () => {
         expect(screen.getByDisplayValue('Kostenstelle')).toHaveAccessibleDescription(/only landesverband beispiel changes/i);
         expect(await screen.findByRole('img', { name: /sport is preset by landesverband beispiel/i })).toBeInTheDocument();
     });
+
+    it('moves the focus to the input when a subcategory is to be added, so typing goes there', async () => {
+        vi.mocked(apiService.orgService.getMyPermissions).mockResolvedValue(ADMIN);
+        renderModal(group({ preset: true, presetSource: 'OWNER', extensionRule: 'CHILDREN_ONLY' }));
+
+        await userEvent.click(await screen.findByRole('button', { name: /add subcategory to sport/i }));
+
+        const input = screen.getByPlaceholderText(/add category/i);
+        expect(input).toHaveFocus();
+        await userEvent.keyboard('Fußball');
+        expect(input).toHaveValue('Fußball');
+    });
 });

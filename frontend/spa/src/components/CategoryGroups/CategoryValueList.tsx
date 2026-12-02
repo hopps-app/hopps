@@ -126,7 +126,7 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                 const hidden = row.hidden || row.parentHidden;
                 const foldable = !isChild && row.childCount > 0;
                 const open = foldable && isOpen(row.value);
-                const actions = rowAction(rules, row, level);
+                const actions = actionsAtLevel(rules, row, level);
                 const presetToggle = onTogglePreset && rules.canPreset;
                 return (
                     <li
@@ -291,8 +291,11 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
     );
 };
 
-/** The row's actions; an association withdraws a category with its subcategories, so removing is never blocked. */
-function rowAction(rules: PresetRules, row: CategoryRow, level: 'organization' | 'association') {
+/**
+ * The row's actions in an organization or an association; an association withdraws a category with its subcategories,
+ * so removing is never blocked there.
+ */
+function actionsAtLevel(rules: PresetRules, row: CategoryRow, level: 'organization' | 'association') {
     const actions = rowActions(rules, row);
     return level === 'association' ? { ...actions, remove: !actions.locked, removeBlocked: false } : actions;
 }

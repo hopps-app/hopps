@@ -2107,6 +2107,7 @@
             "withdrawTitle": "Vorgabe zurückziehen?",
             "withdrawDescription": "„{{name}}“ bleibt in den Vereinen als eigene Gruppe mit allen Kategorien erhalten; Buchungen behalten ihre Werte. Vereine, die später dazukommen, bekommen die Gruppe nicht.",
             "withdrawConfirm": "Zurückziehen",
+            "withdrawLocked": "Nur {{verband}} kann diese Vorgabe zurückziehen.",
             "withdrawn": "{{name}} wurde zurückgezogen.",
             "withdrawValue": "{{name}} zurückziehen",
             "withdrawValueTitle": "Kategorie zurückziehen?",
@@ -2127,7 +2128,8 @@
                 "inheritedNotice": "Diese Gruppe gibt {{verband}} vor. Name und Pflichtfeld legt {{verband}} fest; hier lassen sich Kategorien im Rahmen der Regel ergänzen und die Regel für die Vereine darunter strenger stellen.",
                 "ruleLooser": "Lockerer als die Regel von {{verband}}",
                 "requiredHint": "Transaktionen in den Vereinen lassen sich erst bestätigen, wenn eine Kategorie dieser Gruppe gewählt ist.",
-                "addNone": "Die Regel von {{verband}} lässt keine Ergänzungen zu."
+                "addNone": "Die Regel von {{verband}} lässt keine Ergänzungen zu.",
+                "valueExists": "„{{name}}“ gibt es in dieser Vorgabe schon."
             },
             "reopen": {
                 "title": "Bestätigte Transaktionen betroffen",

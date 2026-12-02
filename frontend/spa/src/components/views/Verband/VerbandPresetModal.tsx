@@ -9,7 +9,7 @@ import {
     VerbandCategoryValueUpdateRequest,
 } from '@hopps/api-client';
 import { Check, CornerDownRight, Lock, Plus, X } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DEFAULT_RULE, EXTENSION_RULES, isLooser, ReopenImpact, reopenImpact, verbandPresetErrorKey, verbandPresetRules } from './verbandPresets';
@@ -73,6 +73,7 @@ function PresetEditor({ slug, group, onClose }: Omit<VerbandPresetModalProps, 'o
     const [pendingValues, setPendingValues] = useState<PendingCategory[]>([]);
     /** The parent the next added category goes under; set from a row's plus button. */
     const [addUnder, setAddUnder] = useState<ParentOption | undefined>(undefined);
+    const valueInputRef = useRef<HTMLInputElement>(null);
     const [valueInput, setValueInput] = useState('');
     const [saving, setSaving] = useState(false);
     /** Set while the confirmation for resetting transactions to draft is open. */
@@ -112,15 +113,25 @@ function PresetEditor({ slug, group, onClose }: Omit<VerbandPresetModalProps, 'o
 
     const failed = (error: unknown) => showError(t(verbandPresetErrorKey(error)));
 
+    // The plus next to a category is the way to add a subcategory (under some rules the only one): typing goes there next
+    useEffect(() => {
+        if (addUnder) {
+            valueInputRef.current?.focus();
+        }
+    }, [addUnder]);
+
     const addValue = () => {
         const value = valueInput.trim();
         if (!value || !canAdd) {
             return;
         }
+        // Names are unique within a preset; the text stays in the input to be changed
+        if (rows.some((row) => row.value === value)) {
+            showError(t('verband.presets.modal.valueExists', { name: value }));
+            return;
+        }
         if (isCreate) {
-            if (!pendingValues.some((v) => v.value === value)) {
-                setPendingValues((prev) => [...prev, { value, parent: addUnder?.value, bookable: true, hidden: false }]);
-            }
+            setPendingValues((prev) => [...prev, { value, parent: addUnder?.value, bookable: true, hidden: false }]);
         } else {
             addValues.mutate(
                 { id: group.id as number, body: new VerbandCategoryValuesRequest({ values: [value], parentId: addUnder?.id }) },
@@ -285,6 +296,7 @@ function PresetEditor({ slug, group, onClose }: Omit<VerbandPresetModalProps, 'o
                     {(rules.canAddTopLevel || rules.canAddChild) && (
                         <div className="flex gap-2.5">
                             <BaseInput
+                                ref={valueInputRef}
                                 readOnly={!canAdd}
                                 aria-describedby={canAdd ? undefined : addHintId}
                                 value={valueInput}

@@ -7,6 +7,7 @@ import { useParams } from 'react-router-dom';
 import { VerbandPresetModal } from './VerbandPresetModal';
 
 import { RequiredBadge } from '@/components/CategoryGroups/CategoryGroupSetup';
+import LockedAction from '@/components/CategoryGroups/LockedAction';
 import PresetLock from '@/components/CategoryGroups/PresetLock';
 import { LoadingState } from '@/components/common/LoadingState';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -27,8 +28,20 @@ const MAX_CHIPS = 8;
  * One preset: name, who presets it (for one from above), mandatory flag, rule and the top-level categories with the
  * number of their subcategories.
  */
-function PresetCard({ group, onEdit, onWithdraw }: { group: VerbandCategoryGroupResponse; onEdit: () => void; onWithdraw: () => void }) {
+function PresetCard({
+    group,
+    headingLevel,
+    onEdit,
+    onWithdraw,
+}: {
+    group: VerbandCategoryGroupResponse;
+    /** 2 directly below the page heading, 3 inside a section. */
+    headingLevel: 2 | 3;
+    onEdit: () => void;
+    onWithdraw: () => void;
+}) {
     const { t } = useTranslation();
+    const Heading = headingLevel === 2 ? 'h2' : 'h3';
     const values = group.values ?? [];
     const topLevel = values.filter((v) => v.parentId == null);
     const shown = topLevel.slice(0, MAX_CHIPS);
@@ -44,7 +57,7 @@ function PresetCard({ group, onEdit, onWithdraw }: { group: VerbandCategoryGroup
                     </span>
                     <div className="min-w-0">
                         <div className="flex min-w-0 items-center gap-1.5">
-                            <h2 className="truncate text-[15.5px] font-extrabold text-[var(--font-color)]">{group.name}</h2>
+                            <Heading className="truncate text-[15.5px] font-extrabold text-[var(--font-color)]">{group.name}</Heading>
                             {group.inherited && (
                                 <PresetLock
                                     size={15}
@@ -73,8 +86,16 @@ function PresetCard({ group, onEdit, onWithdraw }: { group: VerbandCategoryGroup
                     <button type="button" onClick={onEdit} aria-label={t('verband.presets.edit', { name: group.name })} className={ICON_BUTTON}>
                         <Pencil size={16} />
                     </button>
-                    {/* A preset from above is withdrawn only where it comes from */}
-                    {!group.inherited && (
+                    {group.inherited ? (
+                        // A preset from above is withdrawn only where it comes from; the reason shows on hover and focus
+                        <LockedAction
+                            className={ICON_BUTTON}
+                            label={t('verband.presets.withdraw', { name: group.name })}
+                            reason={t('verband.presets.withdrawLocked', { verband })}
+                        >
+                            <Trash2 size={16} />
+                        </LockedAction>
+                    ) : (
                         <button
                             type="button"
                             onClick={onWithdraw}
@@ -158,10 +179,16 @@ export function VerbandPresetsView() {
             onError: () => showError(t('verband.presets.errors.generic')),
         });
 
-    const renderCards = (list: VerbandCategoryGroupResponse[]) => (
+    const renderCards = (list: VerbandCategoryGroupResponse[], headingLevel: 2 | 3) => (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {list.map((group) => (
-                <PresetCard key={group.id} group={group} onEdit={() => setEditor({ open: true, id: group.id })} onWithdraw={() => setWithdrawing(group)} />
+                <PresetCard
+                    key={group.id}
+                    group={group}
+                    headingLevel={headingLevel}
+                    onEdit={() => setEditor({ open: true, id: group.id })}
+                    onWithdraw={() => setWithdrawing(group)}
+                />
             ))}
         </div>
     );
@@ -188,11 +215,11 @@ export function VerbandPresetsView() {
             </header>
 
             {own.length === 0 && fromAbove.length === 0 && <p className="text-[13.5px] text-[#9A9AA3] dark:text-[#7A7A86]">{t('verband.presets.empty')}</p>}
-            {own.length > 0 && renderCards(own)}
+            {own.length > 0 && renderCards(own, 2)}
             {fromAbove.length > 0 && (
                 <section className="flex flex-col gap-3">
                     <h2 className="text-[16.5px] font-extrabold tracking-[-0.01em] text-[#1B1B1F] dark:text-[#F2F2F5]">{t('verband.presets.fromAbove')}</h2>
-                    {renderCards(fromAbove)}
+                    {renderCards(fromAbove, 3)}
                 </section>
             )}
 

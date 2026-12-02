@@ -10,7 +10,7 @@ import {
     ReopenImpactRequest,
 } from '@hopps/api-client';
 import { Check, CornerDownRight, Lock, Plus, Search, X } from 'lucide-react';
-import { FC, ReactNode, useEffect, useId, useState } from 'react';
+import { FC, ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import BommelMultiSelector from './BommelMultiSelector';
@@ -77,6 +77,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
     const [pendingValues, setPendingValues] = useState<PendingCategory[]>([]);
     /** The parent the next added category goes under; set from a row's plus button. */
     const [addUnder, setAddUnder] = useState<ParentOption | undefined>(undefined);
+    const valueInputRef = useRef<HTMLInputElement>(null);
     const [templateId, setTemplateId] = useState<number | undefined>(undefined);
     const [valueInput, setValueInput] = useState('');
     const [valueQuery, setValueQuery] = useState('');
@@ -147,6 +148,13 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
             setWizardOpen(false);
         }
     }, [open, group, template]);
+
+    // The plus next to a category is the way to add a subcategory (under some rules the only one): typing goes there next
+    useEffect(() => {
+        if (addUnder) {
+            valueInputRef.current?.focus();
+        }
+    }, [addUnder]);
 
     const handleTemplateSelect = async (value: string) => {
         if (value === NO_TEMPLATE) {
@@ -458,6 +466,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                             {(rules.canAddTopLevel || rules.canAddChild) && (
                                 <div className="flex gap-2.5">
                                     <BaseInput
+                                        ref={valueInputRef}
                                         readOnly={!canAdd}
                                         aria-describedby={addBlockedBy}
                                         value={valueInput}
