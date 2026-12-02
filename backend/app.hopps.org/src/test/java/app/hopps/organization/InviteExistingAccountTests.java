@@ -37,6 +37,7 @@ import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -209,6 +210,29 @@ class InviteExistingAccountTests {
         Map<String, Object> existing = sameAnswerExceptId("Bob@Example.TEST", "Noch-Kein-Konto@Example.TEST");
 
         assertEquals("INVITATION_FAILED", existing.get("status"));
+    }
+
+    @Test
+    @DisplayName("shows a pending invitation's email as typed, also for an account stored with capitals")
+    void showsThePendingEmailAsTypedForAnAccountStoredWithCapitals() {
+        // Founders and older invitations kept the address as it was typed.
+        QuarkusTransaction.requiringNew()
+                .run(() -> memberRepository.update("email = ?1 where email = ?2", "Bob@Example.TEST", BOB_EMAIL));
+        doReturn(false).when(membershipNotifier).notifyAddedToOrganization(any(), any(), any(), any());
+
+        sameAnswerExceptId(BOB_EMAIL, NEW_EMAIL);
+
+        given()
+                .when()
+                .get("/organization/" + GRUENES_HERZ + "/members")
+                .then()
+                .statusCode(200)
+                .body("find { it.firstName == 'Robert' && it.email == '" + BOB_EMAIL + "' }", notNullValue())
+                .body("find { it.email == 'Bob@Example.TEST' }", nullValue());
+        // The account itself keeps its address.
+        QuarkusTransaction.requiringNew()
+                .run(() -> assertEquals("Bob@Example.TEST",
+                        memberRepository.findByEmailIgnoreCase(BOB_EMAIL).getEmail()));
     }
 
     @Test

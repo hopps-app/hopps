@@ -19,6 +19,8 @@ import jakarta.ws.rs.core.Response;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Locale;
+
 /**
  * Service for creating new organizations with their owners. This service replaces the former BPMN-based workflow and
  * orchestrates all steps required for organization creation in plain Java.
@@ -138,7 +140,8 @@ public class OrganizationCreationService {
         if (newMember) {
             member = new Member();
             member.setKeycloakId(keycloakId);
-            member.setEmail(email);
+            // Lowercase like invitations and the identity providers store it.
+            member.setEmail(email == null ? null : email.strip().toLowerCase(Locale.ROOT));
             member.setFirstName(firstName);
             member.setLastName(lastName);
             // The Keycloak account already exists — this member is only catching up with an identity that can log in.

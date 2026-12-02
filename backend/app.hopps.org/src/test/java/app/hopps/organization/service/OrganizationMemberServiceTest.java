@@ -236,6 +236,7 @@ class OrganizationMemberServiceTest {
                 () -> organizationMemberService.addMember(testOrganization, testMember, Role.TREASURER, owner));
 
         verify(identityProvisioningService, never()).deleteUser(anyString());
+        verify(identityProvisioningService, never()).deleteUnusedUser(anyString());
     }
 
     @Test
@@ -252,7 +253,9 @@ class OrganizationMemberServiceTest {
         assertThrows(IllegalStateException.class,
                 () -> organizationMemberService.addMember(testOrganization, testMember, Role.TREASURER, owner));
 
-        verify(identityProvisioningService).deleteUser(KEYCLOAK_ID);
+        // Only while unused: a concurrent request may have linked it to someone who set a password since.
+        verify(identityProvisioningService).deleteUnusedUser(KEYCLOAK_ID);
+        verify(identityProvisioningService, never()).deleteUser(anyString());
     }
 
     @Test
@@ -270,6 +273,7 @@ class OrganizationMemberServiceTest {
         verify(persistenceDelegate).addMembership(existing.id, testOrganization, Role.TREASURER, "Invited", "Person",
                 MemberStatus.INVITED, KEYCLOAK_ID);
         verify(identityProvisioningService, never()).deleteUser(anyString());
+        verify(identityProvisioningService, never()).deleteUnusedUser(anyString());
     }
 
     /** A person who already works in another organization. */

@@ -176,8 +176,8 @@ public class OrganizationMemberService {
      * outside of the transaction, so a provider that is down fails the request the same way. The provider works on a
      * stand-in, so the stored account only changes where it has to: a person without a usable identity provider account
      * (none yet, as for members from before accounts were provisioned, or deleted there) is linked to the one the
-     * invitation created. Only such a newly created account is deleted again if persisting fails; an existing one
-     * stays.
+     * invitation created. Only such a newly created account is deleted again if persisting fails, and only while it is
+     * unused, so an account a concurrent request linked and its person already set a password for stays.
      */
     private Member reinviteUnusedAccount(Organization organization, Member existing, Member invitation, Role role) {
         Member standIn = new Member();
@@ -201,7 +201,7 @@ public class OrganizationMemberService {
             if (userCreated) {
                 LOG.warn("Persisting the membership of member {} failed, removing the identity provider account again",
                         existing.id);
-                identityProvisioningService.deleteUser(standIn.getKeycloakId());
+                identityProvisioningService.deleteUnusedUser(standIn.getKeycloakId());
             }
             throw e;
         }

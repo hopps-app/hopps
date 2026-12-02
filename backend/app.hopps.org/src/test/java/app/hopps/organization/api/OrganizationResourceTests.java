@@ -28,6 +28,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @QuarkusTest
 @TestSecurity(authorizationEnabled = false)
@@ -104,7 +105,8 @@ class OrganizationResourceTests {
         OrganizationInput organizationInput = new OrganizationInput("Schützenverein", "schuetzenverein",
                 OrganizationType.EINGETRAGENER_VEREIN, URI.create("https://hopps.cloud").toURL(),
                 URI.create("https://hopps.cloud").toURL(), null, null, null, null, null, null, null, null, null, null);
-        OwnerInput ownerInput = new OwnerInput("info@op-paf.de", "Test", "User");
+        // Typed with capitals, stored in lowercase like invitations.
+        OwnerInput ownerInput = new OwnerInput("Info@OP-Paf.de", "Test", "User");
         NewOrganizationInput newOrganizationInput = new NewOrganizationInput(ownerInput, "testPassword",
                 organizationInput, null);
 
@@ -118,6 +120,9 @@ class OrganizationResourceTests {
                 .body("slug", equalTo("schuetzenverein"))
                 .body("name", equalTo("Schützenverein"))
                 .body("id", notNullValue());
+
+        QuarkusTransaction.requiringNew()
+                .run(() -> assertNotNull(memberRepository.findByEmail("info@op-paf.de")));
     }
 
     @Test
