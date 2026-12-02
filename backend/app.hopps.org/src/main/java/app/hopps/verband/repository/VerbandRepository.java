@@ -6,8 +6,10 @@ import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.LockModeType;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -53,46 +55,67 @@ public class VerbandRepository implements PanacheRepository<Verband> {
      *            the associations they manage, directly or as a sub-association of one they manage
      * @param pending
      *            those of their own appointments that are not {@link MemberStatus#ACTIVE} yet
+     * @param parents
+     *            the association above each of {@code ids} that has one
      */
-    public record Managed(Set<Long> ids, Set<Long> pending) {
+    public record Managed(Set<Long> ids, Set<Long> pending, Map<Long, Long> parents) {
 
-        public static final Managed NONE = new Managed(Set.of(), Set.of());
+        public static final Managed NONE = new Managed(Set.of(), Set.of(), Map.of());
+
+        /**
+         * Whether one of the pending appointments is for the association or one above it. Only managed associations are
+         * walked: a pending appointment is always for one of them, and the chain of managed associations stops where
+         * the database's does, at a deleted one.
+         */
+        public boolean pendingInChainOf(Long verbandId) {
+            Set<Long> seen = new HashSet<>();
+            for (Long id = verbandId; id != null && ids.contains(id) && seen.add(id); id = parents.get(id)) {
+                if (pending.contains(id)) {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     /**
-     * The associations the member manages, directly or as a sub-association of one they manage, and which of their own
-     * appointments are still pending. Deleted associations count for nothing, and nothing below them is reached through
-     * them. {@code union} (rather than {@code union all}) ends the recursion even if the data ever held a cycle: the
-     * recursive part only ever adds rows that are not pending.
+     * The associations the member manages, directly or as a sub-association of one they manage, which of their own
+     * appointments are still pending, and the association above each. Deleted associations count for nothing, and
+     * nothing below them is reached through them. {@code union} (rather than {@code union all}) ends the recursion even
+     * if the data ever held a cycle: the recursive part only ever adds rows that are not pending.
      */
     public Managed managed(long memberId) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = getEntityManager()
                 .createNativeQuery("""
-                        with recursive managed(id, pending) as (
-                            select v.id, vm.status <> :active from verband v
+                        with recursive managed(id, parent_id, pending) as (
+                            select v.id, v.parent_id, vm.status <> :active from verband v
                             join verband_manager vm on vm.verband_id = v.id
                             where vm.member_id = :memberId and v.deleted_at is null
                           union
-                            select child.id, false from verband child
+                            select child.id, child.parent_id, false from verband child
                             join managed parent on child.parent_id = parent.id
                             where child.deleted_at is null
                         )
-                        select id, pending from managed
+                        select id, parent_id, pending from managed
                         """)
                 .setParameter("memberId", memberId)
                 .setParameter("active", MemberStatus.ACTIVE.name())
                 .getResultList();
         Set<Long> ids = new HashSet<>();
         Set<Long> pending = new HashSet<>();
+        Map<Long, Long> parents = new HashMap<>();
         for (Object[] row : rows) {
             long id = ((Number) row[0]).longValue();
             ids.add(id);
-            if (Boolean.TRUE.equals(row[1])) {
+            if (row[1] != null) {
+                parents.put(id, ((Number) row[1]).longValue());
+            }
+            if (Boolean.TRUE.equals(row[2])) {
                 pending.add(id);
             }
         }
-        return new Managed(Set.copyOf(ids), Set.copyOf(pending));
+        return new Managed(Set.copyOf(ids), Set.copyOf(pending), Map.copyOf(parents));
     }
 
     /**

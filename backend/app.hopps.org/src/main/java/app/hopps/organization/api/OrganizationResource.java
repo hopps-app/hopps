@@ -347,7 +347,7 @@ public class OrganizationResource {
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(summary = "Get organization members", description = "Retrieves the members of an organization the current user may act in (as a member, or as a manager of its association), using its unique slug identifier, each with their role in it, ordered by role (owner, board, treasurer, reader, auditor) and then by name. Other organizations' slugs answer 404.")
     @APIResponse(responseCode = "200", description = "Members retrieved successfully", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = OrganizationMemberResponse.class)))
-    @APIResponse(responseCode = "403", description = "User is not a member of any organization")
+    @APIResponse(responseCode = "403", description = "No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)")
     @APIResponse(responseCode = "404", description = "Organization not found for provided slug")
     public Response getOrganizationMembersBySlug(@Context SecurityContext securityContext,
             @PathParam("slug") String slug) {

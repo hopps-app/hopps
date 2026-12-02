@@ -231,12 +231,26 @@ public class VerbandService {
             return VerbandAccessResponse.NONE;
         }
         Set<Long> chain = verbandRepository.chainUp(verband.getId());
-        Map<Long, String> names = new LinkedHashMap<>();
+        // A person appointed at several levels is named once, from the appointment that shows them best: an active one
+        // (their own name) before a pending one (the name it went out under), the oldest of equals.
+        Map<Long, VerbandManager> byPerson = new LinkedHashMap<>();
         for (VerbandManager appointment : verbandManagerRepository.listWithMembers(chain)) {
-            names.putIfAbsent(appointment.getMember().id, VerbandManagerResponse.of(appointment).displayName());
+            byPerson.merge(appointment.getMember().id, appointment, VerbandService::shownBetter);
         }
-        return new VerbandAccessResponse(VerbandRef.of(verband),
-                names.values().stream().sorted(collator()).toList());
+        return new VerbandAccessResponse(VerbandRef.of(verband), byPerson.values()
+                .stream()
+                .map(appointment -> VerbandManagerResponse.of(appointment).displayName())
+                .sorted(collator())
+                .toList());
+    }
+
+    /** Of two appointments of one person, the active one, else the older one. */
+    private static VerbandManager shownBetter(VerbandManager one, VerbandManager other) {
+        boolean oneActive = one.getStatus() == MemberStatus.ACTIVE;
+        if (oneActive != (other.getStatus() == MemberStatus.ACTIVE)) {
+            return oneActive ? one : other;
+        }
+        return one.id <= other.id ? one : other;
     }
 
     /**

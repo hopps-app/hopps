@@ -53,6 +53,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doReturn;
@@ -100,7 +101,8 @@ class VerbandResourceTests {
     @Inject
     MemberRepository memberRepository;
 
-    @Inject
+    /** A spy, so a test can tell that no appointment was written; it works like the repository otherwise. */
+    @InjectSpy
     VerbandRepository verbandRepository;
 
     @Inject
@@ -336,6 +338,28 @@ class VerbandResourceTests {
                 .statusCode(400);
     }
 
+    @Test
+    @DisplayName("refuses the reserved slug mine and overlong names for a sub-association")
+    void refusesReservedSlugsAndOverlongNames() {
+        given().contentType(JSON)
+                .body("{\"name\":\"Meins\",\"slug\":\"mine\"}")
+                .post("/verbaende/" + BEZIRK + "/unterverbaende")
+                .then()
+                .statusCode(400);
+        given().contentType(JSON)
+                .body("{\"name\":\"" + "x".repeat(256) + "\",\"slug\":\"zu-lang\"}")
+                .post("/verbaende/" + BEZIRK + "/unterverbaende")
+                .then()
+                .statusCode(400);
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            assertNull(verbandRepository.findBySlug("mine"));
+            assertNull(verbandRepository.findBySlug("zu-lang"));
+        });
+        // The own list stays reachable.
+        given().get("/verbaende/mine").then().statusCode(200).body("slug", contains(BEZIRK, LANDESVERBAND));
+    }
+
     // --- managers ------------------------------------------------------------------------------------------------
 
     @Test
@@ -390,7 +414,12 @@ class VerbandResourceTests {
         Mail mail = mails.get(0);
         assertTrue(mail.getSubject().contains("Landesverband Test"), mail.getSubject());
         String text = mail.getText();
-        assertTrue(text.contains("Verband „Landesverband Test“"), text);
+        assertTrue(
+                text.contains("Mit dem bestehenden Zugang besteht jetzt Zugriff auf den Verband „Landesverband Test“ "
+                        + "als Verbandsmanagement, eingeladen von Mara Manager.\n"),
+                text);
+        assertTrue(text.contains("Your existing login now gives access to the association \"Landesverband Test\" "
+                + "as association management, invited by Mara Manager.\n"), text);
         assertTrue(text.contains("Verbandsmanagement"), text);
         assertTrue(text.contains("association management"), text);
         assertTrue(text.contains("Mara Manager"), text);
@@ -545,6 +574,25 @@ class VerbandResourceTests {
         assertEquals(MemberStatus.ACTIVE, appointmentStatus(LANDESVERBAND, annekathrin));
     }
 
+    @Test
+    @TestSecurity(user = ANNEKATHRIN_EMAIL)
+    @OidcSecurity(claims = @Claim(key = "sub", value = ANNEKATHRIN_SUB))
+    @DisplayName("working in an organization takes up no pending appointment outside its chain of associations")
+    void appointmentOutsideTheChainStaysPending() {
+        QuarkusTransaction.requiringNew().run(() -> {
+            Verband suedbezirk = new Verband("Bezirk Süd", "bezirk-sued", verbandRepository.findBySlug(LANDESVERBAND));
+            verbandRepository.persist(suedbezirk);
+        });
+        appoint(LANDESVERBAND, annekathrin, MemberStatus.ACTIVE);
+        appoint("bezirk-sued", annekathrin, MemberStatus.INVITED);
+
+        // Kältekrieger belongs to bezirk-test, which she reaches; her pending appointment is for a sibling.
+        given().get(RequestedOrganization.PREFIX + KAELTEKRIEGER + "/organization/my").then().statusCode(200);
+
+        verify(verbandRepository, never()).markAppointmentsActive(anyLong(), anyLong());
+        assertEquals(MemberStatus.INVITED, appointmentStatus("bezirk-sued", annekathrin));
+    }
+
     // --- transparency ---------------------------------------------------------------------------------------------
 
     @Test
@@ -558,6 +606,25 @@ class VerbandResourceTests {
                 .body("verband.slug", is(BEZIRK))
                 .body("verband.name", is("Bezirk Test"))
                 .body("managers", contains("Mara Manager"));
+    }
+
+    @Test
+    @DisplayName("a manager appointed at two levels is named once, by the active appointment")
+    void namesAManagerOnceByTheActiveAppointment() {
+        QuarkusTransaction.requiringNew().run(() -> {
+            VerbandManager pending = new VerbandManager(verbandRepository.findBySlug(LANDESVERBAND),
+                    memberRepository.findById(annekathrin));
+            pending.setStatus(MemberStatus.INVITED);
+            pending.setInvitedFirstName("Anne");
+            pending.setInvitedLastName("Eingeladen");
+            verbandManagerRepository.persist(pending);
+        });
+        appoint(BEZIRK, annekathrin, MemberStatus.ACTIVE);
+
+        given().get(RequestedOrganization.PREFIX + KAELTEKRIEGER + "/organization/my/verband-access")
+                .then()
+                .statusCode(200)
+                .body("managers", contains("Annekathrin Feldhof", "Mara Manager"));
     }
 
     @Test

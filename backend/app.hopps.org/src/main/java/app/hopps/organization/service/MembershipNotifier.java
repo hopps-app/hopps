@@ -100,14 +100,16 @@ public class MembershipNotifier {
         String invitedByDe = inviterName.isEmpty() ? "" : ", eingeladen von " + inviterName;
         String invitedByEn = inviterName.isEmpty() ? "" : ", invited by " + inviterName;
         return """
-                Mit dem bestehenden Zugang besteht jetzt Zugriff auf den Verband „%s“ als Verbandsmanagement%s.                 Damit sind alle Vereine dieses Verbands und seiner Unterverbände erreichbar.
+                Mit dem bestehenden Zugang besteht jetzt Zugriff auf den Verband „%s“ als Verbandsmanagement%s.
+                Damit sind alle Vereine dieses Verbands und seiner Unterverbände erreichbar.
 
                 Die Anmeldung funktioniert wie gewohnt mit den bisherigen Zugangsdaten:
                 %s
 
                 ---
 
-                Your existing login now gives access to the association "%s" as association management%s.                 This includes every organization of the association and of its sub-associations.
+                Your existing login now gives access to the association "%s" as association management%s.
+                This includes every organization of the association and of its sub-associations.
 
                 Sign in as usual with your current credentials:
                 %s

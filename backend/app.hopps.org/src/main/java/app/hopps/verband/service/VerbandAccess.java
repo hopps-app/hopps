@@ -75,7 +75,7 @@ public class VerbandAccess {
             return;
         }
         Managed managed = managed(member);
-        if (managed.pending().isEmpty() || !managed.ids().contains(verbandId)) {
+        if (managed.pending().isEmpty() || !managed.pendingInChainOf(verbandId)) {
             return;
         }
         try {
