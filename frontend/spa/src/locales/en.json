@@ -158,7 +158,12 @@
             "addNone": "This group cannot be extended: categories can only be hidden.",
             "addChildrenOnly": "New categories only as subcategories: use the plus next to a top-level category.",
             "moveNone": "The extension rule does not allow moving own categories.",
-            "removeBlocked": "Its subcategories would become top-level categories, which the extension rule does not allow."
+            "removeBlocked": "Its subcategories would become top-level categories, which the extension rule does not allow.",
+            "groupHintOwner": "Preset: admins can only hide the preset categories and add their own as the extension rule allows. They do not change the name, required flag or bommels.",
+            "topLevelBlocked": "The extension rule does not allow own top-level categories.",
+            "releaseTitle": "Release the preset?",
+            "releaseDescription": "All categories of the group then become the organization's own, and the extension rule no longer applies. Admins can then change and delete the group freely.",
+            "releaseConfirm": "Release preset"
         }
     },
     "banner": {

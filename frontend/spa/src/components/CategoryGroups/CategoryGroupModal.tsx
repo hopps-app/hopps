@@ -10,7 +10,7 @@ import {
     ReopenImpactRequest,
 } from '@hopps/api-client';
 import { Check, CornerDownRight, Lock, Plus, Search, X } from 'lucide-react';
-import { FC, ReactNode, useEffect, useState } from 'react';
+import { FC, ReactNode, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import BommelMultiSelector from './BommelMultiSelector';
@@ -20,6 +20,7 @@ import { categoryErrorKey, presetRules } from './presetRules';
 import ReopenAffectedTransactionsDialog from './ReopenAffectedTransactionsDialog';
 
 import Button from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/Dialog';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import Select from '@/components/ui/Select';
@@ -38,6 +39,7 @@ import {
 } from '@/hooks/queries/useCategoryGroups';
 import { useHasPermission } from '@/hooks/queries/usePermissions';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 import apiService from '@/services/ApiService';
 
 type CategoryGroupModalProps = {
@@ -97,6 +99,13 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
     const rules = presetRules(isCreate ? undefined : (presetState ?? group), mayPreset);
     // A new category goes under the chosen parent or onto the top level
     const canAdd = addUnder ? rules.canAddChild : rules.canAddTopLevel;
+    // Locked controls stay focusable and point to the text that says why
+    const lockedNoticeId = useId();
+    const addHintId = useId();
+    const lockedBy = rules.bound ? lockedNoticeId : undefined;
+    const addBlockedBy = canAdd ? undefined : addHintId;
+    /** Releasing a preset gives up the admins' bounds at once, so it is confirmed first. */
+    const [confirmRelease, setConfirmRelease] = useState(false);
 
     // A template passed in from the setup screen fixes the source; otherwise a new group can still start from one.
     const fromSetupTemplate = template != null;
@@ -304,7 +313,10 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                             )}
 
                             {rules.bound && (
-                                <div className="flex items-start gap-2 rounded-xl bg-[var(--accent-surface)] px-3.5 py-2.5 text-[13px] leading-snug text-purple-700">
+                                <div
+                                    id={lockedNoticeId}
+                                    className="flex items-start gap-2 rounded-xl bg-[var(--accent-surface)] px-3.5 py-2.5 text-[13px] leading-snug text-purple-700"
+                                >
                                     <Lock size={15} className="mt-px shrink-0" aria-hidden="true" />
                                     {t(rules.fromVerband ? 'categoryGroups.preset.groupLockedVerband' : 'categoryGroups.preset.groupLocked')}
                                 </div>
@@ -314,14 +326,22 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                 <Field label={t('categoryGroups.modal.name')}>
                                     <BaseInput
                                         autoFocus={isCreate && !fromSetupTemplate}
-                                        disabled={rules.bound}
+                                        readOnly={rules.bound}
+                                        aria-describedby={lockedBy}
                                         value={name}
                                         onChange={(e) => setName(e.target.value)}
                                         placeholder={t('categoryGroups.modal.namePlaceholder')}
                                     />
                                 </Field>
                                 <div className="flex items-center gap-3">
-                                    <BaseSwitch id="category-group-required" checked={required} disabled={rules.bound} onCheckedChange={setRequired} />
+                                    <BaseSwitch
+                                        id="category-group-required"
+                                        checked={required}
+                                        aria-disabled={rules.bound || undefined}
+                                        aria-describedby={lockedBy}
+                                        className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                                        onCheckedChange={rules.bound ? undefined : setRequired}
+                                    />
                                     <label
                                         htmlFor="category-group-required"
                                         className="flex items-center gap-1.5 text-[14.5px] font-bold text-[var(--font-color)]"
@@ -337,7 +357,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                             </div>
 
                             <Field label={t('categoryGroups.modal.bommel')} info={t('categoryGroups.modal.bommelHint')}>
-                                <BommelMultiSelector value={bommelIds} onChange={setBommelIds} disabled={rules.bound} />
+                                <BommelMultiSelector value={bommelIds} onChange={setBommelIds} disabled={rules.bound} describedBy={lockedBy} />
                             </Field>
 
                             {rules.canPreset && (
@@ -347,7 +367,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                             id="category-group-preset"
                                             checked={!!presetState?.preset}
                                             disabled={setPresetMutation.isPending}
-                                            onCheckedChange={(checked) => changePreset(checked, checked ? DEFAULT_RULE : undefined)}
+                                            onCheckedChange={(checked) => (checked ? changePreset(true, DEFAULT_RULE) : setConfirmRelease(true))}
                                         />
                                         <label htmlFor="category-group-preset" className="text-[14.5px] font-bold text-[var(--font-color)]">
                                             {t('categoryGroups.preset.toggle')}
@@ -418,14 +438,15 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                 </div>
                             )}
                             {rules.bound && !canAdd && (
-                                <div className="mb-2 text-[13px] leading-snug text-[var(--muted)]">
+                                <div id={addHintId} className="mb-2 text-[13px] leading-snug text-[var(--muted)]">
                                     {t(rules.canAddChild ? 'categoryGroups.preset.addChildrenOnly' : 'categoryGroups.preset.addNone')}
                                 </div>
                             )}
                             {(rules.canAddTopLevel || rules.canAddChild) && (
                                 <div className="flex gap-2.5">
                                     <BaseInput
-                                        disabled={!canAdd}
+                                        readOnly={!canAdd}
+                                        aria-describedby={addBlockedBy}
                                         value={valueInput}
                                         onChange={(e) => setValueInput(e.target.value)}
                                         onKeyDown={(e) => {
@@ -437,7 +458,14 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                         placeholder={t('categoryGroups.modal.valuePlaceholder')}
                                         className="flex-1"
                                     />
-                                    <Button variant="tonal" size="sm" className="h-10" disabled={!canAdd} onClick={addValue}>
+                                    <Button
+                                        variant="tonal"
+                                        size="sm"
+                                        className={cn('h-10', !canAdd && 'cursor-not-allowed opacity-50')}
+                                        aria-disabled={!canAdd || undefined}
+                                        aria-describedby={addBlockedBy}
+                                        onClick={addValue}
+                                    >
                                         <Plus />
                                         {t('categoryGroups.modal.addValue')}
                                     </Button>
@@ -513,6 +541,18 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                     </div>
                 </DialogContent>
             </Dialog>
+
+            <ConfirmDialog
+                open={confirmRelease}
+                onOpenChange={setConfirmRelease}
+                title={t('categoryGroups.preset.releaseTitle')}
+                description={t('categoryGroups.preset.releaseDescription')}
+                confirmLabel={t('categoryGroups.preset.releaseConfirm')}
+                onConfirm={() => {
+                    setConfirmRelease(false);
+                    changePreset(false);
+                }}
+            />
 
             <ReopenAffectedTransactionsDialog
                 open={wizardOpen}

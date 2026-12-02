@@ -4,6 +4,7 @@ import { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { RequiredBadge } from './CategoryGroupSetup';
+import LockedAction from './LockedAction';
 import PresetLock from './PresetLock';
 import { presetRules } from './presetRules';
 
@@ -58,7 +59,13 @@ const CategoryGroupCard: FC<CategoryGroupCardProps> = ({ group, rootId, onEdit, 
                                 <PresetLock
                                     size={15}
                                     label={t(rules.fromVerband ? 'categoryGroups.preset.lockedVerband' : 'categoryGroups.preset.locked', { name: group.name })}
-                                    hint={t(rules.fromVerband ? 'categoryGroups.preset.groupHintVerband' : 'categoryGroups.preset.groupHint')}
+                                    hint={t(
+                                        rules.fromVerband
+                                            ? 'categoryGroups.preset.groupHintVerband'
+                                            : rules.canPreset
+                                              ? 'categoryGroups.preset.groupHintOwner'
+                                              : 'categoryGroups.preset.groupHint'
+                                    )}
                                 />
                             )}
                         </div>
@@ -92,17 +99,14 @@ const CategoryGroupCard: FC<CategoryGroupCardProps> = ({ group, rootId, onEdit, 
                     </button>
                     {canEdit &&
                         (rules.bound ? (
-                            // Only whoever presets the group deletes it; the reason shows on hover
-                            <span title={t(rules.fromVerband ? 'categoryGroups.preset.deleteLockedVerband' : 'categoryGroups.preset.deleteLocked')}>
-                                <button
-                                    type="button"
-                                    disabled
-                                    aria-label={t('common.delete')}
-                                    className="pointer-events-none grid rounded-lg p-1 text-[var(--muted)] opacity-40"
-                                >
-                                    <Trash2 size={16} />
-                                </button>
-                            </span>
+                            // Only whoever presets the group deletes it; the reason shows on hover and focus
+                            <LockedAction
+                                className="grid rounded-lg p-1 text-[var(--muted)]"
+                                label={t('common.delete')}
+                                reason={t(rules.fromVerband ? 'categoryGroups.preset.deleteLockedVerband' : 'categoryGroups.preset.deleteLocked')}
+                            >
+                                <Trash2 size={16} />
+                            </LockedAction>
                         ) : (
                             <button
                                 type="button"

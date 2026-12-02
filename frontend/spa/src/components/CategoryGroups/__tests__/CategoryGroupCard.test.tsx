@@ -1,5 +1,6 @@
 import { CategoryGroupResponse, Permission } from '@hopps/api-client';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CategoryGroupCard from '../CategoryGroupCard';
@@ -22,8 +23,10 @@ const OWNER: Permission[] = [...ADMIN, 'MANAGE_CATEGORY_PRESETS'];
 const group = (patch: Partial<CategoryGroupResponse> = {}) =>
     ({ id: 7, name: 'Kostenstelle', required: false, bommelIds: [], valueCount: 1, preset: false, extensionRule: 'FREE', ...patch }) as CategoryGroupResponse;
 
+const onDelete = vi.fn();
+
 function renderCard(g: CategoryGroupResponse) {
-    renderWithProviders(<CategoryGroupCard group={g} rootId={1} onEdit={vi.fn()} onExport={vi.fn()} onDelete={vi.fn()} />);
+    renderWithProviders(<CategoryGroupCard group={g} rootId={1} onEdit={vi.fn()} onExport={vi.fn()} onDelete={onDelete} />);
 }
 
 describe('CategoryGroupCard', () => {
@@ -41,21 +44,30 @@ describe('CategoryGroupCard', () => {
 
         expect(await screen.findByRole('button', { name: /edit/i })).toBeInTheDocument();
         expect(screen.getByRole('img', { name: /kostenstelle is preset/i })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /delete/i })).toBeDisabled();
+        const remove = screen.getByRole('button', { name: /delete/i });
+        expect(remove).toHaveAttribute('aria-disabled', 'true');
+        expect(remove).toHaveAccessibleDescription(/only whoever presets this group can delete it/i);
+        await userEvent.click(remove);
+        expect(onDelete).not.toHaveBeenCalled();
     });
 
     it('lets the owner delete a group they preset', async () => {
         vi.mocked(apiService.orgService.getMyPermissions).mockResolvedValue(OWNER);
         renderCard(group({ preset: true, presetSource: 'OWNER', extensionRule: 'NONE' }));
 
-        expect(await screen.findByRole('button', { name: /delete/i })).toBeEnabled();
+        const remove = await screen.findByRole('button', { name: /delete/i });
+        await waitFor(() => expect(remove).not.toHaveAttribute('aria-disabled'));
+        // the owner is told what the preset means for admins, not that only someone else may change it
+        screen.getByRole('img', { name: /kostenstelle is preset/i }).focus();
+        expect((await screen.findAllByText(/admins can only hide/i)).length).toBeGreaterThan(0);
+        expect(screen.queryByText(/only whoever presets/i)).not.toBeInTheDocument();
     });
 
     it('keeps even the owner from deleting a group the association presets, and offers no additions when none are allowed', async () => {
         vi.mocked(apiService.orgService.getMyPermissions).mockResolvedValue(OWNER);
         renderCard(group({ preset: true, presetSource: 'VERBAND', extensionRule: 'NONE' }));
 
-        expect(await screen.findByRole('button', { name: /delete/i })).toBeDisabled();
+        expect(await screen.findByRole('button', { name: /delete/i })).toHaveAccessibleDescription(/cannot be deleted in the organization/i);
         expect(screen.getByRole('img', { name: /preset by the association/i })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /^category$/i })).not.toBeInTheDocument();
     });

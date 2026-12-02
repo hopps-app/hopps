@@ -3,6 +3,7 @@ import { ChevronRight, CornerDownRight, Eye, EyeOff, FolderInput, Layers, Loader
 import { FC, ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import LockedAction from './LockedAction';
 import PresetLock from './PresetLock';
 import { PresetRules, presetRules, rowActions } from './presetRules';
 
@@ -204,16 +205,13 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                                         onPick={(parent) => onMove(row, parent)}
                                     />
                                 ) : (
-                                    <span title={t('categoryGroups.preset.moveNone')}>
-                                        <button
-                                            type="button"
-                                            disabled
-                                            className={cn(rowButton, 'disabled:pointer-events-none disabled:opacity-40')}
-                                            aria-label={t('categoryGroups.values.move', { name: row.value })}
-                                        >
-                                            <FolderInput size={15} />
-                                        </button>
-                                    </span>
+                                    <LockedAction
+                                        className={rowButton}
+                                        label={t('categoryGroups.values.move', { name: row.value })}
+                                        reason={t('categoryGroups.preset.moveNone')}
+                                    >
+                                        <FolderInput size={15} />
+                                    </LockedAction>
                                 ))}
                             <button
                                 type="button"
@@ -236,16 +234,13 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                                 </button>
                             )}
                             {actions.removeBlocked && (
-                                <span title={t('categoryGroups.preset.removeBlocked')}>
-                                    <button
-                                        type="button"
-                                        disabled
-                                        className={cn(rowButton, 'disabled:pointer-events-none disabled:opacity-40')}
-                                        aria-label={t('categoryGroups.modal.remove', { name: row.value })}
-                                    >
-                                        <X size={15} />
-                                    </button>
-                                </span>
+                                <LockedAction
+                                    className={rowButton}
+                                    label={t('categoryGroups.modal.remove', { name: row.value })}
+                                    reason={t('categoryGroups.preset.removeBlocked')}
+                                >
+                                    <X size={15} />
+                                </LockedAction>
                             )}
                         </div>
                         {/* Always in view for whoever presets the group, so the preset categories show at a glance */}
@@ -349,7 +344,13 @@ const ParentPicker: FC<ParentPickerProps> = ({ row, groupId, options, allowTopLe
                                 className="rounded-[10px] px-2.5 py-2 text-sm font-medium"
                                 onSelect={() => pick(null)}
                             >
-                                <span className="truncate">{t('categoryGroups.values.topLevel')}</span>
+                                <span className="min-w-0">
+                                    <span className="block truncate">{t('categoryGroups.values.topLevel')}</span>
+                                    {/* Disabled options are skipped by the arrow keys, so the reason is part of the visible text */}
+                                    {!allowTopLevel && (
+                                        <span className="block text-[12px] font-normal text-[var(--muted)]">{t('categoryGroups.preset.topLevelBlocked')}</span>
+                                    )}
+                                </span>
                                 <CheckIcon className={cn('ml-auto h-4 w-4', row.parent == null ? 'opacity-100' : 'opacity-0')} aria-hidden="true" />
                             </CommandItem>
                             {candidates.map((option) => (

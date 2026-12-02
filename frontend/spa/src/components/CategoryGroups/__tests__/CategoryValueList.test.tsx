@@ -56,14 +56,25 @@ describe('CategoryValueList with a preset group', () => {
         expect(screen.getByRole('button', { name: /add subcategory to sport/i })).toBeInTheDocument();
         // an own subcategory can be deleted, an own parent not: its children would become top-level categories
         expect(screen.getByRole('button', { name: /remove kind/i })).toBeEnabled();
-        expect(screen.getByRole('button', { name: /remove eigenes/i })).toBeDisabled();
+        // refused, but focusable, with the reason for keyboard and screen reader users
+        const removeParent = screen.getByRole('button', { name: /remove eigenes/i });
+        expect(removeParent).toHaveAttribute('aria-disabled', 'true');
+        expect(removeParent).toHaveAccessibleDescription(/would become top-level categories/i);
+        removeParent.focus();
+        expect(removeParent).toHaveFocus();
+        await userEvent.click(removeParent);
+        expect(handlers.onRemove).not.toHaveBeenCalled();
     });
 
-    it('offers no additions when nothing may be added', () => {
-        renderList(presetRules({ preset: true, presetSource: 'OWNER', extensionRule: 'NONE' }, false));
+    it('offers no additions when nothing may be added, and says why an own category cannot move', async () => {
+        const handlers = renderList(presetRules({ preset: true, presetSource: 'OWNER', extensionRule: 'NONE' }, false));
 
         expect(screen.queryByRole('button', { name: /add subcategory/i })).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /assign kind to a parent/i })).toBeDisabled();
+        const move = screen.getByRole('button', { name: /assign kind to a parent/i });
+        expect(move).toHaveAttribute('aria-disabled', 'true');
+        expect(move).toHaveAccessibleDescription(/does not allow moving own categories/i);
+        await userEvent.click(move);
+        expect(handlers.onMove).not.toHaveBeenCalled();
     });
 
     it('names the association in the lock of a category it presets', () => {

@@ -158,7 +158,12 @@
             "addNone": "Diese Gruppe lässt sich nicht ergänzen: Kategorien lassen sich nur ausblenden.",
             "addChildrenOnly": "Neue Kategorien nur als Unterkategorie: über das Plus an einer Oberkategorie.",
             "moveNone": "Die Erweiterungsregel lässt kein Verschieben eigener Kategorien zu.",
-            "removeBlocked": "Die Unterkategorien würden zu Oberkategorien; das lässt die Erweiterungsregel nicht zu."
+            "removeBlocked": "Die Unterkategorien würden zu Oberkategorien; das lässt die Erweiterungsregel nicht zu.",
+            "groupHintOwner": "Vorgabe: Admins können vorgegebene Kategorien nur ausblenden und eigene im Rahmen der Erweiterungsregel ergänzen. Name, Pflichtfeld und Bommel ändern sie nicht.",
+            "topLevelBlocked": "Die Erweiterungsregel lässt keine eigenen Oberkategorien zu.",
+            "releaseTitle": "Vorgabe aufheben?",
+            "releaseDescription": "Alle Kategorien der Gruppe werden dann eigene Kategorien, und die Erweiterungsregel entfällt. Admins können die Gruppe danach frei ändern und löschen.",
+            "releaseConfirm": "Vorgabe aufheben"
         }
     },
     "banner": {

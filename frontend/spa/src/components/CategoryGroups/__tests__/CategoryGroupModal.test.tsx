@@ -50,12 +50,21 @@ describe('CategoryGroupModal – presets', () => {
 
         expect(await screen.findByText('Sport')).toBeInTheDocument();
         expect(screen.queryByRole('switch', { name: /set as preset/i })).not.toBeInTheDocument();
-        expect(screen.getByDisplayValue('Kostenstelle')).toBeDisabled();
-        expect(screen.getByRole('switch', { name: /required/i })).toBeDisabled();
-        expect(screen.getByText(/only whoever presets it changes/i)).toBeInTheDocument();
+        // locked fields stay focusable and carry the reason
+        const name = screen.getByDisplayValue('Kostenstelle');
+        expect(name).toHaveAttribute('readonly');
+        expect(name).toHaveAccessibleDescription(/only whoever presets it changes/i);
+        const required = screen.getByRole('switch', { name: /required/i });
+        expect(required).toHaveAttribute('aria-disabled', 'true');
+        expect(required).toHaveAccessibleDescription(/only whoever presets it changes/i);
+        await userEvent.click(required);
+        expect(required).not.toBeChecked();
+        expect(screen.getByPlaceholderText(/search bommels/i)).toHaveAccessibleDescription(/only whoever presets it changes/i);
         // new categories only below a top-level one
-        expect(screen.getByRole('button', { name: /^add$/i })).toBeDisabled();
-        expect(screen.getByText(/only as subcategories/i)).toBeInTheDocument();
+        const add = screen.getByRole('button', { name: /^add$/i });
+        expect(add).toHaveAttribute('aria-disabled', 'true');
+        expect(add).toHaveAccessibleDescription(/only as subcategories/i);
+        expect(screen.getByPlaceholderText(/add category/i)).toHaveAccessibleDescription(/only as subcategories/i);
     });
 
     it('lets the owner preset a group with an extension rule', async () => {
@@ -80,6 +89,39 @@ describe('CategoryGroupModal – presets', () => {
         expect(screen.getByText(/extension rule/i)).toBeInTheDocument();
     });
 
+    it('asks before the owner releases a preset group', async () => {
+        vi.mocked(apiService.orgService.getMyPermissions).mockResolvedValue(OWNER);
+        vi.mocked(apiService.orgService.setCategoryGroupPreset).mockResolvedValue(
+            group() as Awaited<ReturnType<typeof apiService.orgService.setCategoryGroupPreset>>
+        );
+        renderModal(group({ preset: true, presetSource: 'OWNER', extensionRule: 'CHILDREN_ONLY' }));
+
+        const toggle = await screen.findByRole('switch', { name: /set as preset/i });
+        expect(toggle).toBeChecked();
+        await userEvent.click(toggle);
+
+        expect(await screen.findByText(/release the preset\?/i)).toBeInTheDocument();
+        expect(apiService.orgService.setCategoryGroupPreset).not.toHaveBeenCalled();
+        await userEvent.click(screen.getByRole('button', { name: /^release preset$/i }));
+
+        await waitFor(() => expect(apiService.orgService.setCategoryGroupPreset).toHaveBeenCalled());
+        const [id, body] = vi.mocked(apiService.orgService.setCategoryGroupPreset).mock.calls[0];
+        expect(id).toBe(7);
+        expect(body).toMatchObject({ preset: false });
+        expect(await screen.findByRole('switch', { name: /set as preset/i })).not.toBeChecked();
+    });
+
+    it('keeps the preset when the release is canceled', async () => {
+        vi.mocked(apiService.orgService.getMyPermissions).mockResolvedValue(OWNER);
+        renderModal(group({ preset: true, presetSource: 'OWNER', extensionRule: 'CHILDREN_ONLY' }));
+
+        await userEvent.click(await screen.findByRole('switch', { name: /set as preset/i }));
+        await userEvent.click(await screen.findByRole('button', { name: /^cancel$/i, hidden: false }));
+
+        expect(apiService.orgService.setCategoryGroupPreset).not.toHaveBeenCalled();
+        expect(screen.getByRole('switch', { name: /set as preset/i })).toBeChecked();
+    });
+
     it('lets the owner mark a category of a preset group as preset', async () => {
         vi.mocked(apiService.orgService.getMyPermissions).mockResolvedValue(OWNER);
         vi.mocked(apiService.orgService.setCategoryGroupValuePreset).mockResolvedValue(
@@ -101,7 +143,8 @@ describe('CategoryGroupModal – presets', () => {
 
         expect(await screen.findByText('Sport')).toBeInTheDocument();
         expect(screen.queryByRole('switch', { name: /set as preset/i })).not.toBeInTheDocument();
-        expect(screen.getByDisplayValue('Kostenstelle')).toBeDisabled();
+        expect(screen.getByDisplayValue('Kostenstelle')).toHaveAttribute('readonly');
+        expect(screen.getByDisplayValue('Kostenstelle')).toHaveAccessibleDescription(/only the association changes/i);
         expect(screen.queryByRole('button', { name: /^add$/i })).not.toBeInTheDocument();
         expect(screen.getByText(/cannot be extended/i)).toBeInTheDocument();
     });
