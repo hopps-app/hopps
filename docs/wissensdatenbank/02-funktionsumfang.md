@@ -30,7 +30,7 @@ Status-Skala siehe [README.md](README.md). Pfade relativ zu
 | KI-Auslesung (OCR) | ✅ | Azure Document Intelligence + Azure OpenAI (beide EU/West Europe): Betrag, Datum, Partner, Steuer … vorbefüllt | Service `app.hopps.az-document-ai` (Stand 2026-09-28) |
 | E-Rechnung ZUGFeRD auslesen | ✅ | XML aus PDF | Service `app.hopps.zugferd` |
 | KI-Analyse abschaltbar | ✅ | Pro Organisation (`autoAnalyzeDocuments`) oder pro Upload (`?analyze=false`) | BE `organization/domain/Organization` |
-| Prüfen/Bestätigen-Workflow | ✅ | Status `UPLOADED → ANALYZING → ANALYZED → CONFIRMED` / `FAILED`, Live-Updates per WebSocket | BE `document/domain/DocumentStatus`, `/ws/documents` |
+| Prüfen/Bestätigen-Workflow | ✅ | Status `UPLOADED → ANALYZING → ANALYZED → CONFIRMED` / `FAILED`, Live-Updates per WebSocket (Stand 2026-12-02: nur angemeldet, nur Änderungen der eigenen Organisation) | BE `document/domain/DocumentStatus`, `/ws/documents` |
 | Beleg bearbeiten (Betrag, Kategorie, Bommel, Tags, Steuer, Fälligkeit) | ✅ | Besitzer, Vorstand und Kassier:in; Leser nur lesend (Stand 2026-11-24) | `PATCH /documents/{id}`, `PATCH /transactions/{id}` |
 | Beleg löschen | ✅ | **Hartes Löschen** inkl. Datei – kein Papierkorb; nur Besitzer, Vorstand und Kassier:in (Stand 2026-11-24) | `DELETE /documents/{id}` |
 | Beleg-Detailansicht mit Vorschau | ✅ | Nach dem Buchen führt „Weiter zum nächsten Beleg“ zum nächsten ungeprüften Beleg, beim letzten schließt „Abschließen“ die Prüfung (Stand 2026-11-01) | SPA `BelegeView` ReviewDrawer, `GET /documents/{id}/file` |

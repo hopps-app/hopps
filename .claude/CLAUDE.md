@@ -62,7 +62,7 @@ Hopps ist eine cloud-basierte Open-Source Buchhaltungssoftware mit KI für gemei
 - `/upload-links/{bommelId}` - Upload-Link eines Bommels verwalten (erzeugen/neu erzeugen, widerrufen)
 - `/public/upload-links/{token}` - öffentlich (ohne Login): Upload-Seite-Infos und Beleg einreichen; rate-limitiert
 - `/health` - Health-Check
-- `/ws/documents` - WebSocket für Live-Updates zu Dokumentanalysen
+- `/ws/documents` - WebSocket für Live-Updates zu Dokumentanalysen; nur mit gültigem Token (der Browser schickt ihn als Subprotokoll `quarkus-http-upgrade#Authorization#Bearer%20<token>` neben `bearer-token-carrier`, `quarkus.websockets-next.server.propagate-subprotocol-headers`), die Organisation kommt wie bei REST aus dem Präfix (`/v/{slug}/ws/documents`) bzw. dem Default des Members, und eine Verbindung bekommt nur Änderungen ihrer Organisation (`DocumentEventUpgradeCheck`, `DocumentChangeBroadcaster`)
 
 **Features:**
 - Keycloak User Provisioning
@@ -81,7 +81,7 @@ ZUGFeRD-Rechnungsverarbeitung (XML aus PDFs extrahieren)
 - **Flyway Migrations:** `/src/main/resources/db/migration`
 - **Testdaten:** `/src/main/resources/db/testdata` (dev mode)
 - **Multi-Database:** Separate DBs für org, keycloak
-- **Schema Version:** aktuell V1.0.45 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
+- **Schema Version:** aktuell V1.0.46 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
 
 ## Frontend
 
