@@ -6,6 +6,7 @@ import app.hopps.category.api.dto.CategoryGroupCreateRequest;
 import app.hopps.category.api.dto.CategoryGroupExport;
 import app.hopps.category.api.dto.CategoryGroupImportRequest;
 import app.hopps.category.api.dto.CategoryGroupImportResponse;
+import app.hopps.category.api.dto.CategoryGroupPresetRequest;
 import app.hopps.category.api.dto.CategoryGroupReportResponse;
 import app.hopps.category.api.dto.CategoryGroupResponse;
 import app.hopps.category.api.dto.CategoryGroupTemplateDetail;
@@ -13,6 +14,7 @@ import app.hopps.category.api.dto.CategoryGroupTemplateOption;
 import app.hopps.category.api.dto.CategoryGroupUpdateRequest;
 import app.hopps.category.api.dto.CategoryGroupUsageResponse;
 import app.hopps.category.api.dto.CategoryGroupValueCreateRequest;
+import app.hopps.category.api.dto.CategoryGroupValuePresetRequest;
 import app.hopps.category.api.dto.CategoryGroupValueResponse;
 import app.hopps.category.api.dto.CategoryGroupValueUpdateRequest;
 import app.hopps.category.api.dto.CategoryValueEntry;
@@ -21,9 +23,13 @@ import app.hopps.category.api.dto.ReopenImpactRequest;
 import app.hopps.category.api.dto.ReopenImpactResponse;
 import app.hopps.category.domain.CategoryGroup;
 import app.hopps.category.domain.CategoryGroupValue;
+import app.hopps.category.domain.ExtensionRule;
+import app.hopps.category.domain.PresetSource;
 import app.hopps.category.repository.CategoryGroupRepository;
 import app.hopps.category.repository.CategoryGroupValueRepository;
+import app.hopps.category.service.CategoryChange;
 import app.hopps.category.service.CategoryGroupService;
+import app.hopps.member.domain.Member;
 import app.hopps.member.domain.Permission;
 import app.hopps.organization.domain.Organization;
 import app.hopps.shared.security.OrganizationContext;
@@ -62,6 +68,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -227,16 +234,29 @@ public class CategoryGroupResource {
     @PermissionsAllowed(Permission.Names.MANAGE_CATEGORIES)
     @Path("/{id}")
     @Transactional
-    @Operation(summary = "Update a category group", description = "Updates name, required flag and bommel assignments. Values are managed via the /values sub-resource. Optionally resets affected confirmed transactions to draft.")
+    @Operation(summary = "Update a category group", description = "Updates name, required flag and bommel assignments. Values are managed via the /values sub-resource. Optionally resets affected confirmed transactions to draft. A preset group is changed only by whoever preset it; for others, sending it unchanged is no change.")
     @APIResponse(responseCode = "200", description = "Group updated", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = CategoryGroupResponse.class)))
     @APIResponse(responseCode = "404", description = "Group not found")
+    @APIResponse(responseCode = "409", description = "The group is preset (code PRESET_LOCKED)")
     public CategoryGroupResponse update(@PathParam("id") Long id, @Valid CategoryGroupUpdateRequest request) {
         Organization org = requireOrganization();
         CategoryGroup group = requireGroup(id);
+        Member member = organizationContext.getCurrentMember();
+        Set<Bommel> bommels = resolveBommels(request.bommelIds(), org);
+
+        if (!request.name().equals(group.getName())) {
+            categoryGroupService.checkChange(group, CategoryChange.RENAME_GROUP, null, member);
+        }
+        if (request.required() != group.isRequired()) {
+            categoryGroupService.checkChange(group, CategoryChange.CHANGE_REQUIRED, null, member);
+        }
+        if (!bommels.equals(group.getBommels())) {
+            categoryGroupService.checkChange(group, CategoryChange.ASSIGN_BOMMELS, null, member);
+        }
 
         group.setName(request.name());
         group.setRequired(request.required());
-        group.setBommels(resolveBommels(request.bommelIds(), org));
+        group.setBommels(bommels);
 
         if (request.reopenAffectedTransactions()) {
             categoryGroupService.reopenTransactions(
@@ -247,14 +267,79 @@ public class CategoryGroupResource {
         return CategoryGroupResponse.from(group, valueCount);
     }
 
+    @PUT
+    @PermissionsAllowed(Permission.Names.MANAGE_CATEGORY_PRESETS)
+    @Path("/{id}/preset")
+    @Transactional
+    @Operation(operationId = "setCategoryGroupPreset", summary = "Preset a category group", description = "Presets the group with the rule for what may be added to it, or releases it. While a group is preset, those who manage categories without MANAGE_CATEGORY_PRESETS may hide its preset categories and add own ones within the rule, but not change, move or delete the preset ones, nor change or delete the group. Releasing the group makes all of its categories the organization's own and sets the rule back to FREE. Mark the preset categories via PUT /{id}/values/{valueId}/preset.")
+    @APIResponse(responseCode = "200", description = "Group preset or released", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = CategoryGroupResponse.class)))
+    @APIResponse(responseCode = "404", description = "Group not found")
+    @APIResponse(responseCode = "409", description = "The group is preset by an association (code PRESET_LOCKED)")
+    public CategoryGroupResponse setPreset(@PathParam("id") Long id, CategoryGroupPresetRequest request) {
+        CategoryGroup group = requireGroup(id);
+        if (request == null) {
+            throw new BadRequestException("Missing body");
+        }
+        categoryGroupService.checkChange(group, CategoryChange.CHANGE_PRESET, null,
+                organizationContext.getCurrentMember());
+        if (request.preset()) {
+            group.setPreset(true);
+            group.setPresetSource(PresetSource.OWNER);
+            if (request.extensionRule() != null) {
+                group.setExtensionRule(request.extensionRule());
+            }
+        } else {
+            group.setPreset(false);
+            group.setPresetSource(null);
+            group.setExtensionRule(ExtensionRule.FREE);
+            categoryGroupValueRepository.update("preset = false where categoryGroup.id = ?1", id);
+        }
+        long valueCount = categoryGroupValueRepository.count("categoryGroup.id", id);
+        return CategoryGroupResponse.from(group, valueCount);
+    }
+
+    @PUT
+    @PermissionsAllowed(Permission.Names.MANAGE_CATEGORY_PRESETS)
+    @Path("/{id}/values/{valueId}/preset")
+    @Transactional
+    @Operation(operationId = "setCategoryGroupValuePreset", summary = "Preset a category", description = "Marks a category of a preset group as preset, together with its parent, or releases it, together with its children. A released category becomes the organization's own.")
+    @APIResponse(responseCode = "200", description = "Category preset or released", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = CategoryGroupValueResponse.class)))
+    @APIResponse(responseCode = "400", description = "The group is not preset")
+    @APIResponse(responseCode = "404", description = "Group or value not found")
+    @APIResponse(responseCode = "409", description = "The group is preset by an association (code PRESET_LOCKED)")
+    public CategoryGroupValueResponse setValuePreset(@PathParam("id") Long id, @PathParam("valueId") Long valueId,
+            CategoryGroupValuePresetRequest request) {
+        CategoryGroup group = requireGroup(id);
+        CategoryGroupValue value = requireValue(id, valueId);
+        if (request == null) {
+            throw new BadRequestException("Missing body");
+        }
+        categoryGroupService.checkChange(group, CategoryChange.CHANGE_PRESET, value,
+                organizationContext.getCurrentMember());
+        if (!group.isPreset()) {
+            throw new BadRequestException("Preset the group first");
+        }
+        value.setPreset(request.preset());
+        if (request.preset()) {
+            if (value.getParent() != null) {
+                value.getParent().setPreset(true);
+            }
+        } else {
+            categoryGroupValueRepository.update("preset = false where parent.id = ?1", valueId);
+        }
+        long childCount = categoryGroupValueRepository.childCounts(List.of(valueId)).getOrDefault(valueId, 0L);
+        return CategoryGroupValueResponse.from(value, childCount);
+    }
+
     @POST
     @PermissionsAllowed(Permission.Names.MANAGE_CATEGORIES)
     @Path("/{id}/values")
     @Transactional
-    @Operation(summary = "Add values to a group", description = "Adds one or more values, optionally under a top-level value. Duplicates within the group are ignored.")
+    @Operation(summary = "Add values to a group", description = "Adds one or more values, optionally under a top-level value. Duplicates within the group are ignored. In a preset group, only what its extension rule allows can be added, unless by whoever preset it.")
     @APIResponse(responseCode = "200", description = "Values added", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = CategoryGroupResponse.class)))
     @APIResponse(responseCode = "400", description = "The parent is not a top-level value of this group")
     @APIResponse(responseCode = "404", description = "Group not found")
+    @APIResponse(responseCode = "409", description = "The extension rule of the preset group does not allow these values here (code EXTENSION_NOT_ALLOWED)")
     public CategoryGroupResponse addValues(@PathParam("id") Long id, CategoryGroupValueCreateRequest request) {
         CategoryGroup group = requireGroup(id);
         if (request != null && request.values() != null) {
@@ -265,6 +350,7 @@ public class CategoryGroupResource {
                 entries.add(CategoryValueEntry.of(parent));
             }
             request.values().forEach(value -> entries.add(new CategoryValueEntry(value, parent, null, null)));
+            categoryGroupService.checkAdditions(group, entries, organizationContext.getCurrentMember());
             categoryGroupService.addEntries(group, entries);
         }
         long valueCount = categoryGroupValueRepository.count("categoryGroup.id", id);
@@ -275,11 +361,11 @@ public class CategoryGroupResource {
     @PermissionsAllowed(Permission.Names.MANAGE_CATEGORIES)
     @Path("/{id}/values/{valueId}")
     @Transactional
-    @Operation(summary = "Update a value", description = "Moves a value in the hierarchy and sets whether it can be booked and whether it is hidden. Existing bookings keep the value either way. The value itself is not renamed: transactions store it as text.")
+    @Operation(summary = "Update a value", description = "Moves a value in the hierarchy and sets whether it can be booked and whether it is hidden. Existing bookings keep the value either way. The value itself is not renamed: transactions store it as text. A preset value can only be hidden or shown, unless by whoever preset the group; an own value in a preset group moves only to where the extension rule allows.")
     @APIResponse(responseCode = "200", description = "Value updated", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = CategoryGroupValueResponse.class)))
     @APIResponse(responseCode = "400", description = "The hierarchy would become deeper than two levels")
     @APIResponse(responseCode = "404", description = "Group or value not found")
-    @APIResponse(responseCode = "409", description = "A mandatory group would be left without any value that can be chosen")
+    @APIResponse(responseCode = "409", description = "A mandatory group would be left without any value that can be chosen; the value is preset (code PRESET_LOCKED); or the extension rule does not allow the new place (code EXTENSION_NOT_ALLOWED)")
     public CategoryGroupValueResponse updateValue(@PathParam("id") Long id, @PathParam("valueId") Long valueId,
             @Valid CategoryGroupValueUpdateRequest request) {
         CategoryGroup group = requireGroup(id);
@@ -287,16 +373,34 @@ public class CategoryGroupResource {
         long selectableBefore = categoryGroupValueRepository.countSelectable(id);
         long childCount = categoryGroupValueRepository.childCounts(List.of(valueId)).getOrDefault(valueId, 0L);
 
-        if (request.parentId() == null) {
-            value.setParent(null);
-        } else {
+        CategoryGroupValue parent = null;
+        if (request.parentId() != null) {
             if (request.parentId().equals(valueId)) {
                 throw new BadRequestException("A category cannot be its own parent");
             }
             if (childCount > 0) {
                 throw new BadRequestException("A category with children cannot be moved under another one");
             }
-            value.setParent(requireParent(id, request.parentId()));
+            parent = requireParent(id, request.parentId());
+        }
+
+        Member member = organizationContext.getCurrentMember();
+        Long currentParentId = value.getParent() == null ? null : value.getParent().getId();
+        if (!Objects.equals(currentParentId, request.parentId())) {
+            categoryGroupService.checkChange(group, CategoryChange.MOVE_VALUE, value, member);
+            categoryGroupService.checkChange(group, CategoryChange.PLACE_VALUE, parent, member);
+        }
+        if (request.bookable() != value.isBookable()) {
+            categoryGroupService.checkChange(group, CategoryChange.CHANGE_BOOKABLE, value, member);
+        }
+        if (request.hidden() != value.isHidden()) {
+            categoryGroupService.checkChange(group, CategoryChange.HIDE_VALUE, value, member);
+        }
+
+        value.setParent(parent);
+        if (parent != null && value.isPreset()) {
+            // a preset value never sits under an own one
+            parent.setPreset(true);
         }
         value.setBookable(request.bookable());
         value.setHidden(request.hidden());
@@ -312,12 +416,16 @@ public class CategoryGroupResource {
     @PermissionsAllowed(Permission.Names.MANAGE_CATEGORIES)
     @Path("/{id}/values/{valueId}")
     @Transactional
-    @Operation(summary = "Remove a value from a group", description = "Deletes a single value; its children move to the top level. Values already recorded on transactions are kept as historical text.")
+    @Operation(summary = "Remove a value from a group", description = "Deletes a single value; its children move to the top level. Values already recorded on transactions are kept as historical text. A preset value is deleted only by whoever preset the group.")
     @APIResponse(responseCode = "204", description = "Value removed")
     @APIResponse(responseCode = "404", description = "Group or value not found")
+    @APIResponse(responseCode = "409", description = "The value is preset, or holds preset values (code PRESET_LOCKED)")
     public Response removeValue(@PathParam("id") Long id, @PathParam("valueId") Long valueId) {
-        requireGroup(id);
-        categoryGroupValueRepository.delete(requireValue(id, valueId));
+        CategoryGroup group = requireGroup(id);
+        CategoryGroupValue value = requireValue(id, valueId);
+        categoryGroupService.checkChange(group, CategoryChange.DELETE_VALUE, value,
+                organizationContext.getCurrentMember());
+        categoryGroupValueRepository.delete(value);
         return Response.noContent().build();
     }
 
@@ -336,11 +444,14 @@ public class CategoryGroupResource {
     @PermissionsAllowed(Permission.Names.MANAGE_CATEGORIES)
     @Path("/{id}")
     @Transactional
-    @Operation(summary = "Delete a category group", description = "Deletes a group and its values, and removes the group's value from every transaction that carried it (draft or confirmed).")
+    @Operation(summary = "Delete a category group", description = "Deletes a group and its values, and removes the group's value from every transaction that carried it (draft or confirmed). A preset group is deleted only by whoever preset it.")
     @APIResponse(responseCode = "204", description = "Group deleted")
     @APIResponse(responseCode = "404", description = "Group not found")
+    @APIResponse(responseCode = "409", description = "The group is preset (code PRESET_LOCKED)")
     public Response delete(@PathParam("id") Long id) {
         CategoryGroup group = requireGroup(id);
+        categoryGroupService.checkChange(group, CategoryChange.DELETE_GROUP, null,
+                organizationContext.getCurrentMember());
         categoryGroupService.deleteLinkedValues(id);
         categoryGroupRepository.delete(group);
         return Response.noContent().build();
@@ -371,9 +482,10 @@ public class CategoryGroupResource {
     @PermissionsAllowed(Permission.Names.MANAGE_CATEGORIES)
     @Path("/import")
     @Transactional
-    @Operation(operationId = "importCategoryGroup", summary = "Import a category group", description = "Creates a group from an export file. If the organization already has a group from the same source, its missing categories are added instead; existing categories and the group's settings stay as they are.")
+    @Operation(operationId = "importCategoryGroup", summary = "Import a category group", description = "Creates a group from an export file. If the organization already has a group from the same source, its missing categories are added instead; existing categories and the group's settings stay as they are. A created group is no preset; extending a preset group follows its extension rule.")
     @APIResponse(responseCode = "200", description = "Import done", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = CategoryGroupImportResponse.class)))
     @APIResponse(responseCode = "400", description = "Invalid or unsupported file")
+    @APIResponse(responseCode = "409", description = "The extension rule of the preset group does not allow the file's new categories (code EXTENSION_NOT_ALLOWED)")
     public CategoryGroupImportResponse importGroup(@Valid CategoryGroupImportRequest request) {
         Organization org = requireOrganization();
         CategoryGroupExport file = request.file();
@@ -398,6 +510,9 @@ public class CategoryGroupResource {
             categoryGroupRepository.persist(group);
         }
 
+        if (!created) {
+            categoryGroupService.checkAdditions(group, file.values(), organizationContext.getCurrentMember());
+        }
         int added = categoryGroupService.addEntries(group, file.values());
 
         if (created && request.reopenAffectedTransactions()) {

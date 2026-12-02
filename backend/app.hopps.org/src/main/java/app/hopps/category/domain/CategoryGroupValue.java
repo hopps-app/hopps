@@ -48,6 +48,12 @@ public class CategoryGroupValue extends PanacheEntity {
     /** Taken out of the pickers for new bookings; existing bookings keep the value. */
     private boolean hidden;
 
+    /**
+     * Given by whoever preset the group: admins may hide it, but not delete, move or change it. Only meaningful while
+     * the group is a preset ({@link CategoryGroup#isPreset()}).
+     */
+    private boolean preset;
+
     public CategoryGroupValue() {
         // no args constructor
     }
@@ -108,6 +114,14 @@ public class CategoryGroupValue extends PanacheEntity {
 
     public void setHidden(boolean hidden) {
         this.hidden = hidden;
+    }
+
+    public boolean isPreset() {
+        return preset;
+    }
+
+    public void setPreset(boolean preset) {
+        this.preset = preset;
     }
 
     /** Hidden by its parent: hiding a parent hides its children with it. */

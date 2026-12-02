@@ -55,7 +55,7 @@ class MemberProfileResourceTest {
     }
 
     @Test
-    @DisplayName("should show a board member the bookkeeping, members and roles but not the owner's areas")
+    @DisplayName("should show a board member the bookkeeping, members, roles and categories but not the owner's areas")
     @TestSecurity(user = "bob@example.test")
     @OidcSecurity(claims = @Claim(key = "sub", value = "00000000-0000-0000-0000-000000000023"))
     void shouldReturnBoardPermissions() {
@@ -66,7 +66,7 @@ class MemberProfileResourceTest {
                 .statusCode(200)
                 .body("role", is("ADMIN"))
                 .body("permissions", containsInAnyOrder("VIEW_BOOKKEEPING", "EDIT_BOOKKEEPING", "MANAGE_MEMBERS",
-                        "MANAGE_ROLES"));
+                        "MANAGE_ROLES", "MANAGE_CATEGORIES"));
     }
 
     @Test
