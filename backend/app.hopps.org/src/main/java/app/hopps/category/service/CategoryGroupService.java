@@ -245,9 +245,13 @@ public class CategoryGroupService {
 
     /**
      * Whether an own value may be put at a place: under {@link ExtensionRule#CHILDREN_ONLY} under any top-level value,
-     * preset or own (that leaves the top level as it is), under {@link ExtensionRule#NONE} nowhere.
+     * preset or own (that leaves the top level as it is), under {@link ExtensionRule#NONE} nowhere. Also decides what a
+     * sub-association may add to an association's preset.
+     *
+     * @throws ExtensionNotAllowedException
+     *             (409) if the rule does not allow it
      */
-    private static void checkPlace(ExtensionRule rule, boolean topLevel) {
+    public static void checkPlace(ExtensionRule rule, boolean topLevel) {
         boolean allowed = switch (rule) {
             case NONE -> false;
             case CHILDREN_ONLY -> !topLevel;

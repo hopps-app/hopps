@@ -118,8 +118,10 @@ public class CategoryGroupResource {
 
         List<Long> ids = groups.stream().map(CategoryGroup::getId).toList();
         Map<Long, Long> counts = categoryGroupRepository.valueCountsByGroup(ids);
+        Map<Long, String> verbandNames = categoryGroupRepository.presetVerbandNames(ids);
         return groups.stream()
-                .map(g -> CategoryGroupResponse.from(g, counts.getOrDefault(g.getId(), 0L)))
+                .map(g -> CategoryGroupResponse.from(g, counts.getOrDefault(g.getId(), 0L),
+                        verbandNames.get(g.getId())))
                 .toList();
     }
 
@@ -226,7 +228,7 @@ public class CategoryGroupResource {
 
         long valueCount = group.getValues().size();
         return Response.status(Response.Status.CREATED)
-                .entity(CategoryGroupResponse.from(group, valueCount))
+                .entity(response(group, valueCount))
                 .build();
     }
 
@@ -264,7 +266,7 @@ public class CategoryGroupResource {
         }
 
         long valueCount = categoryGroupValueRepository.count("categoryGroup.id", id);
-        return CategoryGroupResponse.from(group, valueCount);
+        return response(group, valueCount);
     }
 
     @PUT
@@ -295,7 +297,7 @@ public class CategoryGroupResource {
             categoryGroupValueRepository.update("preset = false where categoryGroup.id = ?1", id);
         }
         long valueCount = categoryGroupValueRepository.count("categoryGroup.id", id);
-        return CategoryGroupResponse.from(group, valueCount);
+        return response(group, valueCount);
     }
 
     @PUT
@@ -354,7 +356,7 @@ public class CategoryGroupResource {
             categoryGroupService.addEntries(group, entries);
         }
         long valueCount = categoryGroupValueRepository.count("categoryGroup.id", id);
-        return CategoryGroupResponse.from(group, valueCount);
+        return response(group, valueCount);
     }
 
     @PUT
@@ -521,7 +523,7 @@ public class CategoryGroupResource {
         }
 
         long valueCount = categoryGroupValueRepository.count("categoryGroup.id", group.getId());
-        return new CategoryGroupImportResponse(CategoryGroupResponse.from(group, valueCount), created, added);
+        return new CategoryGroupImportResponse(response(group, valueCount), created, added);
     }
 
     @POST
@@ -574,6 +576,14 @@ public class CategoryGroupResource {
     }
 
     // ── helpers ────────────────────────────────────────────────────────────────
+
+    /** The response for one group, naming the association for a group it presets. */
+    private CategoryGroupResponse response(CategoryGroup group, long valueCount) {
+        String verbandName = group.getPresetSource() == PresetSource.VERBAND
+                ? categoryGroupRepository.presetVerbandNames(List.of(group.getId())).get(group.getId())
+                : null;
+        return CategoryGroupResponse.from(group, valueCount, verbandName);
+    }
 
     private Organization requireOrganization() {
         Organization org = organizationContext.getCurrentOrganization();

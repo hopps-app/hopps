@@ -54,6 +54,15 @@ public class CategoryGroupValue extends PanacheEntity {
      */
     private boolean preset;
 
+    /**
+     * The value of an association's template this one was copied from, while the group is preset by an association
+     * ({@code verband_category_value}); null for an own value. Plain id: the category slice knows nothing of
+     * associations.
+     */
+    @Column(name = "source_value_id")
+    @JsonIgnore
+    private Long sourceValueId;
+
     public CategoryGroupValue() {
         // no args constructor
     }
@@ -122,6 +131,14 @@ public class CategoryGroupValue extends PanacheEntity {
 
     public void setPreset(boolean preset) {
         this.preset = preset;
+    }
+
+    public Long getSourceValueId() {
+        return sourceValueId;
+    }
+
+    public void setSourceValueId(Long sourceValueId) {
+        this.sourceValueId = sourceValueId;
     }
 
     /** Hidden by its parent: hiding a parent hides its children with it. */

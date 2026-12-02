@@ -1,0 +1,716 @@
+package app.hopps.verband;
+
+import app.hopps.category.api.dto.CategoryValueEntry;
+import app.hopps.category.domain.CategoryGroup;
+import app.hopps.category.domain.CategoryGroupValue;
+import app.hopps.category.domain.ExtensionRule;
+import app.hopps.category.domain.PresetSource;
+import app.hopps.category.repository.CategoryGroupRepository;
+import app.hopps.category.repository.CategoryGroupValueRepository;
+import app.hopps.member.domain.Member;
+import app.hopps.member.domain.MemberStatus;
+import app.hopps.member.domain.Role;
+import app.hopps.member.repository.MemberRepository;
+import app.hopps.organization.domain.Organization;
+import app.hopps.organization.repository.OrganizationRepository;
+import app.hopps.shared.bootstrap.TestdataBootstrapper;
+import app.hopps.transaction.domain.Transaction;
+import app.hopps.transaction.domain.TransactionStatus;
+import app.hopps.transaction.repository.TransactionRepository;
+import app.hopps.verband.api.dto.AdminVerbandUpdateInput;
+import app.hopps.verband.api.dto.VerbandCategoryGroupCreateRequest;
+import app.hopps.verband.domain.Verband;
+import app.hopps.verband.domain.VerbandCategoryValue;
+import app.hopps.verband.domain.VerbandManager;
+import app.hopps.verband.repository.VerbandManagerRepository;
+import app.hopps.verband.repository.VerbandRepository;
+import app.hopps.verband.service.VerbandAdminService;
+import app.hopps.verband.service.VerbandPresetService;
+import io.quarkus.narayana.jta.QuarkusTransaction;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import io.quarkus.test.security.oidc.Claim;
+import io.quarkus.test.security.oidc.OidcSecurity;
+import io.restassured.response.ExtractableResponse;
+import io.restassured.response.Response;
+import jakarta.inject.Inject;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static io.restassured.RestAssured.given;
+import static io.restassured.http.ContentType.JSON;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Category groups an association presets for every organization below it ({@code /verbaende/{slug}/category-groups}),
+ * and how every change is synced into the copies in the organizations.
+ * <p>
+ * Fixture: association "landesverband-test" (L) with the sub-association "bezirk-test" (B). kaeltekrieger belongs to B,
+ * buehnefrei-ev (with its confirmed transactions; Bob is an admin there, Alice became one) belongs to L,
+ * gruenes-herz-ev belongs to no association. Mara manages L and is a member nowhere; Annekathrin is a member of
+ * kaeltekrieger and manages nothing unless a test appoints her.
+ */
+@QuarkusTest
+@TestSecurity(user = VerbandPresetTests.MARA_EMAIL)
+@OidcSecurity(claims = @Claim(key = "sub", value = VerbandPresetTests.MARA_SUB))
+class VerbandPresetTests {
+
+    static final String MARA_EMAIL = "mara.manager@example.test";
+    static final String MARA_SUB = "00000000-0000-0000-0000-000000000901";
+    static final String ANNEKATHRIN_EMAIL = "annekathrinfeldhoff@inter-mail.none";
+    static final String ANNEKATHRIN_SUB = "00000000-0000-0000-0000-000000000010";
+    static final String BOB_EMAIL = "bob@example.test";
+    static final String BOB_SUB = "00000000-0000-0000-0000-000000000023";
+
+    private static final String LANDESVERBAND = "landesverband-test";
+    private static final String BEZIRK = "bezirk-test";
+    private static final String KAELTEKRIEGER = "kaeltekrieger";
+    private static final String BUEHNEFREI = "buehnefrei-ev";
+    private static final String GRUENES_HERZ = "gruenes-herz-ev";
+
+    /** Rule CHILDREN_ONLY: "Verwaltung", "Jugend" with the child "Fußball". */
+    private static final String KOSTENSTELLEN = """
+            {"name":"Kostenstellen","required":false,"extensionRule":"CHILDREN_ONLY","values":[
+              {"value":"Verwaltung"},{"value":"Jugend"},{"value":"Fußball","parent":"Jugend"}]}
+            """;
+
+    @Inject
+    Flyway flyway;
+
+    @Inject
+    TestdataBootstrapper testdataBootstrapper;
+
+    @Inject
+    OrganizationRepository organizationRepository;
+
+    @Inject
+    MemberRepository memberRepository;
+
+    @Inject
+    VerbandRepository verbandRepository;
+
+    @Inject
+    VerbandManagerRepository verbandManagerRepository;
+
+    @Inject
+    CategoryGroupRepository categoryGroupRepository;
+
+    @Inject
+    CategoryGroupValueRepository categoryGroupValueRepository;
+
+    @Inject
+    TransactionRepository transactionRepository;
+
+    @Inject
+    VerbandAdminService verbandAdminService;
+
+    @Inject
+    VerbandPresetService verbandPresetService;
+
+    @BeforeEach
+    void setUp() {
+        flyway.clean();
+        flyway.migrate();
+        testdataBootstrapper.loadTestdata();
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            Verband landesverband = new Verband("Landesverband Test", LANDESVERBAND, null);
+            verbandRepository.persist(landesverband);
+            Verband bezirk = new Verband("Bezirk Test", BEZIRK, landesverband);
+            verbandRepository.persist(bezirk);
+
+            Organization kaeltekrieger = organizationRepository.findBySlug(KAELTEKRIEGER);
+            kaeltekrieger.setVerband(bezirk);
+            memberRepository.findByEmail("h1978@company.none").changeRole(kaeltekrieger, Role.ADMIN);
+            Organization buehnefrei = organizationRepository.findBySlug(BUEHNEFREI);
+            buehnefrei.setVerband(landesverband);
+            memberRepository.findByEmail("alice@example.test").changeRole(buehnefrei, Role.ADMIN);
+
+            Member mara = new Member();
+            mara.setEmail(MARA_EMAIL);
+            mara.setFirstName("Mara");
+            mara.setLastName("Manager");
+            mara.setKeycloakId(MARA_SUB);
+            mara.setStatus(MemberStatus.ACTIVE);
+            memberRepository.persist(mara);
+            verbandManagerRepository.persist(new VerbandManager(landesverband, mara));
+        });
+    }
+
+    @AfterEach
+    void cleanup() {
+        // leave an empty database behind, as other test classes expect
+        flyway.clean();
+        flyway.migrate();
+    }
+
+    // --- creating and reading -----------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("a new preset appears in every organization below the association, from the root bommel")
+    void createdPresetAppearsBelow() {
+        long id = create(LANDESVERBAND, KOSTENSTELLEN);
+
+        for (String slug : List.of(KAELTEKRIEGER, BUEHNEFREI)) {
+            CategoryGroup copy = copy(slug, "Kostenstellen");
+            assertNotNull(copy, slug);
+            assertTrue(copy.isPreset());
+            assertEquals(PresetSource.VERBAND, copy.getPresetSource());
+            assertEquals(ExtensionRule.CHILDREN_ONLY, copy.getExtensionRule());
+            Map<String, CategoryGroupValue> values = values(copy.getId());
+            assertEquals(3, values.size());
+            assertTrue(values.values().stream().allMatch(v -> v.isPreset() && v.getSourceValueId() != null));
+            assertEquals("Jugend", values.get("Fußball").getParent().getValue());
+        }
+        assertNull(copy(GRUENES_HERZ, "Kostenstellen"));
+        assertEquals(rootBommelId(BUEHNEFREI), single(copy(BUEHNEFREI, "Kostenstellen").getId()));
+
+        given().get("/verbaende/" + LANDESVERBAND + "/category-groups")
+                .then()
+                .statusCode(200)
+                .body("id", contains((int) id))
+                .body("[0].inherited", is(false))
+                .body("[0].extensionRule", is("CHILDREN_ONLY"))
+                .body("[0].verband.slug", is(LANDESVERBAND))
+                .body("[0].values.value", contains("Verwaltung", "Jugend", "Fußball"));
+    }
+
+    @Test
+    @DisplayName("in the organization the group names the association and cannot be changed, only extended per rule")
+    void copyIsLockedInTheOrganization() {
+        create(LANDESVERBAND, KOSTENSTELLEN);
+        long copyId = copy(BUEHNEFREI, "Kostenstellen").getId();
+        Map<String, CategoryGroupValue> values = values(copyId);
+        String org = "/v/" + BUEHNEFREI + "/category-groups";
+
+        given().get(org)
+                .then()
+                .statusCode(200)
+                .body("find { it.name == 'Kostenstellen' }.presetSource", is("VERBAND"))
+                .body("find { it.name == 'Kostenstellen' }.presetVerbandName", is("Landesverband Test"));
+
+        // even the association's managers, who act as owners there, change the copy only through the association
+        given().contentType(JSON)
+                .body("{\"name\":\"Anders\",\"required\":false,\"bommelIds\":[" + rootBommelId(BUEHNEFREI) + "]}")
+                .put(org + "/" + copyId)
+                .then()
+                .statusCode(409)
+                .body("code", is("PRESET_LOCKED"));
+        given().delete(org + "/" + copyId).then().statusCode(409).body("code", is("PRESET_LOCKED"));
+        given().delete(org + "/" + copyId + "/values/" + values.get("Fußball").getId())
+                .then()
+                .statusCode(409)
+                .body("code", is("PRESET_LOCKED"));
+        given().contentType(JSON)
+                .body("{\"values\":[\"Eigenes\"]}")
+                .post(org + "/" + copyId + "/values")
+                .then()
+                .statusCode(409)
+                .body("code", is("EXTENSION_NOT_ALLOWED"));
+        given().contentType(JSON)
+                .body("{\"values\":[\"Handball\"],\"parentId\":" + values.get("Jugend").getId() + "}")
+                .post(org + "/" + copyId + "/values")
+                .then()
+                .statusCode(200);
+        given().contentType(JSON)
+                .body("{\"parentId\":null,\"bookable\":true,\"hidden\":true}")
+                .put(org + "/" + copyId + "/values/" + values.get("Verwaltung").getId())
+                .then()
+                .statusCode(200);
+        assertTrue(values(copyId).get("Verwaltung").isHidden());
+    }
+
+    // --- sync -----------------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("a new value takes over an own value of the same text, moves it under its parent, bookings stay")
+    void newValueTakesOverOwnValue() {
+        long id = create(LANDESVERBAND, KOSTENSTELLEN);
+        long copyId = copy(BUEHNEFREI, "Kostenstellen").getId();
+        long ownId = addOwn(BUEHNEFREI, copyId, "Sommerfest", values(copyId).get("Jugend").getId());
+        book(1L, copyId, "Sommerfest");
+
+        long verwaltung = templateValueId(id, "Verwaltung");
+        given().contentType(JSON)
+                .body("{\"values\":[\"Sommerfest\"],\"parentId\":" + verwaltung + "}")
+                .post(groups(LANDESVERBAND) + "/" + id + "/values")
+                .then()
+                .statusCode(200);
+
+        CategoryGroupValue taken = values(copyId).get("Sommerfest");
+        assertEquals(ownId, taken.getId());
+        assertTrue(taken.isPreset());
+        assertEquals("Verwaltung", taken.getParent().getValue());
+        assertEquals("Sommerfest", booked(1L, copyId));
+        assertTrue(values(copy(KAELTEKRIEGER, "Kostenstellen").getId()).containsKey("Sommerfest"));
+    }
+
+    @Test
+    @DisplayName("a moved value moves everywhere, and own children of a value that gets a parent come along")
+    void movedValueMovesEverywhere() {
+        long id = create(LANDESVERBAND, KOSTENSTELLEN);
+        long copyId = copy(BUEHNEFREI, "Kostenstellen").getId();
+        addOwn(BUEHNEFREI, copyId, "Büro", values(copyId).get("Verwaltung").getId());
+
+        given().contentType(JSON)
+                .body("{\"parentId\":null,\"bookable\":false}")
+                .put(groups(LANDESVERBAND) + "/" + id + "/values/" + templateValueId(id, "Fußball"))
+                .then()
+                .statusCode(200);
+        given().contentType(JSON)
+                .body("{\"parentId\":" + templateValueId(id, "Jugend") + ",\"bookable\":true}")
+                .put(groups(LANDESVERBAND) + "/" + id + "/values/" + templateValueId(id, "Verwaltung"))
+                .then()
+                .statusCode(200);
+
+        Map<String, CategoryGroupValue> values = values(copyId);
+        assertNull(values.get("Fußball").getParent());
+        assertFalse(values.get("Fußball").isBookable());
+        assertEquals("Jugend", values.get("Verwaltung").getParent().getValue());
+        assertEquals("Jugend", values.get("Büro").getParent().getValue());
+        assertNull(values(copy(KAELTEKRIEGER, "Kostenstellen").getId()).get("Fußball").getParent());
+    }
+
+    @Test
+    @DisplayName("a withdrawn value becomes an own, hidden value, bookings keep it, later organizations never get it")
+    void withdrawnValueBecomesOwnAndHidden() {
+        long id = create(LANDESVERBAND, KOSTENSTELLEN);
+        long copyId = copy(BUEHNEFREI, "Kostenstellen").getId();
+        book(1L, copyId, "Fußball");
+
+        given().delete(groups(LANDESVERBAND) + "/" + id + "/values/" + templateValueId(id, "Fußball"))
+                .then()
+                .statusCode(204);
+
+        CategoryGroupValue fussball = values(copyId).get("Fußball");
+        assertFalse(fussball.isPreset());
+        assertNull(fussball.getSourceValueId());
+        assertTrue(fussball.isHidden());
+        assertEquals("Fußball", booked(1L, copyId));
+        assertTrue(QuarkusTransaction.requiringNew()
+                .call(() -> VerbandCategoryValue.<VerbandCategoryValue> find("value", "Fußball")
+                        .firstResult()
+                        .isWithdrawn()));
+        given().get(groups(LANDESVERBAND)).then().body("[0].values.value", not(hasItem("Fußball")));
+
+        given().contentType(JSON)
+                .body("{\"name\":\"KG Nord e.V.\",\"slug\":\"kg-nord\",\"type\":\"EINGETRAGENER_VEREIN\",\"country\":\"DE\"}")
+                .post("/verbaende/" + LANDESVERBAND + "/vereine")
+                .then()
+                .statusCode(201);
+        assertEquals(Map.of("Verwaltung", true, "Jugend", true).keySet(),
+                values(copy("kg-nord", "Kostenstellen").getId()).keySet());
+    }
+
+    @Test
+    @DisplayName("a stricter rule keeps the own values that are there, but allows no new ones")
+    void stricterRuleKeepsOwnValues() {
+        long id = create(LANDESVERBAND, """
+                {"name":"Projekte","extensionRule":"FREE","values":[{"value":"Sommerfest"}]}
+                """);
+        long copyId = copy(BUEHNEFREI, "Projekte").getId();
+        addOwn(BUEHNEFREI, copyId, "Eigenes", null);
+
+        given().contentType(JSON)
+                .body("{\"name\":\"Projekte\",\"required\":false,\"extensionRule\":\"CHILDREN_ONLY\"}")
+                .put(groups(LANDESVERBAND) + "/" + id)
+                .then()
+                .statusCode(200)
+                .body("extensionRule", is("CHILDREN_ONLY"));
+
+        assertEquals(ExtensionRule.CHILDREN_ONLY, copy(BUEHNEFREI, "Projekte").getExtensionRule());
+        assertTrue(values(copyId).containsKey("Eigenes"));
+        given().contentType(JSON)
+                .body("{\"values\":[\"Noch eins\"]}")
+                .post("/v/" + BUEHNEFREI + "/category-groups/" + copyId + "/values")
+                .then()
+                .statusCode(409)
+                .body("code", is("EXTENSION_NOT_ALLOWED"));
+    }
+
+    @Test
+    @DisplayName("making a preset mandatory shows the confirmed bookings it affects and needs a confirmation")
+    void mandatoryNeedsConfirmation() {
+        long id = create(LANDESVERBAND, KOSTENSTELLEN);
+        long copyId = copy(BUEHNEFREI, "Kostenstellen").getId();
+        book(1L, copyId, "Verwaltung");
+        long confirmed = confirmedWithBommel(BUEHNEFREI);
+        assertTrue(confirmed > 1);
+
+        given().contentType(JSON)
+                .body("{\"required\":true}")
+                .post(groups(LANDESVERBAND) + "/" + id + "/impact")
+                .then()
+                .statusCode(200)
+                .body("affectedCount", is((int) confirmed - 1))
+                .body("organizationCount", is(1));
+
+        given().contentType(JSON)
+                .body("{\"name\":\"Kostenstellen\",\"required\":true,\"extensionRule\":\"CHILDREN_ONLY\"}")
+                .put(groups(LANDESVERBAND) + "/" + id)
+                .then()
+                .statusCode(409)
+                .body("code", is("REOPEN_CONFIRMATION_REQUIRED"))
+                .body("affectedCount", is((int) confirmed - 1));
+        assertFalse(copy(BUEHNEFREI, "Kostenstellen").isRequired());
+        assertEquals(confirmed, confirmedWithBommel(BUEHNEFREI));
+
+        given().contentType(JSON)
+                .body("{\"name\":\"Kostenstellen\",\"required\":true,\"extensionRule\":\"CHILDREN_ONLY\",\"confirmReopen\":true}")
+                .put(groups(LANDESVERBAND) + "/" + id)
+                .then()
+                .statusCode(200)
+                .body("required", is(true));
+        assertTrue(copy(BUEHNEFREI, "Kostenstellen").isRequired());
+        assertTrue(copy(KAELTEKRIEGER, "Kostenstellen").isRequired());
+        assertEquals(1, confirmedWithBommel(BUEHNEFREI));
+    }
+
+    @Test
+    @DisplayName("withdrawing a group turns the copies into own groups with own values, bookings stay")
+    void withdrawnGroupBecomesOwn() {
+        long id = create(LANDESVERBAND, KOSTENSTELLEN);
+        long copyId = copy(BUEHNEFREI, "Kostenstellen").getId();
+        book(1L, copyId, "Jugend");
+
+        given().delete(groups(LANDESVERBAND) + "/" + id).then().statusCode(204);
+
+        CategoryGroup own = copy(BUEHNEFREI, "Kostenstellen");
+        assertEquals(copyId, own.getId());
+        assertFalse(own.isPreset());
+        assertNull(own.getPresetSource());
+        assertEquals(ExtensionRule.FREE, own.getExtensionRule());
+        assertTrue(values(copyId).values()
+                .stream()
+                .noneMatch(v -> v.isPreset() || v.isHidden() || v.getSourceValueId() != null));
+        assertEquals("Jugend", booked(1L, copyId));
+        given().get(groups(LANDESVERBAND)).then().statusCode(200).body("$", org.hamcrest.Matchers.empty());
+    }
+
+    // --- nested associations --------------------------------------------------------------------------------------
+
+    @Test
+    @TestSecurity(user = ANNEKATHRIN_EMAIL)
+    @OidcSecurity(claims = @Claim(key = "sub", value = ANNEKATHRIN_SUB))
+    @DisplayName("a sub-association extends a preset from above within its rule and may only make the rule stricter")
+    void subAssociationExtendsWithinTheRule() {
+        long id = createKostenstellenAsMara(LANDESVERBAND);
+        appoint(BEZIRK, "annekathrinfeldhoff@inter-mail.none");
+        String bezirk = groups(BEZIRK) + "/" + id;
+
+        given().get(groups(BEZIRK))
+                .then()
+                .statusCode(200)
+                .body("[0].inherited", is(true))
+                .body("[0].verband.slug", is(LANDESVERBAND))
+                .body("[0].inheritedExtensionRule", is("CHILDREN_ONLY"))
+                .body("[0].values.inherited", org.hamcrest.Matchers.everyItem(is(true)));
+        given().get(groups(LANDESVERBAND)).then().statusCode(404);
+
+        given().contentType(JSON)
+                .body("{\"values\":[\"Eigene Oberkategorie\"]}")
+                .post(bezirk + "/values")
+                .then()
+                .statusCode(409)
+                .body("code", is("EXTENSION_NOT_ALLOWED"));
+        given().contentType(JSON)
+                .body("{\"values\":[\"Eishockey\"],\"parentId\":" + templateValueId(id, "Jugend") + "}")
+                .post(bezirk + "/values")
+                .then()
+                .statusCode(200)
+                .body("values.find { it.value == 'Eishockey' }.inherited", is(false));
+
+        assertTrue(values(copy(KAELTEKRIEGER, "Kostenstellen").getId()).get("Eishockey").isPreset());
+        assertFalse(values(copy(BUEHNEFREI, "Kostenstellen").getId()).containsKey("Eishockey"));
+
+        // what comes from above is locked
+        given().delete(bezirk + "/values/" + templateValueId(id, "Jugend"))
+                .then()
+                .statusCode(409)
+                .body("code", is("PRESET_LOCKED"));
+        given().delete(bezirk).then().statusCode(409).body("code", is("PRESET_LOCKED"));
+        given().contentType(JSON)
+                .body("{\"name\":\"Anders\",\"required\":false,\"extensionRule\":\"CHILDREN_ONLY\"}")
+                .put(bezirk)
+                .then()
+                .statusCode(409)
+                .body("code", is("PRESET_LOCKED"));
+
+        // the rule only gets stricter downwards
+        given().contentType(JSON)
+                .body("{\"name\":\"Kostenstellen\",\"required\":false,\"extensionRule\":\"FREE\"}")
+                .put(bezirk)
+                .then()
+                .statusCode(400);
+        given().contentType(JSON)
+                .body("{\"name\":\"Kostenstellen\",\"required\":false,\"extensionRule\":\"NONE\"}")
+                .put(bezirk)
+                .then()
+                .statusCode(200)
+                .body("extensionRule", is("NONE"));
+        assertEquals(ExtensionRule.NONE, copy(KAELTEKRIEGER, "Kostenstellen").getExtensionRule());
+        assertEquals(ExtensionRule.CHILDREN_ONLY, copy(BUEHNEFREI, "Kostenstellen").getExtensionRule());
+    }
+
+    @Test
+    @DisplayName("a value the association adds that a sub-association has already becomes the association's")
+    void associationTakesOverAValueFromBelow() {
+        long id = create(LANDESVERBAND, KOSTENSTELLEN);
+        long jugend = templateValueId(id, "Jugend");
+        given().contentType(JSON)
+                .body("{\"values\":[\"Eishockey\"],\"parentId\":" + jugend + "}")
+                .post(groups(BEZIRK) + "/" + id + "/values")
+                .then()
+                .statusCode(200);
+        long kaelteCopy = copy(KAELTEKRIEGER, "Kostenstellen").getId();
+        long before = values(kaelteCopy).get("Eishockey").getId();
+
+        given().contentType(JSON)
+                .body("{\"values\":[\"Eishockey\"],\"parentId\":" + jugend + "}")
+                .post(groups(LANDESVERBAND) + "/" + id + "/values")
+                .then()
+                .statusCode(200)
+                .body("values.find { it.value == 'Eishockey' }.inherited", is(false));
+
+        assertEquals(before, values(kaelteCopy).get("Eishockey").getId());
+        assertTrue(values(copy(BUEHNEFREI, "Kostenstellen").getId()).get("Eishockey").isPreset());
+    }
+
+    @Test
+    @DisplayName("moving an association brings its organizations the presets of its new place, and lets go the old")
+    void movingAnAssociationResyncs() {
+        create(LANDESVERBAND, KOSTENSTELLEN);
+        verbandAdminService.update(BEZIRK, new AdminVerbandUpdateInput("Bezirk Test", null));
+
+        CategoryGroup released = copy(KAELTEKRIEGER, "Kostenstellen");
+        assertFalse(released.isPreset());
+        assertTrue(values(released.getId()).values().stream().noneMatch(CategoryGroupValue::isPreset));
+    }
+
+    // --- organizations joining and leaving ------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("an organization created in a sub-association gets the presets of every association above")
+    void createdOrganizationGetsAllPresets() {
+        long id = create(LANDESVERBAND, KOSTENSTELLEN);
+        given().contentType(JSON)
+                .body("{\"values\":[\"Eishockey\"],\"parentId\":" + templateValueId(id, "Jugend") + "}")
+                .post(groups(BEZIRK) + "/" + id + "/values")
+                .then()
+                .statusCode(200);
+        create(BEZIRK, "{\"name\":\"Turniere\",\"values\":[{\"value\":\"Pokal\"}]}");
+
+        given().contentType(JSON)
+                .body("{\"name\":\"KG Süd e.V.\",\"slug\":\"kg-sued\",\"type\":\"EINGETRAGENER_VEREIN\",\"country\":\"DE\"}")
+                .post("/verbaende/" + BEZIRK + "/vereine")
+                .then()
+                .statusCode(201);
+
+        assertEquals(4, values(copy("kg-sued", "Kostenstellen").getId()).size());
+        assertTrue(copy("kg-sued", "Turniere").isPreset());
+        assertNull(copy(BUEHNEFREI, "Turniere"));
+    }
+
+    @Test
+    @DisplayName("attaching an organization adopts the presets; an own group of the same name gets \"(alt)\"")
+    void attachingAdoptsPresets() {
+        create(LANDESVERBAND, KOSTENSTELLEN);
+        QuarkusTransaction.requiringNew().run(() -> {
+            Organization gruenesHerz = organizationRepository.findBySlug(GRUENES_HERZ);
+            CategoryGroup own = new CategoryGroup();
+            own.setName("Kostenstellen");
+            own.setOrganization(gruenesHerz);
+            categoryGroupRepository.persist(own);
+        });
+
+        verbandAdminService.attach(LANDESVERBAND, organizationId(GRUENES_HERZ));
+
+        assertTrue(copy(GRUENES_HERZ, "Kostenstellen").isPreset());
+        CategoryGroup old = copy(GRUENES_HERZ, "Kostenstellen (alt)");
+        assertNotNull(old);
+        assertFalse(old.isPreset());
+    }
+
+    @Test
+    @DisplayName("detaching an organization turns its association groups into own groups, bookings stay")
+    void detachingReleasesPresets() {
+        create(LANDESVERBAND, KOSTENSTELLEN);
+        long copyId = copy(BUEHNEFREI, "Kostenstellen").getId();
+        book(1L, copyId, "Fußball");
+        long bob = QuarkusTransaction.requiringNew().call(() -> memberRepository.findByEmail(BOB_EMAIL).id);
+
+        verbandAdminService.detach(LANDESVERBAND, organizationId(BUEHNEFREI), bob);
+
+        CategoryGroup own = copy(BUEHNEFREI, "Kostenstellen");
+        assertFalse(own.isPreset());
+        assertEquals(ExtensionRule.FREE, own.getExtensionRule());
+        assertTrue(values(copyId).values().stream().noneMatch(v -> v.isPreset() || v.isHidden()));
+        assertEquals("Fußball", booked(1L, copyId));
+    }
+
+    // --- access ---------------------------------------------------------------------------------------------------
+
+    @Test
+    @TestSecurity(user = ANNEKATHRIN_EMAIL)
+    @OidcSecurity(claims = @Claim(key = "sub", value = ANNEKATHRIN_SUB))
+    @DisplayName("answers 404 to anyone who does not manage the association")
+    void outsidersGetNotFound() {
+        long id = createKostenstellenAsMara(LANDESVERBAND);
+        String base = groups(LANDESVERBAND);
+
+        given().get(base).then().statusCode(404);
+        given().contentType(JSON).body(KOSTENSTELLEN).post(base).then().statusCode(404);
+        given().contentType(JSON)
+                .body("{\"name\":\"X\",\"required\":true,\"extensionRule\":\"FREE\"}")
+                .put(base + "/" + id)
+                .then()
+                .statusCode(404);
+        given().contentType(JSON).body("{\"values\":[\"X\"]}").post(base + "/" + id + "/values").then().statusCode(404);
+        given().delete(base + "/" + id + "/values/" + templateValueId(id, "Jugend")).then().statusCode(404);
+        given().contentType(JSON).body("{\"required\":true}").post(base + "/" + id + "/impact").then().statusCode(404);
+        given().delete(base + "/" + id).then().statusCode(404);
+        assertNotNull(copy(BUEHNEFREI, "Kostenstellen"));
+        assertTrue(copy(BUEHNEFREI, "Kostenstellen").isPreset());
+    }
+
+    @Test
+    @DisplayName("a group of another association answers 404")
+    void groupOfAnotherAssociationIsNotFound() {
+        long id = create(BEZIRK, "{\"name\":\"Turniere\",\"values\":[{\"value\":\"Pokal\"}]}");
+        given().delete(groups(LANDESVERBAND) + "/" + id).then().statusCode(404);
+        given().get(groups(LANDESVERBAND)).then().statusCode(200).body("name", not(hasItem("Turniere")));
+        given().get(groups(BEZIRK))
+                .then()
+                .statusCode(200)
+                .body("name", containsInAnyOrder("Turniere"))
+                .body("[0].inheritedExtensionRule", nullValue());
+    }
+
+    // --- helpers --------------------------------------------------------------------------------------------------
+
+    private static String groups(String slug) {
+        return "/verbaende/" + slug + "/category-groups";
+    }
+
+    private long create(String slug, String body) {
+        ExtractableResponse<Response> response = given().contentType(JSON)
+                .body(body)
+                .post(groups(slug))
+                .then()
+                .statusCode(201)
+                .extract();
+        return response.jsonPath().getLong("id");
+    }
+
+    /** Creates the preset "Kostenstellen" in the association as Mara, from a test that runs as somebody else. */
+    private long createKostenstellenAsMara(String slug) {
+        Member mara = QuarkusTransaction.requiringNew().call(() -> memberRepository.findByEmail(MARA_EMAIL));
+        return verbandPresetService.create(mara, slug, new VerbandCategoryGroupCreateRequest("Kostenstellen", false,
+                ExtensionRule.CHILDREN_ONLY,
+                List.of(CategoryValueEntry.of("Verwaltung"), CategoryValueEntry.of("Jugend"),
+                        new CategoryValueEntry("Fußball", "Jugend", null, null)),
+                false)).id();
+    }
+
+    private long templateValueId(long groupId, String text) {
+        return QuarkusTransaction.requiringNew()
+                .call(() -> VerbandCategoryValue.<VerbandCategoryValue> find("group.id = ?1 and value = ?2", groupId,
+                        text).firstResult().getId());
+    }
+
+    private CategoryGroup copy(String slug, String name) {
+        return QuarkusTransaction.requiringNew()
+                .call(() -> categoryGroupRepository.find("organization.slug = ?1 and name = ?2", slug, name)
+                        .firstResult());
+    }
+
+    private Map<String, CategoryGroupValue> values(long groupId) {
+        return QuarkusTransaction.requiringNew().call(() -> {
+            Map<String, CategoryGroupValue> values = new HashMap<>();
+            for (CategoryGroupValue value : categoryGroupValueRepository.list("categoryGroup.id", groupId)) {
+                if (value.getParent() != null) {
+                    value.getParent().getValue();
+                }
+                values.put(value.getValue(), value);
+            }
+            return values;
+        });
+    }
+
+    private long single(long groupId) {
+        return QuarkusTransaction.requiringNew()
+                .call(() -> categoryGroupRepository.findById(groupId).getBommels().iterator().next().id);
+    }
+
+    private long rootBommelId(String slug) {
+        return QuarkusTransaction.requiringNew()
+                .call(() -> organizationRepository.findBySlug(slug).getRootBommel().id);
+    }
+
+    private long organizationId(String slug) {
+        return QuarkusTransaction.requiringNew().call(() -> organizationRepository.findBySlug(slug).getId());
+    }
+
+    /** Adds an own value to an organization's copy, as its admin Bob would (Mara acts as owner there, the same). */
+    private long addOwn(String slug, long copyId, String text, Long parentId) {
+        given().contentType(JSON)
+                .body("{\"values\":[\"" + text + "\"],\"parentId\":" + parentId + "}")
+                .post("/v/" + slug + "/category-groups/" + copyId + "/values")
+                .then()
+                .statusCode(200);
+        CategoryGroupValue value = values(copyId).get(text);
+        assertFalse(value.isPreset());
+        return value.getId();
+    }
+
+    private void book(long transactionId, long groupId, String value) {
+        QuarkusTransaction.requiringNew().run(() -> {
+            Transaction transaction = transactionRepository.findById(transactionId);
+            transaction.replaceCategoryValues(Map.of(groupId, value));
+            transaction.setStatus(TransactionStatus.CONFIRMED);
+        });
+    }
+
+    private String booked(long transactionId, long groupId) {
+        return QuarkusTransaction.requiringNew()
+                .call(() -> transactionRepository.findById(transactionId)
+                        .getCategoryValues()
+                        .stream()
+                        .filter(v -> v.getCategoryGroupId().equals(groupId))
+                        .findFirst()
+                        .map(v -> v.getValue())
+                        .orElse(null));
+    }
+
+    private long confirmedWithBommel(String slug) {
+        return QuarkusTransaction.requiringNew()
+                .call(() -> transactionRepository.count(
+                        "organization.slug = ?1 and status = ?2 and bommel is not null", slug,
+                        TransactionStatus.CONFIRMED));
+    }
+
+    private void appoint(String slug, String email) {
+        QuarkusTransaction.requiringNew().run(() -> {
+            Verband verband = verbandRepository.findBySlug(slug);
+            VerbandManager appointment = new VerbandManager(verband, memberRepository.findByEmail(email));
+            verbandManagerRepository.persist(appointment);
+        });
+    }
+}

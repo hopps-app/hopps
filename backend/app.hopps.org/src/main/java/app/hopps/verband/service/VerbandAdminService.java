@@ -71,6 +71,9 @@ public class VerbandAdminService {
     @Inject
     EntityManager entityManager;
 
+    @Inject
+    VerbandPresetService verbandPresetService;
+
     /** Every association, sorted by name, with how many organizations and managers it has itself. */
     @Transactional
     public List<AdminVerbandRow> list() {
@@ -127,8 +130,10 @@ public class VerbandAdminService {
     /**
      * Renames an association and moves it below another one or to the top. Its slug, managers and organizations stay;
      * whoever manages the associations above its new place manages it from now on, and those above its old place no
-     * longer do. Moves happen one after the other ({@link VerbandRepository#lockHierarchy()}), so two of them cannot
-     * together put two associations below each other.
+     * longer do; the organizations below take over the category presets of the associations above its new place and
+     * keep those of its old place as their own groups. Moves happen one after the other
+     * ({@link VerbandRepository#lockHierarchy()}), so two of them cannot together put two associations below each
+     * other.
      *
      * @throws NotFoundException
      *             if there is no active association with the slug
@@ -152,6 +157,7 @@ public class VerbandAdminService {
             throw new ConstraintViolationException(violations);
         }
         verbandAccess.forgetAll();
+        verbandPresetService.reconcileBelow(verband);
         LOG.info("The platform admin moved association {} {}", slug,
                 parent == null ? "to the top" : "below " + parent.getSlug());
         return detailOf(verband);
@@ -180,7 +186,9 @@ public class VerbandAdminService {
 
     /**
      * Attaches an existing organization to the association. Its owners become admins, as the association's managers act
-     * as its owners from now on. Attaching it where it belongs already changes nothing.
+     * as its owners from now on. It takes over the category presets of the association and those above it; an own group
+     * of the same name as a preset gets "(alt)" added to its name. Attaching it where it belongs already changes
+     * nothing.
      *
      * @throws NotFoundException
      *             if there is no active association with the slug, or no organization with the id
@@ -206,13 +214,14 @@ public class VerbandAdminService {
                 .setParameter("organizationId", organizationId)
                 .executeUpdate();
         verbandAccess.forgetAll();
+        verbandPresetService.reconcile(organization);
         LOG.info("The platform admin attached organization {} to association {}; {} owner(s) became admins",
                 organization.getSlug(), verband.getSlug(), demoted);
     }
 
     /**
      * Detaches an organization from the association. As it has no association's managers any more, one of its active
-     * members becomes its owner.
+     * members becomes its owner. The category presets of the associations become its own groups with own values.
      *
      * @param newOwnerMemberId
      *            the member who becomes the organization's owner
@@ -248,6 +257,7 @@ public class VerbandAdminService {
         organization.setVerband(null);
         membership.setRole(Role.OWNER);
         verbandAccess.forgetAll();
+        verbandPresetService.reconcile(organization);
         LOG.info("The platform admin detached organization {} from association {}; member {} became its owner",
                 organization.getSlug(), slug, newOwnerMemberId);
     }
