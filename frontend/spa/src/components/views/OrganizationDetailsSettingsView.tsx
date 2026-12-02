@@ -484,16 +484,20 @@ function OrganizationDetailsSettingsView() {
     });
     // The association the organization belongs to and its managers, who act as its owners without being members.
     // Shown to every member (transparency); nobody can remove them here.
-    const { data: verbandAccess, isLoading: verbandAccessLoading } = useQuery({
+    // A single-tenant installation has no associations, so nothing is asked there. (With several organizations, a
+    // member who works here already changes their name and address themselves, so there is nothing to edit for them.)
+    const isSingleOrganization = useInstance().tenancy === 'single';
+    const { data: verbandAccess, isSuccess: verbandAccessKnown } = useQuery({
         queryKey: ['organization', slug, 'verband-access'],
         queryFn: () => apiService.orgService.getMyVerbandAccess(),
-        enabled: !!slug,
+        enabled: !!slug && !isSingleOrganization,
     });
     const verband = verbandAccess?.verband as { slug?: string; name?: string } | undefined;
     const verbandManagers = verbandAccess?.managers ?? [];
     // In an organization of an association nobody can be made owner: its managers act as the owners (the backend refuses too).
-    // While the lookup is still running it counts as an association organization, so OWNER does not flash up.
-    const ownerAssignable = !verbandAccessLoading && !verband;
+    // Until the lookup has succeeded (still running, or failed) it counts as an association organization, so OWNER
+    // neither flashes up nor falls back to being offered. Without associations (single mode) nothing is looked up.
+    const ownerAssignable = isSingleOrganization || (verbandAccessKnown && !verband);
     const canManageMembers = useHasPermission('MANAGE_MEMBERS');
     const canManageRoles = useHasPermission('MANAGE_ROLES');
     // Appointing, changing and removing owners is for owners only (the backend refuses it for anyone else).
@@ -501,9 +505,6 @@ function OrganizationDetailsSettingsView() {
     // Only the owner changes the organization details; everyone else sees them (issue #959).
     const canManageOrganization = useHasPermission('MANAGE_ORGANIZATION');
     const currentUserEmail = useStore((state) => state.user?.email)?.toLowerCase();
-    // With several organizations, a member who works here already changes their name and address themselves, so there
-    // is nothing to edit for them (the backend refuses a new name too).
-    const isSingleOrganization = useInstance().tenancy === 'single';
 
     const [memberToRemove, setMemberToRemove] = useState<OrganizationMemberResponse | null>(null);
     const [removingMember, setRemovingMember] = useState(false);

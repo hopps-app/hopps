@@ -142,6 +142,22 @@ describe('VerbandView', () => {
         expect(screen.getByTestId('path')).toHaveTextContent('/verband/landesverband-beispiel');
     });
 
+    it('shows no link up when the API names no parent, as for a manager who does not manage it', async () => {
+        vi.mocked(apiService.orgService.getVerband).mockResolvedValue({
+            ...OVERVIEW,
+            slug: 'bezirk-nord',
+            name: 'Bezirk Nord',
+            parent: null,
+            unterverbaende: [],
+            vereine: [],
+        } as unknown as VerbandOverviewResponse);
+        renderView('/verband/bezirk-nord');
+
+        expect(await screen.findByRole('heading', { name: 'Bezirk Nord' })).toBeInTheDocument();
+        expect(screen.queryByText(/part of/i)).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /landesverband/i })).not.toBeInTheDocument();
+    });
+
     it('says so when the association does not exist or is not managed by the user', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         vi.mocked(apiService.orgService.getVerband).mockRejectedValue(new ApiException('Not Found', 404, '', {}, null));

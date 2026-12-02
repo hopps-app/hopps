@@ -26,6 +26,7 @@ import app.hopps.shared.security.SecurityUtils;
 import app.hopps.shared.validation.NonUniqueConstraintViolation;
 import app.hopps.shared.validation.RestValidator;
 import app.hopps.shared.validation.RestValidator.ValidationResult;
+import app.hopps.shared.tenancy.TenancyService;
 import app.hopps.verband.api.dto.VerbandAccessResponse;
 import app.hopps.verband.service.VerbandService;
 import io.quarkus.security.Authenticated;
@@ -108,6 +109,9 @@ public class OrganizationResource {
     @Inject
     VerbandService verbandService;
 
+    @Inject
+    TenancyService tenancyService;
+
     @GET
     @Path("{slug}")
     @Authenticated
@@ -156,7 +160,9 @@ public class OrganizationResource {
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "User may act in no organization (code NO_ORGANIZATION_ACCESS), or the prefix names one they may not act in (code ORGANIZATION_NOT_ACCESSIBLE)")
     public VerbandAccessResponse getMyVerbandAccess(@Context SecurityContext securityContext) {
-        return verbandService.accessTo(securityUtils.getUserOrganization(securityContext));
+        Organization organization = securityUtils.getUserOrganization(securityContext);
+        // A single-tenant installation has no associations.
+        return tenancyService.isSingle() ? VerbandAccessResponse.NONE : verbandService.accessTo(organization);
     }
 
     @PUT

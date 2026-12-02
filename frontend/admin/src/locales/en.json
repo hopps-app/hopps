@@ -89,7 +89,7 @@
             "notFound": "This organization does not exist.",
             "stammdaten": "Master data",
             "aktivitaet": "Activity",
-            "vorstand": "Board & access",
+            "vorstand": "Admins & access",
             "actions": "Actions"
         },
         "charts": {

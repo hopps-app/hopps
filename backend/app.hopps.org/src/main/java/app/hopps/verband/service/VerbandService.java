@@ -108,7 +108,7 @@ public class VerbandService {
                 .stream()
                 .sorted(Comparator.comparing(Verband::getName, collator()))
                 .map(verband -> new MyVerbandResponse(verband.getSlug(), verband.getName(),
-                        activeParent(verband) == null ? null : verband.getParent().getSlug()))
+                        visibleParent(member, verband) == null ? null : verband.getParent().getSlug()))
                 .toList();
     }
 
@@ -123,7 +123,7 @@ public class VerbandService {
         Verband verband = requireManaged(member, slug);
         verbandAccess.recordActivity(member, verband.getId());
 
-        Verband parent = activeParent(verband);
+        Verband parent = visibleParent(member, verband);
         List<VerbandRef> subAssociations = verbandRepository
                 .list("parent.id = ?1 and deletedAt is null", verband.getId())
                 .stream()
@@ -296,6 +296,15 @@ public class VerbandService {
     }
 
     /** The association above, unless there is none or it is deleted. */
+    /**
+     * The parent, only if it is not deleted and the member manages it too; a manager of a sub-association gets no link
+     * up.
+     */
+    private Verband visibleParent(Member member, Verband verband) {
+        Verband parent = activeParent(verband);
+        return verbandAccess.managesVerband(member, parent) ? parent : null;
+    }
+
     static Verband activeParent(Verband verband) {
         Verband parent = verband.getParent();
         return parent == null || parent.getDeletedAt() != null ? null : parent;

@@ -167,7 +167,7 @@ export default function OrganizationDetailView() {
                         <Field label={t('organizations.fields.customerSince')} value={formatMonthYear(org.createdAt) ?? dash} last />
                     </Section>
 
-                    {/* Vorstand & Zugänge — the people with access to this Verein */}
+                    {/* Admins & Zugänge — the people with access to this Verein */}
                     <Section
                         title={t('organizations.detail.vorstand')}
                         action={<span className="badge badge--neutral">{t('organizations.members.count', { count: org.members.length })}</span>}

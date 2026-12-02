@@ -243,8 +243,13 @@ class VerbandResourceTests {
     void subAssociationManagerDoesNotReachUp() {
         appoint(BEZIRK, annekathrin, MemberStatus.ACTIVE);
 
-        given().get("/verbaende/mine").then().statusCode(200).body("slug", contains(BEZIRK));
-        given().get("/verbaende/" + BEZIRK).then().statusCode(200).body("parent.slug", is(LANDESVERBAND));
+        given().get("/verbaende/mine")
+                .then()
+                .statusCode(200)
+                .body("slug", contains(BEZIRK))
+                .body("[0].parentSlug", nullValue());
+        // The parent is not theirs to see: no link up, which would lead to a page that is not found.
+        given().get("/verbaende/" + BEZIRK).then().statusCode(200).body("parent", nullValue());
         given().get("/verbaende/" + LANDESVERBAND).then().statusCode(404);
         given().get("/verbaende/" + LANDESVERBAND + "/managers").then().statusCode(404);
     }

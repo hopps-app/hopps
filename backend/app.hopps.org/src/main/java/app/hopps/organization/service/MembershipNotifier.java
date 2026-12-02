@@ -151,7 +151,7 @@ public class MembershipNotifier {
     static String germanName(Role role) {
         return switch (role) {
             case OWNER -> "Besitzer";
-            case ADMIN -> "Vorstand";
+            case ADMIN -> "Admin";
             case TREASURER -> "Kassier:in";
             case VIEWER -> "Leser";
             case AUDITOR -> "Kassenprüfung";
@@ -161,7 +161,7 @@ public class MembershipNotifier {
     static String englishName(Role role) {
         return switch (role) {
             case OWNER -> "Owner";
-            case ADMIN -> "Board";
+            case ADMIN -> "Admin";
             case TREASURER -> "Treasurer";
             case VIEWER -> "Reader";
             case AUDITOR -> "Auditor";

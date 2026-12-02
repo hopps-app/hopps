@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import OrganizationDetailsSettingsView from '../OrganizationDetailsSettingsView';
 
 import apiService from '@/services/ApiService';
+import { DEFAULT_INSTANCE } from '@/services/instance/instanceService';
 import { useStore } from '@/store/store';
 import { renderWithProviders } from '@/test/test-utils';
 
@@ -25,7 +26,7 @@ const ORGANIZATION = { id: 1, slug: 'gruenes-herz-ev', name: 'Grünes Herz e.V.'
 
 describe('OrganizationDetailsSettingsView – access through an association', () => {
     beforeEach(() => {
-        useStore.setState({ organization: ORGANIZATION, organizationError: false });
+        useStore.setState({ organization: ORGANIZATION, organizationError: false, instance: null });
         vi.mocked(apiService.orgService.getMyVerbandAccess).mockReset();
     });
 
@@ -67,6 +68,58 @@ describe('OrganizationDetailsSettingsView – access through an association', ()
 
         expect(await screen.findByRole('option', { name: /admin/i })).toBeInTheDocument();
         expect(screen.queryByRole('option', { name: /owner/i })).not.toBeInTheDocument();
+    });
+
+    it('keeps OWNER out of the list when the lookup of the association fails', async () => {
+        vi.mocked(apiService.orgService.getMyPermissions).mockResolvedValue([
+            'VIEW_BOOKKEEPING',
+            'EDIT_BOOKKEEPING',
+            'MANAGE_ORGANIZATION',
+            'MANAGE_MEMBERS',
+            'MANAGE_ROLES',
+            'MANAGE_OWNERS',
+        ]);
+        vi.mocked(apiService.orgService.members).mockResolvedValue([
+            { id: 2, firstName: 'Ben', lastName: 'Leser', email: 'ben@example.test', status: 'ACTIVE', role: 'VIEWER' },
+        ] as Awaited<ReturnType<typeof apiService.orgService.members>>);
+        vi.mocked(apiService.orgService.getMyVerbandAccess).mockRejectedValue(new Error('boom'));
+        Element.prototype.hasPointerCapture = () => false;
+        Element.prototype.setPointerCapture = () => {};
+        Element.prototype.releasePointerCapture = () => {};
+        Element.prototype.scrollIntoView = () => {};
+        renderWithProviders(<OrganizationDetailsSettingsView />);
+
+        await waitFor(() => expect(apiService.orgService.getMyVerbandAccess).toHaveBeenCalled());
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await userEvent.click(await screen.findByRole('combobox', { name: /role of ben leser/i }));
+
+        expect(await screen.findByRole('option', { name: /admin/i })).toBeInTheDocument();
+        expect(screen.queryByRole('option', { name: /owner/i })).not.toBeInTheDocument();
+    });
+
+    it('does not ask for an association in a single-tenant installation, and offers OWNER', async () => {
+        useStore.setState({ instance: { ...DEFAULT_INSTANCE, tenancy: 'single' } });
+        vi.mocked(apiService.orgService.getMyPermissions).mockResolvedValue([
+            'VIEW_BOOKKEEPING',
+            'EDIT_BOOKKEEPING',
+            'MANAGE_ORGANIZATION',
+            'MANAGE_MEMBERS',
+            'MANAGE_ROLES',
+            'MANAGE_OWNERS',
+        ]);
+        vi.mocked(apiService.orgService.members).mockResolvedValue([
+            { id: 2, firstName: 'Ben', lastName: 'Leser', email: 'ben@example.test', status: 'ACTIVE', role: 'VIEWER' },
+        ] as Awaited<ReturnType<typeof apiService.orgService.members>>);
+        Element.prototype.hasPointerCapture = () => false;
+        Element.prototype.setPointerCapture = () => {};
+        Element.prototype.releasePointerCapture = () => {};
+        Element.prototype.scrollIntoView = () => {};
+        renderWithProviders(<OrganizationDetailsSettingsView />);
+
+        await userEvent.click(await screen.findByRole('combobox', { name: /role of ben leser/i }));
+
+        expect(await screen.findByRole('option', { name: /owner/i })).toBeInTheDocument();
+        expect(apiService.orgService.getMyVerbandAccess).not.toHaveBeenCalled();
     });
 
     it('shows no such section in an organization without association', async () => {

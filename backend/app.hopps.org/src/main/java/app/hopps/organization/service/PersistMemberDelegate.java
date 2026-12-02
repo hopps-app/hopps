@@ -8,6 +8,7 @@ import app.hopps.member.domain.Role;
 import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.OrganizationRepository;
+import app.hopps.shared.tenancy.TenancyService;
 import app.hopps.verband.repository.VerbandManagerRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -32,6 +33,9 @@ public class PersistMemberDelegate {
 
     @Inject
     VerbandManagerRepository verbandManagerRepository;
+
+    @Inject
+    TenancyService tenancyService;
 
     /**
      * Links an invited member to their organization and persists them. {@code Member} owns the {@code member_verein}
@@ -144,7 +148,7 @@ public class PersistMemberDelegate {
             return;
         }
         organizationRepository.lockForOwnerChange(organization);
-        if (organizationRepository.belongsToVerband(organization)) {
+        if (!tenancyService.isSingle() && organizationRepository.belongsToVerband(organization)) {
             throw new BadRequestException("An organization of an association has no owners; the association's "
                     + "managers act as its owners");
         }

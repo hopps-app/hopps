@@ -3,6 +3,7 @@ package app.hopps.verband.service;
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.MemberStatus;
 import app.hopps.organization.domain.Organization;
+import app.hopps.shared.tenancy.TenancyService;
 import app.hopps.verband.domain.Verband;
 import app.hopps.verband.repository.VerbandRepository;
 import app.hopps.verband.repository.VerbandRepository.Managed;
@@ -33,6 +34,9 @@ public class VerbandAccess {
 
     @Inject
     VerbandAccessMemo memo;
+
+    @Inject
+    TenancyService tenancyService;
 
     /**
      * The ids of the associations the member manages, including all sub-associations below them; empty for a member not
@@ -126,7 +130,8 @@ public class VerbandAccess {
     }
 
     private Managed managed(Member member) {
-        if (member == null || member.id == null) {
+        // A single-tenant installation has one organization and no associations.
+        if (member == null || member.id == null || tenancyService.isSingle()) {
             return Managed.NONE;
         }
         if (!requestActive()) {

@@ -226,7 +226,7 @@ public class OrganizationMemberService {
         requireManageOwnersIfOwnerRole(currentRole, currentUser, organization);
         // The organization of the request was read before the lock: the platform admin may have attached it to an
         // association since, and attaching takes the same lock.
-        if (role.isOwnerRole() && organizationRepository.belongsToVerband(organization)) {
+        if (role.isOwnerRole() && belongsToVerband(organization)) {
             throw new BadRequestException("An organization of an association has no owners; the association's "
                     + "managers act as its owners");
         }
@@ -379,14 +379,19 @@ public class OrganizationMemberService {
      *             if no role is given, the role is hidden, or it is the owner's and the organization belongs to an
      *             association, whose managers act as its owners instead
      */
-    private static void requireAssignable(Role role, Organization organization) {
+    private void requireAssignable(Role role, Organization organization) {
         if (role == null || !role.isAssignable()) {
             throw new BadRequestException("Role " + role + " cannot be assigned");
         }
-        if (role.isOwnerRole() && organization.getVerband() != null) {
+        if (role.isOwnerRole() && !tenancyService.isSingle() && organization.getVerband() != null) {
             throw new BadRequestException("An organization of an association has no owners; the association's "
                     + "managers act as its owners");
         }
+    }
+
+    /** Whether the organization belongs to an association as stored; never in a single-tenant installation. */
+    private boolean belongsToVerband(Organization organization) {
+        return !tenancyService.isSingle() && organizationRepository.belongsToVerband(organization);
     }
 
     /**
@@ -402,7 +407,7 @@ public class OrganizationMemberService {
      *             if the member is the last owner of an organization without an association
      */
     private void requireAnotherOwnerLocked(Organization organization, Member leaving) {
-        if (organizationRepository.belongsToVerband(organization)) {
+        if (belongsToVerband(organization)) {
             return;
         }
         if (organizationRepository.countOwnersExcept(organization, leaving) == 0) {

@@ -60,16 +60,16 @@ class MembershipNotifierTest {
                 "https://hopps.example/");
 
         assertTrue(text.startsWith(
-                "Mit dem bestehenden Zugang besteht jetzt Zugriff auf „Testverein e.V.“ als Vorstand, eingeladen von Erika Einladend."),
+                "Mit dem bestehenden Zugang besteht jetzt Zugriff auf „Testverein e.V.“ als Admin, eingeladen von Erika Einladend."),
                 text);
         assertTrue(text.contains(
-                "Your existing login now gives access to \"Testverein e.V.\" as Board, invited by Erika Einladend."),
+                "Your existing login now gives access to \"Testverein e.V.\" as Admin, invited by Erika Einladend."),
                 text);
         // The person may know hopps only through a login they use elsewhere (Authentik), so no hopps account is
         // claimed.
         assertFalse(text.contains("hopps-Konto"), text);
         assertFalse(text.contains("hopps account"), text);
-        assertTrue(text.indexOf("Vorstand") < text.indexOf("Board"), text);
+        assertTrue(text.indexOf("als Admin") < text.indexOf("as Admin"), text);
         assertTrue(text.contains("https://hopps.example/"), text);
         // Nothing about the inviter but their name.
         assertFalse(text.contains("erika@example.test"), text);
