@@ -287,6 +287,20 @@ describe('OrganizationSwitcher', () => {
             expect(organizationSelection.get()).toBe('gruenes-herz-ev');
         });
 
+        it('marks the association whose overview is shown as the current page', async () => {
+            vi.unstubAllGlobals();
+            window.history.replaceState(null, '', '/verband/landesverband-beispiel');
+            vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
+                organizations({ slug: 'buehnefrei-ev', name: 'Bühnefrei e.V.', current: true })
+            );
+            vi.mocked(apiService.orgService.getMyVerbaende).mockResolvedValue(ASSOCIATIONS);
+            renderWithProviders(<OrganizationSwitcher collapsed={false} />);
+
+            await userEvent.click(await screen.findByRole('button', { name: /switch organization/i }));
+
+            expect(await screen.findByRole('menuitem', { name: /landesverband beispiel/i })).toHaveAttribute('aria-current', 'page');
+        });
+
         it('does not ask for associations on a single-tenant installation', async () => {
             useStore.setState({ instance: { tenancy: 'single', setupRequired: false, organizationName: 'Test e.V.' } });
             vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(TWO_ORGANIZATIONS);

@@ -24,7 +24,7 @@ export function MyOrganizationsSection() {
     const { t } = useTranslation();
     const { toast } = useToast();
     const { data: organizations } = useMyOrganizations();
-    const { data: verbaende = [] } = useMyVerbaende();
+    const { data: verbaende = [], isLoading: verbaendeLoading } = useMyVerbaende();
     const leaveOrganization = useLeaveOrganization();
     // Kept after the dialog closes, so its text does not lose the name while it fades out.
     const [toLeave, setToLeave] = useState<MyOrganizationResponse | null>(null);
@@ -38,7 +38,8 @@ export function MyOrganizationsSection() {
     // they keep them. Organizations reached through an association are no membership and do not count.
     const memberships = organizations.filter((organization) => !organization.viaVerband);
     const managesAnAssociation = verbaende.length > 0 || memberships.length < organizations.length;
-    const leavingLastMembership = memberships.length === 1 && !managesAnAssociation;
+    // While the associations are still loading, the warning that the details get deleted is not shown (it might be wrong).
+    const leavingLastMembership = memberships.length === 1 && !verbaendeLoading && !managesAnAssociation;
 
     const leave = async () => {
         const organization = toLeave;

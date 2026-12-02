@@ -131,6 +131,17 @@ describe('MyOrganizationsSection', () => {
             expect(dialog).toHaveTextContent(/personal details in hopps are deleted/i);
         });
 
+        it('does not announce the deletion while it is still unknown whether the user manages an association', async () => {
+            vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
+                organizations({ slug: 'buehnefrei-ev', name: 'Bühnefrei e.V.', role: 'OWNER', current: true })
+            );
+            vi.mocked(apiService.orgService.getMyVerbaende).mockReturnValue(new Promise(() => {}));
+            renderWithProviders(<MyOrganizationsSection />);
+
+            const dialog = await confirmationFor(/bühnefrei e\.v\./i);
+            expect(dialog).not.toHaveTextContent(/personal details/i);
+        });
+
         it('does not count organizations reached through an association, and keeps the details of their manager', async () => {
             vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
                 organizations(

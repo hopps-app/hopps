@@ -1,5 +1,6 @@
 import type { Organization } from '@hopps/api-client';
 import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import OrganizationDetailsSettingsView from '../OrganizationDetailsSettingsView';
@@ -40,6 +41,32 @@ describe('OrganizationDetailsSettingsView – access through an association', ()
         expect(within(section).getByText('Alice Muster')).toBeInTheDocument();
         expect(within(section).getByText('Bernd Beispiel')).toBeInTheDocument();
         expect(within(section).queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('does not offer OWNER while it is still unknown whether the organization belongs to an association', async () => {
+        vi.mocked(apiService.orgService.getMyPermissions).mockResolvedValue([
+            'VIEW_BOOKKEEPING',
+            'EDIT_BOOKKEEPING',
+            'MANAGE_ORGANIZATION',
+            'MANAGE_MEMBERS',
+            'MANAGE_ROLES',
+            'MANAGE_OWNERS',
+        ]);
+        vi.mocked(apiService.orgService.members).mockResolvedValue([
+            { id: 2, firstName: 'Ben', lastName: 'Leser', email: 'ben@example.test', status: 'ACTIVE', role: 'VIEWER' },
+        ] as Awaited<ReturnType<typeof apiService.orgService.members>>);
+        vi.mocked(apiService.orgService.getMyVerbandAccess).mockReturnValue(new Promise(() => {}));
+        // jsdom lacks what Radix Select asks of the pointer.
+        Element.prototype.hasPointerCapture = () => false;
+        Element.prototype.setPointerCapture = () => {};
+        Element.prototype.releasePointerCapture = () => {};
+        Element.prototype.scrollIntoView = () => {};
+        renderWithProviders(<OrganizationDetailsSettingsView />);
+
+        await userEvent.click(await screen.findByRole('combobox', { name: /role of ben leser/i }));
+
+        expect(await screen.findByRole('option', { name: /admin/i })).toBeInTheDocument();
+        expect(screen.queryByRole('option', { name: /owner/i })).not.toBeInTheDocument();
     });
 
     it('shows no such section in an organization without association', async () => {

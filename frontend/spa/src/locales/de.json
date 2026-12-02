@@ -165,7 +165,7 @@
             "serverError": "Auf dem Server ist ein Fehler aufgetreten. Bitte später erneut versuchen.",
             "notFound": "Der Eintrag wurde nicht gefunden.",
             "unauthorized": "Die Sitzung ist abgelaufen. Bitte erneut anmelden.",
-            "forbidden": "Für diese Aktion fehlt die Berechtigung. Bitte an den Besitzer oder den Vorstand des Vereins wenden.",
+            "forbidden": "Für diese Aktion fehlt die Berechtigung. Bitte an Besitzer oder Admins des Vereins wenden.",
             "conflict": "Der Eintrag wurde inzwischen geändert. Bitte die Seite neu laden.",
             "badRequest": "Die Eingaben sind ungültig. Bitte überprüfen.",
             "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte erneut versuchen.",
@@ -390,7 +390,7 @@
                         "description": "Kann alles, pflegt Vereinsdaten und Kategorien, verwaltet Mitglieder und Rollen und ernennt weitere Besitzer."
                     },
                     "ADMIN": {
-                        "name": "Vorstand",
+                        "name": "Admin",
                         "description": "Sieht und bearbeitet die Buchhaltung und verwaltet Mitglieder und Rollen, außer die des Besitzers."
                     },
                     "TREASURER": {
@@ -413,7 +413,7 @@
                 },
                 "rolesNotice": {
                     "title": "Jetzt mit Rollen",
-                    "text": "Neu können Rollen vergeben werden: Vorstand, Kassier:in oder Leser. Alle bisherigen Mitglieder sind Vorstand und können damit Mitglieder und Rollen verwalten. Wer nur die Buchhaltung führen soll, lässt sich hier in der Liste auf Kassier:in umstellen.",
+                    "text": "Neu können Rollen vergeben werden: Admin, Kassier:in oder Leser. Alle bisherigen Mitglieder sind Admins und können damit Mitglieder und Rollen verwalten. Wer nur die Buchhaltung führen soll, lässt sich hier in der Liste auf Kassier:in umstellen.",
                     "dismiss": "Verstanden"
                 },
                 "edit": {

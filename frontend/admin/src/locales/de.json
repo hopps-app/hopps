@@ -229,7 +229,7 @@
             "attach": "Verein anhängen",
             "attaching": "Wird angehängt…",
             "attachTitle": "Verein anhängen",
-            "attachText": "Der Verein gehört danach zu „{{name}}“. Seine bisherigen Besitzer:innen werden Vorstand, denn das Verbandsmanagement hat dort die Rechte von Besitzer:innen.",
+            "attachText": "Der Verein gehört danach zu „{{name}}“. Seine bisherigen Besitzer:innen werden Admins, denn das Verbandsmanagement hat dort die Rechte von Besitzer:innen.",
             "organization": "Verein",
             "choose": "Verein auswählen",
             "noneFree": "Alle Vereine gehören bereits zu einem Verband.",

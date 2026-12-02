@@ -484,7 +484,7 @@ function OrganizationDetailsSettingsView() {
     });
     // The association the organization belongs to and its managers, who act as its owners without being members.
     // Shown to every member (transparency); nobody can remove them here.
-    const { data: verbandAccess } = useQuery({
+    const { data: verbandAccess, isLoading: verbandAccessLoading } = useQuery({
         queryKey: ['organization', slug, 'verband-access'],
         queryFn: () => apiService.orgService.getMyVerbandAccess(),
         enabled: !!slug,
@@ -492,7 +492,8 @@ function OrganizationDetailsSettingsView() {
     const verband = verbandAccess?.verband as { slug?: string; name?: string } | undefined;
     const verbandManagers = verbandAccess?.managers ?? [];
     // In an organization of an association nobody can be made owner: its managers act as the owners (the backend refuses too).
-    const ownerAssignable = !verband;
+    // While the lookup is still running it counts as an association organization, so OWNER does not flash up.
+    const ownerAssignable = !verbandAccessLoading && !verband;
     const canManageMembers = useHasPermission('MANAGE_MEMBERS');
     const canManageRoles = useHasPermission('MANAGE_ROLES');
     // Appointing, changing and removing owners is for owners only (the backend refuses it for anyone else).
@@ -1062,9 +1063,9 @@ function OrganizationDetailsSettingsView() {
                                         </p>
                                     ) : (
                                         <ul className="mt-2 flex flex-col">
-                                            {verbandManagers.map((manager) => (
+                                            {verbandManagers.map((manager, index) => (
                                                 <li
-                                                    key={manager}
+                                                    key={`${index}-${manager}`}
                                                     className="flex items-center gap-2.5 py-2 text-[14.5px] font-bold text-[#1B1B1F] dark:text-[#F2F2F5]"
                                                 >
                                                     <UserAvatar name={manager} />

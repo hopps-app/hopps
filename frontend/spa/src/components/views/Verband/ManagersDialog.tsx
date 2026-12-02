@@ -120,7 +120,8 @@ function ManagersBody({ verbandSlug, verbandName }: { verbandSlug: string; verba
         }
         setConfirmOpen(false);
         // Whoever removed themselves may no longer see this association, nor the organizations below it: start anew, and
-        // the app picks what is left.
+        // the app picks what is left. Compared by email: the manager's id is a member id, the signed-in user's id the
+        // identity provider's, so the two cannot be compared.
         if (currentUserEmail && manager.email?.toLowerCase() === currentUserEmail) {
             allowLeavingPage();
             window.location.assign('/dashboard');

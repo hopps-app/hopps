@@ -115,6 +115,7 @@ export function OrganizationSwitcher({
                         {verbaende.map((verband) => (
                             <DropdownMenuItem
                                 key={verband.slug}
+                                aria-current={verband.slug === onScreenVerband ? 'page' : undefined}
                                 onSelect={() => {
                                     if (verband.slug && navigate(`/verband/${verband.slug}`)) onNavigated?.();
                                 }}
