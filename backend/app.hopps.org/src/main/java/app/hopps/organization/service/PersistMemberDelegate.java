@@ -57,6 +57,10 @@ public class PersistMemberDelegate {
      * Adds a person who already has an account to a further organization. Only a new membership is written: the
      * account, its name, email and other memberships stay as they are. The membership gets the given invitation status
      * and the name the person was invited with.
+     * <p>
+     * The one exception is a person who has never logged in and whose invitation just went to an identity provider
+     * account they were not linked to yet (they had none, or it was gone): that account becomes theirs, along with the
+     * invitation's status, as otherwise they could set a password but never get in.
      *
      * @param memberId
      *            the person with the existing account
@@ -70,6 +74,9 @@ public class PersistMemberDelegate {
      *            the last name entered with the invitation
      * @param status
      *            how far the invitation got, {@link MemberStatus#INVITED} or {@link MemberStatus#INVITATION_FAILED}
+     * @param newIdentityId
+     *            the identity provider account the invitation went to, if the person was not linked to it yet; null to
+     *            keep the account as it is
      *
      * @return the stored member, including the new membership
      *
@@ -78,7 +85,7 @@ public class PersistMemberDelegate {
      */
     @Transactional
     public Member addMembership(Long memberId, Organization organization, Role role, String invitedFirstName,
-            String invitedLastName, MemberStatus status) {
+            String invitedLastName, MemberStatus status, String newIdentityId) {
         Member stored = memberRepository.findById(memberId);
         if (stored == null) {
             throw new NotFoundException("Member " + memberId + " no longer exists");
@@ -90,6 +97,11 @@ public class PersistMemberDelegate {
         // Reading the memberships also loads them for the caller, who works with the member after this transaction.
         if (stored.membershipIn(attached).isPresent()) {
             throw new AlreadyMemberException();
+        }
+
+        if (newIdentityId != null && stored.getStatus() != MemberStatus.ACTIVE) {
+            stored.setKeycloakId(newIdentityId);
+            stored.setStatus(status);
         }
 
         MemberOrganization membership = stored.addOrganization(attached, role);

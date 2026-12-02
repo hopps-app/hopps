@@ -23,6 +23,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -258,12 +259,12 @@ class CrossOrganizationAccessTests {
                 .body("responsibleMember.id", is((int) ownMember));
         assertEquals(ownMember, responsibleMemberId(ownChild));
 
-        // The GET shows the own member that was stored.
+        // The GET shows the own member that was stored, by id only.
         given().get("/bommel/{id}", ownChild)
                 .then()
                 .statusCode(200)
                 .body("responsibleMember.id", is((int) ownMember))
-                .body("responsibleMember.email", is(OWN_MEMBER_EMAIL));
+                .body("responsibleMember.email", is(nullValue()));
 
         // Without a responsible member (as the SPA sends it) the field is cleared.
         given().contentType(JSON)

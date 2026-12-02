@@ -64,6 +64,8 @@ class InviteExistingAccountTests {
     private static final String NEW_EMAIL = "noch-kein-konto@example.test";
     private static final String GRUENES_HERZ = "gruenes-herz-ev";
     private static final String BUEHNEFREI = "buehnefrei-ev";
+    /** "Fundraising & Spenden", a child of gruenes-herz-ev's root. */
+    private static final long GRUENES_HERZ_CHILD_BOMMEL = 3;
 
     @Inject
     Flyway flyway;
@@ -193,10 +195,8 @@ class InviteExistingAccountTests {
             return created;
         }).when(identityProvisioning).inviteMember(any(), anyString());
 
-        Map<String, Object> existing = withoutIdAndEmail(invite(BOB_EMAIL));
-        Map<String, Object> fresh = withoutIdAndEmail(invite(NEW_EMAIL));
+        Map<String, Object> existing = sameAnswerExceptId("Bob@Example.TEST", "Noch-Kein-Konto@Example.TEST");
 
-        assertEquals(fresh, existing);
         assertEquals("INVITED", existing.get("status"));
     }
 
@@ -206,10 +206,8 @@ class InviteExistingAccountTests {
         // Dev Services' Keycloak has no mail server, so the invitation of a new address fails on its own.
         doReturn(false).when(membershipNotifier).notifyAddedToOrganization(any(), any(), any(), any());
 
-        Map<String, Object> existing = withoutIdAndEmail(invite(BOB_EMAIL));
-        Map<String, Object> fresh = withoutIdAndEmail(invite(NEW_EMAIL));
+        Map<String, Object> existing = sameAnswerExceptId("Bob@Example.TEST", "Noch-Kein-Konto@Example.TEST");
 
-        assertEquals(fresh, existing);
         assertEquals("INVITATION_FAILED", existing.get("status"));
     }
 
@@ -363,6 +361,62 @@ class InviteExistingAccountTests {
                 .body("code", is("ALREADY_MEMBER"));
     }
 
+    @Test
+    @DisplayName("links a person without any login yet to the identity provider account made for the invitation")
+    void linksAPersonWithoutAnyLoginToTheNewAccount() {
+        // Members from before accounts were provisioned have no identity provider account at all.
+        QuarkusTransaction.requiringNew()
+                .run(() -> memberRepository.update("status = ?1, keycloakId = null where email = ?2",
+                        MemberStatus.NO_ACCESS, BOB_EMAIL));
+        doAnswer(invocation -> {
+            boolean created = (boolean) invocation.callRealMethod();
+            invocation.<Member> getArgument(0).setStatus(MemberStatus.INVITED);
+            return created;
+        }).when(identityProvisioning).inviteMember(any(), anyString());
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(invitation(BOB_EMAIL))
+                .when()
+                .post("/organization/my/members")
+                .then()
+                .statusCode(201)
+                .body("status", is("INVITED"));
+
+        String accountId = keycloak.realm(realmName).users().searchByEmail(BOB_EMAIL, true).get(0).getId();
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member bob = memberRepository.findByEmail(BOB_EMAIL);
+            // Without the id, the person could set a password but would not get in.
+            assertEquals(accountId, bob.getKeycloakId());
+            assertEquals(MemberStatus.INVITED, bob.getStatus());
+            assertEquals(MemberStatus.INVITED,
+                    bob.membershipIn(organizationRepository.findBySlug(GRUENES_HERZ)).orElseThrow().getStatus());
+        });
+    }
+
+    @Test
+    @DisplayName("shows only the id of a responsible member, not their account")
+    void showsOnlyTheIdOfAResponsibleMember() {
+        int bobId = invite(BOB_EMAIL).path("id");
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\":\"Fundraising & Spenden\",\"emoji\":\"\",\"responsibleMember\":{\"id\":" + bobId
+                        + "}}")
+                .when()
+                .put("/bommel/{id}", GRUENES_HERZ_CHILD_BOMMEL)
+                .then()
+                .statusCode(200)
+                .body("responsibleMember", is(Map.of("id", bobId)));
+
+        given()
+                .when()
+                .get("/bommel/{id}", GRUENES_HERZ_CHILD_BOMMEL)
+                .then()
+                .statusCode(200)
+                .body("responsibleMember", is(Map.of("id", bobId)));
+    }
+
     private static String invitation(String email) {
         return """
                 {"firstName": "Robert", "lastName": "Baumeister", "email": "%s", "position": "Kassenwart",
@@ -379,6 +433,23 @@ class InviteExistingAccountTests {
                 .then()
                 .statusCode(201)
                 .extract();
+    }
+
+    /**
+     * Invites the existing account and the new address, both typed with capitals, and checks that the answers differ in
+     * nothing but the id: the email comes back lowercased in both, not as stored for one and as typed for the other.
+     *
+     * @return the answer for the existing account, without its id
+     */
+    private Map<String, Object> sameAnswerExceptId(String existingAddress, String newAddress) {
+        ExtractableResponse<Response> existing = invite(existingAddress);
+        ExtractableResponse<Response> fresh = invite(newAddress);
+
+        assertEquals(BOB_EMAIL, existing.path("email"));
+        assertEquals(NEW_EMAIL, fresh.path("email"));
+        Map<String, Object> existingBody = withoutIdAndEmail(existing);
+        assertEquals(withoutIdAndEmail(fresh), existingBody);
+        return existingBody;
     }
 
     private static Map<String, Object> withoutIdAndEmail(ExtractableResponse<Response> response) {

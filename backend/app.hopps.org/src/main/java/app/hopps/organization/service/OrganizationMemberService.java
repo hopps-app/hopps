@@ -26,6 +26,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
@@ -156,7 +157,7 @@ public class OrganizationMemberService {
         }
 
         Member added = persistenceDelegate.addMembership(existing.id, organization, role,
-                invitation.getFirstName(), invitation.getLastName(), MemberStatus.INVITED);
+                invitation.getFirstName(), invitation.getLastName(), MemberStatus.INVITED, null);
 
         // Deliberately after and outside of the transaction, like the identity provider's invitation.
         if (!membershipNotifier.notifyAddedToOrganization(added, organization, role, currentUser)) {
@@ -173,8 +174,10 @@ public class OrganizationMemberService {
      * Sends the set-password invitation again to an account that was invited before but never used, then writes the
      * membership with the invitation's outcome. Like a new invitation, the identity provider is called first and
      * outside of the transaction, so a provider that is down fails the request the same way. The provider works on a
-     * stand-in: its side effects (identity id, status, set-password link) never touch the stored account. The account
-     * existed already, so nothing is deleted if persisting fails afterwards.
+     * stand-in, so the stored account only changes where it has to: a person without a usable identity provider account
+     * (none yet, as for members from before accounts were provisioned, or deleted there) is linked to the one the
+     * invitation created. Only such a newly created account is deleted again if persisting fails; an existing one
+     * stays.
      */
     private Member reinviteUnusedAccount(Organization organization, Member existing, Member invitation, Role role) {
         Member standIn = new Member();
@@ -182,13 +185,26 @@ public class OrganizationMemberService {
         standIn.setFirstName(invitation.getFirstName());
         standIn.setLastName(invitation.getLastName());
         boolean userCreated = identityProvisioningService.inviteMember(standIn, memberRoleName);
-        if (userCreated || !Objects.equals(standIn.getKeycloakId(), existing.getKeycloakId())) {
-            LOG.warn("The identity provider account of member {} was missing and has been created again as {}",
-                    existing.id, standIn.getKeycloakId());
+        String newIdentityId = Objects.equals(standIn.getKeycloakId(), existing.getKeycloakId())
+                ? null
+                : standIn.getKeycloakId();
+        if (newIdentityId != null) {
+            LOG.info("Member {} had no usable identity provider account, linking them to {}", existing.id,
+                    newIdentityId);
         }
 
-        Member added = persistenceDelegate.addMembership(existing.id, organization, role,
-                invitation.getFirstName(), invitation.getLastName(), standIn.getStatus());
+        Member added;
+        try {
+            added = persistenceDelegate.addMembership(existing.id, organization, role, invitation.getFirstName(),
+                    invitation.getLastName(), standIn.getStatus(), newIdentityId);
+        } catch (RuntimeException e) {
+            if (userCreated) {
+                LOG.warn("Persisting the membership of member {} failed, removing the identity provider account again",
+                        existing.id);
+                identityProvisioningService.deleteUser(standIn.getKeycloakId());
+            }
+            throw e;
+        }
         // Only ever an account nobody has used, like a new one, so the inviting admin may pass the link on.
         added.setSetupLink(standIn.getSetupLink());
 
@@ -288,7 +304,8 @@ public class OrganizationMemberService {
         corrected.id = stored.id;
         corrected.setFirstName(valueOr(input.firstName(), stored.getFirstName()));
         corrected.setLastName(valueOr(input.lastName(), stored.getLastName()));
-        corrected.setEmail(valueOr(input.email(), stored.getEmail()));
+        String sentEmail = valueOr(input.email(), null);
+        corrected.setEmail(sentEmail == null ? stored.getEmail() : sentEmail.toLowerCase(Locale.ROOT));
         corrected.setKeycloakId(stored.getKeycloakId());
         corrected.setStatus(stored.getStatus());
         // Only names actually sent correct the invitation name of the membership in this organization.
