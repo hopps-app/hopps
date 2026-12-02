@@ -89,6 +89,15 @@ services:
       HOPPS_AUTHENTIK_API_TOKEN: ${AUTHENTIK_API_TOKEN:-}
       HOPPS_AUTHENTIK_EMAIL_STAGE_ID: ${AUTHENTIK_EMAIL_STAGE_ID:-}
 
+      # -- hopps's own mail, e.g. the notice to an invited person who already has an
+      # account (see .env.example). Empty values keep the defaults.
+      QUARKUS_MAILER_HOST: ${QUARKUS_MAILER_HOST:-}
+      QUARKUS_MAILER_PORT: ${QUARKUS_MAILER_PORT:-}
+      QUARKUS_MAILER_START_TLS: ${QUARKUS_MAILER_START_TLS:-}
+      QUARKUS_MAILER_USERNAME: ${QUARKUS_MAILER_USERNAME:-}
+      QUARKUS_MAILER_PASSWORD: ${QUARKUS_MAILER_PASSWORD:-}
+      QUARKUS_MAILER_FROM: ${QUARKUS_MAILER_FROM:-}
+
       # -- the SPA is served from a different origin than the API
       QUARKUS_HTTP_CORS_ENABLED: "true"
       QUARKUS_HTTP_CORS_ORIGINS: ${PUBLIC_SPA_URL}

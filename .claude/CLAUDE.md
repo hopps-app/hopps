@@ -266,6 +266,12 @@ HOPPS_AZURE_OPENAI_DEPLOYMENT_NAME
 HOPPS_AZURE_OPENAI_KEY
 ```
 
+**hopps' eigener Mailer** (`QUARKUS_MAILER_HOST`, `_PORT`, `_START_TLS`, `_USERNAME`, `_PASSWORD`, `_FROM`): nötig für
+Mitglieder-Einladungen. Wer eingeladen wird und schon ein hopps-Konto hat, bekommt den Hinweis von hopps selbst
+(`MembershipNotifier`), nicht vom Identity Provider (dessen SMTP ist getrennt konfiguriert). Ohne funktionierenden Mailer
+wird jede solche Einladung `INVITATION_FAILED`. Außerdem genutzt für die Registrierungs-Benachrichtigung
+(`HOPPS_REGISTRATION_NOTIFICATION_RECIPIENTS`). Im Docker-Compose-Setup mit Keycloak-Overlay standardmäßig `mailpit`.
+
 ### Authentik als Identity Provider lokal testen
 
 Der Login läuft über **Keycloak** (via Quarkus Keycloak Dev Services), und Keycloak brokert per OIDC zu **Authentik**. Um die "Log in with Authentik"-Schaltfläche im Custom-Theme (`frontend/keycloak-theme`) end-to-end zu testen, müssen drei Dinge zusammenpassen: das Theme-Image, die Realm-Konfiguration und die laufende Authentik-Instanz.

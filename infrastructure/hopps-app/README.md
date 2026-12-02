@@ -216,6 +216,10 @@ client's redirect URIs and web origins in the Keycloak admin console as well.
 sending anything. For production, point the realm at a real SMTP server in
 *Keycloak → Realm settings → Email*.
 
+Hopps also sends mail itself, e.g. the notice to an invited person who already
+has an account. It goes to mailpit as well until the `QUARKUS_MAILER_*`
+variables in `.env` name a real SMTP server (see `.env.example`).
+
 #### Brokering to another provider
 
 Keycloak can in turn broker logins to any OpenID Connect provider — Authentik,
