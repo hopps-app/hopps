@@ -138,8 +138,12 @@ public class VerbandPresetResource {
     @APIResponse(responseCode = "403", description = NO_ACCOUNT)
     @APIResponse(responseCode = "404", description = NOT_FOUND)
     @APIResponse(responseCode = "409", description = "The rule from above does not allow the categories there (code "
-            + ExtensionNotAllowedException.CODE + "), or another sub-association has a category of that text (code "
-            + PresetConflictException.VALUE_TAKEN + ")", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+            + ExtensionNotAllowedException.CODE
+            + "), the category exists already in this preset for another association in the hierarchy (code "
+            + PresetConflictException.VALUE_TAKEN
+            + "), or a category that would get a parent has subcategories added by associations below (code "
+            + PresetConflictException.SUBCATEGORIES_BELOW
+            + ")", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public VerbandCategoryGroupResponse addValues(@Context SecurityContext securityContext,
             @PathParam("slug") @Parameter(description = SLUG_DESCRIPTION) String slug,
             @PathParam("id") @Parameter(description = "Id of the preset") long id,
@@ -157,8 +161,11 @@ public class VerbandPresetResource {
     @APIResponse(responseCode = "403", description = NO_ACCOUNT)
     @APIResponse(responseCode = "404", description = NOT_FOUND)
     @APIResponse(responseCode = "409", description = "The category comes from an association above (code "
-            + PresetLockedException.CODE + "), or the rule from above does not allow the new place (code "
-            + ExtensionNotAllowedException.CODE + ")", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+            + PresetLockedException.CODE + "), the rule from above does not allow the new place (code "
+            + ExtensionNotAllowedException.CODE
+            + "), or the category would get a parent while associations below have added subcategories under it (code "
+            + PresetConflictException.SUBCATEGORIES_BELOW
+            + ")", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public VerbandCategoryGroupResponse updateValue(@Context SecurityContext securityContext,
             @PathParam("slug") @Parameter(description = SLUG_DESCRIPTION) String slug,
             @PathParam("id") @Parameter(description = "Id of the preset") long id,

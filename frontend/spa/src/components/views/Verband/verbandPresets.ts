@@ -64,6 +64,8 @@ export function verbandPresetErrorKey(error: unknown): string {
             return 'verband.presets.errors.nameTaken';
         case 'PRESET_VALUE_TAKEN':
             return 'verband.presets.errors.valueTaken';
+        case 'PRESET_SUBCATEGORIES_BELOW':
+            return 'verband.presets.errors.subcategoriesBelow';
         case 'PRESET_LOCKED':
             return 'verband.presets.errors.locked';
         case 'EXTENSION_NOT_ALLOWED':

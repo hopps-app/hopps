@@ -141,6 +141,8 @@ public class VerbandAdminService {
      *             if the new parent does not exist, or is the association itself or one below it
      * @throws ConstraintViolationException
      *             if the name is missing or too long
+     * @throws PresetConflictException
+     *             if a category preset of the association or one below it has the name of one of its new place
      */
     @Transactional
     public AdminVerbandDetail update(String slug, AdminVerbandUpdateInput input) {
@@ -152,6 +154,7 @@ public class VerbandAdminService {
         }
         // one lock set in id order: no category preset change of the old or new place interleaves with the move
         verbandRepository.lockAll(verbandPresetService.locksForMove(verband, parent));
+        verbandPresetService.checkMove(verband, parent);
         List<Long> oldPath = VerbandPresetService.path(verband);
         verband.setName(input.name() == null ? null : input.name().trim());
         verband.setParent(parent);

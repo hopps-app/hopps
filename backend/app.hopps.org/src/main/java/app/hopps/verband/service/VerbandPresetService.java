@@ -268,7 +268,9 @@ public class VerbandPresetService {
      * @throws app.hopps.category.service.ExtensionNotAllowedException
      *             if the rule from above does not allow the values there
      * @throws PresetConflictException
-     *             if another sub-association, not below this one, has a value of the same text
+     *             if another association, neither above nor below this one, has a value of the same text in the preset
+     *             ({@link PresetConflictException#VALUE_TAKEN}), or a value that would get a parent has subcategories
+     *             from associations below ({@link PresetConflictException#SUBCATEGORIES_BELOW})
      */
     @Transactional
     public VerbandCategoryGroupResponse addValues(Member member, String slug, long id,
@@ -314,12 +316,15 @@ public class VerbandPresetService {
                 }
                 if (!below.contains(existing.getVerband().getId())) {
                     throw new PresetConflictException(PresetConflictException.VALUE_TAKEN,
-                            "Another association below has the category " + text + " already");
+                            "An association in the hierarchy has the category " + text + " in this preset already");
                 }
             }
             // a withdrawn value, or one a sub-association added: it becomes this association's
-            if (existing == parent || (parent != null && hasChildren(all, existing))) {
-                throw new BadRequestException("A category with subcategories cannot be put under another one");
+            if (existing == parent) {
+                throw new BadRequestException("A category cannot be its own parent");
+            }
+            if (parent != null) {
+                requireNoChildren(all, existing, pathIds);
             }
             if (existing.isWithdrawn()) {
                 existing.setBookable(true);
@@ -347,6 +352,9 @@ public class VerbandPresetService {
      *             parent
      * @throws app.hopps.category.service.ExtensionNotAllowedException
      *             if the rule from above does not allow the new place
+     * @throws PresetConflictException
+     *             if the value would get a parent but associations below have added subcategories under it
+     *             ({@link PresetConflictException#SUBCATEGORIES_BELOW})
      */
     @Transactional
     public VerbandCategoryGroupResponse updateValue(Member member, String slug, long id, long valueId,
@@ -369,8 +377,8 @@ public class VerbandPresetService {
         if (moves) {
             VerbandCategoryValue parent = request.parentId() == null ? null
                     : requireParent(all, request.parentId(), pathIds, value);
-            if (parent != null && hasChildren(all, value)) {
-                throw new BadRequestException("A category with subcategories cannot be moved under another one");
+            if (parent != null) {
+                requireNoChildren(all, value, pathIds);
             }
             if (!owns(verband, group)) {
                 CategoryGroupService.checkPlace(ruleAbove(group, path), parent == null);
@@ -500,10 +508,39 @@ public class VerbandPresetService {
     }
 
     /**
+     * Refuses a move of the association below {@code newParent} that would bring two presets of the same name, one of
+     * the new place and one of the association or those below it, into the same organizations: names stay unique along
+     * every path, as {@link #checkNameFree} keeps them. Runs before anything changes; the caller holds the locks of
+     * {@link #locksForMove}.
+     *
+     * @throws PresetConflictException
+     *             with {@link PresetConflictException#NAME_TAKEN} if a preset name clashes
+     */
+    public void checkMove(Verband verband, Verband newParent) {
+        if (newParent == null) {
+            return;
+        }
+        List<VerbandCategoryGroup> above = groupRepository.listOf(path(newParent));
+        if (above.isEmpty()) {
+            return;
+        }
+        for (VerbandCategoryGroup moving : groupRepository
+                .listOf(verbandRepository.subtree(verband.getId()).keySet())) {
+            for (VerbandCategoryGroup other : above) {
+                if (!other.getId().equals(moving.getId()) && other.getName().equalsIgnoreCase(moving.getName())) {
+                    throw new PresetConflictException(PresetConflictException.NAME_TAKEN,
+                            "A preset named " + moving.getName() + " applies at the new place already");
+                }
+            }
+        }
+    }
+
+    /**
      * After the association moved: what it and the associations below it added to presets of associations that are no
-     * longer above it is withdrawn there (values become tombstones, stricter rules go), and every organization below it
-     * takes over the presets of its new place and keeps those of its old place as own groups. The caller holds the
-     * locks of {@link #locksForMove}.
+     * longer above it is withdrawn there (values become tombstones, stricter rules go), and so is what they added under
+     * a value of an association no longer above it, in any preset: that parent no longer applies below, and the value
+     * would otherwise turn up on the top level. Every organization below takes over the presets of its new place and
+     * keeps those of its old place as own groups. The caller holds the locks of {@link #locksForMove}.
      *
      * @param oldPath
      *            the association and those above it before the move ({@link #path})
@@ -517,6 +554,13 @@ public class VerbandPresetService {
                     .createQuery("update VerbandCategoryValue v set v.withdrawn = true"
                             + " where v.withdrawn = false and v.verband.id in :below"
                             + " and v.group.id in (select g.id from VerbandCategoryGroup g where g.verband.id in :lost)")
+                    .setParameter("below", below)
+                    .setParameter("lost", lost)
+                    .executeUpdate();
+            withdrawn += entityManager
+                    .createQuery("update VerbandCategoryValue v set v.withdrawn = true"
+                            + " where v.withdrawn = false and v.verband.id in :below"
+                            + " and v.parent.id in (select p.id from VerbandCategoryValue p where p.verband.id in :lost)")
                     .setParameter("below", below)
                     .setParameter("lost", lost)
                     .executeUpdate();
@@ -622,6 +666,10 @@ public class VerbandPresetService {
 
         Map<Long, CategoryGroupValue> copies = new HashMap<>();
         for (VerbandCategoryValue template : applying) {
+            if (template.getParent() != null && !copies.containsKey(template.getParent().getId())) {
+                // its parent does not apply here: it does not either, rather than turning up on the top level
+                continue;
+            }
             CategoryGroupValue value = bySource.get(template.getId());
             if (value == null) {
                 // an own value of the same text becomes the preset one: bookings carry the text, so nothing is lost
@@ -851,9 +899,28 @@ public class VerbandPresetService {
         return parent;
     }
 
-    private static boolean hasChildren(List<VerbandCategoryValue> all, VerbandCategoryValue value) {
-        return all.stream()
-                .anyMatch(v -> !v.isWithdrawn() && Objects.equals(idOf(v.getParent()), value.getId()));
+    /**
+     * Two levels at most: a value that gets a parent must have no subcategories. 400 for subcategories the association
+     * sees; 409 {@link PresetConflictException#SUBCATEGORIES_BELOW} for those only associations below it have added, as
+     * the association cannot see them, let alone withdraw them.
+     */
+    private static void requireNoChildren(List<VerbandCategoryValue> all, VerbandCategoryValue value,
+            Set<Long> pathIds) {
+        boolean fromBelow = false;
+        for (VerbandCategoryValue child : all) {
+            if (child.isWithdrawn() || !Objects.equals(idOf(child.getParent()), value.getId())) {
+                continue;
+            }
+            if (pathIds.contains(child.getVerband().getId())) {
+                throw new BadRequestException("A category with subcategories cannot be put under another one");
+            }
+            fromBelow = true;
+        }
+        if (fromBelow) {
+            throw new PresetConflictException(PresetConflictException.SUBCATEGORIES_BELOW,
+                    "Associations below have added subcategories under " + value.getValue()
+                            + "; it cannot be put under another category while they exist");
+        }
     }
 
     /** Whether no preset of the same name applies above or below the association. */

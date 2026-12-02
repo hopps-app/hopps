@@ -54,7 +54,7 @@ Hopps ist eine cloud-basierte Open-Source Buchhaltungssoftware mit KI für gemei
 - `/organization`, `/organizations` - Organisation CRUD, Registrierungsworkflow, Bommel-Zuordnung
 - `/bommel` - Baumstruktur-Management mit rekursiven Operationen
 - `/member` - Member-Verwaltung
-- `/category-groups` - Kategoriegruppen und Kategorien; Vorgaben des Besitzers über `PUT /category-groups/{id}/preset` und `PUT /category-groups/{id}/values/{valueId}/preset` (`MANAGE_CATEGORY_PRESETS`), vorgegebene Kategorien nur ausblendbar, Ergänzungsregel `NONE`/`CHILDREN_ONLY`/`FREE`
+- `/category-groups` - Kategoriegruppen und Kategorien; Vorgaben des Besitzers über `PUT /category-groups/{id}/preset` und `PUT /category-groups/{id}/values/{valueId}/preset` (`MANAGE_CATEGORY_PRESETS`), vorgegebene Kategorien nur ausblendbar, Erweiterungsregel `NONE`/`CHILDREN_ONLY`/`FREE`
 - `/transactions` - Transaktionsdatensätze
 - `/documents` - Dokumenten-Upload und Abruf
 - `/statistics` - Auswertungen/Kennzahlen

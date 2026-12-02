@@ -2142,6 +2142,7 @@
             "errors": {
                 "nameTaken": "Eine Vorgabe mit diesem Namen gibt es schon in einem Verband darüber oder darunter.",
                 "valueTaken": "Ein anderer Unterverband hat eine Kategorie mit diesem Namen schon ergänzt.",
+                "subcategoriesBelow": "Unterverbände haben unter dieser Kategorie Unterkategorien ergänzt. Solange es diese gibt, lässt sich die Kategorie nicht unter eine andere verschieben.",
                 "locked": "Das gibt ein Verband darüber vor; es lässt sich hier nicht ändern.",
                 "invalid": "Das lässt sich so nicht speichern: Kategorien haben höchstens zwei Ebenen, und die Regel kann nur strenger werden als die von oben.",
                 "generic": "Die Vorgabe konnte nicht geändert werden."

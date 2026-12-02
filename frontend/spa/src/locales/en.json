@@ -2142,6 +2142,7 @@
             "errors": {
                 "nameTaken": "An association above or below already has a preset of this name.",
                 "valueTaken": "Another sub-association has already added a category of this name.",
+                "subcategoriesBelow": "Sub-associations have added subcategories under this category. It can't be moved under another category while they exist.",
                 "locked": "An association above presets this; it cannot be changed here.",
                 "invalid": "This cannot be saved: categories have at most two levels, and the rule can only get stricter than the one from above.",
                 "generic": "The preset could not be changed."

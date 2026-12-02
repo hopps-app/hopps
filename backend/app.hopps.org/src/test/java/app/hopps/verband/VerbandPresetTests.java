@@ -28,6 +28,7 @@ import app.hopps.verband.domain.VerbandCategoryValue;
 import app.hopps.verband.domain.VerbandManager;
 import app.hopps.verband.repository.VerbandManagerRepository;
 import app.hopps.verband.repository.VerbandRepository;
+import app.hopps.verband.service.PresetConflictException;
 import app.hopps.verband.service.VerbandAdminService;
 import app.hopps.verband.service.VerbandPresetService;
 import app.hopps.verband.service.VerbandService;
@@ -102,6 +103,8 @@ class VerbandPresetTests {
     private static final String BUEHNEFREI = "buehnefrei-ev";
     private static final String GRUENES_HERZ = "gruenes-herz-ev";
     private static final String OBERVERBAND = "oberverband-test";
+    private static final String ORTSVERBAND = "ortsverband-test";
+    private static final String BEZIRK_SUED = "bezirk-sued-test";
 
     /** Rule CHILDREN_ONLY: "Verwaltung", "Jugend" with the child "Fußball". */
     private static final String KOSTENSTELLEN = """
@@ -588,6 +591,144 @@ class VerbandPresetTests {
     }
 
     @Test
+    @DisplayName("moving an association to a sibling withdraws what it added under a category of its old parent")
+    void movingAnAssociationWithdrawsSubcategoriesUnderALostParent() {
+        // L ← B ← Ortsverband (kaeltekrieger); L ← Bezirk Süd
+        createVerband("Ortsverband Test", ORTSVERBAND, BEZIRK);
+        createVerband("Bezirk Süd", BEZIRK_SUED, LANDESVERBAND);
+        moveOrganization(KAELTEKRIEGER, ORTSVERBAND);
+        long id = create(LANDESVERBAND,
+                "{\"name\":\"Kostenstellen\",\"extensionRule\":\"FREE\",\"values\":[{\"value\":\"Verwaltung\"}]}");
+        given().contentType(JSON)
+                .body("{\"values\":[\"Bezirksprojekte\"]}")
+                .post(groups(BEZIRK) + "/" + id + "/values")
+                .then()
+                .statusCode(200);
+        given().contentType(JSON)
+                .body("{\"values\":[\"Sommerfest\"],\"parentId\":" + templateValueId(id, "Bezirksprojekte") + "}")
+                .post(groups(ORTSVERBAND) + "/" + id + "/values")
+                .then()
+                .statusCode(200);
+        long copyId = copy(KAELTEKRIEGER, "Kostenstellen").getId();
+        assertTrue(values(copyId).get("Sommerfest").isPreset());
+
+        verbandAdminService.update(ORTSVERBAND, new AdminVerbandUpdateInput("Ortsverband Test", BEZIRK_SUED));
+
+        // the parent no longer applies: the subcategory goes with it instead of becoming a preset top-level category
+        assertTrue(QuarkusTransaction.requiringNew()
+                .call(() -> VerbandCategoryValue.<VerbandCategoryValue> find("value", "Sommerfest")
+                        .firstResult()
+                        .isWithdrawn()));
+        Map<String, CategoryGroupValue> values = values(copyId);
+        assertEquals(Set.of("Verwaltung"), values.values()
+                .stream()
+                .filter(CategoryGroupValue::isPreset)
+                .map(CategoryGroupValue::getValue)
+                .collect(java.util.stream.Collectors.toSet()));
+        CategoryGroupValue sommerfest = values.get("Sommerfest");
+        assertFalse(sommerfest.isPreset());
+        assertEquals("Bezirksprojekte", sommerfest.getParent().getValue());
+    }
+
+    @Test
+    @DisplayName("a sync leaves out a subcategory whose parent does not apply to the organization")
+    void syncSkipsSubcategoryUnderAParentThatDoesNotApply() {
+        createVerband("Bezirk Süd", BEZIRK_SUED, LANDESVERBAND);
+        long id = create(LANDESVERBAND,
+                "{\"name\":\"Kostenstellen\",\"extensionRule\":\"FREE\",\"values\":[{\"value\":\"Verwaltung\"}]}");
+        given().contentType(JSON)
+                .body("{\"values\":[\"Südprojekte\"]}")
+                .post(groups(BEZIRK_SUED) + "/" + id + "/values")
+                .then()
+                .statusCode(200);
+        // data the service never writes itself: a value of B (above kaeltekrieger) under a value of its sibling
+        QuarkusTransaction.requiringNew().run(() -> {
+            VerbandCategoryValue parent = VerbandCategoryValue.<VerbandCategoryValue> find("value", "Südprojekte")
+                    .firstResult();
+            VerbandCategoryValue orphan = new VerbandCategoryValue(parent.getGroup(),
+                    verbandRepository.findBySlug(BEZIRK), "Verwaiste", 99);
+            orphan.setParent(parent);
+            orphan.persist();
+        });
+
+        given().contentType(JSON)
+                .body("{\"values\":[\"Neu\"]}")
+                .post(groups(LANDESVERBAND) + "/" + id + "/values")
+                .then()
+                .statusCode(200);
+
+        Map<String, CategoryGroupValue> values = values(copy(KAELTEKRIEGER, "Kostenstellen").getId());
+        assertTrue(values.get("Neu").isPreset());
+        assertFalse(values.containsKey("Verwaiste"));
+    }
+
+    @Test
+    @DisplayName("a move that would bring two presets of the same name together is refused, and nothing changes")
+    void moveRefusedWhenPresetNamesClash() {
+        createOberverband();
+        create(OBERVERBAND, "{\"name\":\"Turniere\",\"values\":[{\"value\":\"Pokal\"}]}");
+        create(BEZIRK, "{\"name\":\"turniere\",\"values\":[{\"value\":\"Liga\"}]}");
+
+        PresetConflictException refused = org.junit.jupiter.api.Assertions.assertThrows(
+                PresetConflictException.class,
+                () -> verbandAdminService.update(BEZIRK, new AdminVerbandUpdateInput("Bezirk Test", OBERVERBAND)));
+
+        assertEquals(409, refused.getResponse().getStatus());
+        assertEquals(PresetConflictException.NAME_TAKEN,
+                ((Map<?, ?>) refused.getResponse().getEntity()).get("code"));
+        assertEquals(landesverbandId, QuarkusTransaction.requiringNew()
+                .call(() -> verbandRepository.findBySlug(BEZIRK).getParent().getId()));
+        assertNull(copy(KAELTEKRIEGER, "Turniere"));
+    }
+
+    @Test
+    @DisplayName("a top-level category with subcategories from below cannot get a parent: 409 with a code")
+    void topLevelWithSubcategoriesFromBelowCannotMove() {
+        long id = create(LANDESVERBAND, KOSTENSTELLEN);
+        long verwaltung = templateValueId(id, "Verwaltung");
+        long jugend = templateValueId(id, "Jugend");
+        given().contentType(JSON)
+                .body("{\"values\":[\"Kasse\"],\"parentId\":" + verwaltung + "}")
+                .post(groups(BEZIRK) + "/" + id + "/values")
+                .then()
+                .statusCode(200);
+
+        given().contentType(JSON)
+                .body("{\"parentId\":" + jugend + ",\"bookable\":true}")
+                .put(groups(LANDESVERBAND) + "/" + id + "/values/" + verwaltung)
+                .then()
+                .statusCode(409)
+                .body("code", is(PresetConflictException.SUBCATEGORIES_BELOW));
+        // own subcategories the association sees itself: still a plain 400
+        given().contentType(JSON)
+                .body("{\"parentId\":" + verwaltung + ",\"bookable\":true}")
+                .put(groups(LANDESVERBAND) + "/" + id + "/values/" + jugend)
+                .then()
+                .statusCode(400);
+    }
+
+    @Test
+    @DisplayName("a category text a sibling association holds is refused without claiming it is below")
+    void valueTakenBySiblingSaysNothingAboutBelow() {
+        createVerband("Bezirk Süd", BEZIRK_SUED, LANDESVERBAND);
+        long id = create(LANDESVERBAND, KOSTENSTELLEN);
+        long jugend = templateValueId(id, "Jugend");
+        given().contentType(JSON)
+                .body("{\"values\":[\"Eishockey\"],\"parentId\":" + jugend + "}")
+                .post(groups(BEZIRK_SUED) + "/" + id + "/values")
+                .then()
+                .statusCode(200);
+
+        given().contentType(JSON)
+                .body("{\"values\":[\"Eishockey\"],\"parentId\":" + jugend + "}")
+                .post(groups(BEZIRK) + "/" + id + "/values")
+                .then()
+                .statusCode(409)
+                .body("code", is(PresetConflictException.VALUE_TAKEN))
+                .body("message", not(org.hamcrest.Matchers.containsString("below")));
+    }
+
+    @Test
     @DisplayName("a withdrawn value that comes back is preset again and shown again in the organizations")
     void withdrawnValueComesBack() {
         long id = create(LANDESVERBAND, KOSTENSTELLEN);
@@ -843,6 +984,20 @@ class VerbandPresetTests {
     }
 
     // --- helpers --------------------------------------------------------------------------------------------------
+
+    /** A further association below the one with the parent's slug; Mara manages it through the one above. */
+    private void createVerband(String name, String slug, String parentSlug) {
+        QuarkusTransaction.requiringNew()
+                .run(() -> verbandRepository
+                        .persist(new Verband(name, slug, verbandRepository.findBySlug(parentSlug))));
+    }
+
+    /** Puts the organization below another association, without anything else (the test sets up the tree). */
+    private void moveOrganization(String slug, String verbandSlug) {
+        QuarkusTransaction.requiringNew()
+                .run(() -> organizationRepository.findBySlug(slug)
+                        .setVerband(verbandRepository.findBySlug(verbandSlug)));
+    }
 
     /** A further top-level association "oberverband-test", managed by Mara too. */
     private long createOberverband() {
