@@ -173,7 +173,8 @@ public class CategoryGroupService {
      * @throws PresetLockedException
      *             (409) for a change to the group or to a preset value
      * @throws ExtensionNotAllowedException
-     *             (409) for a place the extension rule does not allow
+     *             (409) for a place the extension rule does not allow, also when deleting a value would move its
+     *             children to the top level
      */
     public void checkChange(CategoryGroup group, CategoryChange change, CategoryGroupValue value, Member member) {
         if (change == CategoryChange.CHANGE_PRESET) {
@@ -201,8 +202,12 @@ public class CategoryGroupService {
                         value.getId()) > 0) {
                     throw new PresetLockedException("A preset category can be hidden, but not deleted");
                 }
+                if (categoryGroupValueRepository.count("parent.id", value.getId()) > 0) {
+                    // its children would move to the top level
+                    checkPlace(group.getExtensionRule(), true);
+                }
             }
-            case PLACE_VALUE -> checkPlace(group.getExtensionRule(), value != null && value.isPreset(), value == null);
+            case PLACE_VALUE -> checkPlace(group.getExtensionRule(), value == null);
             default -> throw new IllegalArgumentException("Unknown change " + change);
         }
     }
@@ -224,12 +229,10 @@ public class CategoryGroupService {
                 continue;
             }
             CategoryGroupValue parent = entry.parent() == null ? null : existing.get(entry.parent());
-            if (parent != null && parent.getParent() != null) {
-                // addEntries leaves a value under a second-level parent on the top level
-                parent = null;
-            }
-            boolean topLevel = entry.parent() == null || (parent == null && existing.containsKey(entry.parent()));
-            checkPlace(group.getExtensionRule(), parent != null && parent.isPreset(), topLevel);
+            // addEntries leaves a value under a second-level parent on the top level; a parent that is new itself is
+            // checked as an entry of its own
+            boolean topLevel = entry.parent() == null || (parent != null && parent.getParent() != null);
+            checkPlace(group.getExtensionRule(), topLevel);
         }
     }
 
@@ -240,10 +243,14 @@ public class CategoryGroupService {
                         .contains(Permission.MANAGE_CATEGORY_PRESETS);
     }
 
-    private static void checkPlace(ExtensionRule rule, boolean underPresetParent, boolean topLevel) {
+    /**
+     * Whether an own value may be put at a place: under {@link ExtensionRule#CHILDREN_ONLY} under any top-level value,
+     * preset or own (that leaves the top level as it is), under {@link ExtensionRule#NONE} nowhere.
+     */
+    private static void checkPlace(ExtensionRule rule, boolean topLevel) {
         boolean allowed = switch (rule) {
             case NONE -> false;
-            case CHILDREN_ONLY -> !topLevel && underPresetParent;
+            case CHILDREN_ONLY -> !topLevel;
             case FREE -> true;
         };
         if (!allowed) {

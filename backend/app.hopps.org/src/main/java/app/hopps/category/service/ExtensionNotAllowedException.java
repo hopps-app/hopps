@@ -30,6 +30,6 @@ public class ExtensionNotAllowedException extends ClientErrorException {
     private static String message(ExtensionRule rule) {
         return rule == ExtensionRule.NONE
                 ? "Nothing may be added to this preset category group"
-                : "Only subcategories under preset top-level categories may be added to this group";
+                : "Only subcategories, no top-level categories, may be added to this preset category group";
     }
 }

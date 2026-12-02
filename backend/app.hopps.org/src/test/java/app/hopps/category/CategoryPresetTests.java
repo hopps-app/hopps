@@ -38,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -47,7 +48,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>
  * Each test starts with a preset group "Konten" (rule {@code CHILDREN_ONLY}) holding the preset top-level values
  * "Einnahmen" (collecting only) with the preset child "Beitrag" and "Ausgaben", plus the own child "Eigene Spende"
- * under "Einnahmen"; and a plain group "Projekte" with the value "Sommerfest".
+ * under "Einnahmen", the own top-level value "Altlasten" with the own child "Alte Spende" and the own top-level value
+ * "Sonstiges" (both from before the group became a preset); and a plain group "Projekte" with the value "Sommerfest".
  */
 @QuarkusTest
 @TestHTTPEndpoint(CategoryGroupResource.class)
@@ -96,6 +98,10 @@ class CategoryPresetTests {
             value(konten, "Beitrag", einnahmen, true);
             value(konten, "Ausgaben", null, true);
             value(konten, "Eigene Spende", einnahmen, false);
+            // own top-level values from before the group became a preset
+            CategoryGroupValue altlasten = value(konten, "Altlasten", null, false);
+            value(konten, "Alte Spende", altlasten, false);
+            value(konten, "Sonstiges", null, false);
             categoryGroupRepository.persist(konten);
             presetGroupId = konten.getId();
 
@@ -496,6 +502,81 @@ class CategoryPresetTests {
                 .path("id");
         given().when().delete("/" + created).then().statusCode(204);
         given().when().delete("/" + plainGroupId).then().statusCode(204);
+    }
+
+    @Test
+    @TestSecurity(user = "bob@example.test")
+    @OidcSecurity(claims = @Claim(key = "sub", value = BOB))
+    void childrenOnlyAllowsChildrenUnderOwnTopLevelValues() {
+        addValues(presetGroupId, valueId(presetGroupId, "Altlasten"), "Alte Miete").statusCode(200);
+        assertEquals("Altlasten", load(presetGroupId, "Alte Miete").getParent().getValue());
+
+        setRule(ExtensionRule.NONE);
+        addValues(presetGroupId, valueId(presetGroupId, "Altlasten"), "Alter Zins")
+                .statusCode(409)
+                .body("code", is("EXTENSION_NOT_ALLOWED"));
+    }
+
+    @Test
+    @TestSecurity(user = "bob@example.test")
+    @OidcSecurity(claims = @Claim(key = "sub", value = BOB))
+    void childrenOnlyMovesAnOwnTopLevelValueUnderAPresetOneButNotBack() {
+        updateValue(presetGroupId, "Sonstiges", valueId(presetGroupId, "Ausgaben"), true, false).statusCode(200);
+        assertEquals("Ausgaben", load(presetGroupId, "Sonstiges").getParent().getValue());
+
+        updateValue(presetGroupId, "Sonstiges", null, true, false)
+                .statusCode(409)
+                .body("code", is("EXTENSION_NOT_ALLOWED"));
+    }
+
+    @Test
+    @TestSecurity(user = "bob@example.test")
+    @OidcSecurity(claims = @Claim(key = "sub", value = BOB))
+    void deletingAnOwnParentWouldMoveItsChildrenToTheTopLevel() {
+        given().when()
+                .delete("/" + presetGroupId + "/values/" + valueId(presetGroupId, "Altlasten"))
+                .then()
+                .statusCode(409)
+                .body("code", is("EXTENSION_NOT_ALLOWED"));
+        assertNotNull(valueId(presetGroupId, "Altlasten"));
+
+        // an own top-level value without children goes
+        given().when()
+                .delete("/" + presetGroupId + "/values/" + valueId(presetGroupId, "Sonstiges"))
+                .then()
+                .statusCode(204);
+
+        setRule(ExtensionRule.FREE);
+        given().when()
+                .delete("/" + presetGroupId + "/values/" + valueId(presetGroupId, "Altlasten"))
+                .then()
+                .statusCode(204);
+        assertNull(load(presetGroupId, "Alte Spende").getParent());
+    }
+
+    // ── the database keeps preset and source together ──────────────────────────
+
+    @Test
+    void aPresetGroupWithoutSourceIsRefusedByTheDatabase() {
+        assertThrows(Exception.class, () -> QuarkusTransaction.requiringNew().run(() -> {
+            Organization org = organizationRepository.findById(4L);
+            CategoryGroup group = group(org, org.getRootBommel(), "Ohne Quelle");
+            group.setPreset(true);
+            categoryGroupRepository.persistAndFlush(group);
+        }));
+        assertThrows(Exception.class, () -> QuarkusTransaction.requiringNew().run(() -> {
+            CategoryGroup konten = categoryGroupRepository.findById(presetGroupId);
+            konten.setPresetSource(null);
+            categoryGroupRepository.flush();
+        }));
+        assertThrows(Exception.class, () -> QuarkusTransaction.requiringNew().run(() -> {
+            CategoryGroup projekte = categoryGroupRepository.findById(plainGroupId);
+            projekte.setPresetSource(PresetSource.OWNER);
+            categoryGroupRepository.flush();
+        }));
+        CategoryGroup konten = QuarkusTransaction.requiringNew()
+                .call(() -> categoryGroupRepository.findById(presetGroupId));
+        assertEquals(PresetSource.OWNER, konten.getPresetSource());
     }
 
     // ── no change for those without the permission ─────────────────────────────

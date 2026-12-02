@@ -419,7 +419,7 @@ public class CategoryGroupResource {
     @Operation(summary = "Remove a value from a group", description = "Deletes a single value; its children move to the top level. Values already recorded on transactions are kept as historical text. A preset value is deleted only by whoever preset the group.")
     @APIResponse(responseCode = "204", description = "Value removed")
     @APIResponse(responseCode = "404", description = "Group or value not found")
-    @APIResponse(responseCode = "409", description = "The value is preset, or holds preset values (code PRESET_LOCKED)")
+    @APIResponse(responseCode = "409", description = "The value is preset, or holds preset values (code PRESET_LOCKED); or its children would move to the top level, which the extension rule does not allow (code EXTENSION_NOT_ALLOWED)")
     public Response removeValue(@PathParam("id") Long id, @PathParam("valueId") Long valueId) {
         CategoryGroup group = requireGroup(id);
         CategoryGroupValue value = requireValue(id, valueId);
