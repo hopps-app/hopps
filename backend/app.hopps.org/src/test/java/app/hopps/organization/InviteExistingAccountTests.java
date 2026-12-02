@@ -23,11 +23,13 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.resource.UsersResource;
+import org.keycloak.representations.idm.UserRepresentation;
 
 import java.util.HashMap;
 import java.util.List;
@@ -40,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
@@ -100,12 +103,19 @@ class InviteExistingAccountTests {
         flyway.migrate();
         testdataBootstrapper.loadTestdata();
         mailbox.clear();
-        UsersResource users = keycloak.realm(realmName).users();
-        users.searchByEmail(NEW_EMAIL, true).forEach(user -> users.delete(user.getId()).close());
+        removeIdentityProviderAccounts();
         // Something only the account knows, which the inviting owner must not get to see.
         QuarkusTransaction.requiringNew()
                 .run(() -> memberRepository.update("phoneNumber = ?1, position = ?2 where email = ?3",
                         "+49 170 0000023", "Intendant", BOB_EMAIL));
+    }
+
+    /** Leaves the identity provider shared with the other test classes as it was. */
+    @AfterEach
+    void removeIdentityProviderAccounts() {
+        UsersResource users = keycloak.realm(realmName).users();
+        users.searchByEmail(NEW_EMAIL, true).forEach(user -> users.delete(user.getId()).close());
+        users.searchByEmail(BOB_EMAIL, true).forEach(user -> users.delete(user.getId()).close());
     }
 
     @Test
@@ -271,6 +281,86 @@ class InviteExistingAccountTests {
                 .then()
                 .statusCode(200)
                 .body("find { it.email == '" + BOB_EMAIL + "' }.status", is("INVITATION_FAILED"));
+    }
+
+    @Test
+    @DisplayName("sends the set-password invitation again to a person who never logged in, instead of the notice")
+    void reinvitesAPersonWhoNeverLoggedIn() {
+        // Bob was invited to buehnefrei-ev but has never logged in: an identity provider account without a password.
+        // The test realm has no users of its own, so the account is made here and linked to Bob.
+        UserRepresentation account = new UserRepresentation();
+        account.setEmail(BOB_EMAIL);
+        account.setUsername(BOB_EMAIL);
+        account.setEnabled(true);
+        UsersResource users = keycloak.realm(realmName).users();
+        users.create(account).close();
+        String accountId = users.searchByEmail(BOB_EMAIL, true).get(0).getId();
+        QuarkusTransaction.requiringNew()
+                .run(() -> memberRepository.update("status = ?1, keycloakId = ?2 where email = ?3",
+                        MemberStatus.INVITED, accountId, BOB_EMAIL));
+        // Dev Services' Keycloak has no mail server; pretend it sent the invitation like a configured one would.
+        doAnswer(invocation -> {
+            boolean created = (boolean) invocation.callRealMethod();
+            invocation.<Member> getArgument(0).setStatus(MemberStatus.INVITED);
+            return created;
+        }).when(identityProvisioning).inviteMember(any(), anyString());
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(invitation(BOB_EMAIL))
+                .when()
+                .post("/organization/my/members")
+                .then()
+                .statusCode(201)
+                .body("firstName", is("Robert"))
+                .body("status", is("INVITED"))
+                .body("setupLink", is(nullValue()));
+
+        verify(identityProvisioning).inviteMember(argThat(member -> BOB_EMAIL.equals(member.getEmail())),
+                anyString());
+        verify(membershipNotifier, never()).notifyAddedToOrganization(any(), any(), any(), any());
+        assertTrue(mailbox.getMailsSentTo(BOB_EMAIL).isEmpty());
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member bob = memberRepository.findByEmail(BOB_EMAIL);
+            assertEquals(accountId, bob.getKeycloakId());
+            assertEquals("Bob", bob.getFirstName());
+            assertEquals(MemberStatus.INVITED, bob.getStatus());
+            assertEquals(MemberStatus.INVITED,
+                    bob.membershipIn(organizationRepository.findBySlug(GRUENES_HERZ)).orElseThrow().getStatus());
+            assertEquals(Role.ADMIN, bob.getRole(organizationRepository.findBySlug(BUEHNEFREI)).orElseThrow());
+        });
+        // The existing identity provider account is reused, not replaced.
+        assertEquals(1, users.searchByEmail(BOB_EMAIL, true).size());
+        assertEquals(accountId, users.searchByEmail(BOB_EMAIL, true).get(0).getId());
+        verify(identityProvisioning, never()).deleteUser(anyString());
+    }
+
+    @Test
+    @DisplayName("finds the existing account whatever the capitalization of the entered address")
+    void matchesTheAddressRegardlessOfCapitalization() {
+        Map<String, Object> differentCase = withoutIdAndEmail(invite("Bob@Example.TEST"));
+
+        verify(identityProvisioning, never()).inviteMember(any(), anyString());
+        assertEquals("INVITED", differentCase.get("status"));
+        assertEquals("Robert", differentCase.get("firstName"));
+        assertEquals(1, mailbox.getMailsSentTo(BOB_EMAIL).size());
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member bob = memberRepository.findByEmail(BOB_EMAIL);
+            assertEquals(MemberStatus.INVITED,
+                    bob.membershipIn(organizationRepository.findBySlug(GRUENES_HERZ)).orElseThrow().getStatus());
+            assertEquals(BOB_EMAIL, bob.getEmail());
+        });
+
+        // Once a member, any capitalization is the same member.
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(invitation("BOB@example.test"))
+                .when()
+                .post("/organization/my/members")
+                .then()
+                .statusCode(409)
+                .body("code", is("ALREADY_MEMBER"));
     }
 
     private static String invitation(String email) {

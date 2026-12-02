@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
@@ -141,14 +142,14 @@ class OrganizationMemberServiceTest {
         Member existing = new Member();
         existing.setEmail("invited@example.com");
         existing.addOrganization(testOrganization, Role.VIEWER);
-        when(memberRepository.findByEmail(eq("invited@example.com"))).thenReturn(existing);
+        when(memberRepository.findByEmailIgnoreCase(eq("invited@example.com"))).thenReturn(existing);
 
         assertThrows(AlreadyMemberException.class,
                 () -> organizationMemberService.addMember(testOrganization, testMember, Role.ADMIN, owner));
 
         verify(identityProvisioningService, never()).inviteMember(any(), anyString());
         verify(persistenceDelegate, never()).persistMember(any(), any(), any());
-        verify(persistenceDelegate, never()).addMembership(any(), any(), any(), any(), any());
+        verify(persistenceDelegate, never()).addMembership(any(), any(), any(), any(), any(), any());
         verify(membershipNotifier, never()).notifyAddedToOrganization(any(), any(), any(), any());
     }
 
@@ -156,14 +157,15 @@ class OrganizationMemberServiceTest {
     @DisplayName("should add someone with an account elsewhere without touching the identity provider")
     void shouldAddExistingAccount() {
         Member existing = existingAccount();
-        when(memberRepository.findByEmail(eq("invited@example.com"))).thenReturn(existing);
-        when(persistenceDelegate.addMembership(any(), any(), any(), any(), any())).thenReturn(existing);
+        when(memberRepository.findByEmailIgnoreCase(eq("invited@example.com"))).thenReturn(existing);
+        when(persistenceDelegate.addMembership(any(), any(), any(), any(), any(), any())).thenReturn(existing);
         when(membershipNotifier.notifyAddedToOrganization(any(), any(), any(), any())).thenReturn(true);
 
         Member added = organizationMemberService.addMember(testOrganization, testMember, Role.TREASURER, owner);
 
         assertEquals(existing, added);
-        verify(persistenceDelegate).addMembership(existing.id, testOrganization, Role.TREASURER, "Invited", "Person");
+        verify(persistenceDelegate).addMembership(existing.id, testOrganization, Role.TREASURER, "Invited", "Person",
+                MemberStatus.INVITED);
         verify(membershipNotifier).notifyAddedToOrganization(existing, testOrganization, Role.TREASURER, owner);
         verify(persistenceDelegate, never()).markInvitationFailed(any(), any());
         verify(identityProvisioningService, never()).inviteMember(any(), anyString());
@@ -174,8 +176,8 @@ class OrganizationMemberServiceTest {
     @DisplayName("should mark the new membership as failed when the notice cannot be sent")
     void shouldMarkExistingAccountFailedWhenNoticeFails() {
         Member existing = existingAccount();
-        when(memberRepository.findByEmail(eq("invited@example.com"))).thenReturn(existing);
-        when(persistenceDelegate.addMembership(any(), any(), any(), any(), any())).thenAnswer(invocation -> {
+        when(memberRepository.findByEmailIgnoreCase(eq("invited@example.com"))).thenReturn(existing);
+        when(persistenceDelegate.addMembership(any(), any(), any(), any(), any(), any())).thenAnswer(invocation -> {
             existing.addOrganization(testOrganization, Role.TREASURER).setStatus(MemberStatus.INVITED);
             return existing;
         });
@@ -187,6 +189,52 @@ class OrganizationMemberServiceTest {
         assertEquals(MemberStatus.INVITATION_FAILED, added.membershipIn(testOrganization).orElseThrow().getStatus());
         // The account itself is untouched.
         assertEquals(MemberStatus.ACTIVE, added.getStatus());
+    }
+
+    @Test
+    @DisplayName("should send the identity provider's invitation again to an account that was never used")
+    void shouldReinviteAccountThatWasNeverUsed() {
+        Member existing = existingAccount();
+        existing.setStatus(MemberStatus.INVITED);
+        when(memberRepository.findByEmailIgnoreCase(eq("invited@example.com"))).thenReturn(existing);
+        doAnswer(invocation -> {
+            Member standIn = invocation.getArgument(0);
+            standIn.setKeycloakId(KEYCLOAK_ID);
+            standIn.setStatus(MemberStatus.INVITATION_FAILED);
+            standIn.setSetupLink("https://idp.example/set-password");
+            return false;
+        }).when(identityProvisioningService).inviteMember(any(), anyString());
+        when(persistenceDelegate.addMembership(any(), any(), any(), any(), any(), any())).thenReturn(existing);
+
+        Member added = organizationMemberService.addMember(testOrganization, testMember, Role.TREASURER, owner);
+
+        verify(identityProvisioningService).inviteMember(
+                argThat(standIn -> standIn != existing && "invited@example.com".equals(standIn.getEmail())),
+                anyString());
+        verify(persistenceDelegate).addMembership(existing.id, testOrganization, Role.TREASURER, "Invited", "Person",
+                MemberStatus.INVITATION_FAILED);
+        verify(membershipNotifier, never()).notifyAddedToOrganization(any(), any(), any(), any());
+        verify(persistenceDelegate, never()).markInvitationFailed(any(), any());
+        assertEquals("https://idp.example/set-password", added.getSetupLink());
+        // The stored account keeps its identity and global status.
+        assertEquals(KEYCLOAK_ID, existing.getKeycloakId());
+        assertEquals(MemberStatus.INVITED, existing.getStatus());
+    }
+
+    @Test
+    @DisplayName("should keep the account that was never used when persisting the membership fails")
+    void shouldNotDeleteReinvitedAccountOnPersistenceFailure() {
+        Member existing = existingAccount();
+        existing.setStatus(MemberStatus.INVITATION_FAILED);
+        when(memberRepository.findByEmailIgnoreCase(eq("invited@example.com"))).thenReturn(existing);
+        stubSuccessfulInvite(false);
+        when(persistenceDelegate.addMembership(any(), any(), any(), any(), any(), any()))
+                .thenThrow(new IllegalStateException("database is down"));
+
+        assertThrows(IllegalStateException.class,
+                () -> organizationMemberService.addMember(testOrganization, testMember, Role.TREASURER, owner));
+
+        verify(identityProvisioningService, never()).deleteUser(anyString());
     }
 
     /** A person who already works in another organization. */
@@ -514,7 +562,7 @@ class OrganizationMemberServiceTest {
         Member invited = memberWithId(2L, Role.ADMIN);
         invited.setStatus(MemberStatus.INVITED);
         when(memberRepository.findById(2L)).thenReturn(invited);
-        when(memberRepository.findByEmail(eq("taken@example.com"))).thenReturn(new Member());
+        when(memberRepository.findByEmailIgnoreCase(eq("taken@example.com"))).thenReturn(new Member());
 
         assertThrows(NonUniqueConstraintViolation.NonUniqueConstraintViolationException.class,
                 () -> organizationMemberService.updateMember(testOrganization, 2L,

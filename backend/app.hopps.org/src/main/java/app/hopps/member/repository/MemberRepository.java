@@ -11,6 +11,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.time.Instant;
+import java.util.Locale;
 
 @ApplicationScoped
 public class MemberRepository implements PanacheRepository<Member> {
@@ -74,6 +75,17 @@ public class MemberRepository implements PanacheRepository<Member> {
 
     public Member findByEmail(String email) {
         return find("email", email).firstResult();
+    }
+
+    /**
+     * Looks up a member by email regardless of capitalization, as identity providers treat addresses: an invitation to
+     * {@code Kim@Example.test} is for the person stored as {@code kim@example.test}.
+     */
+    public Member findByEmailIgnoreCase(String email) {
+        if (email == null) {
+            return null;
+        }
+        return find("lower(email) = ?1", email.toLowerCase(Locale.ROOT)).firstResult();
     }
 
     /**

@@ -55,8 +55,8 @@ public class PersistMemberDelegate {
 
     /**
      * Adds a person who already has an account to a further organization. Only a new membership is written: the
-     * account, its name, email and other memberships stay as they are. The membership starts out
-     * {@link MemberStatus#INVITED} under the name the person was invited with.
+     * account, its name, email and other memberships stay as they are. The membership gets the given invitation status
+     * and the name the person was invited with.
      *
      * @param memberId
      *            the person with the existing account
@@ -68,6 +68,8 @@ public class PersistMemberDelegate {
      *            the first name entered with the invitation, listed until the person works in the organization
      * @param invitedLastName
      *            the last name entered with the invitation
+     * @param status
+     *            how far the invitation got, {@link MemberStatus#INVITED} or {@link MemberStatus#INVITATION_FAILED}
      *
      * @return the stored member, including the new membership
      *
@@ -76,7 +78,7 @@ public class PersistMemberDelegate {
      */
     @Transactional
     public Member addMembership(Long memberId, Organization organization, Role role, String invitedFirstName,
-            String invitedLastName) {
+            String invitedLastName, MemberStatus status) {
         Member stored = memberRepository.findById(memberId);
         if (stored == null) {
             throw new NotFoundException("Member " + memberId + " no longer exists");
@@ -91,7 +93,7 @@ public class PersistMemberDelegate {
         }
 
         MemberOrganization membership = stored.addOrganization(attached, role);
-        membership.setStatus(MemberStatus.INVITED);
+        membership.setStatus(status);
         membership.setInvitedFirstName(invitedFirstName);
         membership.setInvitedLastName(invitedLastName);
         return stored;

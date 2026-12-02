@@ -109,8 +109,9 @@ public class OrganizationMemberService {
             throw new ConstraintViolationException(violations);
         }
 
-        // the email is unique across all members: an existing one is the same person, who keeps their account
-        Member existing = memberRepository.findByEmail(member.getEmail());
+        // the email is unique across all members, in any capitalization: an existing one is the same person, who keeps
+        // their account
+        Member existing = memberRepository.findByEmailIgnoreCase(member.getEmail());
         if (existing != null) {
             return addExistingAccount(organization, existing, member, role, currentUser);
         }
@@ -138,18 +139,24 @@ public class OrganizationMemberService {
     }
 
     /**
-     * Adds a person who already has a hopps account. Their account stays untouched (no call to the identity provider),
-     * the membership is written under the entered name, and hopps tells them by email. If that email cannot be sent,
-     * the membership is {@link MemberStatus#INVITATION_FAILED}, just like a failed invitation of a new account.
+     * Adds a person who already has a hopps account. Their account stays untouched, the membership is written under the
+     * entered name, and hopps tells them by email. If that email cannot be sent, the membership is
+     * {@link MemberStatus#INVITATION_FAILED}, just like a failed invitation of a new account.
+     * <p>
+     * A person who has never logged in has no password yet, so a notice to sign in as usual would not help them. They
+     * get the identity provider's invitation again instead.
      */
     private Member addExistingAccount(Organization organization, Member existing, Member invitation, Role role,
             Member currentUser) {
         if (existing.membershipIn(organization).isPresent()) {
             throw new AlreadyMemberException();
         }
+        if (existing.getStatus() != MemberStatus.ACTIVE) {
+            return reinviteUnusedAccount(organization, existing, invitation, role);
+        }
 
         Member added = persistenceDelegate.addMembership(existing.id, organization, role,
-                invitation.getFirstName(), invitation.getLastName());
+                invitation.getFirstName(), invitation.getLastName(), MemberStatus.INVITED);
 
         // Deliberately after and outside of the transaction, like the identity provider's invitation.
         if (!membershipNotifier.notifyAddedToOrganization(added, organization, role, currentUser)) {
@@ -159,6 +166,34 @@ public class OrganizationMemberService {
         }
 
         LOG.info("Added existing member {} to organization {} as {}", added.id, organization.getSlug(), role);
+        return added;
+    }
+
+    /**
+     * Sends the set-password invitation again to an account that was invited before but never used, then writes the
+     * membership with the invitation's outcome. Like a new invitation, the identity provider is called first and
+     * outside of the transaction, so a provider that is down fails the request the same way. The provider works on a
+     * stand-in: its side effects (identity id, status, set-password link) never touch the stored account. The account
+     * existed already, so nothing is deleted if persisting fails afterwards.
+     */
+    private Member reinviteUnusedAccount(Organization organization, Member existing, Member invitation, Role role) {
+        Member standIn = new Member();
+        standIn.setEmail(existing.getEmail());
+        standIn.setFirstName(invitation.getFirstName());
+        standIn.setLastName(invitation.getLastName());
+        boolean userCreated = identityProvisioningService.inviteMember(standIn, memberRoleName);
+        if (userCreated || !Objects.equals(standIn.getKeycloakId(), existing.getKeycloakId())) {
+            LOG.warn("The identity provider account of member {} was missing and has been created again as {}",
+                    existing.id, standIn.getKeycloakId());
+        }
+
+        Member added = persistenceDelegate.addMembership(existing.id, organization, role,
+                invitation.getFirstName(), invitation.getLastName(), standIn.getStatus());
+        // Only ever an account nobody has used, like a new one, so the inviting admin may pass the link on.
+        added.setSetupLink(standIn.getSetupLink());
+
+        LOG.info("Added member {} who never logged in to organization {} as {}, invitation sent again with status {}",
+                added.id, organization.getSlug(), role, standIn.getStatus());
         return added;
     }
 
@@ -276,7 +311,7 @@ public class OrganizationMemberService {
             throw new ClientErrorException("The email of a member who has logged in can only be changed by them",
                     Response.Status.CONFLICT);
         }
-        if (memberRepository.findByEmail(corrected.getEmail()) != null) {
+        if (memberRepository.findByEmailIgnoreCase(corrected.getEmail()) != null) {
             throw new NonUniqueConstraintViolation.NonUniqueConstraintViolationException(
                     Set.of(new NonUniqueConstraintViolation("email", corrected)));
         }
