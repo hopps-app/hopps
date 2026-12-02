@@ -9,6 +9,7 @@ import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.domain.Organization;
 import app.hopps.organization.model.MemberUpdateInput;
 import app.hopps.organization.repository.OrganizationRepository;
+import app.hopps.shared.domain.EmailAddress;
 import app.hopps.shared.security.AccessService;
 import app.hopps.shared.security.OrganizationResolver;
 import app.hopps.shared.tenancy.TenancyService;
@@ -27,7 +28,6 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -362,7 +362,7 @@ public class OrganizationMemberService {
                 pending ? valueOr(membership.getInvitedFirstName(), stored.getFirstName()) : stored.getFirstName()));
         corrected.setLastName(valueOr(sentLastName,
                 pending ? valueOr(membership.getInvitedLastName(), stored.getLastName()) : stored.getLastName()));
-        corrected.setEmail(sentEmail == null ? stored.getEmail() : sentEmail.toLowerCase(Locale.ROOT));
+        corrected.setEmail(sentEmail == null ? stored.getEmail() : EmailAddress.normalize(sentEmail));
         corrected.setKeycloakId(stored.getKeycloakId());
         corrected.setStatus(stored.getStatus());
 

@@ -5,12 +5,12 @@ import app.hopps.member.domain.MemberOrganization;
 import app.hopps.member.domain.MemberStatus;
 import app.hopps.member.domain.Role;
 import app.hopps.organization.domain.Organization;
+import app.hopps.shared.domain.EmailAddress;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -54,7 +54,7 @@ public record OrganizationMemberResponse(
                 member.id,
                 pending.map(MemberOrganization::getInvitedFirstName).orElse(member.getFirstName()),
                 pending.map(MemberOrganization::getInvitedLastName).orElse(member.getLastName()),
-                pending.isPresent() ? normalized(member.getEmail()) : member.getEmail(),
+                pending.isPresent() ? EmailAddress.normalize(member.getEmail()) : member.getEmail(),
                 pending.isPresent() ? null : member.getPosition(),
                 pending.isPresent() ? null : member.getPhoneNumber(),
                 status,
@@ -62,8 +62,4 @@ public record OrganizationMemberResponse(
                 member.getSetupLink());
     }
 
-    /** The address as an invitation stores it: trimmed and lowercased. */
-    private static String normalized(String email) {
-        return email == null ? null : email.strip().toLowerCase(Locale.ROOT);
-    }
 }

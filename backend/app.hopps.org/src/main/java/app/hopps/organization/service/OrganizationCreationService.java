@@ -8,6 +8,7 @@ import app.hopps.member.domain.Role;
 import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.OrganizationRepository;
+import app.hopps.shared.domain.EmailAddress;
 import app.hopps.shared.tenancy.TenancyService;
 import app.hopps.shared.validation.NonUniqueConstraintViolation;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -18,8 +19,6 @@ import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.core.Response;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.util.Locale;
 
 /**
  * Service for creating new organizations with their owners. This service replaces the former BPMN-based workflow and
@@ -141,7 +140,7 @@ public class OrganizationCreationService {
             member = new Member();
             member.setKeycloakId(keycloakId);
             // Lowercase like invitations and the identity providers store it.
-            member.setEmail(email == null ? null : email.strip().toLowerCase(Locale.ROOT));
+            member.setEmail(EmailAddress.normalize(email));
             member.setFirstName(firstName);
             member.setLastName(lastName);
             // The Keycloak account already exists — this member is only catching up with an identity that can log in.

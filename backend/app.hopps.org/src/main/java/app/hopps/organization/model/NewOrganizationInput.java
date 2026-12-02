@@ -2,10 +2,9 @@ package app.hopps.organization.model;
 
 import app.hopps.member.domain.Member;
 import app.hopps.organization.domain.Organization;
+import app.hopps.shared.domain.EmailAddress;
 import jakarta.validation.constraints.NotNull;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
-
-import java.util.Locale;
 
 public record NewOrganizationInput(@NotNull OwnerInput owner, @NotNull String newPassword,
         @NotNull OrganizationInput organization,
@@ -29,7 +28,7 @@ public record NewOrganizationInput(@NotNull OwnerInput owner, @NotNull String ne
         Member member = new Member();
         String email = owner().email();
         // Lowercase like invitations and the identity providers store it.
-        member.setEmail(email == null ? null : email.strip().toLowerCase(Locale.ROOT));
+        member.setEmail(EmailAddress.normalize(email));
         member.setFirstName(owner().firstName());
         member.setLastName(owner().lastName());
         return member;
