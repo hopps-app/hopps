@@ -1,6 +1,7 @@
 package app.hopps.shared.security;
 
 import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
+import io.vertx.core.http.HttpServerRequest;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -36,5 +37,13 @@ public class RequestedOrganization {
             return Optional.empty();
         }
         return Optional.ofNullable(routingContext.<String> get(OrganizationPathPrefix.SLUG_KEY));
+    }
+
+    /**
+     * The slug requested by the prefix of the given HTTP request, for code that has the request but no request context,
+     * such as the upgrade of a WebSocket ({@code /v/{slug}/ws/…}); empty without a prefix.
+     */
+    public static Optional<String> slugOf(HttpServerRequest request) {
+        return Optional.ofNullable(request.getHeader(OrganizationPathPrefix.SLUG_HEADER));
     }
 }

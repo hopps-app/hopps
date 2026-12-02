@@ -19,6 +19,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  * {@link RequestedOrganization} reads it; whether the caller may act in that organization is decided later by
  * {@link OrganizationResolver}.
  * <p>
+ * The slug is also put into the request header {@value #SLUG_HEADER}, for the WebSocket upgrade, which only sees the
+ * HTTP request.
+ * <p>
  * The prefix is taken once per request: after the reroute, a path that again starts with {@code /v/} is an ordinary
  * (unknown) path.
  * <p>
@@ -31,6 +34,13 @@ public class OrganizationPathPrefix {
 
     /** Routing context key of the slug taken from the prefix. */
     static final String SLUG_KEY = OrganizationPathPrefix.class.getName() + ".slug";
+
+    /**
+     * Request header that carries the slug taken from the prefix, for code that sees the HTTP request but not its
+     * routing context (the upgrade of a WebSocket, see {@link RequestedOrganization#slugOf}). Set only by this filter:
+     * a value sent by the client is removed first.
+     */
+    static final String SLUG_HEADER = "X-Hopps-Requested-Organization";
 
     /** Above every security handler, including host validation, so they all run on the rerouted path only. */
     static final int PRIORITY = SecurityHandlerPriorities.HOST_VALIDATION + 100;
@@ -51,6 +61,7 @@ public class OrganizationPathPrefix {
             routingContext.next();
             return;
         }
+        routingContext.request().headers().remove(SLUG_HEADER);
         String path = routingContext.normalizedPath();
         String prefix = rootPath + RequestedOrganization.PREFIX;
         if (path == null || !path.startsWith(prefix)) {
@@ -68,6 +79,7 @@ public class OrganizationPathPrefix {
         String query = routingContext.request().query();
 
         routingContext.put(SLUG_KEY, slug);
+        routingContext.request().headers().set(SLUG_HEADER, slug);
         routingContext.reroute(query == null ? rest : rest + "?" + query);
     }
 
