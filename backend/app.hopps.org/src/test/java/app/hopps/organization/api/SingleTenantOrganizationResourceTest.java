@@ -2,10 +2,12 @@ package app.hopps.organization.api;
 
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.MemberStatus;
+import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.service.KeycloakIdentityProvisioningService;
 import app.hopps.shared.tenancy.SingleTenantProfile;
 import app.hopps.shared.tenancy.TenancyService;
 import app.hopps.shared.security.NoOrganizationAccessException;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import io.quarkus.test.junit.mockito.InjectSpy;
@@ -27,6 +29,7 @@ import java.util.List;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
@@ -58,6 +61,9 @@ class SingleTenantOrganizationResourceTest {
 
     @Inject
     Keycloak keycloak;
+
+    @Inject
+    MemberRepository memberRepository;
 
     @Inject
     @ConfigProperty(name = "app.hopps.org.auth.realm-name")
@@ -260,5 +266,49 @@ class SingleTenantOrganizationResourceTest {
                 .statusCode(200)
                 .body("email", is(CORRECTED_EMAIL))
                 .body("setupLink", is(SET_PASSWORD_LINK));
+    }
+
+    @Test
+    @DisplayName("lets the admin correct the name of a member who works in the organization")
+    @TestSecurity(user = "someone@example.test")
+    @OidcSecurity(claims = {
+            @Claim(key = "sub", value = "11111111-2222-3333-4444-555555555555"),
+            @Claim(key = "email", value = "someone@example.test")
+    })
+    void correctsTheNameOfAnActiveMember() {
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(MY_ORGANIZATION_BODY)
+                .when()
+                .post("/organization/my")
+                .then()
+                .statusCode(201);
+        int id = given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"firstName\": \"Ina\", \"lastName\": \"Eingeladen\", \"email\": \"" + INVITED_EMAIL
+                        + "\", \"role\": \"TREASURER\"}")
+                .when()
+                .post("/organization/my/members")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("id");
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member ina = memberRepository.findById((long) id);
+            ina.setStatus(MemberStatus.ACTIVE);
+            ina.getMemberships().forEach(membership -> membership.setStatus(MemberStatus.ACTIVE));
+        });
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"firstName\": \"Ines\"}")
+                .when()
+                .put("/organization/my/members/{id}", id)
+                .then()
+                .statusCode(200)
+                .body("firstName", is("Ines"));
+
+        QuarkusTransaction.requiringNew()
+                .run(() -> assertEquals("Ines", memberRepository.findById((long) id).getFirstName()));
     }
 }

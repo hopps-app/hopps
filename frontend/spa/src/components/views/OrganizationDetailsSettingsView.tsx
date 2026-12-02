@@ -527,7 +527,8 @@ function OrganizationDetailsSettingsView() {
                     await queryClient.invalidateQueries({ queryKey: ['organization', slug, 'members'] });
                     throw error;
                 }
-                toast({ title: t(`organization.details.users.edit.${conflict === 'alreadyMember' ? 'alreadyMember' : 'error'}`), variant: 'error' });
+                const editKey = conflict === 'alreadyMember' || conflict === 'nameManagedByPerson' ? conflict : 'error';
+                toast({ title: t(`organization.details.users.edit.${editKey}`), variant: 'error' });
                 // Rethrow so the dialog stays open and the entered values are not lost.
                 throw error;
             }

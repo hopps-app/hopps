@@ -648,6 +648,34 @@ class InviteExistingAccountTests {
     }
 
     @Test
+    @DisplayName("leaves the name of a person who works in the organization to them while there can be several")
+    void theNameOfAnActiveMemberIsTheirsToChange() {
+        int bobId = invite(BOB_EMAIL).path("id");
+        QuarkusTransaction.requiringNew()
+                .run(() -> memberRepository.findById((long) bobId)
+                        .membershipIn(organizationRepository.findBySlug(GRUENES_HERZ))
+                        .orElseThrow()
+                        .setStatus(MemberStatus.ACTIVE));
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"firstName\": \"Roberta\"}")
+                .when()
+                .put("/organization/my/members/{id}", bobId)
+                .then()
+                .statusCode(409)
+                .body("code", is("NAME_MANAGED_BY_PERSON"));
+        // The edit dialog sends the names along unchanged, which is no correction.
+        correct(bobId, "{\"firstName\": \"Bob\", \"lastName\": \"Mustermann\"}");
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member bob = memberRepository.findById((long) bobId);
+            assertEquals("Bob", bob.getFirstName());
+            assertEquals("Mustermann", bob.getLastName());
+        });
+    }
+
+    @Test
     @DisplayName("keeps a name corrected before the first login once a new person works in the organization")
     @TestSecurity(user = NEW_EMAIL)
     @OidcSecurity(claims = @Claim(key = "sub", value = NEW_PERSON_SUB))

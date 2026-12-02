@@ -5776,7 +5776,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The email belongs to another member, or the member works in the organization already and keeps their email, or the invitation changed while it was corrected (code INVITATION_CHANGED)", status, _responseText, _headers);
+            return throwException("The email belongs to a member of the organization (code ALREADY_MEMBER), or the member works in the organization already and keeps their email, or their name would change while the installation has several organizations, as only the person changes it then (code NAME_MANAGED_BY_PERSON), or the invitation changed while it was corrected (code INVITATION_CHANGED)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {

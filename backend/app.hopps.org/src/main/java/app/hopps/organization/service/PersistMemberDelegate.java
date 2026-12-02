@@ -149,17 +149,24 @@ public class PersistMemberDelegate {
      * in every other organization. The exception is a person who exists for this invitation alone (see
      * {@link #isOwnedByInvitation}): their account is the invitation's, so its name is corrected too, and a typo fixed
      * before the first login stays fixed once the membership is active. Once the membership is
-     * {@link MemberStatus#ACTIVE}, the person's name changes.
+     * {@link MemberStatus#ACTIVE}, the person's name changes, but only if the caller may rename the person: with
+     * several organizations, the name shows in all of them, and only the person changes it.
      *
      * @param firstName
      *            the first name sent with the correction, or null if none was sent
      * @param lastName
      *            the last name sent with the correction, or null if none was sent
+     * @param mayRenamePerson
+     *            whether the name of a person who works in the organization may be changed here
      *
      * @return the stored member
+     *
+     * @throws NameManagedByPersonException
+     *             if the membership is active, the person may not be renamed here, and a sent name differs from theirs
      */
     @Transactional
-    public Member correctName(Long memberId, Organization organization, String firstName, String lastName) {
+    public Member correctName(Long memberId, Organization organization, String firstName, String lastName,
+            boolean mayRenamePerson) {
         // Locked, so whether the person exists for the invitation alone cannot change until the name is written.
         Member stored = memberRepository.findById(memberId, LockModeType.PESSIMISTIC_WRITE);
         if (stored == null) {
@@ -167,6 +174,11 @@ public class PersistMemberDelegate {
         }
         MemberOrganization membership = stored.membershipIn(organization)
                 .orElseThrow(() -> new NotFoundException("Member " + memberId + " left the organization"));
+        // Decided on the membership as read under the lock, so an invitation accepted meanwhile counts as active.
+        if (membership.getStatus() == MemberStatus.ACTIVE && !mayRenamePerson
+                && (differs(firstName, stored.getFirstName()) || differs(lastName, stored.getLastName()))) {
+            throw new NameManagedByPersonException();
+        }
         if (membership.getStatus() != MemberStatus.ACTIVE) {
             correctInvitationName(membership, firstName, lastName);
         }
@@ -174,6 +186,11 @@ public class PersistMemberDelegate {
             correctAccountName(stored, firstName, lastName);
         }
         return stored;
+    }
+
+    /** Whether a name was sent and is not the one stored. */
+    private static boolean differs(String sent, String stored) {
+        return sent != null && !sent.equals(stored);
     }
 
     private static void correctInvitationName(MemberOrganization membership, String firstName, String lastName) {

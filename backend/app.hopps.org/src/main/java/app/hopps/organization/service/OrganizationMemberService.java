@@ -328,6 +328,9 @@ public class OrganizationMemberService {
      *             if a name is blank or the email is invalid
      * @throws ClientErrorException
      *             (409 Conflict) if the email would change while the member works in the organization already
+     * @throws NameManagedByPersonException
+     *             if the name of a member who works in the organization would change while there can be several
+     *             organizations; only the person changes it then, in their profile
      * @throws AlreadyMemberException
      *             if the new email belongs to a member of the organization
      */
@@ -365,7 +368,9 @@ public class OrganizationMemberService {
 
         boolean emailChanged = !corrected.getEmail().equalsIgnoreCase(stored.getEmail());
         if (!emailChanged) {
-            Member updated = persistenceDelegate.correctName(stored.id, organization, sentFirstName, sentLastName);
+            // With several organizations, an active member's name is theirs: an admin here would rename them there.
+            Member updated = persistenceDelegate.correctName(stored.id, organization, sentFirstName, sentLastName,
+                    tenancyService.isSingle());
             LOG.info("Corrected the name of member {} in organization {}", updated.id, organization.getSlug());
             return updated;
         }

@@ -16,6 +16,10 @@ describe('memberConflict', () => {
         expect(memberConflict(conflict({ code: 'INVITATION_CHANGED', message: '…' }))).toBe('invitationChanged');
     });
 
+    it('tells a name that only the person changes apart', () => {
+        expect(memberConflict(conflict({ code: 'NAME_MANAGED_BY_PERSON', message: '…' }))).toBe('nameManagedByPerson');
+    });
+
     it('says nothing more about any other conflict, so no text tells that an address is in use', () => {
         expect(memberConflict(conflict({ conflictingFields: ['email'] }))).toBe('other');
         expect(memberConflict(conflict(null))).toBe('other');

@@ -9,6 +9,7 @@ import { z } from 'zod';
 import Button from '@/components/ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/Dialog';
 import TextField from '@/components/ui/TextField';
+import { useInstance } from '@/hooks/use-instance';
 
 export type EditUserValues = {
     firstName: string;
@@ -25,7 +26,8 @@ type EditUserDialogProps = {
 
 /**
  * Dialog for correcting a member's name and, while their invitation is pending, their email address. After their first
- * login the email field is read-only.
+ * login the email field is read-only, and so are the names while the installation has several organizations: the name
+ * then shows in every organization of the person, and only they change it, in their profile.
  */
 export function EditUserDialog({ member, onClose, onSubmit }: EditUserDialogProps) {
     // Keeps the last member while the dialog animates closed, so the content does not empty out on the way.
@@ -55,7 +57,9 @@ export function EditUserDialog({ member, onClose, onSubmit }: EditUserDialogProp
 /** The form, created per member with its details as initial values. */
 function EditUserForm({ member, onClose, onSubmit }: { member: OrganizationMemberResponse; onClose: () => void; onSubmit: EditUserDialogProps['onSubmit'] }) {
     const { t } = useTranslation();
+    const { tenancy } = useInstance();
     const emailLocked = member.status === 'ACTIVE';
+    const nameLocked = emailLocked && tenancy !== 'single';
 
     const schema = useMemo(
         () =>
@@ -103,8 +107,20 @@ function EditUserForm({ member, onClose, onSubmit }: { member: OrganizationMembe
 
             <fieldset disabled={isSubmitting} className="flex flex-col gap-[14px] px-6 py-5">
                 <div className="grid grid-cols-1 gap-[14px] sm:grid-cols-2">
-                    <TextField label={t('organization.details.users.add.firstName')} error={errors.firstName?.message} required {...register('firstName')} />
-                    <TextField label={t('organization.details.users.add.lastName')} error={errors.lastName?.message} required {...register('lastName')} />
+                    <TextField
+                        label={t('organization.details.users.add.firstName')}
+                        error={errors.firstName?.message}
+                        readOnly={nameLocked}
+                        required
+                        {...register('firstName')}
+                    />
+                    <TextField
+                        label={t('organization.details.users.add.lastName')}
+                        error={errors.lastName?.message}
+                        readOnly={nameLocked}
+                        required
+                        {...register('lastName')}
+                    />
                 </div>
                 <div className="flex flex-col gap-1.5">
                     <TextField
@@ -115,7 +131,11 @@ function EditUserForm({ member, onClose, onSubmit }: { member: OrganizationMembe
                         {...register('email')}
                     />
                     <p className="text-[12.5px] leading-snug text-[#6B6B76] dark:text-[#A0A0AC]">
-                        {emailLocked ? t('organization.details.users.edit.emailLocked') : t('organization.details.users.edit.emailHint')}
+                        {nameLocked
+                            ? t('organization.details.users.edit.allLocked')
+                            : emailLocked
+                              ? t('organization.details.users.edit.emailLocked')
+                              : t('organization.details.users.edit.emailHint')}
                     </p>
                 </div>
             </fieldset>

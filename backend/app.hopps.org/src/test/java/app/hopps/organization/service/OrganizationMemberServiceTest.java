@@ -686,14 +686,28 @@ class OrganizationMemberServiceTest {
         Member active = memberWithId(2L, Role.ADMIN);
         active.setStatus(MemberStatus.ACTIVE);
         when(memberRepository.findById(2L)).thenReturn(active);
-        when(persistenceDelegate.correctName(any(), any(), any(), any())).thenReturn(active);
+        when(persistenceDelegate.correctName(any(), any(), any(), any(), anyBoolean())).thenReturn(active);
 
         organizationMemberService.updateMember(testOrganization, 2L,
                 new MemberUpdateInput(" Kim ", "Rakete", null), owner);
 
-        verify(persistenceDelegate).correctName(2L, testOrganization, "Kim", "Rakete");
+        verify(persistenceDelegate).correctName(2L, testOrganization, "Kim", "Rakete", false);
         verify(persistenceDelegate, never()).moveInvitation(any(), any(), any(), any(), anyBoolean());
         verify(identityProvisioningService, never()).inviteMember(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("should let the person's name be corrected with a single organization only")
+    void shouldLetThePersonBeRenamedWithASingleOrganization() {
+        Member active = memberWithId(2L, Role.ADMIN);
+        active.setStatus(MemberStatus.ACTIVE);
+        when(memberRepository.findById(2L)).thenReturn(active);
+        when(persistenceDelegate.correctName(any(), any(), any(), any(), anyBoolean())).thenReturn(active);
+        when(tenancyService.isSingle()).thenReturn(true);
+
+        organizationMemberService.updateMember(testOrganization, 2L, new MemberUpdateInput("Kim", null, null), owner);
+
+        verify(persistenceDelegate).correctName(2L, testOrganization, "Kim", null, true);
     }
 
     @Test
@@ -816,11 +830,11 @@ class OrganizationMemberServiceTest {
     void shouldCorrectOnlyTheInvitationNameWhilePending() {
         Member invited = invitedOnlyHere(2L, Role.ADMIN, true);
         when(memberRepository.findById(2L)).thenReturn(invited);
-        when(persistenceDelegate.correctName(any(), any(), any(), any())).thenReturn(invited);
+        when(persistenceDelegate.correctName(any(), any(), any(), any(), anyBoolean())).thenReturn(invited);
 
         organizationMemberService.updateMember(testOrganization, 2L, new MemberUpdateInput("Kim", null, null), owner);
 
-        verify(persistenceDelegate).correctName(2L, testOrganization, "Kim", null);
+        verify(persistenceDelegate).correctName(2L, testOrganization, "Kim", null, false);
         verify(identityProvisioningService, never()).inviteMember(any(), anyString());
     }
 
@@ -892,7 +906,7 @@ class OrganizationMemberServiceTest {
         order.verify(persistenceDelegate).persistMember(any(), any(), any(), anyBoolean());
         order.verify(persistenceDelegate).withdrawInvitation(2L, testOrganization);
         verify(persistenceDelegate, never()).moveInvitation(any(), any(), any(), any(), anyBoolean());
-        verify(persistenceDelegate, never()).correctName(any(), any(), any(), any());
+        verify(persistenceDelegate, never()).correctName(any(), any(), any(), any(), anyBoolean());
         verify(identityProvisioningService, never()).deleteUnusedUser(anyString());
         verify(identityProvisioningService, never()).deleteUser(anyString());
     }

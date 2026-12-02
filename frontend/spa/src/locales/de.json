@@ -425,6 +425,8 @@
                     "submit": "Speichern",
                     "success": "Änderungen gespeichert",
                     "alreadyMember": "Diese Person ist bereits Mitglied des Vereins.",
+                    "allLocked": "Nach der ersten Anmeldung ändert die Person Namen und E-Mail-Adresse selbst im Profil.",
+                    "nameManagedByPerson": "Den Namen ändert die Person selbst im Profil.",
                     "error": "Die Änderungen konnten nicht gespeichert werden."
                 },
                 "you": "(ich)",
