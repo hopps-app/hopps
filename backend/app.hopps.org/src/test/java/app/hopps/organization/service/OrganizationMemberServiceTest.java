@@ -86,6 +86,8 @@ class OrganizationMemberServiceTest {
         when(memberRepository.findByEmail(anyString())).thenReturn(null);
         // Another owner exists, unless a test says otherwise.
         when(organizationRepository.countOwnersExcept(any(), any())).thenReturn(1L);
+        // Like Keycloak, unless a test says otherwise.
+        when(identityProvisioningService.emailsLinkedAccounts()).thenReturn(true);
     }
 
     /** Stands in for the real invitation, which sets these two fields on the member it is given. */
@@ -122,7 +124,9 @@ class OrganizationMemberServiceTest {
         assertThrows(IllegalStateException.class,
                 () -> organizationMemberService.addMember(testOrganization, testMember, Role.ADMIN, owner));
 
-        verify(identityProvisioningService, times(1)).deleteUser(KEYCLOAK_ID);
+        // Only while unused: a concurrent request may have linked it to someone who set a password since.
+        verify(identityProvisioningService, times(1)).deleteUnusedUser(KEYCLOAK_ID);
+        verify(identityProvisioningService, never()).deleteUser(anyString());
     }
 
     @Test
@@ -137,6 +141,7 @@ class OrganizationMemberServiceTest {
                 () -> organizationMemberService.addMember(testOrganization, testMember, Role.ADMIN, owner));
 
         verify(identityProvisioningService, never()).deleteUser(anyString());
+        verify(identityProvisioningService, never()).deleteUnusedUser(anyString());
     }
 
     @Test
@@ -253,6 +258,61 @@ class OrganizationMemberServiceTest {
         verify(persistenceDelegate).addMembership(existing.id, "invited@example.com", testOrganization,
                 Role.TREASURER, "Invited", "Person", MemberStatus.INVITATION_FAILED, KEYCLOAK_ID);
         assertEquals(null, added.getSetupLink());
+    }
+
+    @Test
+    @DisplayName("should revoke outstanding set-password links before adding a person who never logged in")
+    void shouldRevokeSetupLinksBeforeAddingAPersonWhoNeverLoggedIn() {
+        Member existing = existingAccount();
+        existing.setStatus(MemberStatus.INVITED);
+        when(memberRepository.findByEmailIgnoreCase(eq("invited@example.com"))).thenReturn(existing);
+        stubSuccessfulInvite(false);
+        when(persistenceDelegate.addMembership(any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(existing);
+
+        organizationMemberService.addMember(testOrganization, testMember, Role.TREASURER, owner);
+
+        var order = inOrder(identityProvisioningService, persistenceDelegate);
+        order.verify(identityProvisioningService).inviteMember(any(), anyString());
+        order.verify(identityProvisioningService).revokeSetupLinks(KEYCLOAK_ID);
+        order.verify(persistenceDelegate).addMembership(any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("should not add a person who never logged in while an old set-password link may still work")
+    void shouldNotAddTheMembershipWhenSetupLinksCannotBeRevoked() {
+        Member existing = existingAccount();
+        existing.setStatus(MemberStatus.NO_ACCESS);
+        existing.setKeycloakId(null);
+        when(memberRepository.findByEmailIgnoreCase(eq("invited@example.com"))).thenReturn(existing);
+        stubSuccessfulInvite(true);
+        doThrow(new jakarta.ws.rs.WebApplicationException(502)).when(identityProvisioningService)
+                .revokeSetupLinks(anyString());
+
+        assertThrows(jakarta.ws.rs.WebApplicationException.class,
+                () -> organizationMemberService.addMember(testOrganization, testMember, Role.TREASURER, owner));
+
+        verify(persistenceDelegate, never()).addMembership(any(), any(), any(), any(), any(), any(), any(), any());
+        // The account this request made goes again, as long as nobody used it.
+        verify(identityProvisioningService).deleteUnusedUser(KEYCLOAK_ID);
+    }
+
+    @Test
+    @DisplayName("should report a failed invitation when the provider linked the account without emailing anyone")
+    void shouldReportAFailedInvitationWhenNothingWasSent() {
+        Member existing = existingAccount();
+        existing.setStatus(MemberStatus.INVITED);
+        when(memberRepository.findByEmailIgnoreCase(eq("invited@example.com"))).thenReturn(existing);
+        // Authentik links an existing account and sends nothing, yet calls the result invited.
+        when(identityProvisioningService.emailsLinkedAccounts()).thenReturn(false);
+        stubSuccessfulInvite(false);
+        when(persistenceDelegate.addMembership(any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(existing);
+
+        organizationMemberService.addMember(testOrganization, testMember, Role.TREASURER, owner);
+
+        verify(persistenceDelegate).addMembership(existing.id, "invited@example.com", testOrganization,
+                Role.TREASURER, "Invited", "Person", MemberStatus.INVITATION_FAILED, null);
     }
 
     @Test
@@ -675,6 +735,23 @@ class OrganizationMemberServiceTest {
                         new MemberUpdateInput(null, null, "right@example.com"), owner));
 
         verify(persistenceDelegate, never()).withdrawInvitation(any(), any());
+    }
+
+    @Test
+    @DisplayName("should drop the account made for a corrected address again, if unused, when moving fails")
+    void shouldDropTheNewAccountWhenMovingTheInvitationFails() {
+        Member invited = invitedOnlyHere(2L, Role.ADMIN, true);
+        when(memberRepository.findById(2L)).thenReturn(invited);
+        when(persistenceDelegate.moveInvitation(any(), any(), any(), any(), anyBoolean()))
+                .thenThrow(new IllegalStateException("database is down"));
+        stubSuccessfulInvite(true);
+
+        assertThrows(IllegalStateException.class,
+                () -> organizationMemberService.updateMember(testOrganization, 2L,
+                        new MemberUpdateInput(null, null, "right@example.com"), owner));
+
+        verify(identityProvisioningService).deleteUnusedUser(KEYCLOAK_ID);
+        verify(identityProvisioningService, never()).deleteUser(anyString());
     }
 
     @Test

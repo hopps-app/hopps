@@ -40,6 +40,12 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
 
     private static final Logger LOG = LoggerFactory.getLogger(AuthentikIdentityProvisioningService.class);
 
+    /** Intents of the one-time tokens behind set-password and recovery links. */
+    private static final Set<String> SETUP_LINK_INTENTS = Set.of("verification", "recovery");
+
+    /** A person who never logged in has a handful of tokens at most. */
+    private static final int TOKEN_PAGE_SIZE = 100;
+
     @Inject
     @RestClient
     AuthentikApi api;
@@ -171,6 +177,34 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
             LOG.warn("Could not remove unused Authentik user {}", identityId, e);
             return false;
         }
+    }
+
+    /**
+     * Deletes the account's one-time tokens behind set-password and recovery links ({@code verification} and
+     * {@code recovery}), the kind {@link #inviteMember} creates for a link handed to the inviting admin and the
+     * recovery email sends. Tokens the person uses themselves (API tokens, app passwords) stay. An account Authentik no
+     * longer has has no links left. Unlike the clean-up methods this throws: the caller must not go on while a link may
+     * still work.
+     */
+    @Override
+    public void revokeSetupLinks(String identityId) {
+        AuthentikUser found = findByUuid(identityId);
+        if (found == null) {
+            return;
+        }
+        List<AuthentikToken> tokens = api.findTokensByUsername(found.username(), TOKEN_PAGE_SIZE).results();
+        for (AuthentikToken token : tokens) {
+            if (SETUP_LINK_INTENTS.contains(token.intent())) {
+                api.deleteToken(token.identifier());
+            }
+        }
+        LOG.info("Revoked the set-password links of Authentik user {}", identityId);
+    }
+
+    /** A linked Authentik account gets no email: the person keeps logging in the way they already do. */
+    @Override
+    public boolean emailsLinkedAccounts() {
+        return false;
     }
 
     /**

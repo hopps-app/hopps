@@ -10,6 +10,7 @@ import app.hopps.organization.service.KeycloakIdentityProvisioningService;
 import app.hopps.organization.model.MemberUpdateInput;
 import app.hopps.organization.service.MembershipNotifier;
 import app.hopps.organization.service.OrganizationMemberService;
+import app.hopps.organization.service.PersistMemberDelegate;
 import app.hopps.shared.bootstrap.TestdataBootstrapper;
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.MockMailbox;
@@ -48,6 +49,8 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -110,6 +113,9 @@ class InviteExistingAccountTests {
 
     @InjectSpy
     MembershipNotifier membershipNotifier;
+
+    @InjectSpy
+    PersistMemberDelegate persistence;
 
     @BeforeEach
     void setUp() {
@@ -732,6 +738,68 @@ class InviteExistingAccountTests {
                     .membershipIn(organizationRepository.findBySlug(GRUENES_HERZ))
                     .orElseThrow();
             assertEquals(MemberStatus.ACTIVE, membership.getStatus());
+        });
+    }
+
+    @Test
+    @DisplayName("revokes the set-password links of a person who never logged in before adding them")
+    void revokesOutstandingSetupLinksBeforeAddingAPersonWhoNeverLoggedIn() {
+        String accountId = bobNeverLoggedIn();
+        pretendTheIdentityProviderSendsInvitations();
+
+        invite(BOB_EMAIL);
+
+        var order = inOrder(identityProvisioning, persistence);
+        order.verify(identityProvisioning).revokeSetupLinks(accountId);
+        order.verify(persistence)
+                .addMembership(any(), anyString(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("does not add a person who never logged in while an earlier set-password link may still work")
+    void doesNotAddThePersonWhenTheirSetupLinksCannotBeRevoked() {
+        bobNeverLoggedIn();
+        pretendTheIdentityProviderSendsInvitations();
+        doThrow(new jakarta.ws.rs.WebApplicationException(502)).when(identityProvisioning)
+                .revokeSetupLinks(anyString());
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(invitation(BOB_EMAIL))
+                .when()
+                .post("/organization/my/members")
+                .then()
+                .statusCode(502);
+
+        QuarkusTransaction.requiringNew()
+                .run(() -> assertTrue(memberRepository.findByEmail(BOB_EMAIL)
+                        .membershipIn(organizationRepository.findBySlug(GRUENES_HERZ))
+                        .isEmpty()));
+    }
+
+    @Test
+    @DisplayName("completes a correction when the old invitation was withdrawn meanwhile")
+    void completesTheCorrectionWhenTheOldInvitationIsAlreadyGone() {
+        int bobId = invite(BOB_EMAIL).path("id");
+        // While the corrected address is invited, another admin takes Bob out of gruenes-herz-ev.
+        doAnswer(invocation -> {
+            boolean created = (boolean) invocation.callRealMethod();
+            QuarkusTransaction.requiringNew()
+                    .run(() -> memberRepository.findById((long) bobId)
+                            .removeOrganization(organizationRepository.findBySlug(GRUENES_HERZ)));
+            return created;
+        }).when(identityProvisioning).inviteMember(any(), anyString());
+
+        ExtractableResponse<Response> corrected = correct(bobId, "{\"email\": \"" + CORRECTED_EMAIL + "\"}");
+
+        assertEquals(CORRECTED_EMAIL, corrected.path("email"));
+        QuarkusTransaction.requiringNew().run(() -> {
+            assertTrue(memberRepository.findById((long) bobId)
+                    .membershipIn(organizationRepository.findBySlug(GRUENES_HERZ))
+                    .isEmpty());
+            assertTrue(memberRepository.findByEmail(CORRECTED_EMAIL)
+                    .membershipIn(organizationRepository.findBySlug(GRUENES_HERZ))
+                    .isPresent());
         });
     }
 

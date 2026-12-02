@@ -159,6 +159,20 @@ public class KeycloakIdentityProvisioningService implements IdentityProvisioning
     }
 
     /**
+     * Nothing to revoke: Keycloak only ever emails its set-password link to the person, it never hands one out.
+     */
+    @Override
+    public void revokeSetupLinks(String identityId) {
+        // Keycloak's links only ever go to the person's own address.
+    }
+
+    /** Keycloak emails the invitation to a linked account just like to a new one. */
+    @Override
+    public boolean emailsLinkedAccounts() {
+        return true;
+    }
+
+    /**
      * Deletes the Keycloak user unless someone has set a password for it or logged in through a brokered provider.
      */
     @Override

@@ -10,6 +10,7 @@ import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.OrganizationRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
@@ -255,17 +256,26 @@ public class PersistMemberDelegate {
 
     /**
      * Withdraws a pending invitation: like {@link #removeMembership}, but only while the membership is still pending.
+     * The membership row is locked and read again before deciding, so the person's first request in the organization,
+     * which activates it with an update of that row, either comes first and is seen here, or waits and then finds the
+     * row gone. A membership (or person) that is gone already is the end state asked for.
      *
      * @throws InvitationChangedException
-     *             if the person has left the organization or started to work in it meanwhile
+     *             if the person started to work in the organization meanwhile
      */
     @Transactional
     public void withdrawInvitation(Long memberId, Organization organization) {
         Member stored = memberRepository.findById(memberId, LockModeType.PESSIMISTIC_WRITE);
-        boolean pending = stored != null && stored.membershipIn(organization)
-                .filter(membership -> membership.getStatus() != MemberStatus.ACTIVE)
-                .isPresent();
-        if (!pending) {
+        MemberOrganization membership = stored == null ? null : stored.membershipIn(organization).orElse(null);
+        if (membership == null) {
+            return;
+        }
+        try {
+            memberRepository.getEntityManager().refresh(membership, LockModeType.PESSIMISTIC_WRITE);
+        } catch (EntityNotFoundException e) {
+            return;
+        }
+        if (membership.getStatus() == MemberStatus.ACTIVE) {
             throw new InvitationChangedException("The invitation of member " + memberId + " is no longer pending");
         }
         removeMembership(memberId, organization);
@@ -278,7 +288,9 @@ public class PersistMemberDelegate {
      */
     @Transactional
     public void removeMembership(Long memberId, Organization organization) {
-        Member member = memberRepository.findById(memberId);
+        // Locked like when a membership is added, so one being added right now is either committed and counted
+        // below, or waits and then finds the person as this leaves them.
+        Member member = memberRepository.findById(memberId, LockModeType.PESSIMISTIC_WRITE);
         Organization attached = organizationRepository.findById(organization.getId());
         if (member == null || attached == null) {
             return;
@@ -288,7 +300,14 @@ public class PersistMemberDelegate {
         // Role lives on the same membership row, so removing it takes the role with it.
         member.removeOrganization(attached);
 
-        if (member.getOrganizations().isEmpty()) {
+        // Counted in the database rather than taken from the memberships loaded before the lock.
+        long otherMemberships = memberRepository.getEntityManager()
+                .createQuery("select count(mo) from MemberOrganization mo"
+                        + " where mo.member.id = :memberId and mo.organization.id <> :organizationId", Long.class)
+                .setParameter("memberId", member.id)
+                .setParameter("organizationId", attached.getId())
+                .getSingleResult();
+        if (otherMemberships == 0) {
             // Safety net for bommels outside their organizations (stored before body ids were checked).
             bommelRepository.update("responsibleMember = null where responsibleMember = ?1", member);
             memberRepository.delete(member);

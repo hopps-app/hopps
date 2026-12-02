@@ -126,7 +126,8 @@ public class OrganizationMemberService {
             if (userCreated) {
                 LOG.warn("Persisting member {} failed, removing the identity provider account again",
                         member.getEmail());
-                identityProvisioningService.deleteUser(member.getKeycloakId());
+                // Only while unused: a concurrent invitation may have linked it to someone who set a password since.
+                identityProvisioningService.deleteUnusedUser(member.getKeycloakId());
             }
             throw e;
         }
@@ -192,11 +193,17 @@ public class OrganizationMemberService {
 
         // A set-password link is never handed out here: the account may get linked to a person who is invited
         // elsewhere, and the link would let this organization's admin log in as them. Without the provider's email
-        // the invitation failed, just like a notice that could not be sent.
-        MemberStatus status = standIn.getSetupLink() != null ? MemberStatus.INVITATION_FAILED : standIn.getStatus();
+        // the invitation failed, just like a notice that could not be sent. The same holds when the provider linked
+        // the account without emailing anyone.
+        boolean nothingSent = standIn.getSetupLink() != null
+                || !userCreated && !identityProvisioningService.emailsLinkedAccounts();
+        MemberStatus status = nothingSent ? MemberStatus.INVITATION_FAILED : standIn.getStatus();
 
         Member added;
         try {
+            // A link the other organization's admin got for this account must stop working before the person joins
+            // this organization, or that admin could still set the password and log in here as them.
+            revokeSetupLinks(existing, standIn);
             added = persistenceDelegate.addMembership(existing.id, existing.getEmail(), organization, role,
                     invitation.getFirstName(), invitation.getLastName(), status, newIdentityId);
         } catch (RuntimeException e) {
@@ -211,6 +218,19 @@ public class OrganizationMemberService {
         LOG.info("Added member {} who never logged in to organization {} as {}, invitation sent again with status {}",
                 added.id, organization.getSlug(), role, status);
         return added;
+    }
+
+    /**
+     * Revokes the outstanding set-password links of the account the person has and of the one they are about to be
+     * linked to. Throws if that fails, so the membership is not added.
+     */
+    private void revokeSetupLinks(Member existing, Member standIn) {
+        if (existing.getKeycloakId() != null) {
+            identityProvisioningService.revokeSetupLinks(existing.getKeycloakId());
+        }
+        if (standIn.getKeycloakId() != null && !standIn.getKeycloakId().equals(existing.getKeycloakId())) {
+            identityProvisioningService.revokeSetupLinks(standIn.getKeycloakId());
+        }
     }
 
     /**
@@ -373,7 +393,7 @@ public class OrganizationMemberService {
                     userCreated);
         } catch (RuntimeException e) {
             if (userCreated) {
-                identityProvisioningService.deleteUser(corrected.getKeycloakId());
+                identityProvisioningService.deleteUnusedUser(corrected.getKeycloakId());
             }
             throw e;
         }
