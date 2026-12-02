@@ -364,7 +364,8 @@
                     "success": "Benutzer hinzugefügt",
                     "duplicate": "Diese E-Mail-Adresse wird bereits verwendet.",
                     "error": "Benutzer konnte nicht hinzugefügt werden.",
-                    "role": "Rolle"
+                    "role": "Rolle",
+                    "alreadyMember": "Diese Person ist bereits Mitglied des Vereins."
                 },
                 "setupLink": {
                     "title": "Einladungslink weitergeben",
@@ -427,7 +428,8 @@
                     "duplicate": "Diese E-Mail-Adresse gehört bereits einer anderen Person.",
                     "error": "Die Änderungen konnten nicht gespeichert werden."
                 },
-                "you": "(ich)"
+                "you": "(ich)",
+                "invitationChanged": "Die Einladung wurde inzwischen geändert. Die Liste wird neu geladen."
             }
         },
         "noOrganization": {

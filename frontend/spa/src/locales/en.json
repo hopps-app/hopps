@@ -365,7 +365,8 @@
                     "success": "User added",
                     "duplicate": "This email address is already in use.",
                     "error": "The user could not be added.",
-                    "role": "Role"
+                    "role": "Role",
+                    "alreadyMember": "This person is already a member of the organization."
                 },
                 "setupLink": {
                     "title": "Pass on the invitation link",
@@ -428,7 +429,8 @@
                     "duplicate": "This email address already belongs to someone else.",
                     "error": "The changes could not be saved."
                 },
-                "you": "(you)"
+                "you": "(you)",
+                "invitationChanged": "The invitation has changed in the meantime. The list is being reloaded."
             }
         },
         "noOrganization": {

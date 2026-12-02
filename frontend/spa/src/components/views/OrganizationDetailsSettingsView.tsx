@@ -37,6 +37,7 @@ import { usePageTitle } from '@/hooks/use-page-title';
 import { useToast } from '@/hooks/use-toast';
 import { useUnsavedChangesWarning } from '@/hooks/use-unsaved-changes-warning';
 import { SUPPORTED_CURRENCIES, organizationCurrency } from '@/lib/currency';
+import { memberConflict } from '@/lib/memberConflict';
 import { organizationTypeLabelKey, organizationTypesForCountry } from '@/lib/organizationTypes';
 import apiService from '@/services/ApiService';
 import { useStore } from '@/store/store';
@@ -375,11 +376,13 @@ function OrganizationDetailsSettingsView() {
                 added = await apiService.orgService.addOrganizationMember(input);
             } catch (error) {
                 console.error('Failed to add member:', error);
-                const duplicate = ApiException.isApiException(error) && error.status === 409;
-                toast({
-                    title: t(`organization.details.users.add.${duplicate ? 'duplicate' : 'error'}`),
-                    variant: 'error',
-                });
+                const conflict = memberConflict(error);
+                if (conflict === 'invitationChanged') {
+                    toast({ title: t('organization.details.users.invitationChanged'), variant: 'error' });
+                    await queryClient.invalidateQueries({ queryKey: ['organization', organization?.slug, 'members'] });
+                } else {
+                    toast({ title: t(`organization.details.users.add.${conflict ?? 'error'}`), variant: 'error' });
+                }
                 // Rethrow so the dialog stays open and the entered values are not lost.
                 throw error;
             }
@@ -518,6 +521,11 @@ function OrganizationDetailsSettingsView() {
                 updated = await apiService.orgService.updateOrganizationMember(member.id, input);
             } catch (error) {
                 console.error('Failed to update member:', error);
+                if (memberConflict(error) === 'invitationChanged') {
+                    toast({ title: t('organization.details.users.invitationChanged'), variant: 'error' });
+                    await queryClient.invalidateQueries({ queryKey: ['organization', slug, 'members'] });
+                    throw error;
+                }
                 const duplicate =
                     ApiException.isApiException(error) && error.status === 409 && !!getErrorBody<{ conflictingFields?: string[] }>(error)?.conflictingFields;
                 toast({ title: t(`organization.details.users.edit.${duplicate ? 'duplicate' : 'error'}`), variant: 'error' });
