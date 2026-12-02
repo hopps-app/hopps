@@ -10,7 +10,6 @@ import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.OrganizationRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
@@ -256,7 +255,7 @@ public class PersistMemberDelegate {
 
     /**
      * Withdraws a pending invitation: like {@link #removeMembership}, but only while the membership is still pending.
-     * The membership row is locked and read again before deciding, so the person's first request in the organization,
+     * The membership row is read with a row lock before deciding, so the person's first request in the organization,
      * which activates it with an update of that row, either comes first and is seen here, or waits and then finds the
      * row gone. A membership (or person) that is gone already is the end state asked for.
      *
@@ -266,13 +265,21 @@ public class PersistMemberDelegate {
     @Transactional
     public void withdrawInvitation(Long memberId, Organization organization) {
         Member stored = memberRepository.findById(memberId, LockModeType.PESSIMISTIC_WRITE);
-        MemberOrganization membership = stored == null ? null : stored.membershipIn(organization).orElse(null);
-        if (membership == null) {
+        if (stored == null) {
             return;
         }
-        try {
-            memberRepository.getEntityManager().refresh(membership, LockModeType.PESSIMISTIC_WRITE);
-        } catch (EntityNotFoundException e) {
+        // Read before the person's memberships are, so it comes from the database as it is under the lock.
+        MemberOrganization membership = memberRepository.getEntityManager()
+                .createQuery("select mo from MemberOrganization mo"
+                        + " where mo.member.id = :memberId and mo.organization.id = :organizationId",
+                        MemberOrganization.class)
+                .setParameter("memberId", memberId)
+                .setParameter("organizationId", organization.getId())
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                .getResultStream()
+                .findFirst()
+                .orElse(null);
+        if (membership == null) {
             return;
         }
         if (membership.getStatus() == MemberStatus.ACTIVE) {

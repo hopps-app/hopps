@@ -10,7 +10,6 @@ import app.hopps.organization.service.KeycloakIdentityProvisioningService;
 import app.hopps.organization.model.MemberUpdateInput;
 import app.hopps.organization.service.MembershipNotifier;
 import app.hopps.organization.service.OrganizationMemberService;
-import app.hopps.organization.service.PersistMemberDelegate;
 import app.hopps.shared.bootstrap.TestdataBootstrapper;
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.MockMailbox;
@@ -49,8 +48,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -113,9 +110,6 @@ class InviteExistingAccountTests {
 
     @InjectSpy
     MembershipNotifier membershipNotifier;
-
-    @InjectSpy
-    PersistMemberDelegate persistence;
 
     @BeforeEach
     void setUp() {
@@ -742,42 +736,6 @@ class InviteExistingAccountTests {
     }
 
     @Test
-    @DisplayName("revokes the set-password links of a person who never logged in before adding them")
-    void revokesOutstandingSetupLinksBeforeAddingAPersonWhoNeverLoggedIn() {
-        String accountId = bobNeverLoggedIn();
-        pretendTheIdentityProviderSendsInvitations();
-
-        invite(BOB_EMAIL);
-
-        var order = inOrder(identityProvisioning, persistence);
-        order.verify(identityProvisioning).revokeSetupLinks(accountId);
-        order.verify(persistence)
-                .addMembership(any(), anyString(), any(), any(), any(), any(), any(), any());
-    }
-
-    @Test
-    @DisplayName("does not add a person who never logged in while an earlier set-password link may still work")
-    void doesNotAddThePersonWhenTheirSetupLinksCannotBeRevoked() {
-        bobNeverLoggedIn();
-        pretendTheIdentityProviderSendsInvitations();
-        doThrow(new jakarta.ws.rs.WebApplicationException(502)).when(identityProvisioning)
-                .revokeSetupLinks(anyString());
-
-        given()
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(invitation(BOB_EMAIL))
-                .when()
-                .post("/organization/my/members")
-                .then()
-                .statusCode(502);
-
-        QuarkusTransaction.requiringNew()
-                .run(() -> assertTrue(memberRepository.findByEmail(BOB_EMAIL)
-                        .membershipIn(organizationRepository.findBySlug(GRUENES_HERZ))
-                        .isEmpty()));
-    }
-
-    @Test
     @DisplayName("completes a correction when the old invitation was withdrawn meanwhile")
     void completesTheCorrectionWhenTheOldInvitationIsAlreadyGone() {
         int bobId = invite(BOB_EMAIL).path("id");
@@ -801,6 +759,49 @@ class InviteExistingAccountTests {
                     .membershipIn(organizationRepository.findBySlug(GRUENES_HERZ))
                     .isPresent());
         });
+    }
+
+    @Test
+    @DisplayName("never hands the inviting admin a set-password link while there can be several organizations")
+    void neverHandsOutASetupLinkForANewAccount() {
+        pretendTheIdentityProviderOnlyReturnsALink();
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(invitation(NEW_EMAIL))
+                .when()
+                .post("/organization/my/members")
+                .then()
+                .statusCode(201)
+                .body("status", is("INVITATION_FAILED"))
+                .body("setupLink", is(nullValue()));
+    }
+
+    @Test
+    @DisplayName("never hands out a set-password link when a new account's invitation moves to a corrected address")
+    void neverHandsOutASetupLinkWhenAnInvitationMoves() {
+        int id = invite(NEW_EMAIL).path("id");
+        pretendTheIdentityProviderOnlyReturnsALink();
+
+        ExtractableResponse<Response> corrected = correct(id, "{\"email\": \"" + CORRECTED_EMAIL + "\"}");
+
+        assertEquals(id, (int) corrected.path("id"));
+        assertEquals("INVITATION_FAILED", corrected.path("status"));
+        assertEquals(null, (String) corrected.path("setupLink"));
+    }
+
+    /**
+     * Authentik without an email stage: the account is made, nothing is emailed, and a set-password link comes back for
+     * the inviting admin.
+     */
+    private void pretendTheIdentityProviderOnlyReturnsALink() {
+        doAnswer(invocation -> {
+            boolean created = (boolean) invocation.callRealMethod();
+            Member invited = invocation.getArgument(0);
+            invited.setStatus(MemberStatus.INVITATION_FAILED);
+            invited.setSetupLink("https://idp.example.test/set-password");
+            return created;
+        }).when(identityProvisioning).inviteMember(any(), anyString());
     }
 
     /**

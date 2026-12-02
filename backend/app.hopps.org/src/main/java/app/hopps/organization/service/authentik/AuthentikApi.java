@@ -63,18 +63,4 @@ public interface AuthentikApi {
     @DELETE
     @Path("/users/{id}/")
     void deleteUser(@PathParam("id") long id);
-
-    /**
-     * Lists the tokens of a user: API tokens, app passwords, and the one-time tokens behind set-password and recovery
-     * links. Needs an API token with the right to see other users' tokens.
-     */
-    @GET
-    @Path("/tokens/")
-    AuthentikList<AuthentikToken> findTokensByUsername(@QueryParam("user__username") String username,
-            @QueryParam("page_size") int pageSize);
-
-    /** Deletes a token, which invalidates the link it stands behind. */
-    @DELETE
-    @Path("/tokens/{identifier}/")
-    void deleteToken(@PathParam("identifier") String identifier);
 }

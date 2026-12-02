@@ -106,14 +106,17 @@ public class Member extends PanacheEntity {
 
     /**
      * One-time link in which an invited person sets their own password, for the inviting admin to pass on. Only set in
-     * the response to adding a member, and only when the identity provider could not email the invitation itself
-     * (Authentik without a mail server). Never persisted: it is a credential for the new account.
+     * the response to inviting a new account, only when the identity provider could not email the invitation itself
+     * (Authentik without a mail server), and only on an installation with a single organization: with several, the link
+     * could let one organization's admin log in as a person of another. Never persisted: it is a credential for the new
+     * account.
      */
     @Transient
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Schema(description = "One-time link in which the invited person sets their password, to be passed on by the "
-            + "inviting admin. Only present right after adding a member whose invitation email could not be sent.")
+            + "inviting admin. Only present right after inviting a new account whose invitation email could not "
+            + "be sent, and only on an installation with a single organization (tenancy mode single).")
     private String setupLink;
 
     @JsonIgnore

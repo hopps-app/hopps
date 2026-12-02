@@ -10,6 +10,7 @@ import app.hopps.organization.domain.Organization;
 import app.hopps.organization.model.MemberUpdateInput;
 import app.hopps.organization.repository.OrganizationRepository;
 import app.hopps.shared.security.AccessService;
+import app.hopps.shared.tenancy.TenancyService;
 import app.hopps.shared.validation.NonUniqueConstraintViolation;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -60,6 +61,9 @@ public class OrganizationMemberService {
 
     @Inject
     MembershipNotifier membershipNotifier;
+
+    @Inject
+    TenancyService tenancyService;
 
     @ConfigProperty(name = "app.hopps.org.auth.member-role")
     String memberRoleName;
@@ -117,6 +121,7 @@ public class OrganizationMemberService {
         // provision the identity provider account and send the invitation, deliberately before and outside of the
         // transaction
         boolean userCreated = identityProvisioningService.inviteMember(member, memberRoleName);
+        withholdSetupLinkUnlessSingleOrganization(member);
 
         try {
             persistenceDelegate.persistMember(member, organization, role, userCreated);
@@ -201,9 +206,6 @@ public class OrganizationMemberService {
 
         Member added;
         try {
-            // A link the other organization's admin got for this account must stop working before the person joins
-            // this organization, or that admin could still set the password and log in here as them.
-            revokeSetupLinks(existing, standIn);
             added = persistenceDelegate.addMembership(existing.id, existing.getEmail(), organization, role,
                     invitation.getFirstName(), invitation.getLastName(), status, newIdentityId);
         } catch (RuntimeException e) {
@@ -218,19 +220,6 @@ public class OrganizationMemberService {
         LOG.info("Added member {} who never logged in to organization {} as {}, invitation sent again with status {}",
                 added.id, organization.getSlug(), role, status);
         return added;
-    }
-
-    /**
-     * Revokes the outstanding set-password links of the account the person has and of the one they are about to be
-     * linked to. Throws if that fails, so the membership is not added.
-     */
-    private void revokeSetupLinks(Member existing, Member standIn) {
-        if (existing.getKeycloakId() != null) {
-            identityProvisioningService.revokeSetupLinks(existing.getKeycloakId());
-        }
-        if (standIn.getKeycloakId() != null && !standIn.getKeycloakId().equals(existing.getKeycloakId())) {
-            identityProvisioningService.revokeSetupLinks(standIn.getKeycloakId());
-        }
     }
 
     /**
@@ -386,6 +375,7 @@ public class OrganizationMemberService {
             String sentLastName) {
         String oldIdentityId = stored.getKeycloakId();
         boolean userCreated = identityProvisioningService.inviteMember(corrected, memberRoleName);
+        withholdSetupLinkUnlessSingleOrganization(corrected);
 
         Member updated;
         try {
@@ -426,6 +416,19 @@ public class OrganizationMemberService {
         LOG.info("Withdrew the invitation of member {} into organization {} and invited member {} instead",
                 stored.id, organization.getSlug(), invited.id);
         return invited;
+    }
+
+    /**
+     * A set-password link from the identity provider (Authentik without a mail server) goes to the inviting admin only
+     * when the installation has a single organization. With several, an admin holding the link of an account that later
+     * joins another organization, or is linked to a person who belongs to one, could log in there as them. So the link
+     * is dropped, and the invitation counts as failed: nothing reached the person.
+     */
+    private void withholdSetupLinkUnlessSingleOrganization(Member invited) {
+        if (invited.getSetupLink() != null && !tenancyService.isSingle()) {
+            invited.setSetupLink(null);
+            invited.setStatus(MemberStatus.INVITATION_FAILED);
+        }
     }
 
     /** The trimmed value, or the fallback if the value is missing or blank. */

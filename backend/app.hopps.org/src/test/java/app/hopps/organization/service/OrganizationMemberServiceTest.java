@@ -9,6 +9,7 @@ import app.hopps.organization.domain.Organization;
 import app.hopps.organization.domain.OrganizationType;
 import app.hopps.organization.model.MemberUpdateInput;
 import app.hopps.organization.repository.OrganizationRepository;
+import app.hopps.shared.tenancy.TenancyService;
 import app.hopps.shared.validation.NonUniqueConstraintViolation;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
@@ -59,6 +60,9 @@ class OrganizationMemberServiceTest {
 
     @InjectMock
     MembershipNotifier membershipNotifier;
+
+    @InjectMock
+    TenancyService tenancyService;
 
     private Organization testOrganization;
     private Member testMember;
@@ -112,6 +116,39 @@ class OrganizationMemberServiceTest {
         assertEquals(KEYCLOAK_ID, added.getKeycloakId());
         verify(persistenceDelegate, times(1)).persistMember(testMember, testOrganization, Role.TREASURER, true);
         verify(identityProvisioningService, never()).deleteUser(anyString());
+    }
+
+    @Test
+    @DisplayName("should not hand the inviting admin a set-password link while there can be several organizations")
+    void shouldWithholdTheSetupLinkWithSeveralOrganizations() {
+        stubInviteWithSetupLinkOnly();
+
+        Member added = organizationMemberService.addMember(testOrganization, testMember, Role.TREASURER, owner);
+
+        assertEquals(null, added.getSetupLink());
+        assertEquals(MemberStatus.INVITATION_FAILED, added.getStatus());
+    }
+
+    @Test
+    @DisplayName("should hand the inviting admin the set-password link when the installation has one organization")
+    void shouldHandOutTheSetupLinkWithOneOrganization() {
+        when(tenancyService.isSingle()).thenReturn(true);
+        stubInviteWithSetupLinkOnly();
+
+        Member added = organizationMemberService.addMember(testOrganization, testMember, Role.TREASURER, owner);
+
+        assertEquals("https://idp.example/set-password", added.getSetupLink());
+    }
+
+    /** Authentik without an email stage: a new account, nothing emailed, a set-password link instead. */
+    private void stubInviteWithSetupLinkOnly() {
+        doAnswer(invocation -> {
+            Member member = invocation.getArgument(0);
+            member.setKeycloakId(KEYCLOAK_ID);
+            member.setStatus(MemberStatus.INVITATION_FAILED);
+            member.setSetupLink("https://idp.example/set-password");
+            return true;
+        }).when(identityProvisioningService).inviteMember(any(), anyString());
     }
 
     @Test
@@ -258,43 +295,6 @@ class OrganizationMemberServiceTest {
         verify(persistenceDelegate).addMembership(existing.id, "invited@example.com", testOrganization,
                 Role.TREASURER, "Invited", "Person", MemberStatus.INVITATION_FAILED, KEYCLOAK_ID);
         assertEquals(null, added.getSetupLink());
-    }
-
-    @Test
-    @DisplayName("should revoke outstanding set-password links before adding a person who never logged in")
-    void shouldRevokeSetupLinksBeforeAddingAPersonWhoNeverLoggedIn() {
-        Member existing = existingAccount();
-        existing.setStatus(MemberStatus.INVITED);
-        when(memberRepository.findByEmailIgnoreCase(eq("invited@example.com"))).thenReturn(existing);
-        stubSuccessfulInvite(false);
-        when(persistenceDelegate.addMembership(any(), any(), any(), any(), any(), any(), any(), any()))
-                .thenReturn(existing);
-
-        organizationMemberService.addMember(testOrganization, testMember, Role.TREASURER, owner);
-
-        var order = inOrder(identityProvisioningService, persistenceDelegate);
-        order.verify(identityProvisioningService).inviteMember(any(), anyString());
-        order.verify(identityProvisioningService).revokeSetupLinks(KEYCLOAK_ID);
-        order.verify(persistenceDelegate).addMembership(any(), any(), any(), any(), any(), any(), any(), any());
-    }
-
-    @Test
-    @DisplayName("should not add a person who never logged in while an old set-password link may still work")
-    void shouldNotAddTheMembershipWhenSetupLinksCannotBeRevoked() {
-        Member existing = existingAccount();
-        existing.setStatus(MemberStatus.NO_ACCESS);
-        existing.setKeycloakId(null);
-        when(memberRepository.findByEmailIgnoreCase(eq("invited@example.com"))).thenReturn(existing);
-        stubSuccessfulInvite(true);
-        doThrow(new jakarta.ws.rs.WebApplicationException(502)).when(identityProvisioningService)
-                .revokeSetupLinks(anyString());
-
-        assertThrows(jakarta.ws.rs.WebApplicationException.class,
-                () -> organizationMemberService.addMember(testOrganization, testMember, Role.TREASURER, owner));
-
-        verify(persistenceDelegate, never()).addMembership(any(), any(), any(), any(), any(), any(), any(), any());
-        // The account this request made goes again, as long as nobody used it.
-        verify(identityProvisioningService).deleteUnusedUser(KEYCLOAK_ID);
     }
 
     @Test

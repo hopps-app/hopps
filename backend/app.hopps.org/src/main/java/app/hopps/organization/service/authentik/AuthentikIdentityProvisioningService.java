@@ -40,12 +40,6 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
 
     private static final Logger LOG = LoggerFactory.getLogger(AuthentikIdentityProvisioningService.class);
 
-    /** Intents of the one-time tokens behind set-password and recovery links. */
-    private static final Set<String> SETUP_LINK_INTENTS = Set.of("verification", "recovery");
-
-    /** A person who never logged in has a handful of tokens at most. */
-    private static final int TOKEN_PAGE_SIZE = 100;
-
     @Inject
     @RestClient
     AuthentikApi api;
@@ -102,8 +96,8 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
      * has already created one) is linked as is: the person keeps logging in the way they already do and gets no email.
      * Otherwise an account without credentials is created and Authentik sends a recovery email in which the person sets
      * their own password. Without a mail server (no email stage configured, or sending failed) the same set-password
-     * link goes to the inviting admin instead, as {@link Member#getSetupLink()}, to pass on. No password is ever chosen
-     * by, or passed through, hopps.
+     * link is set as {@link Member#getSetupLink()} for the inviting admin to pass on (hopps hands it out only on an
+     * installation with a single organization). No password is ever chosen by, or passed through, hopps.
      * <p>
      * Sets {@code keycloakId}, {@code status} and possibly {@code setupLink} on the given member as a side effect. The
      * status stays {@link MemberStatus#INVITED} until the first login, or is {@link MemberStatus#INVITATION_FAILED} if
@@ -177,28 +171,6 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
             LOG.warn("Could not remove unused Authentik user {}", identityId, e);
             return false;
         }
-    }
-
-    /**
-     * Deletes the account's one-time tokens behind set-password and recovery links ({@code verification} and
-     * {@code recovery}), the kind {@link #inviteMember} creates for a link handed to the inviting admin and the
-     * recovery email sends. Tokens the person uses themselves (API tokens, app passwords) stay. An account Authentik no
-     * longer has has no links left. Unlike the clean-up methods this throws: the caller must not go on while a link may
-     * still work.
-     */
-    @Override
-    public void revokeSetupLinks(String identityId) {
-        AuthentikUser found = findByUuid(identityId);
-        if (found == null) {
-            return;
-        }
-        List<AuthentikToken> tokens = api.findTokensByUsername(found.username(), TOKEN_PAGE_SIZE).results();
-        for (AuthentikToken token : tokens) {
-            if (SETUP_LINK_INTENTS.contains(token.intent())) {
-                api.deleteToken(token.identifier());
-            }
-        }
-        LOG.info("Revoked the set-password links of Authentik user {}", identityId);
     }
 
     /** A linked Authentik account gets no email: the person keeps logging in the way they already do. */

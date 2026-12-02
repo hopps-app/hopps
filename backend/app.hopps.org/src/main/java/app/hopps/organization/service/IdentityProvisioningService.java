@@ -62,19 +62,6 @@ public interface IdentityProvisioningService {
     boolean deleteUnusedUser(String identityId);
 
     /**
-     * Revokes every set-password link still outstanding for an account, so that nobody who was handed one earlier can
-     * still use it. Called before a person who has never logged in gets a membership in a further organization: a link
-     * the first organization's admin got would otherwise let them log in as that person and into the new organization.
-     *
-     * @param identityId
-     *            the identity provider's user id of the account
-     *
-     * @throws jakarta.ws.rs.WebApplicationException
-     *             if the links could not be revoked; the caller must not add the membership then
-     */
-    void revokeSetupLinks(String identityId);
-
-    /**
      * Whether {@link #inviteMember} emails the person also when it links an account that existed already. If not, the
      * person hears nothing from the identity provider about such an invitation.
      */

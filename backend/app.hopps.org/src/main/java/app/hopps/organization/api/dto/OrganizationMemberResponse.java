@@ -32,7 +32,8 @@ public record OrganizationMemberResponse(
         @Schema(description = "How far the invitation to this organization got, ACTIVE once the member has worked in it", examples = "INVITED") MemberStatus status,
         @Schema(description = "The member's role in the organization", examples = "ADMIN") Role role,
         @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(description = "One-time link in which the invited person sets their password, to be passed on by the "
-                + "inviting admin. Only present right after adding a member whose invitation email could not be sent.") String setupLink) {
+                + "inviting admin. Only present right after inviting a new account whose invitation email could not "
+                + "be sent, and only on an installation with a single organization (tenancy mode single).") String setupLink) {
 
     /** Order of the roles in the member list: owner, board, treasurer, reader, auditor. */
     private static final List<Role> ROLE_ORDER = List.of(Role.OWNER, Role.ADMIN, Role.TREASURER, Role.VIEWER,

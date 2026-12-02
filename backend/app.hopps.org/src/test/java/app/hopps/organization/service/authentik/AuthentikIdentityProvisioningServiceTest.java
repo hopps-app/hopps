@@ -14,9 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -91,51 +89,6 @@ class AuthentikIdentityProvisioningServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.createOwner(founder, ""));
 
         verify(api, never()).createUser(any());
-    }
-
-    @Test
-    void revokeSetupLinksDeletesTheTokensBehindSetPasswordAndRecoveryLinks() {
-        when(api.findUsersByUuid("uuid-42")).thenReturn(new AuthentikList<>(List.of(ACCOUNT)));
-        when(api.findTokensByUsername(EMAIL, 100)).thenReturn(new AuthentikList<>(List.of(
-                new AuthentikToken("uid-42-password-reset", "verification"),
-                new AuthentikToken("recovery-42", "recovery"),
-                new AuthentikToken("api-42", "api"),
-                new AuthentikToken("app-password-42", "app_password"))));
-
-        service.revokeSetupLinks("uuid-42");
-
-        verify(api).deleteToken("uid-42-password-reset");
-        verify(api).deleteToken("recovery-42");
-        // Tokens the person uses themselves stay.
-        verify(api, never()).deleteToken("api-42");
-        verify(api, never()).deleteToken("app-password-42");
-    }
-
-    @Test
-    void revokeSetupLinksFailsWhenATokenCannotBeDeleted() {
-        when(api.findUsersByUuid("uuid-42")).thenReturn(new AuthentikList<>(List.of(ACCOUNT)));
-        when(api.findTokensByUsername(EMAIL, 100)).thenReturn(
-                new AuthentikList<>(List.of(new AuthentikToken("uid-42-password-reset", "verification"))));
-        doThrow(new WebApplicationException(500)).when(api).deleteToken(anyString());
-
-        assertThrows(WebApplicationException.class, () -> service.revokeSetupLinks("uuid-42"));
-    }
-
-    @Test
-    void revokeSetupLinksFailsWhenTheTokensCannotBeListed() {
-        when(api.findUsersByUuid("uuid-42")).thenReturn(new AuthentikList<>(List.of(ACCOUNT)));
-        when(api.findTokensByUsername(anyString(), anyInt())).thenThrow(new WebApplicationException(403));
-
-        assertThrows(WebApplicationException.class, () -> service.revokeSetupLinks("uuid-42"));
-    }
-
-    @Test
-    void revokeSetupLinksHasNothingToRevokeForAnAccountThatIsGone() {
-        when(api.findUsersByUuid("uuid-42")).thenReturn(new AuthentikList<>(List.of()));
-
-        service.revokeSetupLinks("uuid-42");
-
-        verify(api, never()).deleteToken(anyString());
     }
 
     @Test
