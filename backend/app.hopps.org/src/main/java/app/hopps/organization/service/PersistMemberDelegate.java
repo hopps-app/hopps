@@ -56,24 +56,39 @@ public class PersistMemberDelegate {
     /**
      * Writes corrected details onto the stored member: name, email, and the identity provider's user id and status from
      * a repeated invitation.
+     * <p>
+     * A pending invitation is listed under the name it went out to, so a name sent with the correction applies there
+     * too, but only to the membership in the organization of the request: another organization's list is never touched
+     * from here. Names that were not sent leave the invitation name as it is, so the account's name never shows up in
+     * place of the one the person was invited under.
+     *
+     * @param organization
+     *            the organization of the request
+     * @param invitedFirstName
+     *            the first name sent with the correction, or null if none was sent
+     * @param invitedLastName
+     *            the last name sent with the correction, or null if none was sent
      *
      * @return the stored member with the new details
      */
     @Transactional
-    public Member updateMember(@Valid Member corrected) {
+    public Member updateMember(@Valid Member corrected, Organization organization, String invitedFirstName,
+            String invitedLastName) {
         Member stored = memberRepository.findById(corrected.id);
         if (stored == null) {
             throw new NotFoundException("Member " + corrected.id + " no longer exists");
         }
         stored.setFirstName(corrected.getFirstName());
         stored.setLastName(corrected.getLastName());
-        // A pending invitation is listed under the name it went out to, so the correction applies there too.
-        stored.getMemberships()
-                .stream()
+        stored.membershipIn(organization)
                 .filter(membership -> membership.getStatus() != MemberStatus.ACTIVE)
-                .forEach(membership -> {
-                    membership.setInvitedFirstName(corrected.getFirstName());
-                    membership.setInvitedLastName(corrected.getLastName());
+                .ifPresent(membership -> {
+                    if (invitedFirstName != null) {
+                        membership.setInvitedFirstName(invitedFirstName);
+                    }
+                    if (invitedLastName != null) {
+                        membership.setInvitedLastName(invitedLastName);
+                    }
                 });
         stored.setEmail(corrected.getEmail());
         stored.setKeycloakId(corrected.getKeycloakId());

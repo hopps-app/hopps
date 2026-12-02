@@ -399,7 +399,8 @@ class OrganizationMemberServiceTest {
         Member invited = memberWithId(2L, Role.ADMIN);
         invited.setStatus(MemberStatus.ACTIVE);
         when(memberRepository.findById(2L)).thenReturn(invited);
-        when(persistenceDelegate.updateMember(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(persistenceDelegate.updateMember(any(), any(), any(), any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
         Member updated = organizationMemberService.updateMember(testOrganization, 2L,
                 new MemberUpdateInput(" Kim ", "Rakete", null), owner);
@@ -417,7 +418,8 @@ class OrganizationMemberServiceTest {
         invited.setStatus(MemberStatus.INVITATION_FAILED);
         invited.setKeycloakId("old-account");
         when(memberRepository.findById(2L)).thenReturn(invited);
-        when(persistenceDelegate.updateMember(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(persistenceDelegate.updateMember(any(), any(), any(), any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
         stubSuccessfulInvite(true);
 
         Member updated = organizationMemberService.updateMember(testOrganization, 2L,

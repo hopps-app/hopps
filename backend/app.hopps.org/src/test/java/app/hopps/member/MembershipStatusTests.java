@@ -45,6 +45,9 @@ class MembershipStatusTests {
 
     static final String EMANUEL = "00000000-0000-0000-0000-000000000002";
     private static final String EMANUEL_EMAIL = "emanuel_urban@domain.none";
+    /** Hartlieb, member of gruenes-herz-ev only in the testdata. */
+    private static final long HARTLIEB = 3;
+    private static final String HARTLIEB_EMAIL = "hartlieb-reuter@xyz.none";
 
     private static final String GRUENES_HERZ = "gruenes-herz-ev";
     private static final String BUEHNEFREI = "buehnefrei-ev";
@@ -153,6 +156,61 @@ class MembershipStatusTests {
         });
     }
 
+    @Test
+    void correctingANameChangesOnlyTheInvitationInTheOwnOrganization() {
+        inviteHartliebIntoBoth();
+
+        // Emanuel owns gruenes-herz-ev and corrects the first name there.
+        given().contentType(JSON)
+                .body("{\"firstName\": \"Hartmut\"}")
+                .put(prefixed(GRUENES_HERZ, "/organization/my/members/" + HARTLIEB))
+                .then()
+                .statusCode(200)
+                .body("firstName", is("Hartmut"))
+                .body("lastName", is("Grün-Name"));
+
+        given().get(prefixed(GRUENES_HERZ, "/organization/" + GRUENES_HERZ + "/members"))
+                .then()
+                .statusCode(200)
+                .body(entry(HARTLIEB_EMAIL, "firstName"), is("Hartmut"))
+                .body(entry(HARTLIEB_EMAIL, "lastName"), is("Grün-Name"));
+
+        given().get(prefixed(GRUENES_HERZ, "/organization/" + BUEHNEFREI + "/members"))
+                .then()
+                .statusCode(200)
+                .body(entry(HARTLIEB_EMAIL, "status"), is("INVITED"))
+                .body(entry(HARTLIEB_EMAIL, "firstName"), is("Hartwig"))
+                .body(entry(HARTLIEB_EMAIL, "lastName"), is("Bühne-Name"));
+    }
+
+    @Test
+    void correctingOnlyTheEmailKeepsTheInvitationName() {
+        inviteHartliebIntoBoth();
+        // The person's email may only change while they have not logged in yet.
+        QuarkusTransaction.requiringNew()
+                .run(() -> memberRepository.findById(HARTLIEB).setStatus(MemberStatus.INVITED));
+
+        given().contentType(JSON)
+                .body("{\"email\": \"hartlieb.neu@example.test\"}")
+                .put(prefixed(GRUENES_HERZ, "/organization/my/members/" + HARTLIEB))
+                .then()
+                .statusCode(200)
+                .body("firstName", is("Harti"))
+                .body("lastName", is("Grün-Name"));
+
+        given().get(prefixed(GRUENES_HERZ, "/organization/" + GRUENES_HERZ + "/members"))
+                .then()
+                .statusCode(200)
+                .body(entry("hartlieb.neu@example.test", "firstName"), is("Harti"))
+                .body(entry("hartlieb.neu@example.test", "lastName"), is("Grün-Name"));
+
+        given().get(prefixed(GRUENES_HERZ, "/organization/" + BUEHNEFREI + "/members"))
+                .then()
+                .statusCode(200)
+                .body(entry("hartlieb.neu@example.test", "firstName"), is("Hartwig"))
+                .body(entry("hartlieb.neu@example.test", "lastName"), is("Bühne-Name"));
+    }
+
     /**
      * V1.0.47 gives every existing membership the status of its person, and pending ones the person's name as the
      * invitation name. The test migrates up to the version before, prepares persons in different states and then runs
@@ -195,8 +253,25 @@ class MembershipStatusTests {
 
     /** Puts Emanuel's membership in the organization back into the invited state, under the given name. */
     private void invite(String slug, String firstName, String lastName) {
+        invite(memberRepository.findByKeycloakId(EMANUEL).id, slug, firstName, lastName);
+    }
+
+    /**
+     * Hartlieb, member of gruenes-herz-ev in the testdata, additionally becomes a viewer in buehnefrei-ev; both
+     * memberships are pending, each under its own invitation name.
+     */
+    private void inviteHartliebIntoBoth() {
+        QuarkusTransaction.requiringNew()
+                .run(() -> memberRepository.findById(HARTLIEB)
+                        .addOrganization(organizationRepository.findBySlug(BUEHNEFREI), Role.VIEWER));
+        invite(HARTLIEB, GRUENES_HERZ, "Harti", "Grün-Name");
+        invite(HARTLIEB, BUEHNEFREI, "Hartwig", "Bühne-Name");
+    }
+
+    /** Puts the member's membership in the organization into the invited state, under the given name. */
+    private void invite(long memberId, String slug, String firstName, String lastName) {
         QuarkusTransaction.requiringNew().run(() -> {
-            MemberOrganization membership = memberRepository.findByKeycloakId(EMANUEL)
+            MemberOrganization membership = memberRepository.findById(memberId)
                     .membershipIn(organizationRepository.findBySlug(slug))
                     .orElseThrow();
             membership.setStatus(MemberStatus.INVITED);
@@ -215,7 +290,12 @@ class MembershipStatusTests {
 
     /** GPath to a field of Emanuel's entry in a member list. */
     private static String entry(String field) {
-        return "find { it.email == '" + EMANUEL_EMAIL + "' }." + field;
+        return entry(EMANUEL_EMAIL, field);
+    }
+
+    /** GPath to a field of the entry with the given email in a member list. */
+    private static String entry(String email, String field) {
+        return "find { it.email == '" + email + "' }." + field;
     }
 
     /** The path as sent for the organization {@code slug}: {@code /v/{slug}/…}. */

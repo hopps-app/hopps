@@ -223,6 +223,9 @@ public class OrganizationMemberService {
         corrected.setEmail(valueOr(input.email(), stored.getEmail()));
         corrected.setKeycloakId(stored.getKeycloakId());
         corrected.setStatus(stored.getStatus());
+        // Only names actually sent correct the invitation name of the membership in this organization.
+        String sentFirstName = valueOr(input.firstName(), null);
+        String sentLastName = valueOr(input.lastName(), null);
 
         Set<ConstraintViolation<Member>> violations = validator.validate(corrected);
         if (!violations.isEmpty()) {
@@ -231,7 +234,7 @@ public class OrganizationMemberService {
 
         boolean emailChanged = !corrected.getEmail().equalsIgnoreCase(stored.getEmail());
         if (!emailChanged) {
-            Member updated = persistenceDelegate.updateMember(corrected);
+            Member updated = persistenceDelegate.updateMember(corrected, organization, sentFirstName, sentLastName);
             LOG.info("Corrected the name of member {} in organization {}", updated.getEmail(), organization.getSlug());
             return updated;
         }
@@ -251,7 +254,7 @@ public class OrganizationMemberService {
 
         Member updated;
         try {
-            updated = persistenceDelegate.updateMember(corrected);
+            updated = persistenceDelegate.updateMember(corrected, organization, sentFirstName, sentLastName);
         } catch (RuntimeException e) {
             if (userCreated) {
                 identityProvisioningService.deleteUser(corrected.getKeycloakId());
