@@ -22,6 +22,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -621,14 +623,21 @@ class OrganizationMemberServiceTest {
     }
 
     @Test
-    @DisplayName("should not take the lock when appointing an owner")
-    void shouldNotLockWhenAppointingAnOwner() {
-        Member board = memberWithId(2L, Role.ADMIN);
-        when(memberRepository.findById(2L)).thenReturn(board);
+    @DisplayName("should decide on the role as stored under the lock, not as loaded before")
+    void shouldDecideOnTheStoredRole() {
+        Member board = memberWithId(3L, Role.ADMIN);
+        Member viewer = memberWithId(2L, Role.VIEWER);
+        when(memberRepository.findById(2L)).thenReturn(viewer);
+        // An owner made them an owner after they were loaded.
+        when(organizationRepository.storedRoleOf(testOrganization, viewer)).thenReturn(Optional.of(Role.OWNER));
 
-        organizationMemberService.changeRole(testOrganization, 2L, Role.OWNER, owner);
+        assertThrows(ForbiddenException.class,
+                () -> organizationMemberService.changeRole(testOrganization, 2L, Role.TREASURER, board));
 
-        verify(organizationRepository, never()).lockForOwnerChange(any());
+        var order = inOrder(organizationRepository);
+        order.verify(organizationRepository).lockForOwnerChange(testOrganization);
+        order.verify(organizationRepository).storedRoleOf(testOrganization, viewer);
+        assertEquals(Role.VIEWER, viewer.getRole(testOrganization).orElseThrow());
     }
 
     @Test

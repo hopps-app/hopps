@@ -108,7 +108,7 @@ public class MemberResource {
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "No member is linked to this account (code NO_ORGANIZATION_ACCESS)")
     @APIResponse(responseCode = "404", description = "The user has no membership in an organization with that slug")
-    @APIResponse(responseCode = "409", description = "The user is the organization's last owner")
+    @APIResponse(responseCode = "409", description = "The user is the organization's last owner (code LAST_OWNER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public Response leaveMyOrganization(@Context SecurityContext securityContext,
             @PathParam("slug") @Parameter(description = "The slug of the organization to leave") String slug) {
         Member me = securityUtils.getCurrentUser(securityContext);

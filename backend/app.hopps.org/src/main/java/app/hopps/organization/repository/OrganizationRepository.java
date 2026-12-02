@@ -46,7 +46,9 @@ public class OrganizationRepository implements PanacheRepository<Organization> {
                         + " where mo.organization.id = :organizationId and mo.member.id = :memberId", Role.class)
                 .setParameter("organizationId", organization.getId())
                 .setParameter("memberId", member.id)
-                .getResultStream()
+                .setMaxResults(1)
+                .getResultList()
+                .stream()
                 .findFirst();
     }
 }

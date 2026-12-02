@@ -130,17 +130,20 @@ public class PersistMemberDelegate {
 
     /**
      * Records that the notice about a new membership could not be sent. Only touches a membership that is still
-     * {@link MemberStatus#INVITED}, so it never undoes a person having started to work in the organization meanwhile.
+     * {@link MemberStatus#INVITED}, so it never undoes a person having started to work in the organization meanwhile:
+     * one conditional update, decided by the database on the row as it is, rather than a status read before.
      */
     @Transactional
     public void markInvitationFailed(Long memberId, Organization organization) {
-        Member stored = memberRepository.findById(memberId);
-        if (stored == null) {
-            return;
-        }
-        stored.membershipIn(organization)
-                .filter(membership -> membership.getStatus() == MemberStatus.INVITED)
-                .ifPresent(membership -> membership.setStatus(MemberStatus.INVITATION_FAILED));
+        memberRepository.getEntityManager()
+                .createQuery("update MemberOrganization mo set mo.status = :failed"
+                        + " where mo.member.id = :memberId and mo.organization.id = :organizationId"
+                        + " and mo.status = :invited")
+                .setParameter("failed", MemberStatus.INVITATION_FAILED)
+                .setParameter("memberId", memberId)
+                .setParameter("organizationId", organization.getId())
+                .setParameter("invited", MemberStatus.INVITED)
+                .executeUpdate();
     }
 
     /**
@@ -293,7 +296,9 @@ public class PersistMemberDelegate {
                 .setParameter("memberId", memberId)
                 .setParameter("organizationId", organization.getId())
                 .setLockMode(LockModeType.PESSIMISTIC_WRITE)
-                .getResultStream()
+                .setMaxResults(1)
+                .getResultList()
+                .stream()
                 .findFirst()
                 .orElse(null);
         if (membership == null) {

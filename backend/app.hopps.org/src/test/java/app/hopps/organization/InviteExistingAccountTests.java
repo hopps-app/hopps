@@ -10,6 +10,7 @@ import app.hopps.organization.service.KeycloakIdentityProvisioningService;
 import app.hopps.organization.model.MemberUpdateInput;
 import app.hopps.organization.service.MembershipNotifier;
 import app.hopps.organization.service.OrganizationMemberService;
+import app.hopps.organization.service.PersistMemberDelegate;
 import app.hopps.shared.bootstrap.TestdataBootstrapper;
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.MockMailbox;
@@ -96,6 +97,9 @@ class InviteExistingAccountTests {
 
     @Inject
     OrganizationMemberService organizationMemberService;
+
+    @Inject
+    PersistMemberDelegate persistMemberDelegate;
 
     @Inject
     Keycloak keycloak;
@@ -645,6 +649,28 @@ class InviteExistingAccountTests {
             assertEquals("Roberta", invitation.getInvitedFirstName());
             assertEquals("Baumeister", invitation.getInvitedLastName());
         });
+    }
+
+    @Test
+    @DisplayName("marks a failed notice only on a membership that is still invited")
+    void markingAFailedNoticeNeverUndoesAnActiveMembership() {
+        long bobId = invite(BOB_EMAIL).<Integer> path("id");
+        QuarkusTransaction.requiringNew().run(() -> membershipOf(bobId).setStatus(MemberStatus.ACTIVE));
+
+        persistMemberDelegate.markInvitationFailed(bobId, organizationRepository.findBySlug(GRUENES_HERZ));
+        QuarkusTransaction.requiringNew()
+                .run(() -> assertEquals(MemberStatus.ACTIVE, membershipOf(bobId).getStatus()));
+
+        QuarkusTransaction.requiringNew().run(() -> membershipOf(bobId).setStatus(MemberStatus.INVITED));
+        persistMemberDelegate.markInvitationFailed(bobId, organizationRepository.findBySlug(GRUENES_HERZ));
+        QuarkusTransaction.requiringNew()
+                .run(() -> assertEquals(MemberStatus.INVITATION_FAILED, membershipOf(bobId).getStatus()));
+    }
+
+    private MemberOrganization membershipOf(long memberId) {
+        return memberRepository.findById(memberId)
+                .membershipIn(organizationRepository.findBySlug(GRUENES_HERZ))
+                .orElseThrow();
     }
 
     @Test

@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -166,7 +167,8 @@ class LeaveOrganizationTests {
         given().when()
                 .delete("/member/me/organizations/" + GRUENES_HERZ)
                 .then()
-                .statusCode(409);
+                .statusCode(409)
+                .body("code", is("LAST_OWNER"));
 
         QuarkusTransaction.requiringNew()
                 .run(() -> assertEquals(Role.OWNER, memberRepository.findByEmail(EMANUEL_EMAIL)

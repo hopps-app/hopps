@@ -265,8 +265,9 @@ public class OrganizationMemberService {
      * @throws NotFoundException
      *             if no member with that id belongs to the organization
      * @throws ClientErrorException
-     *             (409 Conflict) if the member is the current user, as nobody changes their own role, or the last
-     *             owner, who stays
+     *             (409 Conflict) if the member is the current user, as nobody changes their own role
+     * @throws LastOwnerException
+     *             if the member is the last owner, who stays
      */
     @Transactional
     public Member changeRole(Organization organization, long memberId, Role role, Member currentUser) {
@@ -281,10 +282,14 @@ public class OrganizationMemberService {
         if (Objects.equals(member.id, currentUser.id)) {
             throw new ClientErrorException("Members cannot change their own role", Response.Status.CONFLICT);
         }
-        Role currentRole = member.getRole(organization).orElseThrow();
+        // The role as stored under the lock: one read before would miss someone made an owner meanwhile, and let the
+        // board change an owner's role.
+        Role currentRole = lockAndReadRole(organization, member)
+                .orElseThrow(() -> new NotFoundException(
+                        "No member " + memberId + " in organization " + organization.getSlug()));
         requireManageOwnersIfOwnerRole(currentRole, currentUser, organization);
         if (currentRole.isOwnerRole() && !role.isOwnerRole()) {
-            requireAnotherOwner(organization, member);
+            requireAnotherOwnerLocked(organization, member);
         }
 
         member.changeRole(organization, role);
@@ -482,27 +487,25 @@ public class OrganizationMemberService {
     }
 
     /**
-     * Keeps at least one owner. Taking the organization's row lock first makes owner changes run one after the other,
-     * so two owners who demote or remove each other at once cannot both pass: the second one finds the first one's
-     * change committed and no owner left besides themselves.
+     * Keeps at least one owner. Called with the organization's row lock taken ({@link #lockAndReadRole}), which makes
+     * owner changes run one after the other, so two owners who demote or remove each other at once cannot both pass:
+     * the second one finds the first one's change committed and no owner left besides themselves.
+     *
+     * @throws LastOwnerException
+     *             if the member is the organization's last owner
      */
-    private void requireAnotherOwner(Organization organization, Member leaving) {
-        organizationRepository.lockForOwnerChange(organization);
-        requireAnotherOwnerLocked(organization, leaving);
-    }
-
-    /** Like {@link #requireAnotherOwner}, with the organization's row lock already taken. */
     private void requireAnotherOwnerLocked(Organization organization, Member leaving) {
         if (organizationRepository.countOwnersExcept(organization, leaving) == 0) {
-            throw new ClientErrorException("The last owner cannot be demoted or removed", Response.Status.CONFLICT);
+            throw new LastOwnerException();
         }
     }
 
     /**
-     * Takes the organization's row lock, then reads the member's role there as stored. A member about to leave or be
-     * removed may have been made an owner after they were loaded (appointing takes no lock), and a role read from the
-     * loaded member would miss that and let the last owner go. Read under the lock, it is the role the owner check has
-     * to protect, and no owner change of another request can come in between.
+     * Takes the organization's row lock, then reads the member's role there as stored. A member whose role changes, or
+     * who is about to leave or be removed, may have been made an owner, or stepped down, after they were loaded, and a
+     * role read from the loaded member would miss that: the board could change an owner's role, or the last owner could
+     * go. Read under the lock, it is the role the owner checks have to protect, and no role change of another request
+     * can come in between.
      */
     private Optional<Role> lockAndReadRole(Organization organization, Member member) {
         organizationRepository.lockForOwnerChange(organization);
@@ -536,8 +539,9 @@ public class OrganizationMemberService {
      * @throws NotFoundException
      *             if no member with that id belongs to the organization
      * @throws ClientErrorException
-     *             (409 Conflict) if the member is the current user, as nobody removes themselves, or the last owner,
-     *             who stays
+     *             (409 Conflict) if the member is the current user, as nobody removes themselves
+     * @throws LastOwnerException
+     *             if the member is the last owner, who stays
      */
     @Transactional
     public void removeMember(Organization organization, long memberId, Member currentUser) {
@@ -574,8 +578,8 @@ public class OrganizationMemberService {
      *
      * @throws NotFoundException
      *             if the member has no membership in an organization with that slug, or it does not exist
-     * @throws ClientErrorException
-     *             (409 Conflict) if the member is the organization's last owner, who stays
+     * @throws LastOwnerException
+     *             if the member is the organization's last owner, who stays
      */
     @Transactional
     public void leaveOrganization(Member currentUser, String slug) {
