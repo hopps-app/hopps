@@ -10,6 +10,7 @@ import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.keycloak.client.KeycloakTestClient;
 import io.quarkus.websockets.next.BasicWebSocketConnector;
+import io.quarkus.websockets.next.OpenConnections;
 import io.quarkus.websockets.next.WebSocketClientConnection;
 import io.vertx.core.http.UpgradeRejectedException;
 import jakarta.inject.Inject;
@@ -27,6 +28,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.function.LongPredicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -67,6 +69,9 @@ class DocumentEventSocketTest {
     @Inject
     DocumentChangeBroadcaster broadcaster;
 
+    @Inject
+    OpenConnections openConnections;
+
     private final KeycloakTestClient keycloak = new KeycloakTestClient();
     private final List<WebSocketClientConnection> connections = new ArrayList<>();
 
@@ -82,8 +87,11 @@ class DocumentEventSocketTest {
 
         token = keycloak.getAccessToken("alice");
         String subject = subjectOf(token);
-        QuarkusTransaction.requiringNew()
-                .run(() -> memberRepository.findByEmail(EMANUEL_EMAIL).setKeycloakId(subject));
+        QuarkusTransaction.requiringNew().run(() -> {
+            // Only Emanuel may stand for the login, whatever ids the test data use.
+            memberRepository.update("keycloakId = null where keycloakId = ?1", subject);
+            memberRepository.findByEmail(EMANUEL_EMAIL).setKeycloakId(subject);
+        });
         gruenesHerz = organizationId(GRUENES_HERZ);
         kaeltekrieger = organizationId(KAELTEKRIEGER);
     }
@@ -95,6 +103,8 @@ class DocumentEventSocketTest {
                 connection.closeAndAwait();
             }
         });
+        // So the next test counts only its own connections.
+        awaitServerSide(count -> count == 0, "the server still holds connections of the test");
     }
 
     @Test
@@ -159,6 +169,7 @@ class DocumentEventSocketTest {
                 .onTextMessage((c, message) -> messages.add(message))
                 .connectAndAwait();
         connections.add(connection);
+        awaitServerSideConnections();
 
         broadcaster.onDocumentChanged(new DocumentChangedEvent(42L, gruenesHerz));
 
@@ -200,6 +211,33 @@ class DocumentEventSocketTest {
                 .connectAndAwait();
         connections.add(connection);
         assertEquals(BEARER_TOKEN_CARRIER, connection.subprotocol());
+        awaitServerSideConnections();
+    }
+
+    /**
+     * The client may see the upgrade completed before the server has registered the connection; a change broadcast in
+     * between would not reach it.
+     */
+    private void awaitServerSideConnections() {
+        long open = connections.stream().filter(WebSocketClientConnection::isOpen).count();
+        awaitServerSide(count -> count >= open, "the server has not registered the connection");
+    }
+
+    private void awaitServerSide(LongPredicate condition, String message) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (!condition.test(serverSideConnections()) && System.nanoTime() < deadline) {
+            try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        assertTrue(condition.test(serverSideConnections()), message);
+    }
+
+    private long serverSideConnections() {
+        return openConnections.findByEndpointId(DocumentEventSocket.ENDPOINT_ID).size();
     }
 
     /** {@code quarkus-http-upgrade#Authorization#Bearer%20<token>}: a browser accepts no space in a subprotocol. */
