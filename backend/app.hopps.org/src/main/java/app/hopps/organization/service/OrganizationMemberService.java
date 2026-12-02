@@ -267,11 +267,12 @@ public class OrganizationMemberService {
      * <p>
      * A pending invitation never changes the person behind it: a corrected name goes to the name the invitation went
      * out under, and a corrected address never takes the person's account along. Only a person who exists for this
-     * invitation alone (their only membership, an identity provider account the invitation created, never logged in)
-     * moves to the new address in place, and the account for the old address is deleted if it was never used. Anyone
-     * else, a person with another membership or an account from before, is taken out of the organization, and the new
-     * address gets an invitation of its own, which is what is returned then. Whether the address may be corrected at
-     * all depends on the membership in this organization, not on whether the person has logged in elsewhere.
+     * invitation alone (their only membership, an identity provider account the invitation created, never logged in) is
+     * corrected in place: their name too, and a new address moves them along, with the account for the old address
+     * deleted if it was never used. Anyone else, a person with another membership or an account from before, is taken
+     * out of the organization, and the new address gets an invitation of its own, which is what is returned then.
+     * Whether the address may be corrected at all depends on the membership in this organization, not on whether the
+     * person has logged in elsewhere.
      *
      * @param organization
      *            the current user's organization

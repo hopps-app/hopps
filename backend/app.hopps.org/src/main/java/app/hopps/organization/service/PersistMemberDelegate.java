@@ -138,9 +138,12 @@ public class PersistMemberDelegate {
     }
 
     /**
-     * Corrects the name of a member in the organization of the request. While the membership there is pending, only the
-     * name the invitation went out under changes: the person's own name stays, as it belongs to their account and shows
-     * in every other organization. Once the membership is {@link MemberStatus#ACTIVE}, the person's name changes.
+     * Corrects the name of a member in the organization of the request. While the membership there is pending, the name
+     * the invitation went out under changes, and the person's own name stays, as it belongs to their account and shows
+     * in every other organization. The exception is a person who exists for this invitation alone (see
+     * {@link #isOwnedByInvitation}): their account is the invitation's, so its name is corrected too, and a typo fixed
+     * before the first login stays fixed once the membership is active. Once the membership is
+     * {@link MemberStatus#ACTIVE}, the person's name changes.
      *
      * @param firstName
      *            the first name sent with the correction, or null if none was sent
@@ -157,30 +160,39 @@ public class PersistMemberDelegate {
         }
         MemberOrganization membership = stored.membershipIn(organization)
                 .orElseThrow(() -> new NotFoundException("Member " + memberId + " left the organization"));
-        if (membership.getStatus() == MemberStatus.ACTIVE) {
-            if (firstName != null) {
-                stored.setFirstName(firstName);
-            }
-            if (lastName != null) {
-                stored.setLastName(lastName);
-            }
-        } else {
-            if (firstName != null) {
-                membership.setInvitedFirstName(firstName);
-            }
-            if (lastName != null) {
-                membership.setInvitedLastName(lastName);
-            }
+        if (membership.getStatus() != MemberStatus.ACTIVE) {
+            correctInvitationName(membership, firstName, lastName);
+        }
+        if (membership.getStatus() == MemberStatus.ACTIVE || isOwnedByInvitation(stored, organization)) {
+            correctAccountName(stored, firstName, lastName);
         }
         return stored;
+    }
+
+    private static void correctInvitationName(MemberOrganization membership, String firstName, String lastName) {
+        if (firstName != null) {
+            membership.setInvitedFirstName(firstName);
+        }
+        if (lastName != null) {
+            membership.setInvitedLastName(lastName);
+        }
+    }
+
+    private static void correctAccountName(Member member, String firstName, String lastName) {
+        if (firstName != null) {
+            member.setFirstName(firstName);
+        }
+        if (lastName != null) {
+            member.setLastName(lastName);
+        }
     }
 
     /**
      * Moves a pending invitation to a corrected address: the email, the identity provider's user id and the outcome of
      * the repeated invitation are written onto the person. Only allowed for a person that exists for this invitation
      * alone (see {@link #isOwnedByInvitation}); this is checked again here, inside the transaction, so a membership
-     * added or a login made meanwhile is never overwritten. The person's own name stays, only a name sent with the
-     * correction goes to the invitation.
+     * added or a login made meanwhile is never overwritten. A name sent with the correction goes to the invitation and,
+     * as the account is the invitation's, to the person too.
      *
      * @param corrected
      *            the person's id with the new email, user id, status and setup link
@@ -210,12 +222,8 @@ public class PersistMemberDelegate {
                     Response.Status.CONFLICT);
         }
         MemberOrganization membership = stored.membershipIn(organization).orElseThrow();
-        if (invitedFirstName != null) {
-            membership.setInvitedFirstName(invitedFirstName);
-        }
-        if (invitedLastName != null) {
-            membership.setInvitedLastName(invitedLastName);
-        }
+        correctInvitationName(membership, invitedFirstName, invitedLastName);
+        correctAccountName(stored, invitedFirstName, invitedLastName);
         membership.setStatus(corrected.getStatus());
         membership.setCreatedByInvitation(accountCreated);
         stored.setEmail(corrected.getEmail());

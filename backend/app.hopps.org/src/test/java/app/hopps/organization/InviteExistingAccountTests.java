@@ -7,7 +7,9 @@ import app.hopps.member.domain.Role;
 import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.repository.OrganizationRepository;
 import app.hopps.organization.service.KeycloakIdentityProvisioningService;
+import app.hopps.organization.model.MemberUpdateInput;
 import app.hopps.organization.service.MembershipNotifier;
+import app.hopps.organization.service.OrganizationMemberService;
 import app.hopps.shared.bootstrap.TestdataBootstrapper;
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.MockMailbox;
@@ -66,6 +68,9 @@ class InviteExistingAccountTests {
     /** An address of Emanuel's that has no hopps account, for him to try to take an invited person's account over. */
     private static final String EMANUEL_PRIVATE_EMAIL = "emanuel.privat@example.test";
     private static final String CORRECTED_EMAIL = "korrigiert@example.test";
+    /** The token subject the person invited at {@link #NEW_EMAIL} logs in with, in the test that has them log in. */
+    private static final String NEW_PERSON_SUB = "00000000-0000-0000-0000-000000000099";
+    private static final String EMANUEL_EMAIL = "emanuel_urban@domain.none";
     private static final String GRUENES_HERZ = "gruenes-herz-ev";
     private static final String BUEHNEFREI = "buehnefrei-ev";
     /** "Fundraising & Spenden", a child of gruenes-herz-ev's root. */
@@ -85,6 +90,9 @@ class InviteExistingAccountTests {
 
     @Inject
     MockMailbox mailbox;
+
+    @Inject
+    OrganizationMemberService organizationMemberService;
 
     @Inject
     Keycloak keycloak;
@@ -585,6 +593,46 @@ class InviteExistingAccountTests {
             assertEquals("Roberta", invitation.getInvitedFirstName());
             assertEquals("Baumeister", invitation.getInvitedLastName());
         });
+    }
+
+    @Test
+    @DisplayName("keeps a name corrected before the first login once a new person works in the organization")
+    @TestSecurity(user = NEW_EMAIL)
+    @OidcSecurity(claims = @Claim(key = "sub", value = NEW_PERSON_SUB))
+    void aNameCorrectedBeforeTheFirstLoginStaysForANewAccount() {
+        // Emanuel invites a new address with a typo in the name and corrects it before the person logs in. The test
+        // acts as the invited person, so Emanuel's steps go through the service.
+        long id = QuarkusTransaction.requiringNew().call(() -> {
+            Member invitation = new Member();
+            invitation.setEmail(NEW_EMAIL);
+            invitation.setFirstName("Robret");
+            invitation.setLastName("Baumeister");
+            return organizationMemberService.addMember(organizationRepository.findBySlug(GRUENES_HERZ), invitation,
+                    Role.TREASURER, memberRepository.findByEmail(EMANUEL_EMAIL)).id;
+        });
+        QuarkusTransaction.requiringNew()
+                .run(() -> organizationMemberService.updateMember(organizationRepository.findBySlug(GRUENES_HERZ),
+                        id, new MemberUpdateInput("Robert", null, null), memberRepository.findByEmail(EMANUEL_EMAIL)));
+        // The person sets a password and logs in; their token carries this subject.
+        QuarkusTransaction.requiringNew()
+                .run(() -> memberRepository.update("keycloakId = ?1 where id = ?2", NEW_PERSON_SUB, id));
+
+        // Their first request works in gruenes-herz-ev, which makes the membership active.
+        given()
+                .when()
+                .get("/organization/my")
+                .then()
+                .statusCode(200)
+                .body("slug", is(GRUENES_HERZ));
+
+        given()
+                .when()
+                .get("/organization/" + GRUENES_HERZ + "/members")
+                .then()
+                .statusCode(200)
+                .body("find { it.email == '" + NEW_EMAIL + "' }.status", is("ACTIVE"))
+                .body("find { it.email == '" + NEW_EMAIL + "' }.firstName", is("Robert"))
+                .body("find { it.email == '" + NEW_EMAIL + "' }.lastName", is("Baumeister"));
     }
 
     /**
