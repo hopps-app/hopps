@@ -10,6 +10,7 @@ import app.hopps.organization.domain.Organization;
 import app.hopps.organization.model.MemberUpdateInput;
 import app.hopps.organization.repository.OrganizationRepository;
 import app.hopps.shared.security.AccessService;
+import app.hopps.shared.security.OrganizationResolver;
 import app.hopps.shared.tenancy.TenancyService;
 import app.hopps.shared.validation.NonUniqueConstraintViolation;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -64,6 +65,9 @@ public class OrganizationMemberService {
 
     @Inject
     TenancyService tenancyService;
+
+    @Inject
+    OrganizationResolver organizationResolver;
 
     @ConfigProperty(name = "app.hopps.org.auth.member-role")
     String memberRoleName;
@@ -503,5 +507,37 @@ public class OrganizationMemberService {
 
         persistenceDelegate.removeMembership(member.id, organization);
         LOG.info("Removed member {} from organization {}", member.getEmail(), organization.getSlug());
+    }
+
+    /**
+     * Lets a person leave an organization themselves. It ends the same way as {@link #removeMember}: their role there
+     * and their responsibility for its bommels go, a person without any organization left is deleted, and their account
+     * at the identity provider stays.
+     *
+     * @param currentUser
+     *            the member leaving
+     * @param slug
+     *            the organization to leave
+     *
+     * @throws NotFoundException
+     *             if the member has no membership in an organization with that slug, or it does not exist
+     * @throws ClientErrorException
+     *             (409 Conflict) if the member is the organization's last owner, who stays
+     */
+    @Transactional
+    public void leaveOrganization(Member currentUser, String slug) {
+        Organization organization = organizationResolver.accessibleOrganizations(currentUser)
+                .stream()
+                .filter(accessible -> accessible.getSlug().equals(slug))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException("No membership in organization " + slug));
+        Role role = currentUser.getRole(organization)
+                .orElseThrow(() -> new NotFoundException("No membership in organization " + slug));
+        if (role.isOwnerRole()) {
+            requireAnotherOwner(organization, currentUser);
+        }
+
+        persistenceDelegate.removeMembership(currentUser.id, organization);
+        LOG.info("Member {} left organization {}", currentUser.id, organization.getSlug());
     }
 }

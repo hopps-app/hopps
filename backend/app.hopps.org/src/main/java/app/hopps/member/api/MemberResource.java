@@ -6,6 +6,7 @@ import app.hopps.member.api.dto.MyProfileResponse;
 import app.hopps.member.domain.Member;
 import app.hopps.member.model.MemberProfileInput;
 import app.hopps.organization.domain.Organization;
+import app.hopps.organization.service.OrganizationMemberService;
 import app.hopps.shared.security.AccessService;
 import app.hopps.shared.security.OrganizationNotAccessibleException;
 import app.hopps.shared.security.OrganizationResolver;
@@ -21,10 +22,12 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.Validator;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
@@ -53,14 +56,16 @@ public class MemberResource {
     private final SecurityUtils securityUtils;
     private final AccessService accessService;
     private final OrganizationResolver organizationResolver;
+    private final OrganizationMemberService organizationMemberService;
 
     @Inject
     public MemberResource(Validator validator, SecurityUtils securityUtils, AccessService accessService,
-            OrganizationResolver organizationResolver) {
+            OrganizationResolver organizationResolver, OrganizationMemberService organizationMemberService) {
         this.validator = validator;
         this.securityUtils = securityUtils;
         this.accessService = accessService;
         this.organizationResolver = organizationResolver;
+        this.organizationMemberService = organizationMemberService;
     }
 
     @GET
@@ -94,6 +99,21 @@ public class MemberResource {
                         me.getRole(organization).orElse(null),
                         organization.getId().equals(current.getId())))
                 .toList();
+    }
+
+    @DELETE
+    @Path("me/organizations/{slug}")
+    @Operation(operationId = "leaveMyOrganization", summary = "Leave an organization", description = "Ends the current user's membership in the organization. Their role there and their responsibility for its bommels go with it. Someone who leaves their last organization is removed from hopps entirely; their login account at the identity provider stays. The last owner cannot leave.")
+    @APIResponse(responseCode = "204", description = "Membership ended")
+    @APIResponse(responseCode = "401", description = "User not logged in")
+    @APIResponse(responseCode = "403", description = "No member is linked to this account (code NO_ORGANIZATION_ACCESS)")
+    @APIResponse(responseCode = "404", description = "The user has no membership in an organization with that slug")
+    @APIResponse(responseCode = "409", description = "The user is the organization's last owner")
+    public Response leaveMyOrganization(@Context SecurityContext securityContext,
+            @PathParam("slug") @Parameter(description = "The slug of the organization to leave") String slug) {
+        Member me = securityUtils.getCurrentUser(securityContext);
+        organizationMemberService.leaveOrganization(me, slug);
+        return Response.noContent().build();
     }
 
     @PUT
