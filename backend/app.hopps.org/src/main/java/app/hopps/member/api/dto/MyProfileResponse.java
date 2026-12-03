@@ -19,10 +19,12 @@ public record MyProfileResponse(
         @Schema(description = "Email address, managed by the sign-in service", examples = "alice@example.test") String email,
         @Schema(description = "Phone number, optional", examples = "+49 170 1234567") String phoneNumber,
         @Schema(description = "Name of the organization", examples = "Theatervereine Bühnefrei e.V.") String organizationName,
-        @Schema(description = "Role in the organization", examples = "OWNER") Role role,
-        @Schema(description = "What the role allows") Set<Permission> permissions) {
+        @Schema(description = "Role in the organization; null without a membership (a manager of its association, or support access)", examples = "OWNER", nullable = true) Role role,
+        @Schema(description = "What the user may do in the organization: what their role allows, or everything an owner may do for a manager of its association and for support access") Set<Permission> permissions,
+        @Schema(description = "Whether the user acts in the organization through support access: as a platform administrator, without a role of their own or an association that makes them its owner") boolean supportAccess) {
 
-    public static MyProfileResponse of(Member member, Organization organization, Set<Permission> permissions) {
+    public static MyProfileResponse of(Member member, Organization organization, Set<Permission> permissions,
+            boolean supportAccess) {
         return new MyProfileResponse(
                 member.id,
                 member.getFirstName(),
@@ -31,6 +33,7 @@ public record MyProfileResponse(
                 member.getPhoneNumber(),
                 organization.getName(),
                 member.getRole(organization).orElse(null),
-                permissions);
+                permissions,
+                supportAccess);
     }
 }

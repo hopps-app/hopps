@@ -4,6 +4,8 @@ import app.hopps.audit.domain.AuditAction;
 import app.hopps.audit.domain.AuditEntityType;
 import app.hopps.audit.domain.AuditLog;
 import app.hopps.member.domain.Member;
+import app.hopps.organization.domain.Organization;
+import app.hopps.shared.security.AccessService;
 import app.hopps.shared.security.KeycloakPrincipals;
 import app.hopps.shared.security.OrganizationContext;
 import app.hopps.verband.service.VerbandAccess;
@@ -23,7 +25,7 @@ import java.util.Map;
  * and its audit entry stand or fall together; a failed request leaves no entry behind.
  * <p>
  * A change by an association manager who is no member of the organization is marked with the association they acted
- * through ({@link AuditLog#viaVerbandId}).
+ * through ({@link AuditLog#viaVerbandId}), a change through support access as such ({@link AuditLog#viaPlatformAdmin}).
  * <p>
  * This is the part that is the same for every entity. What is specific to one entity lives in its
  * {@link EntityAuditor}, which is what callers use.
@@ -41,6 +43,9 @@ public class AuditService {
 
     @Inject
     VerbandAccess verbandAccess;
+
+    @Inject
+    AccessService accessService;
 
     public <T> void created(EntityAuditor<T> auditor, T entity) {
         record(auditor.entityType(), auditor.organizationId(entity), auditor.entityId(entity), AuditAction.CREATE, null,
@@ -79,6 +84,7 @@ public class AuditService {
         entry.actorMemberId = member == null ? null : member.id;
         entry.actorName = member == null ? null : fullName(member);
         entry.viaVerbandId = member == null ? null : verbandAccess.actingVerbandId(member, organizationId);
+        entry.viaPlatformAdmin = member != null && actsAsPlatformAdmin(member, organizationId);
         entry.occurredAt = Instant.now();
         entry.changes = changes;
         entry.snapshot = snapshot;
@@ -86,6 +92,19 @@ public class AuditService {
 
         // No actor in the log line: it would put the e-mail address into the application log.
         LOG.info("Audit: entityType={}, action={}, entityId={}", entityType, action, entityId);
+    }
+
+    /**
+     * Whether the change in the organization is made through support access. Support access exists only in the
+     * organization the request acts in, so a record of another organization (or of none) is never marked.
+     */
+    private boolean actsAsPlatformAdmin(Member member, Long organizationId) {
+        if (organizationId == null) {
+            return false;
+        }
+        Organization current = organizationContext.getCurrentOrganization();
+        return current != null && organizationId.equals(current.getId())
+                && accessService.actsAsPlatformAdmin(member, current);
     }
 
     /** The member behind the current request, or null without one. */

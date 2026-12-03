@@ -23,9 +23,13 @@ import java.util.stream.Collectors;
  * repositories, endpoints and permission checks agree on the organization.
  * <p>
  * Access means a membership, or managing the association the organization belongs to (or one above it, see
- * {@link VerbandAccess}); deleted organizations are never accessible. Every decision, for the list of accessible
- * organizations as for a single one, goes through {@link #grantsAccess}, so a further kind of access is added there and
- * nowhere else.
+ * {@link VerbandAccess}); deleted organizations are never accessible. Every such decision, for the list of accessible
+ * organizations as for a single one, goes through {@link #grantsAccess}, so a further kind of access that belongs into
+ * that list is added there and nowhere else.
+ * <p>
+ * A platform admin ({@link PlatformAdminAccess}) may also act in any organization that is not deleted. That access is
+ * decided for a single organization only ({@link #canAccess}, a requested slug): it never adds to the list of
+ * accessible organizations, which would otherwise be every organization there is, and never picks a default.
  */
 @ApplicationScoped
 public class OrganizationResolver {
@@ -35,6 +39,9 @@ public class OrganizationResolver {
 
     @Inject
     VerbandAccess verbandAccess;
+
+    @Inject
+    PlatformAdminAccess platformAdminAccess;
 
     /**
      * Resolves the organization a request acts in.
@@ -56,11 +63,22 @@ public class OrganizationResolver {
      *             (403) if the member has no accessible organization at all
      */
     public Organization resolve(Member member, Optional<String> requestedSlug) {
+        return resolve(member, requestedSlug, platformAdminAccess.isPlatformAdmin(member));
+    }
+
+    /**
+     * Like {@link #resolve(Member, Optional)}, for code outside the HTTP request of the caller (the upgrade of a
+     * WebSocket), which has to say itself whether the member is a platform admin.
+     *
+     * @param platformAdmin
+     *            whether the member is a platform admin, see {@link PlatformAdminAccess}
+     */
+    public Organization resolve(Member member, Optional<String> requestedSlug, boolean platformAdmin) {
         if (requestedSlug.isPresent()) {
             // Only the requested organization is read, and decided on like any in the list of accessible ones.
             String slug = requestedSlug.get();
             Organization requested = organizationRepository.findBySlug(slug);
-            if (!canAccess(member, requested)) {
+            if (!canAccess(member, requested, platformAdmin)) {
                 throw new OrganizationNotAccessibleException(slug);
             }
             return requested;
@@ -116,10 +134,18 @@ public class OrganizationResolver {
 
     /**
      * Whether the member may act in the given organization: the same decision as {@link #accessibleOrganizations}, made
-     * for this one organization without loading the others.
+     * for this one organization without loading the others, or any organization that is not deleted for the platform
+     * admin behind the current request.
      */
     public boolean canAccess(Member member, Organization organization) {
-        return organization != null && grantsAccess(organization, membershipOrganizationIds(member),
+        return canAccess(member, organization, platformAdminAccess.isPlatformAdmin(member));
+    }
+
+    private boolean canAccess(Member member, Organization organization, boolean platformAdmin) {
+        if (organization == null || !isActive(organization)) {
+            return false;
+        }
+        return platformAdmin || grantsAccess(organization, membershipOrganizationIds(member),
                 verbandAccess.managedVerbandIds(member));
     }
 

@@ -2,6 +2,7 @@ package app.hopps.document.api;
 
 import app.hopps.document.service.DocumentEventSubscriptions;
 import app.hopps.shared.security.KeycloakPrincipals;
+import app.hopps.shared.security.PlatformAdminAccess;
 import app.hopps.shared.security.RequestedOrganization;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.websockets.next.HttpUpgradeCheck;
@@ -27,6 +28,9 @@ public class DocumentEventUpgradeCheck implements HttpUpgradeCheck {
 
     @Inject
     DocumentEventSubscriptions subscriptions;
+
+    @Inject
+    PlatformAdminAccess platformAdminAccess;
 
     @Override
     public boolean appliesTo(String endpointId) {
@@ -56,15 +60,17 @@ public class DocumentEventUpgradeCheck implements HttpUpgradeCheck {
      */
     private Uni<Optional<Long>> organizationOf(SecurityIdentity identity, Optional<String> requestedSlug) {
         String keycloakId = KeycloakPrincipals.keycloakId(identity.getPrincipal());
+        boolean platformAdmin = platformAdminAccess.isPlatformAdmin(identity);
         Context vertxContext = Vertx.currentContext();
         if (vertxContext == null) {
             return Uni.createFrom()
-                    .item(() -> subscriptions.organizationOf(keycloakId, requestedSlug))
+                    .item(() -> subscriptions.organizationOf(keycloakId, requestedSlug, platformAdmin))
                     .runSubscriptionOn(Infrastructure.getDefaultWorkerPool());
         }
         return Uni.createFrom()
                 .completionStage(() -> vertxContext
-                        .executeBlocking(() -> subscriptions.organizationOf(keycloakId, requestedSlug), false)
+                        .executeBlocking(() -> subscriptions.organizationOf(keycloakId, requestedSlug, platformAdmin),
+                                false)
                         .toCompletionStage());
     }
 }

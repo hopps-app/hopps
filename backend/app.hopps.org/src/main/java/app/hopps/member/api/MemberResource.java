@@ -43,7 +43,11 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -72,48 +76,60 @@ public class MemberResource {
     @GET
     @Path("me")
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "getMyProfile", summary = "Get my profile", description = "Returns the current user's details, the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one), and their role and permissions in it.")
+    @Operation(operationId = "getMyProfile", summary = "Get my profile", description = "Returns the current user's details, the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one), and their role and permissions in it. `supportAccess` tells that they act there as a platform administrator rather than through a role of their own.")
     @APIResponse(responseCode = "200", description = "The current user's profile", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = MyProfileResponse.class)))
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "User is not a member of any organization (code NO_ORGANIZATION_ACCESS)")
     public MyProfileResponse getMyProfile(@Context SecurityContext securityContext) {
         Member me = securityUtils.getCurrentUser(securityContext);
         Organization organization = securityUtils.getUserOrganization(securityContext);
-        return MyProfileResponse.of(me, organization, accessService.permissions(me, organization));
+        return MyProfileResponse.of(me, organization, accessService.permissions(me, organization),
+                accessService.actsAsPlatformAdmin(me, organization));
     }
 
     @GET
     @Path("me/organizations")
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "getMyOrganizations", summary = "List my organizations", description = "Returns every organization the current user may act in, sorted by name, with their role in each. Organizations the user reaches as a manager of their association, without a membership, have no role and name the association in `viaVerband`. `current` marks the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one); a manager without any membership who has not selected an organization yet gets the list with none marked.")
+    @Operation(operationId = "getMyOrganizations", summary = "List my organizations", description = "Returns every organization the current user may act in, sorted by name, with their role in each. Organizations the user reaches as a manager of their association, without a membership, have no role and name the association in `viaVerband`. `current` marks the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one); a manager without any membership who has not selected an organization yet gets the list with none marked. A platform administrator who acts in an organization through support access gets that organization in addition, marked with `supportAccess`; the organizations they could open are not listed.")
     @APIResponse(responseCode = "200", description = "The organizations of the current user", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = MyOrganizationResponse.class)))
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "No member is linked to this account (code NO_ORGANIZATION_ACCESS), or the requested organization is not accessible (code ORGANIZATION_NOT_ACCESSIBLE)")
     public List<MyOrganizationResponse> getMyOrganizations(@Context SecurityContext securityContext) {
         Member me = securityUtils.getCurrentUser(securityContext);
         // A manager without any membership has no organization until they select one, and still lists theirs.
-        Long currentId = securityUtils.findUserOrganization(securityContext).map(Organization::getId).orElse(null);
-        return organizationResolver.accessibleOrganizations(me)
-                .stream()
+        Organization current = securityUtils.findUserOrganization(securityContext).orElse(null);
+        Long currentId = current == null ? null : current.getId();
+        List<Organization> organizations = new ArrayList<>(organizationResolver.accessibleOrganizations(me));
+        // An organization opened through support access is not among the accessible ones (that would be all there
+        // are); the one this request acts in is listed, so the app can show where the user is.
+        if (current != null && organizations.stream().noneMatch(o -> o.getId().equals(currentId))) {
+            organizations.add(current);
+            organizations.sort(Comparator.comparing(Organization::getName, Collator.getInstance(Locale.GERMAN)));
+        }
+        return organizations.stream()
                 .map(organization -> myOrganization(me, organization, currentId))
                 .toList();
     }
 
     /**
      * The organization with the user's role there, or, without a membership, the association the organization belongs
-     * to: the user can only reach it as a manager of that association or of one above it.
+     * to: the user can only reach it as a manager of that association or of one above it, or through support access.
      */
-    private static MyOrganizationResponse myOrganization(Member me, Organization organization, Long currentId) {
+    private MyOrganizationResponse myOrganization(Member me, Organization organization, Long currentId) {
         Role role = me.getRole(organization).orElse(null);
-        String viaVerband = role == null && organization.getVerband() != null
+        boolean current = organization.getId().equals(currentId);
+        // Support access exists in the organization of the request only.
+        boolean supportAccess = current && accessService.actsAsPlatformAdmin(me, organization);
+        String viaVerband = role == null && !supportAccess && organization.getVerband() != null
                 ? organization.getVerband().getSlug()
                 : null;
         return new MyOrganizationResponse(
                 organization.getSlug(),
                 organization.getName(),
                 role,
-                organization.getId().equals(currentId),
-                viaVerband);
+                current,
+                viaVerband,
+                supportAccess);
     }
 
     @DELETE
@@ -187,7 +203,8 @@ public class MemberResource {
         }
 
         LOG.info("Member {} updated their profile", me.getEmail());
-        return MyProfileResponse.of(me, organization, accessService.permissions(me, organization));
+        return MyProfileResponse.of(me, organization, accessService.permissions(me, organization),
+                accessService.actsAsPlatformAdmin(me, organization));
     }
 
     @POST

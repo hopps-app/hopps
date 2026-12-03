@@ -3,6 +3,8 @@ package app.hopps.organization.api;
 import app.hopps.document.domain.ExtractionSource;
 import app.hopps.member.domain.ImpersonationAudit;
 import app.hopps.member.domain.Member;
+import app.hopps.member.domain.SupportAccessAudit;
+import app.hopps.member.service.PlatformAdminMembers;
 import app.hopps.organization.api.dto.AdminOrganizationDetail;
 import app.hopps.organization.api.dto.AdminOrganizationRef;
 import app.hopps.organization.api.dto.AdminOrganizationRow;
@@ -11,6 +13,7 @@ import app.hopps.organization.api.dto.ExtractionBreakdownResponse;
 import app.hopps.organization.api.dto.ImpersonationTicket;
 import app.hopps.organization.api.dto.LoginActivityResponse;
 import app.hopps.organization.api.dto.MonthlyUploadResponse;
+import app.hopps.organization.api.dto.SupportAccessTicket;
 import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.AdminOrganizationRepository;
 import jakarta.annotation.security.RolesAllowed;
@@ -63,6 +66,9 @@ public class AdminOrganizationResource {
 
     @Inject
     JsonWebToken jwt;
+
+    @Inject
+    PlatformAdminMembers platformAdminMembers;
 
     @GET
     @Transactional
@@ -214,6 +220,27 @@ public class AdminOrganizationResource {
 
         String displayName = (target.getFirstName() + " " + target.getLastName()).trim();
         return new ImpersonationTicket(target.getKeycloakId(), displayName, target.getEmail());
+    }
+
+    @POST
+    @Path("/{id}/support-access")
+    @Transactional
+    @Operation(operationId = "openOrganizationAsSupport", summary = "Open an organization for support access", description = "Records that the calling administrator opens the organization, and returns its slug for the member app to open at /v/{slug}. Administrators (realm role admin) may act in every organization as its owner under their own login, without being members; this call is the recorded way in. It also makes sure hopps knows the administrator as a person, without any membership, so that permission checks and the audit trail can name them. Unlike impersonation, the administrator's login is not replaced.")
+    @APIResponse(responseCode = "200", description = "Opening recorded", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SupportAccessTicket.class)))
+    @APIResponse(responseCode = "401", description = "User not logged in")
+    @APIResponse(responseCode = "403", description = "User is not an admin")
+    @APIResponse(responseCode = "404", description = "Organization not found or soft-deleted")
+    @APIResponse(responseCode = "409", description = "The administrator cannot become a hopps person: the account has no e-mail address (code SUPPORT_ACCOUNT_WITHOUT_EMAIL), or the address belongs to a person under another login (code SUPPORT_ACCOUNT_EMAIL_IN_USE)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+    public SupportAccessTicket openForSupport(
+            @PathParam("id") @Parameter(description = "The organization id") Long id) {
+        Organization org = findActiveOrThrow(id);
+        Member admin = platformAdminMembers.ensure(jwt);
+
+        SupportAccessAudit.of(jwt.getSubject(), jwt.getClaim(Claims.email), org, Instant.now()).persist();
+        LOG.info("Admin {} (member {}) opens organization {} for support access", jwt.getSubject(), admin.id,
+                org.getId());
+
+        return new SupportAccessTicket(org.getSlug(), org.getName());
     }
 
     @DELETE
