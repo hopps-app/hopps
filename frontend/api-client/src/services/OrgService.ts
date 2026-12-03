@@ -1047,6 +1047,10 @@ export class Client {
             return response.text().then((_responseText) => {
             return throwException("No association with that slug", status, _responseText, _headers);
             });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("A category preset of the association or one below it has the name of one that applies at the new place (code PRESET_NAME_TAKEN); nothing was changed", status, _responseText, _headers);
+            });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
@@ -8500,7 +8504,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The rule from above does not allow the categories there (code EXTENSION_NOT_ALLOWED), or another sub-association has a category of that text (code PRESET_VALUE_TAKEN)", status, _responseText, _headers);
+            return throwException("The rule from above does not allow the categories there (code EXTENSION_NOT_ALLOWED), the category exists already in this preset for another association in the hierarchy (code PRESET_VALUE_TAKEN), or a category that would get a parent has subcategories added by associations below (code PRESET_SUBCATEGORIES_BELOW)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -8636,7 +8640,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The category comes from an association above (code PRESET_LOCKED), or the rule from above does not allow the new place (code EXTENSION_NOT_ALLOWED)", status, _responseText, _headers);
+            return throwException("The category comes from an association above (code PRESET_LOCKED), the rule from above does not allow the new place (code EXTENSION_NOT_ALLOWED), or the category would get a parent while associations below have added subcategories under it (code PRESET_SUBCATEGORIES_BELOW)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {

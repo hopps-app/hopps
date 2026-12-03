@@ -2099,6 +2099,7 @@
         "presets": {
             "title": "Category presets",
             "description": "Category groups that apply in every organization of this association and its sub-associations, each for the whole organization. Admins there can hide preset categories and add their own as the extension rule allows. Every change applies in all organizations right away.",
+            "descriptionFlat": "Category groups that apply in every organization of this association, each for the whole organization. Admins there can hide preset categories and add their own as the extension rule allows. Every change applies in all organizations right away.",
             "create": "Create preset",
             "empty": "No presets yet.",
             "fromAbove": "From the associations above",

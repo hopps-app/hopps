@@ -15,6 +15,7 @@ import { useVerband, useVerbandPresets, useWithdrawVerbandPreset } from '@/hooks
 import { usePageTitle } from '@/hooks/use-page-title';
 import { useToast } from '@/hooks/use-toast';
 import { useGuardedNavigate } from '@/hooks/use-unsaved-changes-warning';
+import { SUB_ASSOCIATIONS_ENABLED } from '@/lib/features';
 
 const HEADER_BUTTON =
     'inline-flex flex-shrink-0 items-center gap-2 rounded-[var(--btn-radius)] bg-[#ECE0F6] px-4 py-2 text-[13.5px] font-bold text-[#7E3FB4] transition-colors hover:bg-[#F3EAFB] dark:bg-[#33204A] dark:text-[#D2AEEE] dark:hover:bg-[#3E2859]';
@@ -206,7 +207,9 @@ export function VerbandPresetsView() {
                         {verband.name}
                     </button>
                     <h1 className="text-[24px] font-extrabold tracking-[-0.01em] text-[#1B1B1F] dark:text-[#F2F2F5]">{t('verband.presets.title')}</h1>
-                    <p className="max-w-[720px] text-[13.5px] text-[#6B6B76] dark:text-[#A0A0AC]">{t('verband.presets.description')}</p>
+                    <p className="max-w-[720px] text-[13.5px] text-[#6B6B76] dark:text-[#A0A0AC]">
+                        {t(SUB_ASSOCIATIONS_ENABLED ? 'verband.presets.description' : 'verband.presets.descriptionFlat')}
+                    </p>
                 </div>
                 <button type="button" className={HEADER_BUTTON} onClick={() => setEditor({ open: true })}>
                     <Plus size={15} aria-hidden="true" />
