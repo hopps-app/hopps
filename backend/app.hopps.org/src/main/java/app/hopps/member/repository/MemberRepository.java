@@ -2,14 +2,22 @@ package app.hopps.member.repository;
 
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.MemberStatus;
+import app.hopps.organization.domain.Organization;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 
 import java.time.Instant;
+import java.util.Locale;
 
 @ApplicationScoped
 public class MemberRepository implements PanacheRepository<Member> {
+
+    /** Answer (text/plain) for a member id in a request body that is unknown or of another organization. */
+    public static final String MEMBER_NOT_FOUND = "Member not found";
 
     /**
      * Flips a member to {@link MemberStatus#ACTIVE}. Written as a bulk update rather than through the entity on
@@ -22,8 +30,62 @@ public class MemberRepository implements PanacheRepository<Member> {
         return update("status = ?1 where id = ?2 and status <> ?1", MemberStatus.ACTIVE, memberId) > 0;
     }
 
+    /**
+     * Flips the member's membership in the given organization to {@link MemberStatus#ACTIVE}: they have started working
+     * there. A bulk update for the same reasons as {@link #markActive(Long)}; a no-op for a membership that already is
+     * active, and for one that does not exist.
+     *
+     * @return whether this call changed the row
+     */
+    public boolean markMembershipActive(Long memberId, Long organizationId) {
+        return getEntityManager()
+                .createQuery("update MemberOrganization mo set mo.status = :active"
+                        + " where mo.member.id = :memberId and mo.organization.id = :organizationId"
+                        + " and mo.status <> :active")
+                .setParameter("active", MemberStatus.ACTIVE)
+                .setParameter("memberId", memberId)
+                .setParameter("organizationId", organizationId)
+                .executeUpdate() > 0;
+    }
+
+    /**
+     * Loads a member named by an id in a request body (e.g. the responsible member of a bommel). Only members of the
+     * given organization are found, so a foreign id never links (and later shows) someone of another organization.
+     *
+     * @param organization
+     *            the organization of the request; null (no organization) finds nothing
+     *
+     * @throws BadRequestException
+     *             (400, text/plain {@value #MEMBER_NOT_FOUND}) if there is no such member in the organization; the same
+     *             answer for unknown and foreign ids, so it never tells whether a foreign id exists
+     */
+    public Member findInOrganization(long memberId, Organization organization) {
+        Member member = organization == null ? null
+                : find("select m from Member m join m.organizationMemberships mo"
+                        + " where m.id = ?1 and mo.organization.id = ?2", memberId, organization.getId())
+                                .firstResult();
+        if (member == null) {
+            throw new BadRequestException(Response.status(Response.Status.BAD_REQUEST)
+                    .entity(MEMBER_NOT_FOUND)
+                    .type(MediaType.TEXT_PLAIN)
+                    .build());
+        }
+        return member;
+    }
+
     public Member findByEmail(String email) {
         return find("email", email).firstResult();
+    }
+
+    /**
+     * Looks up a member by email regardless of capitalization, as identity providers treat addresses: an invitation to
+     * {@code Kim@Example.test} is for the person stored as {@code kim@example.test}.
+     */
+    public Member findByEmailIgnoreCase(String email) {
+        if (email == null) {
+            return null;
+        }
+        return find("lower(email) = ?1", email.toLowerCase(Locale.ROOT)).firstResult();
     }
 
     /**

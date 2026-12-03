@@ -3,6 +3,8 @@ package app.hopps.organization.service.authentik;
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.MemberStatus;
 import app.hopps.organization.service.IdentityProvisioningService;
+import app.hopps.organization.service.InvitationResult;
+import app.hopps.shared.tenancy.TenancyService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Typed;
 import jakarta.inject.Inject;
@@ -51,6 +53,9 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
     @ConfigProperty(name = "app.hopps.org.auth.invitation.lifespan-seconds")
     long invitationLifespanSeconds;
 
+    @Inject
+    TenancyService tenancyService;
+
     /**
      * Creates the founder's account with the password they picked while registering the organization. Sets
      * {@code keycloakId} and {@code status} on the given member as a side effect.
@@ -93,33 +98,43 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
 
     /**
      * Gives a person access to hopps through their Authentik account. An existing account (the usual case, the partner
-     * has already created one) is linked as is: the person keeps logging in the way they already do and gets no email.
-     * Otherwise an account without credentials is created and Authentik sends a recovery email in which the person sets
-     * their own password. Without a mail server (no email stage configured, or sending failed) the same set-password
-     * link goes to the inviting admin instead, as {@link Member#getSetupLink()}, to pass on. No password is ever chosen
-     * by, or passed through, hopps.
+     * has already created one) is linked as is. If its person has logged in before, they keep logging in the way they
+     * already do and Authentik sends nothing, so hopps tells them itself ({@link InvitationResult#noticeNeeded()}). An
+     * account that was never used (an earlier invitation's, say) gets the recovery email in which the person sets their
+     * password, as otherwise they could never log in. Without an existing account, one without credentials is created
+     * and gets the same email. No password is ever chosen by, or passed through, hopps.
+     * <p>
+     * Without a mail server (no email stage configured, or sending failed) a new account's set-password link is set as
+     * {@link Member#getSetupLink()} for the inviting admin to pass on, and only on an installation with a single
+     * organization: with several, the link is not even made, so no usable token stays behind at Authentik. An existing
+     * account never gets such a link, as it would let the inviting admin take it over.
      * <p>
      * Sets {@code keycloakId}, {@code status} and possibly {@code setupLink} on the given member as a side effect. The
-     * status stays {@link MemberStatus#INVITED} until the first login, or is {@link MemberStatus#INVITATION_FAILED} if
-     * a new account's email could not be sent.
+     * status is {@link MemberStatus#INVITED}, or {@link MemberStatus#INVITATION_FAILED} if the email could not be sent.
      *
      * @param user
      *            the member to provision; its email becomes the Authentik username of a new account
      * @param roleName
      *            ignored: hopps does not assign roles in the partner's Authentik
      *
-     * @return whether this call created the account. False when an account for that email already existed and was
-     *         linked instead; only an account we created ourselves may be removed again if persisting fails.
+     * @return whether this call created the account (only an account we created ourselves may be removed again if
+     *         persisting fails), and whether hopps has to tell the person itself
      */
     @Override
-    public boolean inviteMember(Member user, String roleName) {
+    public InvitationResult inviteMember(Member user, String roleName) {
         AuthentikUser existing = findByEmail(user.getEmail());
         if (existing != null) {
             LOG.info("Authentik account {} already exists, linking it", existing.uuid());
             // Persist the stable Authentik user id (uuid) so the member is linked by id, not by the mutable email.
             user.setKeycloakId(existing.uuid());
-            user.setStatus(MemberStatus.INVITED);
-            return false;
+            if (existing.lastLogin() != null) {
+                user.setStatus(MemberStatus.INVITED);
+                return InvitationResult.linkedWithoutEmail();
+            }
+            // Never used: without the email, its person has no way to set a password.
+            boolean sent = sendInvitationEmail(existing.pk());
+            user.setStatus(sent ? MemberStatus.INVITED : MemberStatus.INVITATION_FAILED);
+            return InvitationResult.emailed(false);
         }
 
         AuthentikUser created = api.createUser(toUserRequest(user));
@@ -127,12 +142,12 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
         if (sendInvitationEmail(created.pk())) {
             user.setStatus(MemberStatus.INVITED);
         } else {
-            // Only ever for an account created right here: a link for an existing account would let the inviting admin
-            // take it over.
             user.setStatus(MemberStatus.INVITATION_FAILED);
-            user.setSetupLink(createSetupLink(created.pk(), user.getEmail()));
+            if (tenancyService.isSingle()) {
+                user.setSetupLink(createSetupLink(created.pk(), user.getEmail()));
+            }
         }
-        return true;
+        return InvitationResult.emailed(true);
     }
 
     /**
@@ -151,6 +166,25 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
             api.deleteUser(found.pk());
         } catch (Exception e) {
             LOG.warn("Could not remove Authentik user {} again", identityId, e);
+        }
+    }
+
+    /**
+     * Deletes the Authentik user unless it has ever logged in.
+     */
+    @Override
+    public boolean deleteUnusedUser(String identityId) {
+        try {
+            AuthentikUser found = findByUuid(identityId);
+            if (found == null || found.lastLogin() != null) {
+                LOG.info("Keeping Authentik user {}: not found or it has logged in before", identityId);
+                return false;
+            }
+            api.deleteUser(found.pk());
+            return true;
+        } catch (Exception e) {
+            LOG.warn("Could not remove unused Authentik user {}", identityId, e);
+            return false;
         }
     }
 

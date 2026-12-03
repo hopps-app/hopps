@@ -16,6 +16,11 @@ import jakarta.persistence.Table;
  * {@link Member} owns this side of the relationship, so persisting a member is what writes new rows.
  * <p>
  * The role is organization-wide for now.
+ * <p>
+ * Each membership has its own {@link MemberStatus}: an invitation stays {@link MemberStatus#INVITED} (or
+ * {@link MemberStatus#INVITATION_FAILED}) until the person works in exactly this organization for the first time. Until
+ * then the member list shows the name the person was invited under, not the one on their account, so the list never
+ * tells whether the invited person already had an account.
  */
 @Entity
 @Table(name = "member_verein")
@@ -39,6 +44,30 @@ public class MemberOrganization extends PanacheEntity {
     @Column(nullable = false, length = 32)
     private Role role;
 
+    /**
+     * {@link MemberStatus#ACTIVE} unless set otherwise: a membership created for someone who acts in the organization
+     * right away (the founder). Invitations set the invitation's status.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 32)
+    private MemberStatus status = MemberStatus.ACTIVE;
+
+    /** First name the person was invited under; shown instead of the account's while the invitation is pending. */
+    @Column(name = "invited_first_name")
+    private String invitedFirstName;
+
+    /** Last name the person was invited under; shown instead of the account's while the invitation is pending. */
+    @Column(name = "invited_last_name")
+    private String invitedLastName;
+
+    /**
+     * Whether the invitation behind this membership created the person's identity provider account. Only then, while
+     * the account is unused and this is the person's only membership, may correcting the address move the person and
+     * their account to the new address; any other person keeps their account.
+     */
+    @Column(name = "created_by_invitation", nullable = false)
+    private boolean createdByInvitation;
+
     protected MemberOrganization() {
         // for JPA
     }
@@ -57,7 +86,43 @@ public class MemberOrganization extends PanacheEntity {
         return organization;
     }
 
+    public void setRole(Role role) {
+        this.role = role;
+    }
+
     public Role getRole() {
         return role;
+    }
+
+    public MemberStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(MemberStatus status) {
+        this.status = status;
+    }
+
+    public String getInvitedFirstName() {
+        return invitedFirstName;
+    }
+
+    public void setInvitedFirstName(String invitedFirstName) {
+        this.invitedFirstName = invitedFirstName;
+    }
+
+    public String getInvitedLastName() {
+        return invitedLastName;
+    }
+
+    public void setInvitedLastName(String invitedLastName) {
+        this.invitedLastName = invitedLastName;
+    }
+
+    public boolean isCreatedByInvitation() {
+        return createdByInvitation;
+    }
+
+    public void setCreatedByInvitation(boolean createdByInvitation) {
+        this.createdByInvitation = createdByInvitation;
     }
 }

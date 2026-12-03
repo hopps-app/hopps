@@ -2,12 +2,12 @@ package app.hopps.uploadlink.api;
 
 import app.hopps.bommel.domain.Bommel;
 import app.hopps.bommel.repository.BommelRepository;
-import app.hopps.organization.domain.Organization;
+import app.hopps.member.domain.Permission;
 import app.hopps.shared.security.OrganizationContext;
 import app.hopps.uploadlink.api.dto.UploadLinkRequest;
 import app.hopps.uploadlink.api.dto.UploadLinkResponse;
 import app.hopps.uploadlink.service.UploadLinkService;
-import io.quarkus.security.Authenticated;
+import io.quarkus.security.PermissionsAllowed;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -15,7 +15,6 @@ import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -29,13 +28,11 @@ import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 
 import java.time.Instant;
-import java.util.Objects;
 
 /**
  * Manages the public upload link of a bommel. Every member of the organization may do this; there is no dedicated
  * permission for it.
  */
-@Authenticated
 @Path("/upload-links")
 public class UploadLinkResource {
 
@@ -52,6 +49,7 @@ public class UploadLinkResource {
     SecurityIdentity securityIdentity;
 
     @GET
+    @PermissionsAllowed(Permission.Names.VIEW_BOOKKEEPING)
     @Path("/{bommelId}")
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(operationId = "getBommelUploadLink", summary = "Get the upload link of a bommel", description = "Returns the bommel's public upload link, including whether it has expired. Answers 204 without a body when the bommel has no link.")
@@ -67,6 +65,7 @@ public class UploadLinkResource {
     }
 
     @POST
+    @PermissionsAllowed(Permission.Names.EDIT_BOOKKEEPING)
     @Path("/{bommelId}")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
@@ -89,6 +88,7 @@ public class UploadLinkResource {
     }
 
     @DELETE
+    @PermissionsAllowed(Permission.Names.EDIT_BOOKKEEPING)
     @Path("/{bommelId}")
     @Transactional
     @Operation(operationId = "revokeBommelUploadLink", summary = "Revoke the upload link of a bommel", description = "Deletes the bommel's public upload link; uploads through it are no longer accepted.")
@@ -100,12 +100,6 @@ public class UploadLinkResource {
     }
 
     private Bommel findBommelInCurrentOrganization(Long bommelId) {
-        Organization organization = organizationContext.getCurrentOrganization();
-        Bommel bommel = bommelRepository.findById(bommelId);
-        if (organization == null || bommel == null
-                || !Objects.equals(bommelRepository.getOrganization(bommel).getId(), organization.getId())) {
-            throw new NotFoundException("Bommel not found");
-        }
-        return bommel;
+        return bommelRepository.findInOrganizationOrNotFound(bommelId, organizationContext.getCurrentOrganization());
     }
 }

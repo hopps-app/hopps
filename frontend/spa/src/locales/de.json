@@ -65,7 +65,9 @@
             "updated": "Kategoriegruppe gespeichert",
             "deleted": "Kategoriegruppe gelöscht",
             "error": "Aktion fehlgeschlagen",
-            "lastSelectable": "Eine Pflichtgruppe braucht mindestens eine wählbare Kategorie."
+            "lastSelectable": "Eine Pflichtgruppe braucht mindestens eine wählbare Kategorie.",
+            "presetLocked": "Das ist eine Vorgabe und lässt sich hier nicht ändern.",
+            "extensionNotAllowed": "Die Erweiterungsregel dieser Gruppe lässt das nicht zu."
         },
         "reopen": {
             "title": "Bestätigte Transaktionen betroffen",
@@ -126,6 +128,48 @@
             "created": "Kategoriegruppe importiert",
             "extended_one": "{{count}} Kategorie ergänzt",
             "extended_other": "{{count}} Kategorien ergänzt"
+        },
+        "preset": {
+            "locked": "{{name}} ist vorgegeben",
+            "lockedVerband": "{{name}} ist vom Verband vorgegeben",
+            "groupHint": "Vorgabe: Kategorien lassen sich ausblenden und im Rahmen der Erweiterungsregel ergänzen. Name, Pflichtfeld, Bommel und vorgegebene Kategorien ändert nur, wer die Gruppe vorgibt.",
+            "groupHintVerband": "Vorgabe des Verbands: Kategorien lassen sich ausblenden und im Rahmen der Erweiterungsregel ergänzen. Alles andere legt der Verband fest.",
+            "valueHint": "Vorgabe: lässt sich ausblenden, aber nicht ändern, verschieben oder löschen.",
+            "valueHintVerband": "Vorgabe des Verbands: lässt sich ausblenden, aber nicht ändern, verschieben oder löschen.",
+            "groupLocked": "Diese Gruppe ist eine Vorgabe. Name, Pflichtfeld und Bommel ändert nur, wer sie vorgibt.",
+            "groupLockedVerband": "Diese Gruppe gibt der Verband vor. Name, Pflichtfeld und Bommel ändert nur der Verband.",
+            "deleteLocked": "Eine vorgegebene Gruppe löscht nur, wer sie vorgibt.",
+            "deleteLockedVerband": "Eine Gruppe des Verbands lässt sich im Verein nicht löschen.",
+            "toggle": "Als Vorgabe festlegen",
+            "toggleHint": "Admins können vorgegebene Kategorien dann nur ausblenden und eigene im Rahmen der Erweiterungsregel ergänzen. Name, Pflichtfeld und Bommel bleiben fest. Welche Kategorien vorgegeben sind, wird an der Kategorie mit dem Schloss festgelegt.",
+            "rule": "Erweiterungsregel",
+            "rules": {
+                "NONE": "Nichts ergänzen",
+                "CHILDREN_ONLY": "Nur Unterkategorien",
+                "FREE": "Frei ergänzen"
+            },
+            "ruleHints": {
+                "NONE": "Kategorien lassen sich nur ausblenden.",
+                "CHILDREN_ONLY": "Eigene Unterkategorien unter vorhandenen Oberkategorien, keine neuen Oberkategorien.",
+                "FREE": "Auch eigene Oberkategorien."
+            },
+            "markValue": "{{name}} als Vorgabe festlegen",
+            "releaseValue": "Vorgabe für {{name}} aufheben",
+            "addNone": "Diese Gruppe lässt sich nicht ergänzen: Kategorien lassen sich nur ausblenden.",
+            "addChildrenOnly": "Neue Kategorien nur als Unterkategorie: über das Plus an einer Oberkategorie.",
+            "moveNone": "Die Erweiterungsregel lässt kein Verschieben eigener Kategorien zu.",
+            "removeBlocked": "Die Unterkategorien würden zu Oberkategorien; das lässt die Erweiterungsregel nicht zu.",
+            "groupHintOwner": "Vorgabe: Admins können vorgegebene Kategorien nur ausblenden und eigene im Rahmen der Erweiterungsregel ergänzen. Name, Pflichtfeld und Bommel ändern sie nicht.",
+            "topLevelBlocked": "Die Erweiterungsregel lässt keine eigenen Oberkategorien zu.",
+            "releaseTitle": "Vorgabe aufheben?",
+            "releaseDescription": "Alle Kategorien der Gruppe werden dann eigene Kategorien, und die Erweiterungsregel entfällt. Admins können die Gruppe danach frei ändern und löschen.",
+            "releaseConfirm": "Vorgabe aufheben",
+            "presetBy": "Vorgabe von {{verband}}",
+            "lockedVerband_named": "{{name}} ist von {{verband}} vorgegeben",
+            "groupHintVerband_named": "Vorgabe von {{verband}}: Kategorien lassen sich ausblenden und im Rahmen der Erweiterungsregel ergänzen. Alles andere legt {{verband}} fest.",
+            "valueHintVerband_named": "Vorgabe von {{verband}}: lässt sich ausblenden, aber nicht ändern, verschieben oder löschen.",
+            "groupLockedVerband_named": "Diese Gruppe gibt {{verband}} vor. Name, Pflichtfeld und Bommel ändert nur {{verband}}.",
+            "deleteLockedVerband_named": "Eine Vorgabe von {{verband}} lässt sich im Verein nicht löschen."
         }
     },
     "banner": {
@@ -165,7 +209,7 @@
             "serverError": "Auf dem Server ist ein Fehler aufgetreten. Bitte später erneut versuchen.",
             "notFound": "Der Eintrag wurde nicht gefunden.",
             "unauthorized": "Die Sitzung ist abgelaufen. Bitte erneut anmelden.",
-            "forbidden": "Keine Berechtigung für diese Aktion.",
+            "forbidden": "Für diese Aktion fehlt die Berechtigung. Bitte an Besitzer oder Admins des Vereins wenden.",
             "conflict": "Der Eintrag wurde inzwischen geändert. Bitte die Seite neu laden.",
             "badRequest": "Die Eingaben sind ungültig. Bitte überprüfen.",
             "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte erneut versuchen.",
@@ -227,6 +271,28 @@
         }
     },
     "organization": {
+        "unassigned": {
+            "title": "Noch keiner Organisation zugeordnet",
+            "description": "Dieses Konto ist angemeldet, gehört aber aktuell zu keiner Organisation. Wie soll es weitergehen?",
+            "signedInAs": "Angemeldet als {{email}}",
+            "back": "Zurück zur Auswahl",
+            "wait": {
+                "option": "Auf eine Einladung warten",
+                "optionText": "Für alle, die zu einem bestehenden Verein gehören. Dort kann eine Person mit Admin-Rechten dieses Konto einladen.",
+                "title": "Auf eine Einladung warten",
+                "description": "Eine Person mit Admin-Rechten im Verein kann dieses Konto als Mitglied einladen. Dafür genügt die E-Mail-Adresse dieses Kontos:",
+                "noEmail": "Dafür genügt die E-Mail-Adresse dieses Kontos.",
+                "hint": "Hier ist nichts weiter zu tun. Sobald die Einladung vorliegt, führt „Erneut prüfen“ in den Verein.",
+                "check": "Erneut prüfen",
+                "checking": "Wird geprüft …",
+                "notYet": "Für dieses Konto liegt noch keine Einladung vor."
+            },
+            "create": {
+                "option": "Eigene Organisation anlegen",
+                "optionText": "Für alle, die hopps für einen neuen Verein einrichten. Es entsteht eine neue, leere Organisation.",
+                "description": "Hier entsteht eine neue, leere Organisation. Dieses Konto wird ihr Besitzer."
+            }
+        },
         "registration": {
             "organizationEmail": "E-Mail der Organisation (optional)",
             "step": "Schritt {{current}} von {{total}}",
@@ -261,7 +327,6 @@
         "details": {
             "typeVerein": "Verein",
             "title": "Organisationsdetails",
-            "description": "Grundlegende Informationen der Organisation verwalten",
             "name": "Organisationsname",
             "slug": "Slug",
             "type": "Organisationstyp",
@@ -363,8 +428,9 @@
                     "emailInvalid": "Bitte eine gültige E-Mail-Adresse angeben",
                     "submit": "Hinzufügen",
                     "success": "Benutzer hinzugefügt",
-                    "duplicate": "Diese E-Mail-Adresse wird bereits verwendet.",
-                    "error": "Benutzer konnte nicht hinzugefügt werden."
+                    "error": "Benutzer konnte nicht hinzugefügt werden.",
+                    "role": "Rolle",
+                    "alreadyMember": "Diese Person ist bereits Mitglied des Vereins."
                 },
                 "setupLink": {
                     "title": "Einladungslink weitergeben",
@@ -381,6 +447,59 @@
                     "confirm": "Entfernen",
                     "success": "Mitarbeiter entfernt",
                     "error": "Mitarbeiter konnte nicht entfernt werden."
+                },
+                "role": "Rolle",
+                "roles": {
+                    "ownerOnly": "Nur Besitzer können Besitzer ernennen.",
+                    "OWNER": {
+                        "name": "Besitzer",
+                        "description": "Kann alles, pflegt Vereinsdaten und Kategorien, verwaltet Mitglieder und Rollen und ernennt weitere Besitzer."
+                    },
+                    "ADMIN": {
+                        "name": "Admin",
+                        "description": "Sieht und bearbeitet die Buchhaltung und verwaltet Mitglieder und Rollen, außer die des Besitzers."
+                    },
+                    "TREASURER": {
+                        "name": "Kassier:in",
+                        "description": "Sieht, bearbeitet und bestätigt die Buchhaltung."
+                    },
+                    "VIEWER": {
+                        "name": "Leser",
+                        "description": "Sieht alles, ändert nichts."
+                    },
+                    "AUDITOR": {
+                        "name": "Kassenprüfung",
+                        "description": "Sieht alles, ändert nichts."
+                    }
+                },
+                "changeRole": {
+                    "label": "Rolle von {{name}}",
+                    "success": "Rolle geändert",
+                    "error": "Die Rolle konnte nicht geändert werden."
+                },
+                "rolesNotice": {
+                    "title": "Jetzt mit Rollen",
+                    "text": "Neu können Rollen vergeben werden: Admin, Kassier:in oder Leser. Alle bisherigen Mitglieder sind Admins und können damit Mitglieder und Rollen verwalten. Wer nur die Buchhaltung führen soll, lässt sich hier in der Liste auf Kassier:in umstellen.",
+                    "dismiss": "Verstanden"
+                },
+                "edit": {
+                    "button": "{{name}} bearbeiten",
+                    "title": "Mitarbeiter bearbeiten",
+                    "subtitle": "Namen korrigieren und, solange die Einladung offen ist, die E-Mail-Adresse.",
+                    "emailHint": "An eine geänderte Adresse geht die Einladung erneut.",
+                    "emailLocked": "Nach der ersten Anmeldung ändert die Person ihre E-Mail-Adresse selbst.",
+                    "submit": "Speichern",
+                    "success": "Änderungen gespeichert",
+                    "alreadyMember": "Diese Person ist bereits Mitglied des Vereins.",
+                    "nameManagedByPerson": "Den Namen ändert die Person selbst im Profil.",
+                    "error": "Die Änderungen konnten nicht gespeichert werden."
+                },
+                "you": "(ich)",
+                "invitationChanged": "Die Einladung wurde inzwischen geändert. Die Liste wird neu geladen.",
+                "verbandAccess": {
+                    "title": "Zugriff über Verband {{name}}",
+                    "note": "Die Manager:innen des Verbands haben in diesem Verein die Rechte der Besitzer:in, ohne Mitglied zu sein. Ein Entfernen ist hier nicht möglich.",
+                    "empty": "Noch keine Manager:innen."
                 }
             }
         },
@@ -443,8 +562,10 @@
     "settings": {
         "menu": {
             "account": "Mein Konto",
-            "profile": "Profil"
-        }
+            "profile": "Profil",
+            "settings": "Einstellungen"
+        },
+        "description": "Sprache und Darstellung, gespeichert in diesem Browser."
     },
     "reports": {
         "title": "Berichte",
@@ -498,6 +619,13 @@
         "periodHint": "Maßgeblich ist das Datum der Transaktion, also die Spalte „Datum“ unter Transaktionen. Nicht das Upload- oder Buchungsdatum der Bank.",
         "bookings_one": "{{count}} Transaktion",
         "bookings_other": "{{count}} Transaktionen"
+    },
+    "organizationSwitcher": {
+        "label": "Verein wechseln",
+        "current": "Aktueller Verein",
+        "associations": "Verbände",
+        "associationOverview": "Verbandsübersicht",
+        "viaAssociation": "über {{name}}"
     },
     "menu": {
         "badge": {
@@ -1446,8 +1574,8 @@
     },
     "bankAccounts": {
         "form": {
-            "createTitle": "Bankkonto erstellen",
-            "editTitle": "Bankkonto bearbeiten",
+            "createTitle": "Konto erstellen",
+            "editTitle": "Konto bearbeiten",
             "name": "Kontoname",
             "namePlaceholder": "z. B. Vereinskonto",
             "iban": "IBAN",
@@ -1484,7 +1612,8 @@
             "typePaypal": "PayPal",
             "paypalEmail": "PayPal-E-Mail-Adresse",
             "paypalEmailPlaceholder": "kasse@verein.de",
-            "paypalEmailHint": "Die Adresse, mit der sich der Verein bei PayPal anmeldet."
+            "paypalEmailHint": "Die Adresse, mit der sich der Verein bei PayPal anmeldet.",
+            "optional": "(optional)"
         },
         "toast": {
             "createSuccess": "Bankkonto erstellt",
@@ -1675,7 +1804,7 @@
         "balance": "Saldo",
         "open": "offen",
         "allMatched": "abgeglichen",
-        "addAccount": "Bankkonto hinzufügen",
+        "addAccount": "Bank/Kasse/PayPal hinzufügen",
         "accountsCollapse": "Details ausblenden",
         "importAction": "Umsätze importieren",
         "import": "Importieren",
@@ -1754,7 +1883,6 @@
             "otherStatus_other": "{{count}} Umsätze haben einen anderen Status."
         },
         "form": {
-            "subtitle": "Stammdaten des Kontos",
             "bankPlaceholder": "z. B. Sparkasse",
             "create": "Anlegen"
         },
@@ -1817,7 +1945,28 @@
         "firstAccount": {
             "title": "Zuerst ein Bankkonto anlegen",
             "text": "Kontoauszüge werden immer einem Konto zugeordnet. Sobald ein Konto angelegt ist, können Umsätze importiert und abgeglichen werden.",
-            "action": "Bankkonto hinzufügen"
+            "action": "Bank/Kasse/PayPal hinzufügen"
+        },
+        "pleoCard": "Pleo-Karte",
+        "accountType": {
+            "subtitle": "Welche Art von Konto soll angelegt werden? Davon hängt ab, wie Umsätze importiert werden.",
+            "soon": "Demnächst",
+            "bank": {
+                "title": "Bankkonto",
+                "text": "Girokonto, Sparkonto oder Tagesgeld. Umsätze kommen per CSV-Kontoauszug."
+            },
+            "pleo": {
+                "title": "Pleo",
+                "text": "Firmenkarten von Pleo. Der Ausgaben-Export wird samt Belegen importiert und jede Ausgabe als Buchungsentwurf angelegt."
+            },
+            "cash": {
+                "title": "Kasse",
+                "text": "Barkasse für Einnahmen und Ausgaben in bar."
+            },
+            "paypal": {
+                "title": "PayPal",
+                "text": "PayPal-Konto mit Zahlungseingängen und -ausgängen."
+            }
         }
     },
     "bankMatch": {
@@ -1876,6 +2025,246 @@
             "server": "Auf dem Server ist ein Fehler aufgetreten. Bitte in ein paar Minuten erneut versuchen.",
             "summary_one": "{{count}} Beleg konnte nicht hochgeladen werden. Über die Schaltfläche unten erneut versuchen.",
             "summary_other": "{{count}} Belege konnten nicht hochgeladen werden. Über die Schaltfläche unten erneut versuchen."
+        }
+    },
+    "myProfile": {
+        "title": "Profil",
+        "personal": {
+            "title": "Persönliche Angaben",
+            "note": "Sichtbar für andere Mitglieder der Organisation"
+        },
+        "firstName": "Vorname",
+        "lastName": "Nachname",
+        "email": "E-Mail",
+        "emailHint": "Die E-Mail-Adresse wird beim Anmeldedienst verwaltet.",
+        "phone": "Telefonnummer",
+        "phonePlaceholder": "z. B. +49 170 1234567",
+        "phoneInvalid": "Nur Ziffern, Leerzeichen und + ( ) / . - erlaubt",
+        "discard": "Verwerfen",
+        "save": "Änderungen speichern",
+        "saved": "Profil gespeichert",
+        "saveError": "Das Profil konnte nicht gespeichert werden.",
+        "loadError": "Das Profil konnte nicht geladen werden.",
+        "permissions": {
+            "title": "Berechtigungen",
+            "note": "Rolle {{role}} in {{organization}}",
+            "items": {
+                "VIEW_BOOKKEEPING": "Buchhaltung ansehen",
+                "EDIT_BOOKKEEPING": "Belege und Buchungen bearbeiten und bestätigen",
+                "MANAGE_ORGANIZATION": "Vereinsdaten pflegen",
+                "MANAGE_CATEGORIES": "Kategorien pflegen",
+                "MANAGE_MEMBERS": "Mitglieder einladen, korrigieren und entfernen",
+                "MANAGE_ROLES": "Rollen vergeben",
+                "MANAGE_OWNERS": "Besitzer ernennen, zurückstufen und entfernen"
+            }
+        },
+        "security": {
+            "title": "Konto und Sicherheit",
+            "note": "Öffnet das Konto beim Anmeldedienst in einem neuen Tab.",
+            "password": "Passwort ändern",
+            "passwordHint": "Beim Anmeldedienst",
+            "twoFactor": "Zwei-Faktor-Anmeldung",
+            "twoFactorHint": "Zusätzlicher Code beim Anmelden",
+            "noteKeycloak": "Führt zum Anmeldedienst und danach zurück zu hopps."
+        },
+        "organizations": {
+            "title": "Meine Vereine",
+            "note": "Vereine, in denen dieses Konto Mitglied ist, mit der Rolle in jedem",
+            "leave": {
+                "button": "Verein verlassen",
+                "buttonFor": "Verein {{organization}} verlassen",
+                "title": "Verein verlassen?",
+                "description": "Danach besteht kein Zugang mehr zu {{organization}}. Ein neuer Zugang ist nur über eine neue Einladung möglich.",
+                "descriptionLast": "Danach besteht kein Zugang mehr zu {{organization}}. Da es der letzte Verein dieses Kontos ist, werden auch die persönlichen Angaben in hopps gelöscht. Die Anmeldung beim Anmeldedienst bleibt bestehen.",
+                "confirm": "Verlassen",
+                "success": "{{organization}} wurde verlassen",
+                "lastOwner": "Der letzte Besitzer kann den Verein nicht verlassen. Vorher eine weitere Person zum Besitzer machen.",
+                "error": "Der Verein konnte nicht verlassen werden."
+            },
+            "viaAssociation": "Zugriff über einen Verband"
+        }
+    },
+    "verband": {
+        "title": "Verband",
+        "notFound": "Dieser Verband existiert nicht oder ist nicht zugänglich.",
+        "partOf": "Teil von",
+        "create": "Anlegen",
+        "unterverbaende": {
+            "title": "Unterverbände",
+            "empty": "Noch keine Unterverbände."
+        },
+        "vereine": {
+            "title": "Vereine ({{count}})",
+            "empty": "Noch keine Vereine.",
+            "admins": "Admins: {{names}}",
+            "noAdmin": "Noch kein Admin",
+            "lastActive": "Zuletzt aktiv: {{date}}",
+            "neverActive": "Noch nicht aktiv",
+            "open": "Öffnen",
+            "openFor": "{{name}} öffnen"
+        },
+        "createVerein": {
+            "button": "Verein anlegen",
+            "title": "Verein anlegen",
+            "description": "Der Verein gehört zum Verband. Dessen Manager:innen haben dort die Rechte der Besitzer:in und laden die ersten Admins ein.",
+            "success": "{{name}} wurde angelegt.",
+            "error": "Der Verein konnte nicht angelegt werden."
+        },
+        "createUnterverband": {
+            "button": "Unterverband anlegen",
+            "title": "Unterverband anlegen",
+            "description": "Die Manager:innen dieses Verbands verwalten auch den Unterverband.",
+            "name": "Name",
+            "nameRequired": "Bitte einen Namen eingeben.",
+            "nameInvalid": "Dieser Name kann nicht verwendet werden. Bitte einen anderen Namen wählen.",
+            "slugConflict": "Ein Verband mit diesem Namen existiert bereits. Bitte einen anderen Namen wählen.",
+            "success": "{{name}} wurde angelegt.",
+            "error": "Der Unterverband konnte nicht angelegt werden."
+        },
+        "managers": {
+            "title": "Manager:innen",
+            "description": "Manager:innen von {{name}} haben in jedem Verein dieses Verbands und seiner Unterverbände die Rechte der Besitzer:in.",
+            "descriptionFlat": "Manager:innen von {{name}} haben in jedem Verein dieses Verbands die Rechte der Besitzer:in.",
+            "appointTitle": "Manager:in ernennen",
+            "appoint": "Ernennen",
+            "appointed": "{{name}} wurde ernannt.",
+            "alreadyManager": "Diese Person verwaltet den Verband bereits.",
+            "invitationChanged": "Die Ernennung hat sich inzwischen geändert. Bitte erneut versuchen.",
+            "appointError": "Die Manager:in konnte nicht ernannt werden.",
+            "removeButton": "{{name}} entfernen",
+            "removeTitle": "Manager:in entfernen?",
+            "removeDescription": "{{name}} verwaltet {{verband}} danach nicht mehr und verliert den Zugriff auf dessen Vereine, außer bei eigener Mitgliedschaft.",
+            "removeConfirm": "Entfernen",
+            "removed": "{{name}} wurde entfernt.",
+            "lastManager": "Die letzte Manager:in eines Verbands kann sich nicht selbst entfernen. Bitte das hopps-Team kontaktieren.",
+            "removeError": "Die Manager:in konnte nicht entfernt werden."
+        },
+        "presets": {
+            "title": "Kategorien-Vorgaben",
+            "description": "Kategoriengruppen, die in allen Vereinen dieses Verbands und seiner Unterverbände gelten, jeweils für den ganzen Verein. Die Admins vor Ort können vorgegebene Kategorien ausblenden und im Rahmen der Erweiterungsregel ergänzen. Jede Änderung gilt sofort in allen Vereinen.",
+            "descriptionFlat": "Kategoriengruppen, die in allen Vereinen dieses Verbands gelten, jeweils für den ganzen Verein. Die Admins vor Ort können vorgegebene Kategorien ausblenden und im Rahmen der Erweiterungsregel ergänzen. Jede Änderung gilt sofort in allen Vereinen.",
+            "create": "Vorgabe anlegen",
+            "empty": "Noch keine Vorgaben.",
+            "fromAbove": "Von Verbänden darüber",
+            "rule": "Regel: {{rule}}",
+            "edit": "{{name}} bearbeiten",
+            "withdraw": "{{name}} zurückziehen",
+            "withdrawTitle": "Vorgabe zurückziehen?",
+            "withdrawDescription": "„{{name}}“ bleibt in den Vereinen als eigene Gruppe mit allen Kategorien erhalten; Buchungen behalten ihre Werte. Vereine, die später dazukommen, bekommen die Gruppe nicht.",
+            "withdrawConfirm": "Zurückziehen",
+            "withdrawLocked": "Nur {{verband}} kann diese Vorgabe zurückziehen.",
+            "withdrawn": "{{name}} wurde zurückgezogen.",
+            "withdrawValue": "{{name}} zurückziehen",
+            "withdrawValueTitle": "Kategorie zurückziehen?",
+            "withdrawValueDescription": "„{{name}}“ bleibt mit den Unterkategorien in den Vereinen als eigene, ausgeblendete Kategorie erhalten; Buchungen behalten sie. Vereine, die später dazukommen, bekommen sie nicht.",
+            "created": "Vorgabe angelegt",
+            "saved": "Vorgabe gespeichert",
+            "groupHint": "Vorgabe von {{verband}}: Kategorien lassen sich im Rahmen der Regel ergänzen, und die Regel lässt sich strenger stellen. Alles andere legt {{verband}} fest.",
+            "valueHint": "Vorgabe von {{verband}}: lässt sich hier nicht ändern, verschieben oder zurückziehen.",
+            "ruleHints": {
+                "NONE": "Die Vereine können vorgegebene Kategorien nur ausblenden.",
+                "CHILDREN_ONLY": "Die Vereine ergänzen eigene Unterkategorien unter den Oberkategorien, aber keine neuen Oberkategorien.",
+                "FREE": "Die Vereine ergänzen auch eigene Oberkategorien."
+            },
+            "modal": {
+                "createTitle": "Vorgabe anlegen",
+                "editTitle": "Vorgabe bearbeiten",
+                "subtitle": "Gilt in allen Vereinen darunter, ab dem obersten Bommel.",
+                "inheritedNotice": "Diese Gruppe gibt {{verband}} vor. Name und Pflichtfeld legt {{verband}} fest; hier lassen sich Kategorien im Rahmen der Regel ergänzen und die Regel für die Vereine darunter strenger stellen.",
+                "ruleLooser": "Lockerer als die Regel von {{verband}}",
+                "requiredHint": "Transaktionen in den Vereinen lassen sich erst bestätigen, wenn eine Kategorie dieser Gruppe gewählt ist.",
+                "addNone": "Die Regel von {{verband}} lässt keine Ergänzungen zu.",
+                "valueExists": "„{{name}}“ gibt es in dieser Vorgabe schon."
+            },
+            "reopen": {
+                "title": "Bestätigte Transaktionen betroffen",
+                "description_one": "{{count}} bestätigte Transaktion in {{organizations}} hat noch keinen Wert für die Pflichtgruppe „{{group}}“. Beim Speichern wird sie auf Entwurf zurückgesetzt, damit die Kategorie nachgetragen werden kann.",
+                "description_other": "{{count}} bestätigte Transaktionen in {{organizations}} haben noch keinen Wert für die Pflichtgruppe „{{group}}“. Beim Speichern werden sie auf Entwurf zurückgesetzt, damit die Kategorie nachgetragen werden kann.",
+                "organizations_one": "{{count}} Verein",
+                "organizations_other": "{{count}} Vereinen",
+                "confirm": "Speichern und auf Entwurf setzen"
+            },
+            "errors": {
+                "nameTaken": "Eine Vorgabe mit diesem Namen gibt es schon in einem Verband darüber oder darunter.",
+                "valueTaken": "Ein anderer Unterverband hat eine Kategorie mit diesem Namen schon ergänzt.",
+                "subcategoriesBelow": "Unterverbände haben unter dieser Kategorie Unterkategorien ergänzt. Solange es diese gibt, lässt sich die Kategorie nicht unter eine andere verschieben.",
+                "locked": "Das gibt ein Verband darüber vor; es lässt sich hier nicht ändern.",
+                "invalid": "Das lässt sich so nicht speichern: Kategorien haben höchstens zwei Ebenen, und die Regel kann nur strenger werden als die von oben.",
+                "generic": "Die Vorgabe konnte nicht geändert werden."
+            }
+        }
+    },
+    "pleoImport": {
+        "title": "Pleo-Export importieren",
+        "intro": "Jede Ausgabe aus dem Export wird als Bewegung mit einem verknüpften Buchungsentwurf angelegt. Belege werden über ihre Belegnummer im Dateinamen zugeordnet (z. B. 2600016.pdf). Bestätigt wird nichts automatisch.",
+        "removeFile": "{{name}} entfernen",
+        "start": "Importieren",
+        "csv": {
+            "title": "Pleo-Export (CSV)",
+            "drop": "export_….csv hier ablegen oder auswählen",
+            "choose": "Pleo-Export auswählen",
+            "hint": "Bereits importierte Ausgaben werden übersprungen. Ohne Export lassen sich nur Belege nachreichen."
+        },
+        "group": {
+            "title": "Kategoriegruppe",
+            "none": "Keine Kategorie übernehmen",
+            "hint": "Die Spalte „Category“ des Exports wird in diese Gruppe übernommen, wenn die Gruppe einen gleichnamigen Wert hat.",
+            "noneAvailable": "Für den Bommel dieses Kontos gibt es keine Kategoriegruppe. Die Pleo-Kategorien lassen sich vorher unter <link>Kategorien</link> importieren."
+        },
+        "receipts": {
+            "title": "Belege",
+            "drop": "Belege oder ZIP-Archive hier ablegen oder auswählen",
+            "choose": "Belege auswählen",
+            "hint": "PDF, JPG, PNG oder ZIP",
+            "selected_one": "{{count}} Datei, {{size}}",
+            "selected_other": "{{count}} Dateien, {{size}}",
+            "clear": "Alle entfernen",
+            "mergeHint": "Mehrere Dateien einer Ausgabe (z. B. 2600009a.pdf, 2600009b.pdf) werden zu einem Beleg zusammengeführt."
+        },
+        "running": {
+            "export": "Export wird importiert …",
+            "receipts": "Belege werden hochgeladen ({{done}} von {{total}}) …"
+        },
+        "error": {
+            "alreadyImported": "Diese Datei wurde bereits in das Konto „{{account}}“ importiert.",
+            "notAPleoExport": "Die Datei ist kein Pleo-Export oder die Kategoriegruppe gilt nicht für dieses Konto.",
+            "generic": "Der Import ist fehlgeschlagen. Bitte später erneut versuchen."
+        },
+        "result": {
+            "confirmHint": "Import abgeschlossen. Alle Buchungen sind Entwürfe und müssen noch bestätigt werden.",
+            "imported_one": "{{count}} Ausgabe importiert",
+            "imported_other": "{{count}} Ausgaben importiert",
+            "duplicates_one": "{{count}} Ausgabe war bereits importiert",
+            "duplicates_other": "{{count}} Ausgaben waren bereits importiert",
+            "categorized_one": "{{count}} Ausgabe mit Kategorie",
+            "categorized_other": "{{count}} Ausgaben mit Kategorie",
+            "uncategorized_one": "{{count}} Ausgabe ohne Kategorie im Export",
+            "uncategorized_other": "{{count}} Ausgaben ohne Kategorie im Export",
+            "receipts_one": "{{count}} Beleg verknüpft ({{files}} Dateien)",
+            "receipts_other": "{{count}} Belege verknüpft ({{files}} Dateien)",
+            "unknownCategories": "Nicht in der Kategoriegruppe gefunden: {{categories}}. Diese Ausgaben bleiben ohne Kategorie.",
+            "errors_one": "{{count}} Zeile nicht importiert:",
+            "errors_other": "{{count}} Zeilen nicht importiert:",
+            "errorRow": "Zeile {{row}}",
+            "uploadFailed_one": "Hochladen fehlgeschlagen (Datei zu groß?): {{files}}",
+            "uploadFailed_other": "Hochladen fehlgeschlagen (Dateien zu groß?): {{files}}",
+            "viewTransactions": "Zu den Bewegungen"
+        },
+        "skipped": {
+            "NO_EXPENSE_one": "Keine Ausgabe mit dieser Belegnummer: {{files}}",
+            "NO_EXPENSE_other": "Keine Ausgabe mit diesen Belegnummern: {{files}}",
+            "HAS_RECEIPT_one": "Die Buchung hat schon einen Beleg: {{files}}",
+            "HAS_RECEIPT_other": "Die Buchungen haben schon einen Beleg: {{files}}",
+            "NOT_DRAFT_one": "Die Buchung ist bereits bestätigt: {{files}}",
+            "NOT_DRAFT_other": "Die Buchungen sind bereits bestätigt: {{files}}",
+            "DUPLICATE_one": "Diese Datei wurde schon hochgeladen: {{files}}",
+            "DUPLICATE_other": "Diese Dateien wurden schon hochgeladen: {{files}}",
+            "UNSUPPORTED_TYPE_one": "Kein PDF, JPG oder PNG: {{files}}",
+            "UNSUPPORTED_TYPE_other": "Kein PDF, JPG oder PNG: {{files}}",
+            "TOO_LARGE_one": "Zu groß: {{files}}",
+            "TOO_LARGE_other": "Zu groß: {{files}}",
+            "UNREADABLE_one": "Nicht lesbar: {{files}}",
+            "UNREADABLE_other": "Nicht lesbar: {{files}}"
         }
     }
 }

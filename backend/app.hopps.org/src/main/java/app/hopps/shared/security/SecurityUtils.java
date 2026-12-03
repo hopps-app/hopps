@@ -1,9 +1,11 @@
 package app.hopps.shared.security;
 
 import app.hopps.member.domain.Member;
+import app.hopps.member.domain.MemberOrganization;
 import app.hopps.member.domain.MemberStatus;
 import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.domain.Organization;
+import app.hopps.verband.service.VerbandAccess;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -11,7 +13,7 @@ import jakarta.ws.rs.core.SecurityContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Collection;
+import java.util.Optional;
 
 /**
  * Security utility class for common authentication and authorization operations. Provides centralized methods for user
@@ -25,32 +27,61 @@ public class SecurityUtils {
     @Inject
     MemberRepository memberRepository;
 
+    @Inject
+    OrganizationResolver organizationResolver;
+
+    @Inject
+    RequestedOrganization requestedOrganization;
+
+    @Inject
+    VerbandAccess verbandAccess;
+
     /**
-     * Retrieves the organization associated with the current authenticated user.
+     * Retrieves the organization the current request acts in, as decided by {@link OrganizationResolver}: the one named
+     * in the path prefix {@value RequestedOrganization#PREFIX}{slug}, else the member's last selected or oldest one.
+     * The member's membership there counts as used from now on, see {@link #recordActivity(Member, Organization)}.
      *
      * @param securityContext
      *            the JAX-RS security context containing user principal
      *
-     * @return the user's organization
+     * @return the organization the request acts in
      *
      * @throws NoOrganizationAccessException
      *             (403, code {@code NO_ORGANIZATION_ACCESS}) if no member is linked to the token or the member has no
      *             organization
-     * @throws IllegalStateException
-     *             if user belongs to multiple organizations (not yet supported)
+     * @throws OrganizationNotAccessibleException
+     *             (403, code {@code ORGANIZATION_NOT_ACCESSIBLE}) if the request names an organization the member may
+     *             not act in
      */
     public Organization getUserOrganization(SecurityContext securityContext) {
-        Member me = requireMember(securityContext);
+        Member member = requireMember(securityContext);
+        Organization organization = organizationResolver.resolve(member, requestedOrganization.slug());
+        recordActivity(member, organization);
+        return organization;
+    }
 
-        Collection<Organization> orgs = me.getOrganizations();
-        if (orgs.size() > 1) {
-            throw new IllegalStateException(
-                    "More than one organization is currently not implemented. User: " + me.getEmail());
+    /**
+     * Like {@link #getUserOrganization(SecurityContext)}, but a member without a default organization gets none instead
+     * of 403: a manager without any membership has no organization until they select one, yet may list what they can
+     * reach.
+     *
+     * @return the organization the request acts in, or empty if it names none and the member has no default
+     *
+     * @throws NoOrganizationAccessException
+     *             (403) if no member is linked to the token
+     * @throws OrganizationNotAccessibleException
+     *             (403) if the request names an organization the member may not act in
+     */
+    public Optional<Organization> findUserOrganization(SecurityContext securityContext) {
+        Member member = requireMember(securityContext);
+        Organization organization;
+        try {
+            organization = organizationResolver.resolve(member, requestedOrganization.slug());
+        } catch (NoOrganizationAccessException e) {
+            return Optional.empty();
         }
-
-        return orgs.stream()
-                .findFirst()
-                .orElseThrow(() -> new NoOrganizationAccessException("Member is not assigned to an organization"));
+        recordActivity(member, organization);
+        return Optional.of(organization);
     }
 
     /**
@@ -114,6 +145,49 @@ public class SecurityUtils {
             LOG.info("Member {} has logged in, status is now {}", member.id, MemberStatus.ACTIVE);
         } catch (RuntimeException e) {
             LOG.warn("Could not mark member {} as active", member.id, e);
+        }
+    }
+
+    /**
+     * Marks the member's membership in the organization the request acts in as {@link MemberStatus#ACTIVE}: an
+     * invitation counts as accepted once the person works in exactly that organization. Working in one organization
+     * leaves their other memberships as they are, so the member list of an organization never tells whether an invited
+     * person already had an account elsewhere.
+     * <p>
+     * Working in an organization of an association also takes up the member's pending appointments as a manager of that
+     * association or one above it ({@link VerbandAccess#recordActivity}).
+     * <p>
+     * Like {@link #recordAuthentication(Member)}: nothing to do for an active membership (the common case, decided on
+     * the memberships the resolver has already loaded), its own transaction, and failures are logged, not thrown.
+     *
+     * @param member
+     *            the member behind the request
+     * @param organization
+     *            the organization the request acts in
+     */
+    public void recordActivity(Member member, Organization organization) {
+        if (member == null || organization == null) {
+            return;
+        }
+        if (organization.getVerband() != null) {
+            // Reading the id leaves the lazy association uninitialized.
+            verbandAccess.recordActivity(member, organization.getVerband().getId());
+        }
+        MemberOrganization membership = member.membershipIn(organization).orElse(null);
+        if (membership == null || membership.getStatus() == MemberStatus.ACTIVE) {
+            return;
+        }
+
+        try {
+            QuarkusTransaction.requiringNew()
+                    .run(() -> memberRepository.markMembershipActive(member.id, organization.getId()));
+            // Keep the instance the running request holds in sync with the row we just wrote.
+            membership.setStatus(MemberStatus.ACTIVE);
+            LOG.info("Member {} works in organization {}, membership status is now {}", member.getEmail(),
+                    organization.getSlug(), MemberStatus.ACTIVE);
+        } catch (RuntimeException e) {
+            LOG.warn("Could not mark the membership of member {} in organization {} as active", member.getEmail(),
+                    organization.getSlug(), e);
         }
     }
 }

@@ -65,7 +65,9 @@
             "updated": "Category group saved",
             "deleted": "Category group deleted",
             "error": "Action failed",
-            "lastSelectable": "A mandatory group needs at least one category that can be chosen."
+            "lastSelectable": "A mandatory group needs at least one category that can be chosen.",
+            "presetLocked": "This is preset and cannot be changed here.",
+            "extensionNotAllowed": "The extension rule of this group does not allow that."
         },
         "reopen": {
             "title": "Confirmed transactions affected",
@@ -126,6 +128,48 @@
             "created": "Category group imported",
             "extended_one": "{{count}} category added",
             "extended_other": "{{count}} categories added"
+        },
+        "preset": {
+            "locked": "{{name}} is preset",
+            "lockedVerband": "{{name}} is preset by the association",
+            "groupHint": "Preset: categories can be hidden and added as the extension rule allows. Only whoever presets the group changes its name, required flag, bommels and preset categories.",
+            "groupHintVerband": "Preset by the association: categories can be hidden and added as the extension rule allows. Everything else is set by the association.",
+            "valueHint": "Preset: can be hidden, but not changed, moved or deleted.",
+            "valueHintVerband": "Preset by the association: can be hidden, but not changed, moved or deleted.",
+            "groupLocked": "This group is preset. Only whoever presets it changes its name, required flag and bommels.",
+            "groupLockedVerband": "This group is preset by the association. Only the association changes its name, required flag and bommels.",
+            "deleteLocked": "Only whoever presets this group can delete it.",
+            "deleteLockedVerband": "A group of the association cannot be deleted in the organization.",
+            "toggle": "Set as preset",
+            "toggleHint": "Admins can then only hide the preset categories and add their own as the extension rule allows. Name, required flag and bommels stay as they are. Which categories are preset is set on each category with the lock.",
+            "rule": "Extension rule",
+            "rules": {
+                "NONE": "No additions",
+                "CHILDREN_ONLY": "Subcategories only",
+                "FREE": "Free additions"
+            },
+            "ruleHints": {
+                "NONE": "Categories can only be hidden.",
+                "CHILDREN_ONLY": "Own subcategories below existing top-level categories, no new top-level ones.",
+                "FREE": "Own top-level categories as well."
+            },
+            "markValue": "Preset {{name}}",
+            "releaseValue": "Release the preset of {{name}}",
+            "addNone": "This group cannot be extended: categories can only be hidden.",
+            "addChildrenOnly": "New categories only as subcategories: use the plus next to a top-level category.",
+            "moveNone": "The extension rule does not allow moving own categories.",
+            "removeBlocked": "Its subcategories would become top-level categories, which the extension rule does not allow.",
+            "groupHintOwner": "Preset: admins can only hide the preset categories and add their own as the extension rule allows. They do not change the name, required flag or bommels.",
+            "topLevelBlocked": "The extension rule does not allow own top-level categories.",
+            "releaseTitle": "Release the preset?",
+            "releaseDescription": "All categories of the group then become the organization's own, and the extension rule no longer applies. Admins can then change and delete the group freely.",
+            "releaseConfirm": "Release preset",
+            "presetBy": "Preset by {{verband}}",
+            "lockedVerband_named": "{{name}} is preset by {{verband}}",
+            "groupHintVerband_named": "Preset by {{verband}}: categories can be hidden and added as the extension rule allows. Everything else is set by {{verband}}.",
+            "valueHintVerband_named": "Preset by {{verband}}: can be hidden, but not changed, moved or deleted.",
+            "groupLockedVerband_named": "This group is preset by {{verband}}. Only {{verband}} changes its name, required flag and bommels.",
+            "deleteLockedVerband_named": "A group preset by {{verband}} cannot be deleted in the organization."
         }
     },
     "banner": {
@@ -165,7 +209,7 @@
             "serverError": "The server encountered an error. Please try again later.",
             "notFound": "The requested resource was not found.",
             "unauthorized": "Your session has expired. Please log in again.",
-            "forbidden": "You do not have permission to perform this action.",
+            "forbidden": "You don't have permission for this action. Please contact the owner or an admin of your organization.",
             "conflict": "A conflict occurred. The resource may have been modified.",
             "badRequest": "The request was invalid. Please check your input.",
             "unknown": "An unexpected error occurred. Please try again.",
@@ -228,6 +272,28 @@
         }
     },
     "organization": {
+        "unassigned": {
+            "title": "Not part of an organization yet",
+            "description": "This account is signed in but does not belong to any organization right now. What would you like to do?",
+            "signedInAs": "Signed in as {{email}}",
+            "back": "Back to the choice",
+            "wait": {
+                "option": "Wait for an invitation",
+                "optionText": "For everyone who belongs to an existing organization. Someone with admin rights there can invite this account.",
+                "title": "Wait for an invitation",
+                "description": "Someone with admin rights in the organization can invite this account as a member. All they need is this account's email address:",
+                "noEmail": "All they need is this account's email address.",
+                "hint": "There is nothing else to do here. Once the invitation is in place, \"Check again\" opens the organization.",
+                "check": "Check again",
+                "checking": "Checking …",
+                "notYet": "There is no invitation for this account yet."
+            },
+            "create": {
+                "option": "Create your own organization",
+                "optionText": "For everyone setting up hopps for a new organization. This creates a new, empty organization.",
+                "description": "This creates a new, empty organization. This account becomes its owner."
+            }
+        },
         "registration": {
             "organizationEmail": "Organization email (optional)",
             "step": "Step {{current}} of {{total}}",
@@ -262,7 +328,6 @@
         "details": {
             "typeVerein": "Association (Verein)",
             "title": "Organization Details",
-            "description": "Manage your organization's basic information",
             "name": "Organization Name",
             "slug": "Slug",
             "type": "Organization Type",
@@ -364,8 +429,9 @@
                     "emailInvalid": "Please enter a valid email address",
                     "submit": "Add",
                     "success": "User added",
-                    "duplicate": "This email address is already in use.",
-                    "error": "The user could not be added."
+                    "error": "The user could not be added.",
+                    "role": "Role",
+                    "alreadyMember": "This person is already a member of the organization."
                 },
                 "setupLink": {
                     "title": "Pass on the invitation link",
@@ -382,6 +448,59 @@
                     "confirm": "Remove",
                     "success": "User removed",
                     "error": "The user could not be removed."
+                },
+                "role": "Role",
+                "roles": {
+                    "ownerOnly": "Only owners can appoint owners.",
+                    "OWNER": {
+                        "name": "Owner",
+                        "description": "Can do everything, maintains the organization details and categories, manages members and roles and appoints further owners."
+                    },
+                    "ADMIN": {
+                        "name": "Admin",
+                        "description": "Views and edits the bookkeeping and manages members and roles, except the owner's."
+                    },
+                    "TREASURER": {
+                        "name": "Treasurer",
+                        "description": "Views, edits and confirms the bookkeeping."
+                    },
+                    "VIEWER": {
+                        "name": "Reader",
+                        "description": "Sees everything, changes nothing."
+                    },
+                    "AUDITOR": {
+                        "name": "Auditor",
+                        "description": "Sees everything, changes nothing."
+                    }
+                },
+                "changeRole": {
+                    "label": "Role of {{name}}",
+                    "success": "Role changed",
+                    "error": "The role could not be changed."
+                },
+                "rolesNotice": {
+                    "title": "Now with roles",
+                    "text": "You can now assign roles: Admin, Treasurer or Reader. All existing members are Admins and can manage members and roles. Anyone who should only keep the books can be switched to Treasurer right here in the list.",
+                    "dismiss": "Got it"
+                },
+                "edit": {
+                    "button": "Edit {{name}}",
+                    "title": "Edit user",
+                    "subtitle": "Correct the name and, while the invitation is pending, the email address.",
+                    "emailHint": "A changed address gets the invitation again.",
+                    "emailLocked": "After their first login, the person changes their email address themselves.",
+                    "submit": "Save",
+                    "success": "Changes saved",
+                    "alreadyMember": "This person is already a member of the organization.",
+                    "nameManagedByPerson": "The person changes their name in their profile.",
+                    "error": "The changes could not be saved."
+                },
+                "you": "(you)",
+                "invitationChanged": "The invitation has changed in the meantime. The list is being reloaded.",
+                "verbandAccess": {
+                    "title": "Access through {{name}}",
+                    "note": "The managers of the association act as owners of this organization without being members. They cannot be removed here.",
+                    "empty": "No managers yet."
                 }
             }
         },
@@ -444,8 +563,10 @@
     "settings": {
         "menu": {
             "account": "My Account",
-            "profile": "Profile"
-        }
+            "profile": "Profile",
+            "settings": "Settings"
+        },
+        "description": "Language and appearance, saved in this browser."
     },
     "reports": {
         "title": "Reports",
@@ -499,6 +620,13 @@
         "periodHint": "This uses the transaction date, the \"Date\" column under Transactions. Not the upload date or the bank booking date.",
         "bookings_one": "{{count}} transaction",
         "bookings_other": "{{count}} transactions"
+    },
+    "organizationSwitcher": {
+        "label": "Switch organization",
+        "current": "Current organization",
+        "associations": "Associations",
+        "associationOverview": "Association overview",
+        "viaAssociation": "via {{name}}"
     },
     "menu": {
         "badge": {
@@ -1436,8 +1564,8 @@
     },
     "bankAccounts": {
         "form": {
-            "createTitle": "Create bank account",
-            "editTitle": "Edit bank account",
+            "createTitle": "Create account",
+            "editTitle": "Edit account",
             "name": "Account name",
             "namePlaceholder": "e.g. Club account",
             "iban": "IBAN",
@@ -1474,7 +1602,8 @@
             "typePaypal": "PayPal",
             "paypalEmail": "PayPal email address",
             "paypalEmailPlaceholder": "treasurer@club.org",
-            "paypalEmailHint": "The address the organization signs in to PayPal with."
+            "paypalEmailHint": "The address the organization signs in to PayPal with.",
+            "optional": "(optional)"
         },
         "toast": {
             "createSuccess": "Bank account created",
@@ -1676,7 +1805,7 @@
         "balance": "Balance",
         "open": "open",
         "allMatched": "reconciled",
-        "addAccount": "Add bank account",
+        "addAccount": "Add bank/cash/PayPal",
         "accountsCollapse": "Hide details",
         "importAction": "Import transactions",
         "import": "Import",
@@ -1754,7 +1883,6 @@
             "otherStatus_other": "{{count}} bank transactions have a different status."
         },
         "form": {
-            "subtitle": "Account master data",
             "bankPlaceholder": "e.g. Sparkasse",
             "create": "Create"
         },
@@ -1817,7 +1945,28 @@
         "firstAccount": {
             "title": "Create a bank account first",
             "text": "Bank statements always belong to an account. Once an account exists, you can import and reconcile transactions.",
-            "action": "Add bank account"
+            "action": "Add bank/cash/PayPal"
+        },
+        "pleoCard": "Pleo card",
+        "accountType": {
+            "subtitle": "What kind of account is it? This decides how its transactions are imported.",
+            "soon": "Coming soon",
+            "bank": {
+                "title": "Bank account",
+                "text": "Checking or savings account. Transactions come from a CSV bank statement."
+            },
+            "pleo": {
+                "title": "Pleo",
+                "text": "Pleo company cards. The expense export is imported with its receipts, and every expense becomes a draft booking."
+            },
+            "cash": {
+                "title": "Cash box",
+                "text": "Petty cash for income and expenses paid in cash."
+            },
+            "paypal": {
+                "title": "PayPal",
+                "text": "PayPal account with incoming and outgoing payments."
+            }
         }
     },
     "bankMatch": {
@@ -1876,6 +2025,246 @@
             "server": "Something went wrong on our side. Please try again in a few minutes.",
             "summary_one": "{{count}} receipt could not be uploaded. Use the button below to try again.",
             "summary_other": "{{count}} receipts could not be uploaded. Use the button below to try again."
+        }
+    },
+    "myProfile": {
+        "title": "Profile",
+        "personal": {
+            "title": "Personal details",
+            "note": "Visible to the other members of your organization"
+        },
+        "firstName": "First name",
+        "lastName": "Last name",
+        "email": "Email",
+        "emailHint": "Your email address is managed by the sign-in service.",
+        "phone": "Phone number",
+        "phonePlaceholder": "e.g. +49 170 1234567",
+        "phoneInvalid": "Only digits, spaces and + ( ) / . - are allowed",
+        "discard": "Discard",
+        "save": "Save changes",
+        "saved": "Profile saved",
+        "saveError": "The profile could not be saved.",
+        "loadError": "The profile could not be loaded.",
+        "permissions": {
+            "title": "Permissions",
+            "note": "Role {{role}} in {{organization}}",
+            "items": {
+                "VIEW_BOOKKEEPING": "View the bookkeeping",
+                "EDIT_BOOKKEEPING": "Edit and confirm receipts and transactions",
+                "MANAGE_ORGANIZATION": "Maintain the organization details",
+                "MANAGE_CATEGORIES": "Maintain the categories",
+                "MANAGE_MEMBERS": "Invite, correct and remove members",
+                "MANAGE_ROLES": "Assign roles",
+                "MANAGE_OWNERS": "Appoint, demote and remove owners"
+            }
+        },
+        "security": {
+            "title": "Account and security",
+            "note": "Opens your account at the sign-in service in a new tab.",
+            "password": "Change password",
+            "passwordHint": "At the sign-in service",
+            "twoFactor": "Two-factor sign-in",
+            "twoFactorHint": "An extra code when signing in",
+            "noteKeycloak": "Takes you to the sign-in service and back to hopps."
+        },
+        "organizations": {
+            "title": "My organizations",
+            "note": "Organizations this account is a member of, with the role in each",
+            "leave": {
+                "button": "Leave organization",
+                "buttonFor": "Leave organization {{organization}}",
+                "title": "Leave the organization?",
+                "description": "You will no longer have access to {{organization}}. Getting access again takes a new invitation.",
+                "descriptionLast": "You will no longer have access to {{organization}}. As it is the last organization of this account, your personal details in hopps are deleted as well. Your sign-in account stays.",
+                "confirm": "Leave",
+                "success": "Left {{organization}}",
+                "lastOwner": "The last owner cannot leave the organization. Make another member an owner first.",
+                "error": "The organization could not be left."
+            },
+            "viaAssociation": "Access through an association"
+        }
+    },
+    "verband": {
+        "title": "Association",
+        "notFound": "This association was not found, or it is not managed by you.",
+        "partOf": "Part of",
+        "create": "Create",
+        "unterverbaende": {
+            "title": "Sub-associations",
+            "empty": "No sub-associations yet."
+        },
+        "vereine": {
+            "title": "Organizations ({{count}})",
+            "empty": "No organizations yet.",
+            "admins": "Admins: {{names}}",
+            "noAdmin": "No admin yet",
+            "lastActive": "Last active: {{date}}",
+            "neverActive": "Not active yet",
+            "open": "Open",
+            "openFor": "Open {{name}}"
+        },
+        "createVerein": {
+            "button": "Create organization",
+            "title": "Create organization",
+            "description": "The organization belongs to the association. Its managers act as the owners and invite the first admins.",
+            "success": "{{name}} was created.",
+            "error": "The organization could not be created."
+        },
+        "createUnterverband": {
+            "button": "Create sub-association",
+            "title": "Create sub-association",
+            "description": "The managers of this association manage the sub-association, too.",
+            "name": "Name",
+            "nameRequired": "Please enter a name.",
+            "nameInvalid": "This name cannot be used. Please choose a different name.",
+            "slugConflict": "An association with this name already exists. Please choose a different name.",
+            "success": "{{name}} was created.",
+            "error": "The sub-association could not be created."
+        },
+        "managers": {
+            "title": "Managers",
+            "description": "Managers of {{name}} act as owners of every organization in it and in its sub-associations.",
+            "descriptionFlat": "Managers of {{name}} act as owners of every organization in it.",
+            "appointTitle": "Appoint a manager",
+            "appoint": "Appoint",
+            "appointed": "{{name}} was appointed.",
+            "alreadyManager": "This person already manages this association.",
+            "invitationChanged": "The appointment changed in the meantime. Please try again.",
+            "appointError": "The manager could not be appointed.",
+            "removeButton": "Remove {{name}}",
+            "removeTitle": "Remove manager?",
+            "removeDescription": "{{name}} will no longer manage {{verband}} and loses access to its organizations, except where they are a member.",
+            "removeConfirm": "Remove",
+            "removed": "{{name}} was removed.",
+            "lastManager": "The last manager of an association cannot leave. Please contact the hopps team.",
+            "removeError": "The manager could not be removed."
+        },
+        "presets": {
+            "title": "Category presets",
+            "description": "Category groups that apply in every organization of this association and its sub-associations, each for the whole organization. Admins there can hide preset categories and add their own as the extension rule allows. Every change applies in all organizations right away.",
+            "descriptionFlat": "Category groups that apply in every organization of this association, each for the whole organization. Admins there can hide preset categories and add their own as the extension rule allows. Every change applies in all organizations right away.",
+            "create": "Create preset",
+            "empty": "No presets yet.",
+            "fromAbove": "From the associations above",
+            "rule": "Rule: {{rule}}",
+            "edit": "Edit {{name}}",
+            "withdraw": "Withdraw {{name}}",
+            "withdrawTitle": "Withdraw preset?",
+            "withdrawDescription": "\"{{name}}\" stays in the organizations as their own group with all its categories; transactions keep their values. Organizations that join later do not get the group.",
+            "withdrawConfirm": "Withdraw",
+            "withdrawLocked": "Only {{verband}} can withdraw this preset.",
+            "withdrawn": "{{name}} was withdrawn.",
+            "withdrawValue": "Withdraw {{name}}",
+            "withdrawValueTitle": "Withdraw category?",
+            "withdrawValueDescription": "\"{{name}}\" stays in the organizations as their own, hidden category, with its subcategories; transactions keep it. Organizations that join later do not get it.",
+            "created": "Preset created",
+            "saved": "Preset saved",
+            "groupHint": "Preset by {{verband}}: categories can be added within its rule, and the rule can be made stricter. Everything else is set by {{verband}}.",
+            "valueHint": "Preset by {{verband}}: cannot be changed, moved or withdrawn here.",
+            "ruleHints": {
+                "NONE": "Organizations can only hide the preset categories.",
+                "CHILDREN_ONLY": "Organizations add their own subcategories below the top-level categories, but no new top-level ones.",
+                "FREE": "Organizations add their own top-level categories as well."
+            },
+            "modal": {
+                "createTitle": "New preset",
+                "editTitle": "Edit preset",
+                "subtitle": "Applies in every organization below, from the root bommel.",
+                "inheritedNotice": "{{verband}} sets this group. Name and required flag are set there; here categories can be added within its rule, and the rule can be made stricter for the organizations below.",
+                "ruleLooser": "Looser than the rule of {{verband}}",
+                "requiredHint": "Transactions in the organizations can only be confirmed once a category of this group is chosen.",
+                "addNone": "The rule of {{verband}} allows no additions.",
+                "valueExists": "\"{{name}}\" is already in this preset."
+            },
+            "reopen": {
+                "title": "Confirmed transactions affected",
+                "description_one": "{{count}} confirmed transaction in {{organizations}} has no value for the required group \"{{group}}\" yet. Saving resets it to draft so the category can be added.",
+                "description_other": "{{count}} confirmed transactions in {{organizations}} have no value for the required group \"{{group}}\" yet. Saving resets them to draft so the category can be added.",
+                "organizations_one": "{{count}} organization",
+                "organizations_other": "{{count}} organizations",
+                "confirm": "Save and reset to draft"
+            },
+            "errors": {
+                "nameTaken": "An association above or below already has a preset of this name.",
+                "valueTaken": "Another sub-association has already added a category of this name.",
+                "subcategoriesBelow": "Sub-associations have added subcategories under this category. It can't be moved under another category while they exist.",
+                "locked": "An association above presets this; it cannot be changed here.",
+                "invalid": "This cannot be saved: categories have at most two levels, and the rule can only get stricter than the one from above.",
+                "generic": "The preset could not be changed."
+            }
+        }
+    },
+    "pleoImport": {
+        "title": "Import Pleo export",
+        "intro": "Each expense of the export becomes a movement with a linked draft booking. Receipts are matched by the receipt number in their file name (e.g. 2600016.pdf). Nothing is confirmed automatically.",
+        "removeFile": "Remove {{name}}",
+        "start": "Import",
+        "csv": {
+            "title": "Pleo export (CSV)",
+            "drop": "Drop export_….csv here or choose it",
+            "choose": "Choose Pleo export",
+            "hint": "Expenses imported before are skipped. Without an export, you can only add receipts."
+        },
+        "group": {
+            "title": "Category group",
+            "none": "Don't take over categories",
+            "hint": "The export's \"Category\" column goes into this group when the group has a value of the same name.",
+            "noneAvailable": "No category group applies to this account's bommel. Import the Pleo categories under <link>Categories</link> first."
+        },
+        "receipts": {
+            "title": "Receipts",
+            "drop": "Drop receipts or ZIP archives here or choose them",
+            "choose": "Choose receipts",
+            "hint": "PDF, JPG, PNG or ZIP",
+            "selected_one": "{{count}} file, {{size}}",
+            "selected_other": "{{count}} files, {{size}}",
+            "clear": "Remove all",
+            "mergeHint": "Several files of one expense (e.g. 2600009a.pdf, 2600009b.pdf) are merged into one receipt."
+        },
+        "running": {
+            "export": "Importing export …",
+            "receipts": "Uploading receipts ({{done}} of {{total}}) …"
+        },
+        "error": {
+            "alreadyImported": "This file was already imported into the account \"{{account}}\".",
+            "notAPleoExport": "The file is no Pleo export, or the category group does not apply to this account.",
+            "generic": "The import failed. Please try again later."
+        },
+        "result": {
+            "confirmHint": "Import finished. All bookings are drafts and still need to be confirmed.",
+            "imported_one": "{{count}} expense imported",
+            "imported_other": "{{count}} expenses imported",
+            "duplicates_one": "{{count}} expense was imported before",
+            "duplicates_other": "{{count}} expenses were imported before",
+            "categorized_one": "{{count}} expense with a category",
+            "categorized_other": "{{count}} expenses with a category",
+            "uncategorized_one": "{{count}} expense without a category in the export",
+            "uncategorized_other": "{{count}} expenses without a category in the export",
+            "receipts_one": "{{count}} receipt linked ({{files}} files)",
+            "receipts_other": "{{count}} receipts linked ({{files}} files)",
+            "unknownCategories": "Not found in the category group: {{categories}}. These expenses stay without a category.",
+            "errors_one": "{{count}} row not imported:",
+            "errors_other": "{{count}} rows not imported:",
+            "errorRow": "Row {{row}}",
+            "uploadFailed_one": "Upload failed (file too large?): {{files}}",
+            "uploadFailed_other": "Upload failed (files too large?): {{files}}",
+            "viewTransactions": "View movements"
+        },
+        "skipped": {
+            "NO_EXPENSE_one": "No expense with this receipt number: {{files}}",
+            "NO_EXPENSE_other": "No expenses with these receipt numbers: {{files}}",
+            "HAS_RECEIPT_one": "The booking has a receipt already: {{files}}",
+            "HAS_RECEIPT_other": "The bookings have a receipt already: {{files}}",
+            "NOT_DRAFT_one": "The booking is confirmed already: {{files}}",
+            "NOT_DRAFT_other": "The bookings are confirmed already: {{files}}",
+            "DUPLICATE_one": "This file was uploaded before: {{files}}",
+            "DUPLICATE_other": "These files were uploaded before: {{files}}",
+            "UNSUPPORTED_TYPE_one": "No PDF, JPG or PNG: {{files}}",
+            "UNSUPPORTED_TYPE_other": "No PDF, JPG or PNG: {{files}}",
+            "TOO_LARGE_one": "Too large: {{files}}",
+            "TOO_LARGE_other": "Too large: {{files}}",
+            "UNREADABLE_one": "Unreadable: {{files}}",
+            "UNREADABLE_other": "Unreadable: {{files}}"
         }
     }
 }

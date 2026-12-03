@@ -188,6 +188,28 @@
         }
     },
     "organization": {
+        "unassigned": {
+            "title": "Pas encore rattaché à une organisation",
+            "description": "Ce compte est connecté, mais n'appartient actuellement à aucune organisation. Que souhaitez-vous faire ?",
+            "signedInAs": "Connecté en tant que {{email}}",
+            "back": "Retour au choix",
+            "wait": {
+                "option": "Attendre une invitation",
+                "optionText": "Pour les personnes qui font partie d'une organisation existante. Une personne disposant des droits d'administration peut y inviter ce compte.",
+                "title": "Attendre une invitation",
+                "description": "Une personne disposant des droits d'administration dans l'organisation peut inviter ce compte comme membre. L'adresse e-mail de ce compte suffit :",
+                "noEmail": "L'adresse e-mail de ce compte suffit.",
+                "hint": "Il n'y a rien d'autre à faire ici. Dès que l'invitation existe, « Vérifier à nouveau » ouvre l'organisation.",
+                "check": "Vérifier à nouveau",
+                "checking": "Vérification …",
+                "notYet": "Il n'y a pas encore d'invitation pour ce compte."
+            },
+            "create": {
+                "option": "Créer sa propre organisation",
+                "optionText": "Pour les personnes qui mettent en place hopps pour une nouvelle organisation. Une nouvelle organisation vide est créée.",
+                "description": "Une nouvelle organisation vide est créée ici. Ce compte en devient le propriétaire."
+            }
+        },
         "registration": {
             "organizationEmail": "E-mail de l'organisation (facultatif)",
             "step": "Étape {{current}} sur {{total}}",
@@ -325,7 +347,6 @@
                     "emailInvalid": "Veuillez saisir une adresse e-mail valide",
                     "submit": "Ajouter",
                     "success": "Utilisateur ajouté",
-                    "duplicate": "Cette adresse e-mail est déjà utilisée.",
                     "error": "L'utilisateur n'a pas pu être ajouté."
                 }
             }
@@ -1333,8 +1354,8 @@
     },
     "bankAccounts": {
         "form": {
-            "createTitle": "Créer un compte bancaire",
-            "editTitle": "Modifier le compte bancaire",
+            "createTitle": "Créer un compte",
+            "editTitle": "Modifier le compte",
             "name": "Nom du compte",
             "namePlaceholder": "p. ex. Compte du club",
             "iban": "IBAN",
@@ -1574,7 +1595,7 @@
         "balance": "Solde",
         "open": "ouvert",
         "allMatched": "rapprochés",
-        "addAccount": "Ajouter un compte bancaire",
+        "addAccount": "Ajouter banque/caisse/PayPal",
         "accounts": "Comptes",
         "accountsExpand": "Afficher les détails",
         "accountsCollapse": "Masquer les détails",
@@ -1663,7 +1684,6 @@
             "otherStatus_other": "{{count}} opérations ont un autre statut."
         },
         "form": {
-            "subtitle": "Données de base du compte",
             "bankPlaceholder": "p. ex. Sparkasse",
             "create": "Créer"
         },
@@ -1737,7 +1757,27 @@
         "firstAccount": {
             "title": "Créez d'abord un compte bancaire",
             "text": "Les relevés bancaires sont toujours rattachés à un compte. Dès qu’un compte existe, vous pouvez importer et rapprocher les opérations.",
-            "action": "Ajouter un compte bancaire"
+            "action": "Ajouter banque/caisse/PayPal"
+        },
+        "accountType": {
+            "subtitle": "De quel type de compte s’agit-il ? Cela détermine comment ses opérations sont importées.",
+            "soon": "Bientôt",
+            "bank": {
+                "title": "Compte bancaire",
+                "text": "Compte courant ou d’épargne. Les opérations proviennent d’un relevé CSV."
+            },
+            "pleo": {
+                "title": "Pleo",
+                "text": "Cartes d’entreprise Pleo. L’export des dépenses est importé avec les justificatifs, chaque dépense devient un brouillon d’écriture."
+            },
+            "cash": {
+                "title": "Caisse",
+                "text": "Caisse pour les recettes et dépenses en espèces."
+            },
+            "paypal": {
+                "title": "PayPal",
+                "text": "Compte PayPal avec paiements entrants et sortants."
+            }
         }
     },
     "bankMatch": {

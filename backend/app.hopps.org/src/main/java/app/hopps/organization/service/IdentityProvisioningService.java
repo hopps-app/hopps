@@ -27,18 +27,22 @@ public interface IdentityProvisioningService {
 
     /**
      * Provisions an invited user: creates an account without credentials, assigns the given role and asks the identity
-     * provider to send an invitation the person uses to set their own password. Sets the identity provider's user id
-     * and status on the given member.
+     * provider to send an invitation the person uses to set their own password. An account that exists for the email
+     * already is linked instead; one that was never used gets the invitation too, so its person can set a password.
+     * Sets the identity provider's user id and status on the given member:
+     * {@link app.hopps.member.domain.MemberStatus#INVITED} if the email went out,
+     * {@link app.hopps.member.domain.MemberStatus#INVITATION_FAILED} if not. A set-password link for the inviting admin
+     * is never made for an account that existed already.
      *
      * @param member
      *            the member to provision; its email becomes the username
      * @param roleName
      *            the role to assign, created on the fly if the provider doesn't have it yet
      *
-     * @return whether this call created the account. False when an account for that email already existed and was
-     *         linked instead — only an account created by this call may be removed again if persisting fails.
+     * @return whether the account was created, and whether hopps has to tell the person itself because the provider
+     *         linked an account they use already and sent nothing
      */
-    boolean inviteMember(Member member, String roleName);
+    InvitationResult inviteMember(Member member, String roleName);
 
     /**
      * Deletes a previously provisioned user again. Used to undo an invitation when persisting the member afterwards
@@ -48,4 +52,16 @@ public interface IdentityProvisioningService {
      *            the identity provider's user id, as set on the member by {@link #createOwner} or {@link #inviteMember}
      */
     void deleteUser(String identityId);
+
+    /**
+     * Deletes an account that was provisioned for an invitation, as long as it was never used: no password set and no
+     * linked login at another provider. Used after an invitation moved to a corrected email address, so the account for
+     * the wrong address does not stay behind. Failures are logged, not thrown.
+     *
+     * @param identityId
+     *            the identity provider's user id of the account for the old address
+     *
+     * @return whether the account was deleted
+     */
+    boolean deleteUnusedUser(String identityId);
 }

@@ -7,6 +7,7 @@ import app.hopps.bommel.domain.TreeSearchBommel;
 import app.hopps.document.audit.DocumentAuditor;
 import app.hopps.document.domain.Document;
 import app.hopps.document.domain.DocumentStatus;
+import app.hopps.member.domain.Member;
 import app.hopps.organization.domain.Organization;
 import app.hopps.transaction.audit.TransactionAuditor;
 import app.hopps.transaction.domain.Transaction;
@@ -15,8 +16,11 @@ import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.InternalServerErrorException;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.util.Collection;
@@ -28,6 +32,7 @@ import java.util.Set;
 
 @ApplicationScoped
 public class BommelRepository implements PanacheRepository<Bommel> {
+    public static final String BOMMEL_NOT_FOUND = "Bommel not found";
 
     @Inject
     TransactionAuditor transactionAuditor;
@@ -57,6 +62,24 @@ public class BommelRepository implements PanacheRepository<Bommel> {
             }
         }
         return result;
+    }
+
+    /**
+     * Clears the member as responsible person of every bommel of the organization, e.g. when they leave it. Bommels of
+     * other organizations keep them.
+     * <p>
+     * The bommels are changed as entities instead of with a bulk update: a bulk update would bypass bommels already
+     * loaded in this transaction (the organization's root bommel always is), and these would then still point to the
+     * member, which fails when the member is deleted in the same transaction.
+     */
+    public void clearResponsibleMember(Member member, Organization organization) {
+        Bommel root = organization.getRootBommel();
+        if (root == null || root.id == null) {
+            return;
+        }
+        Set<Long> bommelIds = getSelfAndDescendantIds(List.of(root.id));
+        list("responsibleMember = ?1 and id in ?2", member, bommelIds)
+                .forEach(bommel -> bommel.setResponsibleMember(null));
     }
 
     /**
@@ -118,6 +141,49 @@ public class BommelRepository implements PanacheRepository<Bommel> {
         }
 
         return possibleCycleBommels;
+    }
+
+    /**
+     * Loads a bommel that is to be assigned to something of the given organization (a transaction, a document). Bommels
+     * of another organization are treated like unknown ones, so a stale or foreign id never links data across
+     * organizations.
+     *
+     * @throws BadRequestException
+     *             (400) if there is no such bommel in the organization
+     */
+    public Bommel findInOrganization(long bommelId, Organization organization) {
+        Bommel bommel = findById(bommelId);
+        if (bommel == null || !getOrganization(bommel).getId().equals(organization.getId())) {
+            throw new BadRequestException("Bommel " + bommelId + " not found");
+        }
+        return bommel;
+    }
+
+    /**
+     * Loads a bommel named by an id in the request path. A bommel of another organization is answered like one that
+     * does not exist, so the answer never tells whether a foreign id exists.
+     *
+     * @param organization
+     *            the organization of the request; null (no organization) finds nothing
+     *
+     * @throws NotFoundException
+     *             (404) if there is no such bommel in the organization
+     */
+    public Bommel findInOrganizationOrNotFound(long bommelId, Organization organization) {
+        Bommel bommel = findById(bommelId);
+        if (bommel == null || organization == null
+                || !getOrganization(bommel).getId().equals(organization.getId())) {
+            throw bommelNotFound();
+        }
+        return bommel;
+    }
+
+    /** The 404 (text/plain {@value #BOMMEL_NOT_FOUND}) for a bommel that is unknown or of another organization. */
+    public static NotFoundException bommelNotFound() {
+        return new NotFoundException(Response.status(Response.Status.NOT_FOUND)
+                .entity(BOMMEL_NOT_FOUND)
+                .type(MediaType.TEXT_PLAIN)
+                .build());
     }
 
     public Optional<Bommel> getRootBommel(long orgId) {
@@ -225,6 +291,12 @@ public class BommelRepository implements PanacheRepository<Bommel> {
                     .forEach(account -> account.setBommel(bommel.getParent()));
         }
 
+        // The parent's children cascade PERSIST: while that collection still holds the bommel, the flush would quietly
+        // undo the removal. getChildren() loads the collection first if it is not loaded yet (one query), so the
+        // bommel is taken out in every case, whether or not something earlier (e.g. the organization lookup) loaded it.
+        if (bommel.getParent() != null && bommel.getParent().getChildren() != null) {
+            bommel.getParent().getChildren().remove(bommel);
+        }
         delete(bommel);
     }
 

@@ -117,6 +117,62 @@ export class Client {
     }
 
     /**
+     * Search organizations without an association
+     * @param limit (optional) How many organizations to return at most, 1 to 50; values outside are clamped
+     * @param q (optional) Text the name or slug has to contain; empty for all
+     * @return The first matches and the number of all matches
+     */
+    searchAdminOrganizationsWithoutVerband(limit: number | undefined, q: string | undefined): Promise<AdminOrganizationSearchResult> {
+        let url_ = this.baseUrl + "/admin/organizations/without-verband?";
+        if (limit === null)
+            throw new globalThis.Error("The parameter 'limit' cannot be null.");
+        else if (limit !== undefined)
+            url_ += "limit=" + encodeURIComponent("" + limit) + "&";
+        if (q === null)
+            throw new globalThis.Error("The parameter 'q' cannot be null.");
+        else if (q !== undefined)
+            url_ += "q=" + encodeURIComponent("" + q) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processSearchAdminOrganizationsWithoutVerband(_response);
+        });
+    }
+
+    protected processSearchAdminOrganizationsWithoutVerband(response: Response): Promise<AdminOrganizationSearchResult> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = AdminOrganizationSearchResult.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not an admin", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AdminOrganizationSearchResult>(null as any);
+    }
+
+    /**
      * Get organization detail
      * @param id The organization id
      * @return Organization detail
@@ -817,6 +873,478 @@ export class Client {
         } else if (status === 404) {
             return response.text().then((_responseText) => {
             return throwException("Template not found", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * List associations
+     * @return The associations, possibly none
+     */
+    listAdminVerbaende(): Promise<AdminVerbandRow[]> {
+        let url_ = this.baseUrl + "/admin/verbaende";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processListAdminVerbaende(_response);
+        });
+    }
+
+    protected processListAdminVerbaende(response: Response): Promise<AdminVerbandRow[]> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(AdminVerbandRow.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not an admin", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AdminVerbandRow[]>(null as any);
+    }
+
+    /**
+     * Create an association
+     * @return Association created
+     */
+    createAdminVerband(body: AdminVerbandInput): Promise<AdminVerbandDetail> {
+        let url_ = this.baseUrl + "/admin/verbaende";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processCreateAdminVerband(_response);
+        });
+    }
+
+    protected processCreateAdminVerband(response: Response): Promise<AdminVerbandDetail> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = AdminVerbandDetail.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Name missing or longer than 255 characters, the slug is not made of lowercase letters, digits and hyphens or is reserved (mine), or there is no association with the parent\'s slug", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not an admin", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("Slug already exists (conflictingFields contains slug)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AdminVerbandDetail>(null as any);
+    }
+
+    /**
+     * Rename or move an association
+     * @param slug Unique short name of the association
+     * @return Association changed
+     */
+    updateAdminVerband(slug: string, body: AdminVerbandUpdateInput): Promise<AdminVerbandDetail> {
+        let url_ = this.baseUrl + "/admin/verbaende/{slug}";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateAdminVerband(_response);
+        });
+    }
+
+    protected processUpdateAdminVerband(response: Response): Promise<AdminVerbandDetail> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = AdminVerbandDetail.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Name missing or longer than 255 characters, no association with the parent\'s slug, or the parent is the association itself or one below it", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not an admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("A category preset of the association or one below it has the name of one that applies at the new place (code PRESET_NAME_TAKEN); nothing was changed", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AdminVerbandDetail>(null as any);
+    }
+
+    /**
+     * Get an association
+     * @param slug Unique short name of the association
+     * @return The association
+     */
+    getAdminVerband(slug: string): Promise<AdminVerbandDetail> {
+        let url_ = this.baseUrl + "/admin/verbaende/{slug}";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetAdminVerband(_response);
+        });
+    }
+
+    protected processGetAdminVerband(response: Response): Promise<AdminVerbandDetail> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = AdminVerbandDetail.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not an admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AdminVerbandDetail>(null as any);
+    }
+
+    /**
+     * Appoint a manager
+     * @param slug Unique short name of the association
+     * @return Manager appointed
+     */
+    appointAdminVerbandManager(slug: string, body: NewManagerInput): Promise<VerbandManagerResponse> {
+        let url_ = this.baseUrl + "/admin/verbaende/{slug}/managers";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processAppointAdminVerbandManager(_response);
+        });
+    }
+
+    protected processAppointAdminVerbandManager(response: Response): Promise<VerbandManagerResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = VerbandManagerResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A name is missing or the email is invalid", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not an admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The person manages the association already (code ALREADY_MANAGER), or their address changed while the invitation went out (code INVITATION_CHANGED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandManagerResponse>(null as any);
+    }
+
+    /**
+     * Remove a manager
+     * @param memberId Member id of the manager to remove
+     * @param slug Unique short name of the association
+     * @return Manager removed
+     */
+    removeAdminVerbandManager(memberId: number, slug: string): Promise<void> {
+        let url_ = this.baseUrl + "/admin/verbaende/{slug}/managers/{memberId}";
+        if (memberId === undefined || memberId === null)
+            throw new globalThis.Error("The parameter 'memberId' must be defined.");
+        url_ = url_.replace("{memberId}", encodeURIComponent("" + memberId));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processRemoveAdminVerbandManager(_response);
+        });
+    }
+
+    protected processRemoveAdminVerbandManager(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not an admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug, or the person is not appointed for it", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * Detach an organization
+     * @param organizationId Id of the organization, as in /admin/organizations
+     * @param slug Unique short name of the association
+     * @param newOwnerMemberId Member id of the member who becomes the organization's owner
+     * @return Organization detached
+     */
+    detachAdminVerbandOrganization(organizationId: number, slug: string, newOwnerMemberId: number): Promise<void> {
+        let url_ = this.baseUrl + "/admin/verbaende/{slug}/organizations/{organizationId}?";
+        if (organizationId === undefined || organizationId === null)
+            throw new globalThis.Error("The parameter 'organizationId' must be defined.");
+        url_ = url_.replace("{organizationId}", encodeURIComponent("" + organizationId));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        if (newOwnerMemberId === undefined || newOwnerMemberId === null)
+            throw new globalThis.Error("The parameter 'newOwnerMemberId' must be defined and cannot be null.");
+        else
+            url_ += "newOwnerMemberId=" + encodeURIComponent("" + newOwnerMemberId) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processDetachAdminVerbandOrganization(_response);
+        });
+    }
+
+    protected processDetachAdminVerbandOrganization(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("No new owner given, the person is no member of the organization, or their membership is not active yet (code OWNER_NOT_ACTIVE)", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not an admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug, or the organization does not belong to it", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * Attach an organization
+     * @param organizationId Id of the organization, as in /admin/organizations
+     * @param slug Unique short name of the association
+     * @return Organization attached
+     */
+    attachAdminVerbandOrganization(organizationId: number, slug: string): Promise<void> {
+        let url_ = this.baseUrl + "/admin/verbaende/{slug}/organizations/{organizationId}";
+        if (organizationId === undefined || organizationId === null)
+            throw new globalThis.Error("The parameter 'organizationId' must be defined.");
+        url_ = url_.replace("{organizationId}", encodeURIComponent("" + organizationId));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "POST",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processAttachAdminVerbandOrganization(_response);
+        });
+    }
+
+    protected processAttachAdminVerbandOrganization(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not an admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug, or no organization with that id", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The organization belongs to another association (code ALREADY_IN_VERBAND)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -2466,6 +2994,147 @@ export class Client {
     }
 
     /**
+     * Import a Pleo expense export
+     * @param accountId Pleo account ID
+     * @param categoryGroupId (optional) Category group the export's "Category" column fills; omit for none
+     * @param file (optional) 
+     * @return Export imported
+     */
+    importPleoExport(accountId: number, categoryGroupId: number | undefined, file: FileParameter | undefined): Promise<PleoImportResponse> {
+        let url_ = this.baseUrl + "/bankaccounts/{accountId}/pleo/import?";
+        if (accountId === undefined || accountId === null)
+            throw new globalThis.Error("The parameter 'accountId' must be defined.");
+        url_ = url_.replace("{accountId}", encodeURIComponent("" + accountId));
+        if (categoryGroupId === null)
+            throw new globalThis.Error("The parameter 'categoryGroupId' cannot be null.");
+        else if (categoryGroupId !== undefined)
+            url_ += "categoryGroupId=" + encodeURIComponent("" + categoryGroupId) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = new FormData();
+        if (file === null || file === undefined)
+            throw new globalThis.Error("The parameter 'file' cannot be null.");
+        else
+            content_.append("file", file.data, file.fileName ? file.fileName : "file");
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processImportPleoExport(_response);
+        });
+    }
+
+    protected processImportPleoExport(response: Response): Promise<PleoImportResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = PleoImportResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("No Pleo account, no Pleo export, or the category group does not apply to the account\'s bommel", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Allowed", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("Account or category group not found", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The file was already imported into another account (code FILE_ALREADY_IMPORTED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<PleoImportResponse>(null as any);
+    }
+
+    /**
+     * Attach receipts to Pleo expenses
+     * @param accountId Pleo account ID
+     * @param files (optional) 
+     * @return Receipts attached as far as possible
+     */
+    attachPleoReceipts(accountId: number, files: FileParameter[] | undefined): Promise<PleoReceiptsResponse> {
+        let url_ = this.baseUrl + "/bankaccounts/{accountId}/pleo/receipts";
+        if (accountId === undefined || accountId === null)
+            throw new globalThis.Error("The parameter 'accountId' must be defined.");
+        url_ = url_.replace("{accountId}", encodeURIComponent("" + accountId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = new FormData();
+        if (files === null || files === undefined)
+            throw new globalThis.Error("The parameter 'files' cannot be null.");
+        else
+            files.forEach(item_ => content_.append("files", item_.data, item_.fileName ? item_.fileName : "files") );
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processAttachPleoReceipts(_response);
+        });
+    }
+
+    protected processAttachPleoReceipts(response: Response): Promise<PleoReceiptsResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = PleoReceiptsResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("No Pleo account or no files", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Allowed", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("Account not found", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<PleoReceiptsResponse>(null as any);
+    }
+
+    /**
      * Update a bank account
      * @param id Bank account ID
      * @return Bank account updated
@@ -2787,7 +3456,7 @@ export class Client {
             });
         } else if (status === 400) {
             return response.text().then((_responseText) => {
-            return throwException("Bommel has no parent, cannot create root-bommel", status, _responseText, _headers);
+            return throwException("<li>Bommel has no parent, cannot create root-bommel <li>Parent bommel not found in the organization of the request <li>Responsible member is not a member of the organization of the request", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -2851,7 +3520,7 @@ export class Client {
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
-            return throwException("<li>Bommel not found <li>New parent bommel not found", status, _responseText, _headers);
+            return throwException("<li>Bommel not found <li>New parent bommel not found (also if it belongs to another organization)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -2953,7 +3622,7 @@ export class Client {
             });
         } else if (status === 400) {
             return response.text().then((_responseText) => {
-            return throwException("Bad Request", status, _responseText, _headers);
+            return throwException("Responsible member is not a member of the organization of the request", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -3360,6 +4029,10 @@ export class Client {
             return response.text().then((_responseText) => {
             return throwException("Not Allowed", status, _responseText, _headers);
             });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The extension rule of the preset group does not allow the file\'s new categories (code EXTENSION_NOT_ALLOWED)", status, _responseText, _headers);
+            });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
@@ -3590,6 +4263,10 @@ export class Client {
             return response.text().then((_responseText) => {
             return throwException("Group not found", status, _responseText, _headers);
             });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The group is preset (code PRESET_LOCKED)", status, _responseText, _headers);
+            });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
@@ -3638,6 +4315,10 @@ export class Client {
         } else if (status === 404) {
             return response.text().then((_responseText) => {
             return throwException("Group not found", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The group is preset (code PRESET_LOCKED)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -3698,6 +4379,71 @@ export class Client {
             });
         }
         return Promise.resolve<CategoryGroupExport>(null as any);
+    }
+
+    /**
+     * Preset a category group
+     * @return Group preset or released
+     */
+    setCategoryGroupPreset(id: number, body: CategoryGroupPresetRequest): Promise<CategoryGroupResponse> {
+        let url_ = this.baseUrl + "/category-groups/{id}/preset";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processSetCategoryGroupPreset(_response);
+        });
+    }
+
+    protected processSetCategoryGroupPreset(response: Response): Promise<CategoryGroupResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = CategoryGroupResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Bad Request", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Authorized", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Allowed", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("Group not found", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The group is preset by an association (code PRESET_LOCKED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<CategoryGroupResponse>(null as any);
     }
 
     /**
@@ -3952,6 +4698,10 @@ export class Client {
             return response.text().then((_responseText) => {
             return throwException("Group not found", status, _responseText, _headers);
             });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The extension rule of the preset group does not allow these values here (code EXTENSION_NOT_ALLOWED)", status, _responseText, _headers);
+            });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
@@ -4018,7 +4768,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("A mandatory group would be left without any value that can be chosen", status, _responseText, _headers);
+            return throwException("A mandatory group would be left without any value that can be chosen; the value is preset (code PRESET_LOCKED); or the extension rule does not allow the new place (code EXTENSION_NOT_ALLOWED)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -4072,12 +4822,84 @@ export class Client {
             return response.text().then((_responseText) => {
             return throwException("Group or value not found", status, _responseText, _headers);
             });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The value is preset, or holds preset values (code PRESET_LOCKED); or its children would move to the top level, which the extension rule does not allow (code EXTENSION_NOT_ALLOWED)", status, _responseText, _headers);
+            });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
             });
         }
         return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * Preset a category
+     * @return Category preset or released
+     */
+    setCategoryGroupValuePreset(id: number, valueId: number, body: CategoryGroupValuePresetRequest): Promise<CategoryGroupValueResponse> {
+        let url_ = this.baseUrl + "/category-groups/{id}/values/{valueId}/preset";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (valueId === undefined || valueId === null)
+            throw new globalThis.Error("The parameter 'valueId' must be defined.");
+        url_ = url_.replace("{valueId}", encodeURIComponent("" + valueId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processSetCategoryGroupValuePreset(_response);
+        });
+    }
+
+    protected processSetCategoryGroupValuePreset(response: Response): Promise<CategoryGroupValueResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = CategoryGroupValueResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The group is not preset", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Authorized", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Allowed", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("Group or value not found", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The group is preset by an association (code PRESET_LOCKED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<CategoryGroupValueResponse>(null as any);
     }
 
     /**
@@ -4247,6 +5069,10 @@ export class Client {
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
             result200 = DocumentResponse.fromJS(resultData200);
             return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The bommel does not exist in the document\'s organization", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -4991,6 +5817,263 @@ export class Client {
     }
 
     /**
+     * Update my profile
+     * @return Profile updated
+     */
+    updateMyProfile(body: MemberProfileInput): Promise<MyProfileResponse> {
+        let url_ = this.baseUrl + "/member/me";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateMyProfile(_response);
+        });
+    }
+
+    protected processUpdateMyProfile(response: Response): Promise<MyProfileResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MyProfileResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A name is blank, or the phone number is too long or contains other characters than digits, spaces and + ( ) / . -", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not a member of any organization (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<MyProfileResponse>(null as any);
+    }
+
+    /**
+     * Get my profile
+     * @return The current user's profile
+     */
+    getMyProfile(): Promise<MyProfileResponse> {
+        let url_ = this.baseUrl + "/member/me";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetMyProfile(_response);
+        });
+    }
+
+    protected processGetMyProfile(response: Response): Promise<MyProfileResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MyProfileResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not a member of any organization (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<MyProfileResponse>(null as any);
+    }
+
+    /**
+     * Select my current organization
+     * @return Selection stored
+     */
+    setMyCurrentOrganization(body: CurrentOrganizationInput): Promise<void> {
+        let url_ = this.baseUrl + "/member/me/current-organization";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processSetMyCurrentOrganization(_response);
+        });
+    }
+
+    protected processSetMyCurrentOrganization(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The body is missing or the slug is blank", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The user has no access to that organization (code ORGANIZATION_NOT_ACCESSIBLE)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * List my organizations
+     * @return The organizations of the current user
+     */
+    getMyOrganizations(): Promise<MyOrganizationResponse[]> {
+        let url_ = this.baseUrl + "/member/me/organizations";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetMyOrganizations(_response);
+        });
+    }
+
+    protected processGetMyOrganizations(response: Response): Promise<MyOrganizationResponse[]> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(MyOrganizationResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No member is linked to this account (code NO_ORGANIZATION_ACCESS), or the requested organization is not accessible (code ORGANIZATION_NOT_ACCESSIBLE)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<MyOrganizationResponse[]>(null as any);
+    }
+
+    /**
+     * Leave an organization
+     * @param slug The slug of the organization to leave
+     * @return Membership ended
+     */
+    leaveMyOrganization(slug: string): Promise<void> {
+        let url_ = this.baseUrl + "/member/me/organizations/{slug}";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processLeaveMyOrganization(_response);
+        });
+    }
+
+    protected processLeaveMyOrganization(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No member is linked to this account (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("The user has no membership in an organization with that slug", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The user is the last owner of an organization without an association (code LAST_OWNER)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
      * Validates the member input
      * @return Validation successful
      */
@@ -5086,7 +6169,7 @@ export class Client {
             let result400: any = null;
             let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
             result400 = ValidationResult.fromJS(resultData400);
-            return throwException("Validation of fields failed", status, _responseText, _headers, result400);
+            return throwException("Validation of fields failed, or the ALTCHA challenge is missing, invalid, expired or already used (code ALTCHA_FAILED)", status, _responseText, _headers, result400);
             });
         } else if (status === 403) {
             return response.text().then((_responseText) => {
@@ -5205,7 +6288,7 @@ export class Client {
             });
         } else if (status === 403) {
             return response.text().then((_responseText) => {
-            return throwException("User is not a member of any organization (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            return throwException("User may act in no organization, or has none selected (code NO_ORGANIZATION_ACCESS), or the prefix names one they may not act in (code ORGANIZATION_NOT_ACCESSIBLE)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -5263,7 +6346,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("Slug already exists, or the user is already assigned to an organization", status, _responseText, _headers);
+            return throwException("Slug already exists", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -5401,7 +6484,7 @@ export class Client {
      * Add a member to my organization
      * @return Member added to the organization
      */
-    addOrganizationMember(body: NewMemberInput): Promise<Member> {
+    addOrganizationMember(body: NewMemberInput): Promise<OrganizationMemberResponse> {
         let url_ = this.baseUrl + "/organization/my/members";
         url_ = url_.replace(/[?&]$/, "");
 
@@ -5421,19 +6504,19 @@ export class Client {
         });
     }
 
-    protected processAddOrganizationMember(response: Response): Promise<Member> {
+    protected processAddOrganizationMember(response: Response): Promise<OrganizationMemberResponse> {
         const status = response.status;
         let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
         if (status === 201) {
             return response.text().then((_responseText) => {
             let result201: any = null;
             let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result201 = Member.fromJS(resultData201);
+            result201 = OrganizationMemberResponse.fromJS(resultData201);
             return result201;
             });
         } else if (status === 400) {
             return response.text().then((_responseText) => {
-            return throwException("Validation of fields failed", status, _responseText, _headers);
+            return throwException("Validation of fields failed, or a role that cannot be given (also the owner role in an organization of an association, whose managers act as its owners)", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -5441,7 +6524,7 @@ export class Client {
             });
         } else if (status === 403) {
             return response.text().then((_responseText) => {
-            return throwException("The current user may not manage members", status, _responseText, _headers);
+            return throwException("The current user may not manage members, or not owners when the owner role was given", status, _responseText, _headers);
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
@@ -5449,14 +6532,80 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("A member with that email already exists", status, _responseText, _headers);
+            return throwException("The person already belongs to the organization (code ALREADY_MEMBER), or their address changed while the invitation went out (code INVITATION_CHANGED)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
             });
         }
-        return Promise.resolve<Member>(null as any);
+        return Promise.resolve<OrganizationMemberResponse>(null as any);
+    }
+
+    /**
+     * Correct a member's details
+     * @param memberId Id of the member to correct
+     * @return Member corrected, or the invitation of the corrected address
+     */
+    updateOrganizationMember(memberId: number, body: MemberUpdateInput): Promise<OrganizationMemberResponse> {
+        let url_ = this.baseUrl + "/organization/my/members/{memberId}";
+        if (memberId === undefined || memberId === null)
+            throw new globalThis.Error("The parameter 'memberId' must be defined.");
+        url_ = url_.replace("{memberId}", encodeURIComponent("" + memberId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateOrganizationMember(_response);
+        });
+    }
+
+    protected processUpdateOrganizationMember(response: Response): Promise<OrganizationMemberResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = OrganizationMemberResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A name is blank or the email is invalid", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The current user may not manage members, or not owners when an owner\'s invitation gets a new address", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No member with that id in the current user\'s organization", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The email belongs to a member of the organization (code ALREADY_MEMBER), or the member works in the organization already and keeps their email, or their name would change while the installation has several organizations, as only the person changes it then (code NAME_MANAGED_BY_PERSON), or the invitation changed while it was corrected (code INVITATION_CHANGED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<OrganizationMemberResponse>(null as any);
     }
 
     /**
@@ -5495,7 +6644,7 @@ export class Client {
             });
         } else if (status === 403) {
             return response.text().then((_responseText) => {
-            return throwException("The current user may not manage members", status, _responseText, _headers);
+            return throwException("The current user may not manage members, or not owners when the member is one", status, _responseText, _headers);
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
@@ -5503,7 +6652,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The member to remove is the current user or the owner", status, _responseText, _headers);
+            return throwException("The member to remove is the current user, or the last owner of an organization without an association (code LAST_OWNER)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -5511,6 +6660,72 @@ export class Client {
             });
         }
         return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * Change a member's role
+     * @param memberId Id of the member whose role changes
+     * @return Role changed; the member with the new role
+     */
+    changeOrganizationMemberRole(memberId: number, body: MemberRoleInput): Promise<OrganizationMemberResponse> {
+        let url_ = this.baseUrl + "/organization/my/members/{memberId}/role";
+        if (memberId === undefined || memberId === null)
+            throw new globalThis.Error("The parameter 'memberId' must be defined.");
+        url_ = url_.replace("{memberId}", encodeURIComponent("" + memberId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processChangeOrganizationMemberRole(_response);
+        });
+    }
+
+    protected processChangeOrganizationMemberRole(response: Response): Promise<OrganizationMemberResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = OrganizationMemberResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("No role, or a role that cannot be given, was given (also the owner role in an organization of an association, whose managers act as its owners)", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The current user may not manage roles, or not owners when an owner is involved", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No member with that id in the current user\'s organization", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The member is the current user, or the last owner of an organization without an association, who stays an owner (code LAST_OWNER)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<OrganizationMemberResponse>(null as any);
     }
 
     /**
@@ -5571,6 +6786,52 @@ export class Client {
     }
 
     /**
+     * Get who reaches my organization through its association
+     * @return The association and its managers, or none
+     */
+    getMyVerbandAccess(): Promise<VerbandAccessResponse> {
+        let url_ = this.baseUrl + "/organization/my/verband-access";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetMyVerbandAccess(_response);
+        });
+    }
+
+    protected processGetMyVerbandAccess(response: Response): Promise<VerbandAccessResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = VerbandAccessResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User may act in no organization (code NO_ORGANIZATION_ACCESS), or the prefix names one they may not act in (code ORGANIZATION_NOT_ACCESSIBLE)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandAccessResponse>(null as any);
+    }
+
+    /**
      * Validates the organization input
      * @return Validation successful
      */
@@ -5610,6 +6871,14 @@ export class Client {
             let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
             result400 = ValidationResult.fromJS(resultData400);
             return throwException("Validation failed", status, _responseText, _headers, result400);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Authorized", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Allowed", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -5658,7 +6927,7 @@ export class Client {
             });
         } else if (status === 403) {
             return response.text().then((_responseText) => {
-            return throwException("User is not a member of any organization", status, _responseText, _headers);
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
@@ -5676,7 +6945,7 @@ export class Client {
      * Get organization members
      * @return Members retrieved successfully
      */
-    members(slug: string): Promise<Member[]> {
+    members(slug: string): Promise<OrganizationMemberResponse[]> {
         let url_ = this.baseUrl + "/organization/{slug}/members";
         if (slug === undefined || slug === null)
             throw new globalThis.Error("The parameter 'slug' must be defined.");
@@ -5695,7 +6964,7 @@ export class Client {
         });
     }
 
-    protected processMembers(response: Response): Promise<Member[]> {
+    protected processMembers(response: Response): Promise<OrganizationMemberResponse[]> {
         const status = response.status;
         let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
         if (status === 200) {
@@ -5705,7 +6974,7 @@ export class Client {
             if (Array.isArray(resultData200)) {
                 result200 = [] as any;
                 for (let item of resultData200)
-                    result200!.push(Member.fromJS(item));
+                    result200!.push(OrganizationMemberResponse.fromJS(item));
             }
             else {
                 result200 = null as any;
@@ -5718,7 +6987,7 @@ export class Client {
             });
         } else if (status === 403) {
             return response.text().then((_responseText) => {
-            return throwException("User is not a member of any organization", status, _responseText, _headers);
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
@@ -5729,7 +6998,7 @@ export class Client {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
             });
         }
-        return Promise.resolve<Member[]>(null as any);
+        return Promise.resolve<OrganizationMemberResponse[]>(null as any);
     }
 
     /**
@@ -5783,7 +7052,7 @@ export class Client {
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
-            return throwException("Organization or root bommel not found", status, _responseText, _headers);
+            return throwException("Not the organization of the request, or it has no root bommel", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -5791,6 +7060,44 @@ export class Client {
             });
         }
         return Promise.resolve<TreeSearchBommel[]>(null as any);
+    }
+
+    /**
+     * Get a spam-protection challenge
+     * @return A new challenge
+     */
+    challenge(): Promise<Challenge> {
+        let url_ = this.baseUrl + "/public/altcha/challenge";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processChallenge(_response);
+        });
+    }
+
+    protected processChallenge(response: Response): Promise<Challenge> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = Challenge.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<Challenge>(null as any);
     }
 
     /**
@@ -5996,7 +7303,7 @@ export class Client {
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
-            return throwException("Bommel not found", status, _responseText, _headers);
+            return throwException("Bommel not found in the organization of the request", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6052,6 +7359,10 @@ export class Client {
         } else if (status === 403) {
             return response.text().then((_responseText) => {
             return throwException("User not authorized", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("Not the organization of the request", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6122,6 +7433,10 @@ export class Client {
         } else if (status === 403) {
             return response.text().then((_responseText) => {
             return throwException("User not authorized", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("Not the organization of the request", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6285,7 +7600,7 @@ export class Client {
             });
         } else if (status === 400) {
             return response.text().then((_responseText) => {
-            return throwException("Invalid input", status, _responseText, _headers);
+            return throwException("Invalid input, or the bommel does not exist in the organization", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -6431,6 +7746,10 @@ export class Client {
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
             result200 = TransactionResponse.fromJS(resultData200);
             return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The bommel does not exist in the transaction\'s organization", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -6837,6 +8156,957 @@ export class Client {
         }
         return Promise.resolve<UploadLinkResponse>(null as any);
     }
+
+    /**
+     * List my associations
+     * @return The associations, possibly none
+     */
+    getMyVerbaende(): Promise<MyVerbandResponse[]> {
+        let url_ = this.baseUrl + "/verbaende/mine";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetMyVerbaende(_response);
+        });
+    }
+
+    protected processGetMyVerbaende(response: Response): Promise<MyVerbandResponse[]> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(MyVerbandResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<MyVerbandResponse[]>(null as any);
+    }
+
+    /**
+     * Get an association's overview
+     * @param slug Unique short name of the association
+     * @return The overview
+     */
+    getVerband(slug: string): Promise<VerbandOverviewResponse> {
+        let url_ = this.baseUrl + "/verbaende/{slug}";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetVerband(_response);
+        });
+    }
+
+    protected processGetVerband(response: Response): Promise<VerbandOverviewResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = VerbandOverviewResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandOverviewResponse>(null as any);
+    }
+
+    /**
+     * List an association's category presets
+     * @param slug Unique short name of the association
+     * @return The presets, possibly none
+     */
+    getVerbandCategoryGroups(slug: string): Promise<VerbandCategoryGroupResponse[]> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetVerbandCategoryGroups(_response);
+        });
+    }
+
+    protected processGetVerbandCategoryGroups(response: Response): Promise<VerbandCategoryGroupResponse[]> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(VerbandCategoryGroupResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandCategoryGroupResponse[]>(null as any);
+    }
+
+    /**
+     * Create a category preset
+     * @param slug Unique short name of the association
+     * @return Preset created
+     */
+    createVerbandCategoryGroup(slug: string, body: VerbandCategoryGroupCreateRequest): Promise<VerbandCategoryGroupResponse> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processCreateVerbandCategoryGroup(_response);
+        });
+    }
+
+    protected processCreateVerbandCategoryGroup(response: Response): Promise<VerbandCategoryGroupResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = VerbandCategoryGroupResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Name missing, or the categories are nested deeper than two levels", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("A preset of that name applies above or below already (code PRESET_NAME_TAKEN), or confirmed transactions would be reset to draft (code REOPEN_CONFIRMATION_REQUIRED, with affectedCount and organizationCount)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandCategoryGroupResponse>(null as any);
+    }
+
+    /**
+     * Withdraw a category preset
+     * @param id Id of the preset
+     * @param slug Unique short name of the association
+     * @return Preset withdrawn
+     */
+    withdrawVerbandCategoryGroup(id: number, slug: string): Promise<void> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processWithdrawVerbandCategoryGroup(_response);
+        });
+    }
+
+    protected processWithdrawVerbandCategoryGroup(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The preset comes from an association above (code PRESET_LOCKED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * Change a category preset
+     * @param id Id of the preset
+     * @param slug Unique short name of the association
+     * @return Preset changed
+     */
+    updateVerbandCategoryGroup(id: number, slug: string, body: VerbandCategoryGroupUpdateRequest): Promise<VerbandCategoryGroupResponse> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateVerbandCategoryGroup(_response);
+        });
+    }
+
+    protected processUpdateVerbandCategoryGroup(response: Response): Promise<VerbandCategoryGroupResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = VerbandCategoryGroupResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Name or rule missing, or the rule would be looser than the one from above", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("Name or mandatory flag of a preset from above (code PRESET_LOCKED), a taken name (code PRESET_NAME_TAKEN), or confirmed transactions would be reset to draft (code REOPEN_CONFIRMATION_REQUIRED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandCategoryGroupResponse>(null as any);
+    }
+
+    /**
+     * Preview the re-draft impact of a preset
+     * @param id Id of the preset
+     * @param slug Unique short name of the association
+     * @return Impact preview
+     */
+    getVerbandCategoryGroupImpact(id: number, slug: string, body: VerbandCategoryImpactRequest): Promise<VerbandCategoryImpactResponse> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups/{id}/impact";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetVerbandCategoryGroupImpact(_response);
+        });
+    }
+
+    protected processGetVerbandCategoryGroupImpact(response: Response): Promise<VerbandCategoryImpactResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = VerbandCategoryImpactResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Bad Request", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandCategoryImpactResponse>(null as any);
+    }
+
+    /**
+     * Add categories to a preset
+     * @param id Id of the preset
+     * @param slug Unique short name of the association
+     * @return Categories added
+     */
+    addVerbandCategoryValues(id: number, slug: string, body: VerbandCategoryValuesRequest): Promise<VerbandCategoryGroupResponse> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups/{id}/values";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processAddVerbandCategoryValues(_response);
+        });
+    }
+
+    protected processAddVerbandCategoryValues(response: Response): Promise<VerbandCategoryGroupResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = VerbandCategoryGroupResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The parent is no top-level category of the preset, or a category with subcategories would get a parent", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The rule from above does not allow the categories there (code EXTENSION_NOT_ALLOWED), the category exists already in this preset for another association in the hierarchy (code PRESET_VALUE_TAKEN), or a category that would get a parent has subcategories added by associations below (code PRESET_SUBCATEGORIES_BELOW)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandCategoryGroupResponse>(null as any);
+    }
+
+    /**
+     * Withdraw a preset category
+     * @param id Id of the preset
+     * @param slug Unique short name of the association
+     * @param valueId Id of the category
+     * @return Category withdrawn
+     */
+    withdrawVerbandCategoryValue(id: number, slug: string, valueId: number): Promise<void> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups/{id}/values/{valueId}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        if (valueId === undefined || valueId === null)
+            throw new globalThis.Error("The parameter 'valueId' must be defined.");
+        url_ = url_.replace("{valueId}", encodeURIComponent("" + valueId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processWithdrawVerbandCategoryValue(_response);
+        });
+    }
+
+    protected processWithdrawVerbandCategoryValue(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The category comes from an association above (code PRESET_LOCKED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * Move a preset category
+     * @param id Id of the preset
+     * @param slug Unique short name of the association
+     * @param valueId Id of the category
+     * @return Category changed
+     */
+    updateVerbandCategoryValue(id: number, slug: string, valueId: number, body: VerbandCategoryValueUpdateRequest): Promise<VerbandCategoryGroupResponse> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups/{id}/values/{valueId}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        if (valueId === undefined || valueId === null)
+            throw new globalThis.Error("The parameter 'valueId' must be defined.");
+        url_ = url_.replace("{valueId}", encodeURIComponent("" + valueId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateVerbandCategoryValue(_response);
+        });
+    }
+
+    protected processUpdateVerbandCategoryValue(response: Response): Promise<VerbandCategoryGroupResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = VerbandCategoryGroupResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The parent is no top-level category of the preset, or a category with subcategories would get a parent", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The category comes from an association above (code PRESET_LOCKED), the rule from above does not allow the new place (code EXTENSION_NOT_ALLOWED), or the category would get a parent while associations below have added subcategories under it (code PRESET_SUBCATEGORIES_BELOW)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandCategoryGroupResponse>(null as any);
+    }
+
+    /**
+     * List an association's managers
+     * @param slug Unique short name of the association
+     * @return The managers
+     */
+    getVerbandManagers(slug: string): Promise<VerbandManagerResponse[]> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/managers";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetVerbandManagers(_response);
+        });
+    }
+
+    protected processGetVerbandManagers(response: Response): Promise<VerbandManagerResponse[]> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(VerbandManagerResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandManagerResponse[]>(null as any);
+    }
+
+    /**
+     * Appoint a manager
+     * @param slug Unique short name of the association
+     * @return Manager appointed
+     */
+    appointVerbandManager(slug: string, body: NewManagerInput): Promise<VerbandManagerResponse> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/managers";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processAppointVerbandManager(_response);
+        });
+    }
+
+    protected processAppointVerbandManager(response: Response): Promise<VerbandManagerResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = VerbandManagerResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A name is missing or the email is invalid", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The person manages the association already (code ALREADY_MANAGER), or their address changed while the invitation went out (code INVITATION_CHANGED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandManagerResponse>(null as any);
+    }
+
+    /**
+     * Remove a manager
+     * @param memberId Member id of the manager to remove
+     * @param slug Unique short name of the association
+     * @return Manager removed
+     */
+    removeVerbandManager(memberId: number, slug: string): Promise<void> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/managers/{memberId}";
+        if (memberId === undefined || memberId === null)
+            throw new globalThis.Error("The parameter 'memberId' must be defined.");
+        url_ = url_.replace("{memberId}", encodeURIComponent("" + memberId));
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processRemoveVerbandManager(_response);
+        });
+    }
+
+    protected processRemoveVerbandManager(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or the person is not appointed for it", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The person is the association\'s last manager (code LAST_MANAGER)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * Create a sub-association
+     * @param slug Unique short name of the association
+     * @return Sub-association created
+     */
+    createUnterverband(slug: string, body: NewVerbandInput): Promise<VerbandRef> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/unterverbaende";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processCreateUnterverband(_response);
+        });
+    }
+
+    protected processCreateUnterverband(response: Response): Promise<VerbandRef> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = VerbandRef.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Name missing or longer than 255 characters, or the slug is not made of lowercase letters, digits and hyphens, or is reserved (mine)", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("Slug already exists (conflictingFields contains slug)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandRef>(null as any);
+    }
+
+    /**
+     * Create an organization in an association
+     * @param slug Unique short name of the association
+     * @return Organization created
+     */
+    createVerbandVerein(slug: string, body: OrganizationInput): Promise<VerbandVereinResponse> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/vereine";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processCreateVerbandVerein(_response);
+        });
+    }
+
+    protected processCreateVerbandVerein(response: Response): Promise<VerbandVereinResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = VerbandVereinResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Validation of fields failed, or the country is not supported", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("Slug already exists (conflictingFields contains slug)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandVereinResponse>(null as any);
+    }
 }
 
 /** An example of a valid address */
@@ -7140,6 +9410,77 @@ export interface IAdminOrganizationDetail {
     [key: string]: any;
 }
 
+/** An organization named by its id, name and slug */
+export class AdminOrganizationRef implements IAdminOrganizationRef {
+    /** Organization id */
+    id?: number;
+    /** Organization name */
+    name?: string;
+    /** URL-safe unique slug */
+    slug?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IAdminOrganizationRef) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.slug = _data["slug"];
+        }
+    }
+
+    static fromJS(data: any): AdminOrganizationRef {
+        data = typeof data === 'object' ? data : {};
+        let result = new AdminOrganizationRef();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["slug"] = this.slug;
+        return data;
+    }
+
+    clone(): AdminOrganizationRef {
+        const json = this.toJSON();
+        let result = new AdminOrganizationRef();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An organization named by its id, name and slug */
+export interface IAdminOrganizationRef {
+    /** Organization id */
+    id?: number;
+    /** Organization name */
+    name?: string;
+    /** URL-safe unique slug */
+    slug?: string;
+
+    [key: string]: any;
+}
+
 /** A single organization row for the admin overview table */
 export class AdminOrganizationRow implements IAdminOrganizationRow {
     /** Organization id */
@@ -7156,6 +9497,8 @@ export class AdminOrganizationRow implements IAdminOrganizationRow {
     lastActivityAt?: Date;
     /** When the organization was registered */
     createdAt?: Date;
+    /** Slug of the association the organization belongs to, or null if none */
+    verbandSlug?: string | undefined;
 
     [key: string]: any;
 
@@ -7181,6 +9524,7 @@ export class AdminOrganizationRow implements IAdminOrganizationRow {
             this.belegeCount = _data["belegeCount"];
             this.lastActivityAt = _data["lastActivityAt"] ? new Date(_data["lastActivityAt"].toString()) : undefined as any;
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
+            this.verbandSlug = _data["verbandSlug"];
         }
     }
 
@@ -7204,6 +9548,7 @@ export class AdminOrganizationRow implements IAdminOrganizationRow {
         data["belegeCount"] = this.belegeCount;
         data["lastActivityAt"] = this.lastActivityAt ? this.lastActivityAt.toISOString() : undefined as any;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
+        data["verbandSlug"] = this.verbandSlug;
         return data;
     }
 
@@ -7231,6 +9576,587 @@ export interface IAdminOrganizationRow {
     lastActivityAt?: Date;
     /** When the organization was registered */
     createdAt?: Date;
+    /** Slug of the association the organization belongs to, or null if none */
+    verbandSlug?: string | undefined;
+
+    [key: string]: any;
+}
+
+/** The first matches of an organization search and the number of all matches */
+export class AdminOrganizationSearchResult implements IAdminOrganizationSearchResult {
+    /** The first matching organizations, sorted by name */
+    organizations?: AdminOrganizationRef[];
+    /** How many organizations match in all */
+    total?: number;
+
+    [key: string]: any;
+
+    constructor(data?: IAdminOrganizationSearchResult) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["organizations"])) {
+                this.organizations = [] as any;
+                for (let item of _data["organizations"])
+                    this.organizations!.push(AdminOrganizationRef.fromJS(item));
+            }
+            this.total = _data["total"];
+        }
+    }
+
+    static fromJS(data: any): AdminOrganizationSearchResult {
+        data = typeof data === 'object' ? data : {};
+        let result = new AdminOrganizationSearchResult();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.organizations)) {
+            data["organizations"] = [];
+            for (let item of this.organizations)
+                data["organizations"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["total"] = this.total;
+        return data;
+    }
+
+    clone(): AdminOrganizationSearchResult {
+        const json = this.toJSON();
+        let result = new AdminOrganizationSearchResult();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The first matches of an organization search and the number of all matches */
+export interface IAdminOrganizationSearchResult {
+    /** The first matching organizations, sorted by name */
+    organizations?: AdminOrganizationRef[];
+    /** How many organizations match in all */
+    total?: number;
+
+    [key: string]: any;
+}
+
+/** An association with its place in the tree, its managers and its organizations */
+export class AdminVerbandDetail implements IAdminVerbandDetail {
+    /** Unique short name of the association */
+    slug?: string;
+    /** Name of the association */
+    name?: string;
+    /** The association above it, or null for a top-level association */
+    parent?: Parent | undefined;
+    /** The sub-associations directly below it, sorted by name */
+    unterverbaende?: VerbandRef[];
+    /** The people appointed as its managers, sorted by name; managers of the associations above it are not listed */
+    managers?: VerbandManagerResponse[];
+    /** The organizations that belong to it directly, sorted by name */
+    organizations?: AdminVerbandOrganization[];
+    /** When the association was created */
+    createdAt?: Date;
+
+    [key: string]: any;
+
+    constructor(data?: IAdminVerbandDetail) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.slug = _data["slug"];
+            this.name = _data["name"];
+            this.parent = _data["parent"] ? Parent.fromJS(_data["parent"]) : undefined as any;
+            if (Array.isArray(_data["unterverbaende"])) {
+                this.unterverbaende = [] as any;
+                for (let item of _data["unterverbaende"])
+                    this.unterverbaende!.push(VerbandRef.fromJS(item));
+            }
+            if (Array.isArray(_data["managers"])) {
+                this.managers = [] as any;
+                for (let item of _data["managers"])
+                    this.managers!.push(VerbandManagerResponse.fromJS(item));
+            }
+            if (Array.isArray(_data["organizations"])) {
+                this.organizations = [] as any;
+                for (let item of _data["organizations"])
+                    this.organizations!.push(AdminVerbandOrganization.fromJS(item));
+            }
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
+        }
+    }
+
+    static fromJS(data: any): AdminVerbandDetail {
+        data = typeof data === 'object' ? data : {};
+        let result = new AdminVerbandDetail();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["slug"] = this.slug;
+        data["name"] = this.name;
+        data["parent"] = this.parent ? this.parent.toJSON() : undefined as any;
+        if (Array.isArray(this.unterverbaende)) {
+            data["unterverbaende"] = [];
+            for (let item of this.unterverbaende)
+                data["unterverbaende"].push(item ? item.toJSON() : undefined as any);
+        }
+        if (Array.isArray(this.managers)) {
+            data["managers"] = [];
+            for (let item of this.managers)
+                data["managers"].push(item ? item.toJSON() : undefined as any);
+        }
+        if (Array.isArray(this.organizations)) {
+            data["organizations"] = [];
+            for (let item of this.organizations)
+                data["organizations"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
+        return data;
+    }
+
+    clone(): AdminVerbandDetail {
+        const json = this.toJSON();
+        let result = new AdminVerbandDetail();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An association with its place in the tree, its managers and its organizations */
+export interface IAdminVerbandDetail {
+    /** Unique short name of the association */
+    slug?: string;
+    /** Name of the association */
+    name?: string;
+    /** The association above it, or null for a top-level association */
+    parent?: Parent | undefined;
+    /** The sub-associations directly below it, sorted by name */
+    unterverbaende?: VerbandRef[];
+    /** The people appointed as its managers, sorted by name; managers of the associations above it are not listed */
+    managers?: VerbandManagerResponse[];
+    /** The organizations that belong to it directly, sorted by name */
+    organizations?: AdminVerbandOrganization[];
+    /** When the association was created */
+    createdAt?: Date;
+
+    [key: string]: any;
+}
+
+/** An association to create, at the top or below another association */
+export class AdminVerbandInput implements IAdminVerbandInput {
+    /** Name of the association */
+    name?: string;
+    /** Unique short name: lowercase letters, digits and hyphens */
+    slug?: string;
+    /** Slug of the association above it, or null for a top-level association */
+    parentSlug?: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IAdminVerbandInput) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.slug = _data["slug"];
+            this.parentSlug = _data["parentSlug"];
+        }
+    }
+
+    static fromJS(data: any): AdminVerbandInput {
+        data = typeof data === 'object' ? data : {};
+        let result = new AdminVerbandInput();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["slug"] = this.slug;
+        data["parentSlug"] = this.parentSlug;
+        return data;
+    }
+
+    clone(): AdminVerbandInput {
+        const json = this.toJSON();
+        let result = new AdminVerbandInput();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An association to create, at the top or below another association */
+export interface IAdminVerbandInput {
+    /** Name of the association */
+    name?: string;
+    /** Unique short name: lowercase letters, digits and hyphens */
+    slug?: string;
+    /** Slug of the association above it, or null for a top-level association */
+    parentSlug?: string | undefined;
+
+    [key: string]: any;
+}
+
+/** An active member of an organization, who can become its owner when it leaves its association */
+export class AdminVerbandMember implements IAdminVerbandMember {
+    /** Member id, to pass as newOwnerMemberId */
+    id?: number;
+    /** First name */
+    firstName?: string;
+    /** Last name */
+    lastName?: string;
+    /** Email address */
+    email?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IAdminVerbandMember) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.firstName = _data["firstName"];
+            this.lastName = _data["lastName"];
+            this.email = _data["email"];
+        }
+    }
+
+    static fromJS(data: any): AdminVerbandMember {
+        data = typeof data === 'object' ? data : {};
+        let result = new AdminVerbandMember();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["firstName"] = this.firstName;
+        data["lastName"] = this.lastName;
+        data["email"] = this.email;
+        return data;
+    }
+
+    clone(): AdminVerbandMember {
+        const json = this.toJSON();
+        let result = new AdminVerbandMember();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An active member of an organization, who can become its owner when it leaves its association */
+export interface IAdminVerbandMember {
+    /** Member id, to pass as newOwnerMemberId */
+    id?: number;
+    /** First name */
+    firstName?: string;
+    /** Last name */
+    lastName?: string;
+    /** Email address */
+    email?: string;
+
+    [key: string]: any;
+}
+
+/** An organization that belongs to an association */
+export class AdminVerbandOrganization implements IAdminVerbandOrganization {
+    /** Organization id, as in /admin/organizations */
+    id?: number;
+    /** Unique short name of the organization */
+    slug?: string;
+    /** Name of the organization */
+    name?: string;
+    /** The members who work in the organization (their membership is active), sorted by name: those who can become its owner when it leaves the association */
+    ownerCandidates?: AdminVerbandMember[];
+
+    [key: string]: any;
+
+    constructor(data?: IAdminVerbandOrganization) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.slug = _data["slug"];
+            this.name = _data["name"];
+            if (Array.isArray(_data["ownerCandidates"])) {
+                this.ownerCandidates = [] as any;
+                for (let item of _data["ownerCandidates"])
+                    this.ownerCandidates!.push(AdminVerbandMember.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): AdminVerbandOrganization {
+        data = typeof data === 'object' ? data : {};
+        let result = new AdminVerbandOrganization();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["slug"] = this.slug;
+        data["name"] = this.name;
+        if (Array.isArray(this.ownerCandidates)) {
+            data["ownerCandidates"] = [];
+            for (let item of this.ownerCandidates)
+                data["ownerCandidates"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+
+    clone(): AdminVerbandOrganization {
+        const json = this.toJSON();
+        let result = new AdminVerbandOrganization();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An organization that belongs to an association */
+export interface IAdminVerbandOrganization {
+    /** Organization id, as in /admin/organizations */
+    id?: number;
+    /** Unique short name of the organization */
+    slug?: string;
+    /** Name of the organization */
+    name?: string;
+    /** The members who work in the organization (their membership is active), sorted by name: those who can become its owner when it leaves the association */
+    ownerCandidates?: AdminVerbandMember[];
+
+    [key: string]: any;
+}
+
+/** One association in the platform admin's list */
+export class AdminVerbandRow implements IAdminVerbandRow {
+    /** Unique short name of the association */
+    slug?: string;
+    /** Name of the association */
+    name?: string;
+    /** Slug of the association above it, or null for a top-level association */
+    parentSlug?: string | undefined;
+    /** How many organizations belong to it directly */
+    organizationCount?: number;
+    /** How many people are appointed as its managers (those of the associations above it not counted) */
+    managerCount?: number;
+    /** When the association was created */
+    createdAt?: Date;
+
+    [key: string]: any;
+
+    constructor(data?: IAdminVerbandRow) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.slug = _data["slug"];
+            this.name = _data["name"];
+            this.parentSlug = _data["parentSlug"];
+            this.organizationCount = _data["organizationCount"];
+            this.managerCount = _data["managerCount"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
+        }
+    }
+
+    static fromJS(data: any): AdminVerbandRow {
+        data = typeof data === 'object' ? data : {};
+        let result = new AdminVerbandRow();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["slug"] = this.slug;
+        data["name"] = this.name;
+        data["parentSlug"] = this.parentSlug;
+        data["organizationCount"] = this.organizationCount;
+        data["managerCount"] = this.managerCount;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
+        return data;
+    }
+
+    clone(): AdminVerbandRow {
+        const json = this.toJSON();
+        let result = new AdminVerbandRow();
+        result.init(json);
+        return result;
+    }
+}
+
+/** One association in the platform admin's list */
+export interface IAdminVerbandRow {
+    /** Unique short name of the association */
+    slug?: string;
+    /** Name of the association */
+    name?: string;
+    /** Slug of the association above it, or null for a top-level association */
+    parentSlug?: string | undefined;
+    /** How many organizations belong to it directly */
+    organizationCount?: number;
+    /** How many people are appointed as its managers (those of the associations above it not counted) */
+    managerCount?: number;
+    /** When the association was created */
+    createdAt?: Date;
+
+    [key: string]: any;
+}
+
+/** The new name and place of an association; its slug stays */
+export class AdminVerbandUpdateInput implements IAdminVerbandUpdateInput {
+    /** Name of the association */
+    name?: string;
+    /** Slug of the association to move it below, or null to make it a top-level association. Never the association itself or one below it. */
+    parentSlug?: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IAdminVerbandUpdateInput) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.parentSlug = _data["parentSlug"];
+        }
+    }
+
+    static fromJS(data: any): AdminVerbandUpdateInput {
+        data = typeof data === 'object' ? data : {};
+        let result = new AdminVerbandUpdateInput();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["parentSlug"] = this.parentSlug;
+        return data;
+    }
+
+    clone(): AdminVerbandUpdateInput {
+        const json = this.toJSON();
+        let result = new AdminVerbandUpdateInput();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The new name and place of an association; its slug stays */
+export interface IAdminVerbandUpdateInput {
+    /** Name of the association */
+    name?: string;
+    /** Slug of the association to move it below, or null to make it a top-level association. Never the association itself or one below it. */
+    parentSlug?: string | undefined;
 
     [key: string]: any;
 }
@@ -7366,6 +10292,7 @@ export class BankAccountResponse implements IBankAccountResponse {
     color?: string;
     defaultSchemaId?: number;
     defaultSchemaName?: string;
+    categoryGroupId?: number;
     archived?: boolean;
     archivedAt?: Date;
     deletable?: boolean;
@@ -7410,6 +10337,7 @@ export class BankAccountResponse implements IBankAccountResponse {
             this.color = _data["color"];
             this.defaultSchemaId = _data["defaultSchemaId"];
             this.defaultSchemaName = _data["defaultSchemaName"];
+            this.categoryGroupId = _data["categoryGroupId"];
             this.archived = _data["archived"];
             this.archivedAt = _data["archivedAt"] ? new Date(_data["archivedAt"].toString()) : undefined as any;
             this.deletable = _data["deletable"];
@@ -7452,6 +10380,7 @@ export class BankAccountResponse implements IBankAccountResponse {
         data["color"] = this.color;
         data["defaultSchemaId"] = this.defaultSchemaId;
         data["defaultSchemaName"] = this.defaultSchemaName;
+        data["categoryGroupId"] = this.categoryGroupId;
         data["archived"] = this.archived;
         data["archivedAt"] = this.archivedAt ? this.archivedAt.toISOString() : undefined as any;
         data["deletable"] = this.deletable;
@@ -7490,6 +10419,7 @@ export interface IBankAccountResponse {
     color?: string;
     defaultSchemaId?: number;
     defaultSchemaName?: string;
+    categoryGroupId?: number;
     archived?: boolean;
     archivedAt?: Date;
     deletable?: boolean;
@@ -7501,7 +10431,7 @@ export interface IBankAccountResponse {
     [key: string]: any;
 }
 
-export type BankAccountType = "BANK" | "PAYPAL";
+export type BankAccountType = "BANK" | "PAYPAL" | "PLEO";
 
 export class BankAccountUpdateRequest implements IBankAccountUpdateRequest {
     name?: string;
@@ -8555,6 +11485,7 @@ export class Bommel implements IBommel {
     id?: number;
     name?: string;
     emoji?: string;
+    /** The member responsible for this bommel, a member of its organization. Sent and returned as a reference with only the id, e.g. {"id": 15}; the member list has their details. */
     responsibleMember?: Member;
     organization?: Organization;
     parent?: Bommel;
@@ -8619,6 +11550,7 @@ export interface IBommel {
     id?: number;
     name?: string;
     emoji?: string;
+    /** The member responsible for this bommel, a member of its organization. Sent and returned as a reference with only the id, e.g. {"id": 15}; the member list has their details. */
     responsibleMember?: Member;
     organization?: Organization;
     parent?: Bommel;
@@ -8785,6 +11717,9 @@ export class CategoryGroup implements ICategoryGroup {
     id?: number;
     name!: string;
     required?: boolean;
+    preset?: boolean;
+    presetSource?: PresetSource;
+    extensionRule!: ExtensionRule;
 
     [key: string]: any;
 
@@ -8806,6 +11741,9 @@ export class CategoryGroup implements ICategoryGroup {
             this.id = _data["id"];
             this.name = _data["name"];
             this.required = _data["required"];
+            this.preset = _data["preset"];
+            this.presetSource = _data["presetSource"];
+            this.extensionRule = _data["extensionRule"];
         }
     }
 
@@ -8825,6 +11763,9 @@ export class CategoryGroup implements ICategoryGroup {
         data["id"] = this.id;
         data["name"] = this.name;
         data["required"] = this.required;
+        data["preset"] = this.preset;
+        data["presetSource"] = this.presetSource;
+        data["extensionRule"] = this.extensionRule;
         return data;
     }
 
@@ -8841,6 +11782,9 @@ export interface ICategoryGroup {
     id?: number;
     name: string;
     required?: boolean;
+    preset?: boolean;
+    presetSource?: PresetSource;
+    extensionRule: ExtensionRule;
 
     [key: string]: any;
 }
@@ -9186,6 +12130,71 @@ export interface ICategoryGroupImportResponse {
     [key: string]: any;
 }
 
+/** Whether a category group is preset, and what may be added to it then */
+export class CategoryGroupPresetRequest implements ICategoryGroupPresetRequest {
+    /** True to preset the group, false to release it: then all of its categories become the organization's own and the rule goes back to FREE */
+    preset?: boolean;
+    /** What admins may add while the group is preset. Left out, the current rule stays. */
+    extensionRule?: ExtensionRule;
+
+    [key: string]: any;
+
+    constructor(data?: ICategoryGroupPresetRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.preset = _data["preset"];
+            this.extensionRule = _data["extensionRule"];
+        }
+    }
+
+    static fromJS(data: any): CategoryGroupPresetRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new CategoryGroupPresetRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["preset"] = this.preset;
+        data["extensionRule"] = this.extensionRule;
+        return data;
+    }
+
+    clone(): CategoryGroupPresetRequest {
+        const json = this.toJSON();
+        let result = new CategoryGroupPresetRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** Whether a category group is preset, and what may be added to it then */
+export interface ICategoryGroupPresetRequest {
+    /** True to preset the group, false to release it: then all of its categories become the organization's own and the rule goes back to FREE */
+    preset?: boolean;
+    /** What admins may add while the group is preset. Left out, the current rule stays. */
+    extensionRule?: ExtensionRule;
+
+    [key: string]: any;
+}
+
 export class CategoryGroupReportResponse implements ICategoryGroupReportResponse {
     groupId?: number;
     groupName?: string;
@@ -9371,6 +12380,14 @@ export class CategoryGroupResponse implements ICategoryGroupResponse {
     templateId?: number;
     /** The template or export file this group came from, or null. Importing a file with the same key extends this group. */
     sourceKey?: string;
+    /** Whether the group is preset: then only whoever preset it changes the group and its preset categories, others may hide them and add within the extension rule */
+    preset?: boolean;
+    /** Who preset the group, or null when it is no preset */
+    presetSource?: PresetSource;
+    /** What may be added to the group while it is preset */
+    extensionRule?: ExtensionRule;
+    /** For a group preset by an association (preset source VERBAND): the association's name, e.g. to say who it comes from; null otherwise */
+    presetVerbandName?: string;
 
     [key: string]: any;
 
@@ -9400,6 +12417,10 @@ export class CategoryGroupResponse implements ICategoryGroupResponse {
             this.valueCount = _data["valueCount"];
             this.templateId = _data["templateId"];
             this.sourceKey = _data["sourceKey"];
+            this.preset = _data["preset"];
+            this.presetSource = _data["presetSource"];
+            this.extensionRule = _data["extensionRule"];
+            this.presetVerbandName = _data["presetVerbandName"];
         }
     }
 
@@ -9427,6 +12448,10 @@ export class CategoryGroupResponse implements ICategoryGroupResponse {
         data["valueCount"] = this.valueCount;
         data["templateId"] = this.templateId;
         data["sourceKey"] = this.sourceKey;
+        data["preset"] = this.preset;
+        data["presetSource"] = this.presetSource;
+        data["extensionRule"] = this.extensionRule;
+        data["presetVerbandName"] = this.presetVerbandName;
         return data;
     }
 
@@ -9449,6 +12474,14 @@ export interface ICategoryGroupResponse {
     templateId?: number;
     /** The template or export file this group came from, or null. Importing a file with the same key extends this group. */
     sourceKey?: string;
+    /** Whether the group is preset: then only whoever preset it changes the group and its preset categories, others may hide them and add within the extension rule */
+    preset?: boolean;
+    /** Who preset the group, or null when it is no preset */
+    presetSource?: PresetSource;
+    /** What may be added to the group while it is preset */
+    extensionRule?: ExtensionRule;
+    /** For a group preset by an association (preset source VERBAND): the association's name, e.g. to say who it comes from; null otherwise */
+    presetVerbandName?: string;
 
     [key: string]: any;
 }
@@ -9982,6 +13015,7 @@ export class CategoryGroupValue implements ICategoryGroupValue {
     sortIndex?: number;
     bookable?: boolean;
     hidden?: boolean;
+    preset?: boolean;
     parentHidden?: boolean;
     selectable?: boolean;
 
@@ -10007,6 +13041,7 @@ export class CategoryGroupValue implements ICategoryGroupValue {
             this.sortIndex = _data["sortIndex"];
             this.bookable = _data["bookable"];
             this.hidden = _data["hidden"];
+            this.preset = _data["preset"];
             this.parentHidden = _data["parentHidden"];
             this.selectable = _data["selectable"];
         }
@@ -10030,6 +13065,7 @@ export class CategoryGroupValue implements ICategoryGroupValue {
         data["sortIndex"] = this.sortIndex;
         data["bookable"] = this.bookable;
         data["hidden"] = this.hidden;
+        data["preset"] = this.preset;
         data["parentHidden"] = this.parentHidden;
         data["selectable"] = this.selectable;
         return data;
@@ -10050,6 +13086,7 @@ export interface ICategoryGroupValue {
     sortIndex?: number;
     bookable?: boolean;
     hidden?: boolean;
+    preset?: boolean;
     parentHidden?: boolean;
     selectable?: boolean;
 
@@ -10129,6 +13166,65 @@ export interface ICategoryGroupValueCreateRequest {
     [key: string]: any;
 }
 
+/** Whether a category is preset */
+export class CategoryGroupValuePresetRequest implements ICategoryGroupValuePresetRequest {
+    /** True to preset the category (its parent with it), false to release it (its children with it) */
+    preset?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: ICategoryGroupValuePresetRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.preset = _data["preset"];
+        }
+    }
+
+    static fromJS(data: any): CategoryGroupValuePresetRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new CategoryGroupValuePresetRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["preset"] = this.preset;
+        return data;
+    }
+
+    clone(): CategoryGroupValuePresetRequest {
+        const json = this.toJSON();
+        let result = new CategoryGroupValuePresetRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** Whether a category is preset */
+export interface ICategoryGroupValuePresetRequest {
+    /** True to preset the category (its parent with it), false to release it (its children with it) */
+    preset?: boolean;
+
+    [key: string]: any;
+}
+
 /** One allowed value of a category group */
 export class CategoryGroupValueResponse implements ICategoryGroupValueResponse {
     id?: number;
@@ -10148,6 +13244,8 @@ export class CategoryGroupValueResponse implements ICategoryGroupValueResponse {
     selectable?: boolean;
     /** Number of values below this one */
     childCount?: number;
+    /** Whether the category is preset: it can be hidden, but only whoever preset the group may change, move or delete it */
+    preset?: boolean;
 
     [key: string]: any;
 
@@ -10176,6 +13274,7 @@ export class CategoryGroupValueResponse implements ICategoryGroupValueResponse {
             this.parentHidden = _data["parentHidden"];
             this.selectable = _data["selectable"];
             this.childCount = _data["childCount"];
+            this.preset = _data["preset"];
         }
     }
 
@@ -10202,6 +13301,7 @@ export class CategoryGroupValueResponse implements ICategoryGroupValueResponse {
         data["parentHidden"] = this.parentHidden;
         data["selectable"] = this.selectable;
         data["childCount"] = this.childCount;
+        data["preset"] = this.preset;
         return data;
     }
 
@@ -10232,6 +13332,8 @@ export interface ICategoryGroupValueResponse {
     selectable?: boolean;
     /** Number of values below this one */
     childCount?: number;
+    /** Whether the category is preset: it can be hidden, but only whoever preset the group may change, move or delete it */
+    preset?: boolean;
 
     [key: string]: any;
 }
@@ -10384,6 +13486,79 @@ export interface ICategoryValueEntry {
     [key: string]: any;
 }
 
+/** An ALTCHA proof-of-work challenge (protocol version 2), solved by the altcha widget */
+export class Challenge implements IChallenge {
+    parameters?: { [key: string]: any; };
+    signature?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IChallenge) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (_data["parameters"]) {
+                this.parameters = {} as any;
+                for (let key in _data["parameters"]) {
+                    if (_data["parameters"].hasOwnProperty(key))
+                        (this.parameters as any)![key] = _data["parameters"][key];
+                }
+            }
+            this.signature = _data["signature"];
+        }
+    }
+
+    static fromJS(data: any): Challenge {
+        data = typeof data === 'object' ? data : {};
+        let result = new Challenge();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (this.parameters) {
+            data["parameters"] = {};
+            for (let key in this.parameters) {
+                if (this.parameters.hasOwnProperty(key))
+                    (data["parameters"] as any)[key] = (this.parameters as any)[key];
+            }
+        }
+        data["signature"] = this.signature;
+        return data;
+    }
+
+    clone(): Challenge {
+        const json = this.toJSON();
+        let result = new Challenge();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An ALTCHA proof-of-work challenge (protocol version 2), solved by the altcha widget */
+export interface IChallenge {
+    parameters?: { [key: string]: any; };
+    signature?: string;
+
+    [key: string]: any;
+}
+
 export class CsvPreviewResponse implements ICsvPreviewResponse {
     detectedEncoding?: string;
     detectedDelimiter?: string;
@@ -10496,6 +13671,65 @@ export interface ICsvPreviewResponse {
 }
 
 export type Currency = "EUR" | "CHF";
+
+/** The organization to select as the current one */
+export class CurrentOrganizationInput implements ICurrentOrganizationInput {
+    /** Slug of an organization the user is a member of */
+    slug!: string;
+
+    [key: string]: any;
+
+    constructor(data?: ICurrentOrganizationInput) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.slug = _data["slug"];
+        }
+    }
+
+    static fromJS(data: any): CurrentOrganizationInput {
+        data = typeof data === 'object' ? data : {};
+        let result = new CurrentOrganizationInput();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["slug"] = this.slug;
+        return data;
+    }
+
+    clone(): CurrentOrganizationInput {
+        const json = this.toJSON();
+        let result = new CurrentOrganizationInput();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The organization to select as the current one */
+export interface ICurrentOrganizationInput {
+    /** Slug of an organization the user is a member of */
+    slug: string;
+
+    [key: string]: any;
+}
 
 /** Time spent in the application on a single day, summed across members */
 export class DailyActivity implements IDailyActivity {
@@ -11273,6 +14507,9 @@ export interface IDocumentUpdateRequest {
     [key: string]: any;
 }
 
+/** What may be added to a preset category group: NONE (nothing, values can only be hidden), CHILDREN_ONLY (own subcategories, but no own top-level categories) or FREE (own top-level categories too) */
+export type ExtensionRule = "NONE" | "CHILDREN_ONLY" | "FREE";
+
 /** All-time breakdown of an organization's documents by extraction method */
 export class ExtractionBreakdownResponse implements IExtractionBreakdownResponse {
     /** Total documents counted — the sum of all per-source counts */
@@ -11756,9 +14993,11 @@ export class Member implements IMember {
     email!: string;
     /** Office held in the association, free text and optional */
     position?: string;
+    /** Phone number, optional */
+    phoneNumber?: string;
     /** Whether the member can log in, and how far their invitation got */
     readonly status!: MemberStatus;
-    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after adding a member whose invitation email could not be sent. */
+    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after inviting a new account whose invitation email could not be sent, and only on an installation with a single organization (tenancy mode single). */
     readonly setupLink?: string;
 
     [key: string]: any;
@@ -11783,6 +15022,7 @@ export class Member implements IMember {
             this.lastName = _data["lastName"];
             this.email = _data["email"];
             this.position = _data["position"];
+            this.phoneNumber = _data["phoneNumber"];
             (this as any).status = _data["status"];
             (this as any).setupLink = _data["setupLink"];
         }
@@ -11806,6 +15046,7 @@ export class Member implements IMember {
         data["lastName"] = this.lastName;
         data["email"] = this.email;
         data["position"] = this.position;
+        data["phoneNumber"] = this.phoneNumber;
         data["status"] = this.status;
         data["setupLink"] = this.setupLink;
         return data;
@@ -11829,15 +15070,198 @@ export interface IMember {
     email: string;
     /** Office held in the association, free text and optional */
     position?: string;
+    /** Phone number, optional */
+    phoneNumber?: string;
     /** Whether the member can log in, and how far their invitation got */
     status: MemberStatus;
-    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after adding a member whose invitation email could not be sent. */
+    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after inviting a new account whose invitation email could not be sent, and only on an installation with a single organization (tenancy mode single). */
     setupLink?: string;
 
     [key: string]: any;
 }
 
+export class MemberProfileInput implements IMemberProfileInput {
+    firstName?: string;
+    lastName?: string;
+    phoneNumber?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IMemberProfileInput) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.firstName = _data["firstName"];
+            this.lastName = _data["lastName"];
+            this.phoneNumber = _data["phoneNumber"];
+        }
+    }
+
+    static fromJS(data: any): MemberProfileInput {
+        data = typeof data === 'object' ? data : {};
+        let result = new MemberProfileInput();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["firstName"] = this.firstName;
+        data["lastName"] = this.lastName;
+        data["phoneNumber"] = this.phoneNumber;
+        return data;
+    }
+
+    clone(): MemberProfileInput {
+        const json = this.toJSON();
+        let result = new MemberProfileInput();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IMemberProfileInput {
+    firstName?: string;
+    lastName?: string;
+    phoneNumber?: string;
+
+    [key: string]: any;
+}
+
+export class MemberRoleInput implements IMemberRoleInput {
+    role?: Role;
+
+    [key: string]: any;
+
+    constructor(data?: IMemberRoleInput) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.role = _data["role"];
+        }
+    }
+
+    static fromJS(data: any): MemberRoleInput {
+        data = typeof data === 'object' ? data : {};
+        let result = new MemberRoleInput();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["role"] = this.role;
+        return data;
+    }
+
+    clone(): MemberRoleInput {
+        const json = this.toJSON();
+        let result = new MemberRoleInput();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IMemberRoleInput {
+    role?: Role;
+
+    [key: string]: any;
+}
+
 export type MemberStatus = "NO_ACCESS" | "INVITED" | "INVITATION_FAILED" | "ACTIVE";
+
+export class MemberUpdateInput implements IMemberUpdateInput {
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IMemberUpdateInput) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.firstName = _data["firstName"];
+            this.lastName = _data["lastName"];
+            this.email = _data["email"];
+        }
+    }
+
+    static fromJS(data: any): MemberUpdateInput {
+        data = typeof data === 'object' ? data : {};
+        let result = new MemberUpdateInput();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["firstName"] = this.firstName;
+        data["lastName"] = this.lastName;
+        data["email"] = this.email;
+        return data;
+    }
+
+    clone(): MemberUpdateInput {
+        const json = this.toJSON();
+        let result = new MemberUpdateInput();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IMemberUpdateInput {
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+
+    [key: string]: any;
+}
 
 export type Mode = "SINGLE" | "MULTI";
 
@@ -12050,11 +15474,346 @@ export interface IMonthlyUploadResponse {
     [key: string]: any;
 }
 
+/** An organization the current user may act in */
+export class MyOrganizationResponse implements IMyOrganizationResponse {
+    /** Unique slug of the organization, named in the path prefix /v/{slug} to act in it */
+    slug?: string;
+    /** Name of the organization */
+    name?: string;
+    /** The user's role in the organization; null if they are no member there and act in it as a manager of its association (see viaVerband) */
+    role?: string | undefined;
+    /** Whether this request acts in this organization */
+    current?: boolean;
+    /** Slug of the association the organization belongs to, if the user acts in it as a manager of that association (or of one above it) without being a member; null for a membership */
+    viaVerband?: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IMyOrganizationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.slug = _data["slug"];
+            this.name = _data["name"];
+            this.role = _data["role"];
+            this.current = _data["current"];
+            this.viaVerband = _data["viaVerband"];
+        }
+    }
+
+    static fromJS(data: any): MyOrganizationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MyOrganizationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["slug"] = this.slug;
+        data["name"] = this.name;
+        data["role"] = this.role;
+        data["current"] = this.current;
+        data["viaVerband"] = this.viaVerband;
+        return data;
+    }
+
+    clone(): MyOrganizationResponse {
+        const json = this.toJSON();
+        let result = new MyOrganizationResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An organization the current user may act in */
+export interface IMyOrganizationResponse {
+    /** Unique slug of the organization, named in the path prefix /v/{slug} to act in it */
+    slug?: string;
+    /** Name of the organization */
+    name?: string;
+    /** The user's role in the organization; null if they are no member there and act in it as a manager of its association (see viaVerband) */
+    role?: string | undefined;
+    /** Whether this request acts in this organization */
+    current?: boolean;
+    /** Slug of the association the organization belongs to, if the user acts in it as a manager of that association (or of one above it) without being a member; null for a membership */
+    viaVerband?: string | undefined;
+
+    [key: string]: any;
+}
+
+/** The current user's profile in their organization */
+export class MyProfileResponse implements IMyProfileResponse {
+    /** Member id */
+    id?: number;
+    /** First name */
+    firstName?: string;
+    /** Last name */
+    lastName?: string;
+    /** Email address, managed by the sign-in service */
+    email?: string;
+    /** Phone number, optional */
+    phoneNumber?: string;
+    /** Name of the organization */
+    organizationName?: string;
+    /** Role in the organization */
+    role?: Role;
+    /** What the role allows */
+    permissions?: Permission[];
+
+    [key: string]: any;
+
+    constructor(data?: IMyProfileResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.firstName = _data["firstName"];
+            this.lastName = _data["lastName"];
+            this.email = _data["email"];
+            this.phoneNumber = _data["phoneNumber"];
+            this.organizationName = _data["organizationName"];
+            this.role = _data["role"];
+            if (Array.isArray(_data["permissions"])) {
+                this.permissions = [] as any;
+                for (let item of _data["permissions"])
+                    this.permissions!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): MyProfileResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MyProfileResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["firstName"] = this.firstName;
+        data["lastName"] = this.lastName;
+        data["email"] = this.email;
+        data["phoneNumber"] = this.phoneNumber;
+        data["organizationName"] = this.organizationName;
+        data["role"] = this.role;
+        if (Array.isArray(this.permissions)) {
+            data["permissions"] = [];
+            for (let item of this.permissions)
+                data["permissions"].push(item);
+        }
+        return data;
+    }
+
+    clone(): MyProfileResponse {
+        const json = this.toJSON();
+        let result = new MyProfileResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The current user's profile in their organization */
+export interface IMyProfileResponse {
+    /** Member id */
+    id?: number;
+    /** First name */
+    firstName?: string;
+    /** Last name */
+    lastName?: string;
+    /** Email address, managed by the sign-in service */
+    email?: string;
+    /** Phone number, optional */
+    phoneNumber?: string;
+    /** Name of the organization */
+    organizationName?: string;
+    /** Role in the organization */
+    role?: Role;
+    /** What the role allows */
+    permissions?: Permission[];
+
+    [key: string]: any;
+}
+
+/** An association the current user manages, directly or through an association above it */
+export class MyVerbandResponse implements IMyVerbandResponse {
+    /** Unique short name of the association */
+    slug?: string;
+    /** Name of the association */
+    name?: string;
+    /** Slug of the association above it, or null for a top-level association */
+    parentSlug?: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IMyVerbandResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.slug = _data["slug"];
+            this.name = _data["name"];
+            this.parentSlug = _data["parentSlug"];
+        }
+    }
+
+    static fromJS(data: any): MyVerbandResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MyVerbandResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["slug"] = this.slug;
+        data["name"] = this.name;
+        data["parentSlug"] = this.parentSlug;
+        return data;
+    }
+
+    clone(): MyVerbandResponse {
+        const json = this.toJSON();
+        let result = new MyVerbandResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An association the current user manages, directly or through an association above it */
+export interface IMyVerbandResponse {
+    /** Unique short name of the association */
+    slug?: string;
+    /** Name of the association */
+    name?: string;
+    /** Slug of the association above it, or null for a top-level association */
+    parentSlug?: string | undefined;
+
+    [key: string]: any;
+}
+
+/** A person to appoint as a manager of an association */
+export class NewManagerInput implements INewManagerInput {
+    /** First name */
+    firstName?: string;
+    /** Last name */
+    lastName?: string;
+    /** Email address; an account with this address is reused */
+    email?: string;
+
+    [key: string]: any;
+
+    constructor(data?: INewManagerInput) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.firstName = _data["firstName"];
+            this.lastName = _data["lastName"];
+            this.email = _data["email"];
+        }
+    }
+
+    static fromJS(data: any): NewManagerInput {
+        data = typeof data === 'object' ? data : {};
+        let result = new NewManagerInput();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["firstName"] = this.firstName;
+        data["lastName"] = this.lastName;
+        data["email"] = this.email;
+        return data;
+    }
+
+    clone(): NewManagerInput {
+        const json = this.toJSON();
+        let result = new NewManagerInput();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A person to appoint as a manager of an association */
+export interface INewManagerInput {
+    /** First name */
+    firstName?: string;
+    /** Last name */
+    lastName?: string;
+    /** Email address; an account with this address is reused */
+    email?: string;
+
+    [key: string]: any;
+}
+
 export class NewMemberInput implements INewMemberInput {
     firstName?: string;
     lastName?: string;
     email?: string;
     position?: string;
+    role?: Role;
 
     [key: string]: any;
 
@@ -12077,6 +15836,7 @@ export class NewMemberInput implements INewMemberInput {
             this.lastName = _data["lastName"];
             this.email = _data["email"];
             this.position = _data["position"];
+            this.role = _data["role"];
         }
     }
 
@@ -12097,6 +15857,7 @@ export class NewMemberInput implements INewMemberInput {
         data["lastName"] = this.lastName;
         data["email"] = this.email;
         data["position"] = this.position;
+        data["role"] = this.role;
         return data;
     }
 
@@ -12113,6 +15874,7 @@ export interface INewMemberInput {
     lastName?: string;
     email?: string;
     position?: string;
+    role?: Role;
 
     [key: string]: any;
 }
@@ -12190,6 +15952,71 @@ export interface INewOrganizationInput {
     [key: string]: any;
 }
 
+/** A sub-association to create */
+export class NewVerbandInput implements INewVerbandInput {
+    /** Name of the sub-association */
+    name?: string;
+    /** Unique short name: lowercase letters, digits and hyphens */
+    slug?: string;
+
+    [key: string]: any;
+
+    constructor(data?: INewVerbandInput) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.slug = _data["slug"];
+        }
+    }
+
+    static fromJS(data: any): NewVerbandInput {
+        data = typeof data === 'object' ? data : {};
+        let result = new NewVerbandInput();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["slug"] = this.slug;
+        return data;
+    }
+
+    clone(): NewVerbandInput {
+        const json = this.toJSON();
+        let result = new NewVerbandInput();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A sub-association to create */
+export interface INewVerbandInput {
+    /** Name of the sub-association */
+    name?: string;
+    /** Unique short name: lowercase letters, digits and hyphens */
+    slug?: string;
+
+    [key: string]: any;
+}
+
 /** An example of a Hopps Organization, i.e. Verein */
 export class Organization implements IOrganization {
     id?: number;
@@ -12219,7 +16046,6 @@ export class Organization implements IOrganization {
     deletedAt?: Date;
     /** Whether a logo has been uploaded for this organization */
     hasLogo?: boolean;
-    members?: Member[];
 
     [key: string]: any;
 
@@ -12259,11 +16085,6 @@ export class Organization implements IOrganization {
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
             this.deletedAt = _data["deletedAt"] ? new Date(_data["deletedAt"].toString()) : undefined as any;
             this.hasLogo = _data["hasLogo"];
-            if (Array.isArray(_data["members"])) {
-                this.members = [] as any;
-                for (let item of _data["members"])
-                    this.members!.push(Member.fromJS(item));
-            }
         }
     }
 
@@ -12301,11 +16122,6 @@ export class Organization implements IOrganization {
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
         data["deletedAt"] = this.deletedAt ? this.deletedAt.toISOString() : undefined as any;
         data["hasLogo"] = this.hasLogo;
-        if (Array.isArray(this.members)) {
-            data["members"] = [];
-            for (let item of this.members)
-                data["members"].push(item ? item.toJSON() : undefined as any);
-        }
         return data;
     }
 
@@ -12346,7 +16162,6 @@ export interface IOrganization {
     deletedAt?: Date;
     /** Whether a logo has been uploaded for this organization */
     hasLogo?: boolean;
-    members?: Member[];
 
     [key: string]: any;
 }
@@ -12458,6 +16273,113 @@ export interface IOrganizationInput {
     phoneNumber?: string;
     autoAnalyzeDocuments?: boolean;
     currency?: Currency;
+
+    [key: string]: any;
+}
+
+/** A member of the current user's organization, with their role in it */
+export class OrganizationMemberResponse implements IOrganizationMemberResponse {
+    /** Member id, needed to remove the member or change their role */
+    id?: number;
+    /** First name; while the invitation is pending, the one the member was invited under */
+    firstName?: string;
+    /** Last name; while the invitation is pending, the one the member was invited under */
+    lastName?: string;
+    /** Email address; in lowercase while the invitation is pending */
+    email?: string;
+    /** Free-text office from older invitations; no longer asked for. Not shown while the invitation is pending */
+    position?: string;
+    /** Phone number the member entered on their profile. Not shown while the invitation is pending */
+    phoneNumber?: string;
+    /** How far the invitation to this organization got, ACTIVE once the member has worked in it */
+    status?: MemberStatus;
+    /** The member's role in the organization */
+    role?: Role;
+    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after inviting a new account whose invitation email could not be sent, and only on an installation with a single organization (tenancy mode single). */
+    setupLink?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IOrganizationMemberResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.firstName = _data["firstName"];
+            this.lastName = _data["lastName"];
+            this.email = _data["email"];
+            this.position = _data["position"];
+            this.phoneNumber = _data["phoneNumber"];
+            this.status = _data["status"];
+            this.role = _data["role"];
+            this.setupLink = _data["setupLink"];
+        }
+    }
+
+    static fromJS(data: any): OrganizationMemberResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new OrganizationMemberResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["firstName"] = this.firstName;
+        data["lastName"] = this.lastName;
+        data["email"] = this.email;
+        data["position"] = this.position;
+        data["phoneNumber"] = this.phoneNumber;
+        data["status"] = this.status;
+        data["role"] = this.role;
+        data["setupLink"] = this.setupLink;
+        return data;
+    }
+
+    clone(): OrganizationMemberResponse {
+        const json = this.toJSON();
+        let result = new OrganizationMemberResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A member of the current user's organization, with their role in it */
+export interface IOrganizationMemberResponse {
+    /** Member id, needed to remove the member or change their role */
+    id?: number;
+    /** First name; while the invitation is pending, the one the member was invited under */
+    firstName?: string;
+    /** Last name; while the invitation is pending, the one the member was invited under */
+    lastName?: string;
+    /** Email address; in lowercase while the invitation is pending */
+    email?: string;
+    /** Free-text office from older invitations; no longer asked for. Not shown while the invitation is pending */
+    position?: string;
+    /** Phone number the member entered on their profile. Not shown while the invitation is pending */
+    phoneNumber?: string;
+    /** How far the invitation to this organization got, ACTIVE once the member has worked in it */
+    status?: MemberStatus;
+    /** The member's role in the organization */
+    role?: Role;
+    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after inviting a new account whose invitation email could not be sent, and only on an installation with a single organization (tenancy mode single). */
+    setupLink?: string;
 
     [key: string]: any;
 }
@@ -12668,7 +16590,370 @@ export interface IPagedValuesResponse {
     [key: string]: any;
 }
 
-export type Permission = "MANAGE_MEMBERS";
+export type Permission = "VIEW_BOOKKEEPING" | "EDIT_BOOKKEEPING" | "MANAGE_ORGANIZATION" | "MANAGE_MEMBERS" | "MANAGE_ROLES" | "MANAGE_CATEGORIES" | "MANAGE_CATEGORY_PRESETS" | "MANAGE_OWNERS";
+
+/** Outcome of a Pleo export import */
+export class PleoImportResponse implements IPleoImportResponse {
+    /** The import record, e.g. to take it back */
+    importId?: number;
+    /** Rows in the file */
+    totalRows?: number;
+    /** Expenses imported, each as a movement with a linked draft booking */
+    importedRows?: number;
+    /** Expenses skipped because they were imported before */
+    duplicateRows?: number;
+    /** Rows that could not be imported */
+    errorRows?: number;
+    /** Imported expenses whose category was found in the chosen group */
+    categorizedRows?: number;
+    /** Imported expenses without a category in the export */
+    uncategorizedRows?: number;
+    /** Categories of the export that the chosen group has no bookable value for */
+    unknownCategories?: string[];
+    /** Imported expenses that name a receipt number, so a receipt file can be attached */
+    awaitingReceiptRows?: number;
+    /** Row errors as "row: message" */
+    errors?: string[];
+
+    [key: string]: any;
+
+    constructor(data?: IPleoImportResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.importId = _data["importId"];
+            this.totalRows = _data["totalRows"];
+            this.importedRows = _data["importedRows"];
+            this.duplicateRows = _data["duplicateRows"];
+            this.errorRows = _data["errorRows"];
+            this.categorizedRows = _data["categorizedRows"];
+            this.uncategorizedRows = _data["uncategorizedRows"];
+            if (Array.isArray(_data["unknownCategories"])) {
+                this.unknownCategories = [] as any;
+                for (let item of _data["unknownCategories"])
+                    this.unknownCategories!.push(item);
+            }
+            this.awaitingReceiptRows = _data["awaitingReceiptRows"];
+            if (Array.isArray(_data["errors"])) {
+                this.errors = [] as any;
+                for (let item of _data["errors"])
+                    this.errors!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): PleoImportResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new PleoImportResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["importId"] = this.importId;
+        data["totalRows"] = this.totalRows;
+        data["importedRows"] = this.importedRows;
+        data["duplicateRows"] = this.duplicateRows;
+        data["errorRows"] = this.errorRows;
+        data["categorizedRows"] = this.categorizedRows;
+        data["uncategorizedRows"] = this.uncategorizedRows;
+        if (Array.isArray(this.unknownCategories)) {
+            data["unknownCategories"] = [];
+            for (let item of this.unknownCategories)
+                data["unknownCategories"].push(item);
+        }
+        data["awaitingReceiptRows"] = this.awaitingReceiptRows;
+        if (Array.isArray(this.errors)) {
+            data["errors"] = [];
+            for (let item of this.errors)
+                data["errors"].push(item);
+        }
+        return data;
+    }
+
+    clone(): PleoImportResponse {
+        const json = this.toJSON();
+        let result = new PleoImportResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** Outcome of a Pleo export import */
+export interface IPleoImportResponse {
+    /** The import record, e.g. to take it back */
+    importId?: number;
+    /** Rows in the file */
+    totalRows?: number;
+    /** Expenses imported, each as a movement with a linked draft booking */
+    importedRows?: number;
+    /** Expenses skipped because they were imported before */
+    duplicateRows?: number;
+    /** Rows that could not be imported */
+    errorRows?: number;
+    /** Imported expenses whose category was found in the chosen group */
+    categorizedRows?: number;
+    /** Imported expenses without a category in the export */
+    uncategorizedRows?: number;
+    /** Categories of the export that the chosen group has no bookable value for */
+    unknownCategories?: string[];
+    /** Imported expenses that name a receipt number, so a receipt file can be attached */
+    awaitingReceiptRows?: number;
+    /** Row errors as "row: message" */
+    errors?: string[];
+
+    [key: string]: any;
+}
+
+/** A receipt created from one or more files and linked to a booking */
+export class PleoLinkedReceipt implements IPleoLinkedReceipt {
+    /** The expense's receipt number */
+    receiptNumber?: string;
+    /** The files the receipt was made of */
+    fileNames?: string[];
+    /** The booking it is linked to */
+    transactionId?: number;
+    /** The new receipt */
+    documentId?: number;
+
+    [key: string]: any;
+
+    constructor(data?: IPleoLinkedReceipt) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.receiptNumber = _data["receiptNumber"];
+            if (Array.isArray(_data["fileNames"])) {
+                this.fileNames = [] as any;
+                for (let item of _data["fileNames"])
+                    this.fileNames!.push(item);
+            }
+            this.transactionId = _data["transactionId"];
+            this.documentId = _data["documentId"];
+        }
+    }
+
+    static fromJS(data: any): PleoLinkedReceipt {
+        data = typeof data === 'object' ? data : {};
+        let result = new PleoLinkedReceipt();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["receiptNumber"] = this.receiptNumber;
+        if (Array.isArray(this.fileNames)) {
+            data["fileNames"] = [];
+            for (let item of this.fileNames)
+                data["fileNames"].push(item);
+        }
+        data["transactionId"] = this.transactionId;
+        data["documentId"] = this.documentId;
+        return data;
+    }
+
+    clone(): PleoLinkedReceipt {
+        const json = this.toJSON();
+        let result = new PleoLinkedReceipt();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A receipt created from one or more files and linked to a booking */
+export interface IPleoLinkedReceipt {
+    /** The expense's receipt number */
+    receiptNumber?: string;
+    /** The files the receipt was made of */
+    fileNames?: string[];
+    /** The booking it is linked to */
+    transactionId?: number;
+    /** The new receipt */
+    documentId?: number;
+
+    [key: string]: any;
+}
+
+/** Outcome of attaching receipt files to Pleo expenses */
+export class PleoReceiptsResponse implements IPleoReceiptsResponse {
+    /** Receipts created and linked to a booking */
+    linked?: PleoLinkedReceipt[];
+    /** Files not used, with the reason */
+    skipped?: PleoSkippedFile[];
+
+    [key: string]: any;
+
+    constructor(data?: IPleoReceiptsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["linked"])) {
+                this.linked = [] as any;
+                for (let item of _data["linked"])
+                    this.linked!.push(PleoLinkedReceipt.fromJS(item));
+            }
+            if (Array.isArray(_data["skipped"])) {
+                this.skipped = [] as any;
+                for (let item of _data["skipped"])
+                    this.skipped!.push(PleoSkippedFile.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): PleoReceiptsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new PleoReceiptsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.linked)) {
+            data["linked"] = [];
+            for (let item of this.linked)
+                data["linked"].push(item ? item.toJSON() : undefined as any);
+        }
+        if (Array.isArray(this.skipped)) {
+            data["skipped"] = [];
+            for (let item of this.skipped)
+                data["skipped"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+
+    clone(): PleoReceiptsResponse {
+        const json = this.toJSON();
+        let result = new PleoReceiptsResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** Outcome of attaching receipt files to Pleo expenses */
+export interface IPleoReceiptsResponse {
+    /** Receipts created and linked to a booking */
+    linked?: PleoLinkedReceipt[];
+    /** Files not used, with the reason */
+    skipped?: PleoSkippedFile[];
+
+    [key: string]: any;
+}
+
+/** A file that was not used */
+export class PleoSkippedFile implements IPleoSkippedFile {
+    /** The file's name */
+    fileName?: string;
+    /** NO_EXPENSE (no expense with this receipt number), HAS_RECEIPT (the booking has a receipt already), NOT_DRAFT (the booking is confirmed), DUPLICATE (the organization has this file already), UNSUPPORTED_TYPE, TOO_LARGE or UNREADABLE */
+    reason?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IPleoSkippedFile) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.fileName = _data["fileName"];
+            this.reason = _data["reason"];
+        }
+    }
+
+    static fromJS(data: any): PleoSkippedFile {
+        data = typeof data === 'object' ? data : {};
+        let result = new PleoSkippedFile();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["fileName"] = this.fileName;
+        data["reason"] = this.reason;
+        return data;
+    }
+
+    clone(): PleoSkippedFile {
+        const json = this.toJSON();
+        let result = new PleoSkippedFile();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A file that was not used */
+export interface IPleoSkippedFile {
+    /** The file's name */
+    fileName?: string;
+    /** NO_EXPENSE (no expense with this receipt number), HAS_RECEIPT (the booking has a receipt already), NOT_DRAFT (the booking is confirmed), DUPLICATE (the organization has this file already), UNSUPPORTED_TYPE, TOO_LARGE or UNREADABLE */
+    reason?: string;
+
+    [key: string]: any;
+}
+
+/** Who preset a category group: OWNER (the organization's owners) or VERBAND (an association above the organization) */
+export type PresetSource = "OWNER" | "VERBAND";
 
 export class PublicReceiptForm implements IPublicReceiptForm {
     /** The receipt (PNG, JPEG or PDF) */
@@ -13017,6 +17302,8 @@ export interface IReopenImpactResponse {
 
     [key: string]: any;
 }
+
+export type Role = "OWNER" | "ADMIN" | "TREASURER" | "VIEWER" | "AUDITOR";
 
 export class SchemaDetectionResult implements ISchemaDetectionResult {
     /** Type of match found */
@@ -14091,6 +18378,1039 @@ export interface IValidationResult {
     [key: string]: any;
 }
 
+/** The association an organization belongs to and the managers who reach the organization through it */
+export class VerbandAccessResponse implements IVerbandAccessResponse {
+    /** The association the organization belongs to, or null if it belongs to none */
+    verband?: Verband | undefined;
+    /** Names of the managers of that association and of the associations above it, sorted; they act as the organization's owners without being members */
+    managers?: string[];
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandAccessResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.verband = _data["verband"] ? Verband.fromJS(_data["verband"]) : undefined as any;
+            if (Array.isArray(_data["managers"])) {
+                this.managers = [] as any;
+                for (let item of _data["managers"])
+                    this.managers!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): VerbandAccessResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandAccessResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["verband"] = this.verband ? this.verband.toJSON() : undefined as any;
+        if (Array.isArray(this.managers)) {
+            data["managers"] = [];
+            for (let item of this.managers)
+                data["managers"].push(item);
+        }
+        return data;
+    }
+
+    clone(): VerbandAccessResponse {
+        const json = this.toJSON();
+        let result = new VerbandAccessResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The association an organization belongs to and the managers who reach the organization through it */
+export interface IVerbandAccessResponse {
+    /** The association the organization belongs to, or null if it belongs to none */
+    verband?: Verband | undefined;
+    /** Names of the managers of that association and of the associations above it, sorted; they act as the organization's owners without being members */
+    managers?: string[];
+
+    [key: string]: any;
+}
+
+/** A category group an association presets for every organization below it */
+export class VerbandCategoryGroupCreateRequest implements IVerbandCategoryGroupCreateRequest {
+    /** Name of the group */
+    name!: string;
+    /** Whether a value is mandatory before a transaction can be confirmed, in every organization below */
+    required?: boolean;
+    /** What the organizations and sub-associations below may add; FREE when left out */
+    extensionRule?: ExtensionRule;
+    /** The categories with their hierarchy (order preserved); hidden is ignored */
+    values?: CategoryValueEntry[];
+    /** Confirms that the confirmed transactions a mandatory group affects in the organizations below are reset to draft; without it, such a change answers 409 REOPEN_CONFIRMATION_REQUIRED */
+    confirmReopen?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryGroupCreateRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.required = _data["required"];
+            this.extensionRule = _data["extensionRule"];
+            if (Array.isArray(_data["values"])) {
+                this.values = [] as any;
+                for (let item of _data["values"])
+                    this.values!.push(CategoryValueEntry.fromJS(item));
+            }
+            this.confirmReopen = _data["confirmReopen"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryGroupCreateRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryGroupCreateRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["required"] = this.required;
+        data["extensionRule"] = this.extensionRule;
+        if (Array.isArray(this.values)) {
+            data["values"] = [];
+            for (let item of this.values)
+                data["values"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["confirmReopen"] = this.confirmReopen;
+        return data;
+    }
+
+    clone(): VerbandCategoryGroupCreateRequest {
+        const json = this.toJSON();
+        let result = new VerbandCategoryGroupCreateRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A category group an association presets for every organization below it */
+export interface IVerbandCategoryGroupCreateRequest {
+    /** Name of the group */
+    name: string;
+    /** Whether a value is mandatory before a transaction can be confirmed, in every organization below */
+    required?: boolean;
+    /** What the organizations and sub-associations below may add; FREE when left out */
+    extensionRule?: ExtensionRule;
+    /** The categories with their hierarchy (order preserved); hidden is ignored */
+    values?: CategoryValueEntry[];
+    /** Confirms that the confirmed transactions a mandatory group affects in the organizations below are reset to draft; without it, such a change answers 409 REOPEN_CONFIRMATION_REQUIRED */
+    confirmReopen?: boolean;
+
+    [key: string]: any;
+}
+
+/** A category group an association presets, as seen from one association: its own or one from an association above */
+export class VerbandCategoryGroupResponse implements IVerbandCategoryGroupResponse {
+    id?: number;
+    name?: string;
+    required?: boolean;
+    /** The rule that applies below this association: the group's own, or a stricter one set here or between */
+    extensionRule?: ExtensionRule;
+    /** For a group from above: the rule this association's own additions follow, and the loosest it may set. Null for its own group. */
+    inheritedExtensionRule?: ExtensionRule;
+    /** Whether the group comes from an association above: then only categories within the rule and a stricter rule can be added here */
+    inherited?: boolean;
+    /** The association the group belongs to */
+    verband?: VerbandRef;
+    /** The categories that apply below this association, in tree order */
+    values?: VerbandCategoryValueResponse[];
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryGroupResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.required = _data["required"];
+            this.extensionRule = _data["extensionRule"];
+            this.inheritedExtensionRule = _data["inheritedExtensionRule"];
+            this.inherited = _data["inherited"];
+            this.verband = _data["verband"] ? VerbandRef.fromJS(_data["verband"]) : undefined as any;
+            if (Array.isArray(_data["values"])) {
+                this.values = [] as any;
+                for (let item of _data["values"])
+                    this.values!.push(VerbandCategoryValueResponse.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryGroupResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryGroupResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["required"] = this.required;
+        data["extensionRule"] = this.extensionRule;
+        data["inheritedExtensionRule"] = this.inheritedExtensionRule;
+        data["inherited"] = this.inherited;
+        data["verband"] = this.verband ? this.verband.toJSON() : undefined as any;
+        if (Array.isArray(this.values)) {
+            data["values"] = [];
+            for (let item of this.values)
+                data["values"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+
+    clone(): VerbandCategoryGroupResponse {
+        const json = this.toJSON();
+        let result = new VerbandCategoryGroupResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A category group an association presets, as seen from one association: its own or one from an association above */
+export interface IVerbandCategoryGroupResponse {
+    id?: number;
+    name?: string;
+    required?: boolean;
+    /** The rule that applies below this association: the group's own, or a stricter one set here or between */
+    extensionRule?: ExtensionRule;
+    /** For a group from above: the rule this association's own additions follow, and the loosest it may set. Null for its own group. */
+    inheritedExtensionRule?: ExtensionRule;
+    /** Whether the group comes from an association above: then only categories within the rule and a stricter rule can be added here */
+    inherited?: boolean;
+    /** The association the group belongs to */
+    verband?: VerbandRef;
+    /** The categories that apply below this association, in tree order */
+    values?: VerbandCategoryValueResponse[];
+
+    [key: string]: any;
+}
+
+/** Name, mandatory flag and extension rule of an association's preset. For a preset from an association above, only a stricter rule can be set; name and mandatory flag are sent unchanged. */
+export class VerbandCategoryGroupUpdateRequest implements IVerbandCategoryGroupUpdateRequest {
+    /** Name of the group */
+    name!: string;
+    /** Whether a value is mandatory before a transaction can be confirmed */
+    required?: boolean;
+    /** What may be added below this association */
+    extensionRule!: ExtensionRule;
+    /** Confirms that the affected confirmed transactions are reset to draft when the group becomes mandatory */
+    confirmReopen?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryGroupUpdateRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.required = _data["required"];
+            this.extensionRule = _data["extensionRule"];
+            this.confirmReopen = _data["confirmReopen"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryGroupUpdateRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryGroupUpdateRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["required"] = this.required;
+        data["extensionRule"] = this.extensionRule;
+        data["confirmReopen"] = this.confirmReopen;
+        return data;
+    }
+
+    clone(): VerbandCategoryGroupUpdateRequest {
+        const json = this.toJSON();
+        let result = new VerbandCategoryGroupUpdateRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** Name, mandatory flag and extension rule of an association's preset. For a preset from an association above, only a stricter rule can be set; name and mandatory flag are sent unchanged. */
+export interface IVerbandCategoryGroupUpdateRequest {
+    /** Name of the group */
+    name: string;
+    /** Whether a value is mandatory before a transaction can be confirmed */
+    required?: boolean;
+    /** What may be added below this association */
+    extensionRule: ExtensionRule;
+    /** Confirms that the affected confirmed transactions are reset to draft when the group becomes mandatory */
+    confirmReopen?: boolean;
+
+    [key: string]: any;
+}
+
+/** The pending state of an association's preset */
+export class VerbandCategoryImpactRequest implements IVerbandCategoryImpactRequest {
+    /** Whether the group would be mandatory */
+    required?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryImpactRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.required = _data["required"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryImpactRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryImpactRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["required"] = this.required;
+        return data;
+    }
+
+    clone(): VerbandCategoryImpactRequest {
+        const json = this.toJSON();
+        let result = new VerbandCategoryImpactRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The pending state of an association's preset */
+export interface IVerbandCategoryImpactRequest {
+    /** Whether the group would be mandatory */
+    required?: boolean;
+
+    [key: string]: any;
+}
+
+/** The confirmed transactions a mandatory preset would reset to draft, over all organizations below */
+export class VerbandCategoryImpactResponse implements IVerbandCategoryImpactResponse {
+    /** Number of confirmed transactions without a value for the group */
+    affectedCount?: number;
+    /** Number of organizations with at least one of them */
+    organizationCount?: number;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryImpactResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.affectedCount = _data["affectedCount"];
+            this.organizationCount = _data["organizationCount"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryImpactResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryImpactResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["affectedCount"] = this.affectedCount;
+        data["organizationCount"] = this.organizationCount;
+        return data;
+    }
+
+    clone(): VerbandCategoryImpactResponse {
+        const json = this.toJSON();
+        let result = new VerbandCategoryImpactResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The confirmed transactions a mandatory preset would reset to draft, over all organizations below */
+export interface IVerbandCategoryImpactResponse {
+    /** Number of confirmed transactions without a value for the group */
+    affectedCount?: number;
+    /** Number of organizations with at least one of them */
+    organizationCount?: number;
+
+    [key: string]: any;
+}
+
+/** A category of an association's preset */
+export class VerbandCategoryValueResponse implements IVerbandCategoryValueResponse {
+    id?: number;
+    value?: string;
+    /** Id of the parent category, or null for a top-level category */
+    parentId?: number;
+    /** Name of the parent category, or null */
+    parentValue?: string;
+    /** Whether transactions can carry this category */
+    bookable?: boolean;
+    sortIndex?: number;
+    /** Whether an association above added the category: then this association cannot change, move or withdraw it */
+    inherited?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryValueResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.value = _data["value"];
+            this.parentId = _data["parentId"];
+            this.parentValue = _data["parentValue"];
+            this.bookable = _data["bookable"];
+            this.sortIndex = _data["sortIndex"];
+            this.inherited = _data["inherited"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryValueResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryValueResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["value"] = this.value;
+        data["parentId"] = this.parentId;
+        data["parentValue"] = this.parentValue;
+        data["bookable"] = this.bookable;
+        data["sortIndex"] = this.sortIndex;
+        data["inherited"] = this.inherited;
+        return data;
+    }
+
+    clone(): VerbandCategoryValueResponse {
+        const json = this.toJSON();
+        let result = new VerbandCategoryValueResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A category of an association's preset */
+export interface IVerbandCategoryValueResponse {
+    id?: number;
+    value?: string;
+    /** Id of the parent category, or null for a top-level category */
+    parentId?: number;
+    /** Name of the parent category, or null */
+    parentValue?: string;
+    /** Whether transactions can carry this category */
+    bookable?: boolean;
+    sortIndex?: number;
+    /** Whether an association above added the category: then this association cannot change, move or withdraw it */
+    inherited?: boolean;
+
+    [key: string]: any;
+}
+
+/** A preset category's place in the hierarchy and whether it can be booked */
+export class VerbandCategoryValueUpdateRequest implements IVerbandCategoryValueUpdateRequest {
+    /** Top-level category to move it under, or null for the top level */
+    parentId?: number;
+    /** Whether transactions can carry this category */
+    bookable?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryValueUpdateRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.parentId = _data["parentId"];
+            this.bookable = _data["bookable"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryValueUpdateRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryValueUpdateRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["parentId"] = this.parentId;
+        data["bookable"] = this.bookable;
+        return data;
+    }
+
+    clone(): VerbandCategoryValueUpdateRequest {
+        const json = this.toJSON();
+        let result = new VerbandCategoryValueUpdateRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A preset category's place in the hierarchy and whether it can be booked */
+export interface IVerbandCategoryValueUpdateRequest {
+    /** Top-level category to move it under, or null for the top level */
+    parentId?: number;
+    /** Whether transactions can carry this category */
+    bookable?: boolean;
+
+    [key: string]: any;
+}
+
+/** Categories to add to an association's preset */
+export class VerbandCategoryValuesRequest implements IVerbandCategoryValuesRequest {
+    /** Categories to add; those the preset has already are left as they are */
+    values?: string[];
+    /** Top-level category to add them under, or null for the top level */
+    parentId?: number;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryValuesRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["values"])) {
+                this.values = [] as any;
+                for (let item of _data["values"])
+                    this.values!.push(item);
+            }
+            this.parentId = _data["parentId"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryValuesRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryValuesRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.values)) {
+            data["values"] = [];
+            for (let item of this.values)
+                data["values"].push(item);
+        }
+        data["parentId"] = this.parentId;
+        return data;
+    }
+
+    clone(): VerbandCategoryValuesRequest {
+        const json = this.toJSON();
+        let result = new VerbandCategoryValuesRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** Categories to add to an association's preset */
+export interface IVerbandCategoryValuesRequest {
+    /** Categories to add; those the preset has already are left as they are */
+    values?: string[];
+    /** Top-level category to add them under, or null for the top level */
+    parentId?: number;
+
+    [key: string]: any;
+}
+
+/** A manager of an association */
+export class VerbandManagerResponse implements IVerbandManagerResponse {
+    /** Member id, needed to remove the manager */
+    id?: number;
+    /** First name; while the appointment is pending, the one the person was appointed under */
+    firstName?: string;
+    /** Last name; while the appointment is pending, the one the person was appointed under */
+    lastName?: string;
+    /** Email address; in lowercase while the appointment is pending */
+    email?: string;
+    /** How far the appointment got: INVITED or INVITATION_FAILED (the email did not go out) until the person first works in the association or an organization below it, ACTIVE afterwards */
+    status?: MemberStatus;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandManagerResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.firstName = _data["firstName"];
+            this.lastName = _data["lastName"];
+            this.email = _data["email"];
+            this.status = _data["status"];
+        }
+    }
+
+    static fromJS(data: any): VerbandManagerResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandManagerResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["firstName"] = this.firstName;
+        data["lastName"] = this.lastName;
+        data["email"] = this.email;
+        data["status"] = this.status;
+        return data;
+    }
+
+    clone(): VerbandManagerResponse {
+        const json = this.toJSON();
+        let result = new VerbandManagerResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A manager of an association */
+export interface IVerbandManagerResponse {
+    /** Member id, needed to remove the manager */
+    id?: number;
+    /** First name; while the appointment is pending, the one the person was appointed under */
+    firstName?: string;
+    /** Last name; while the appointment is pending, the one the person was appointed under */
+    lastName?: string;
+    /** Email address; in lowercase while the appointment is pending */
+    email?: string;
+    /** How far the appointment got: INVITED or INVITATION_FAILED (the email did not go out) until the person first works in the association or an organization below it, ACTIVE afterwards */
+    status?: MemberStatus;
+
+    [key: string]: any;
+}
+
+/** An association with the association above it, its sub-associations and its organizations */
+export class VerbandOverviewResponse implements IVerbandOverviewResponse {
+    /** Unique short name of the association */
+    slug?: string;
+    /** Name of the association */
+    name?: string;
+    /** The association above it, or null for a top-level association */
+    parent?: Parent2 | undefined;
+    /** The sub-associations directly below it, sorted by name */
+    unterverbaende?: VerbandRef[];
+    /** The organizations that belong to it directly, sorted by name; those of sub-associations are listed there */
+    vereine?: VerbandVereinResponse[];
+    /** Whether the current user may manage the association: create organizations and sub-associations, appoint and remove managers. Always true for now, as only managers see an association. */
+    canManage?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandOverviewResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.slug = _data["slug"];
+            this.name = _data["name"];
+            this.parent = _data["parent"] ? Parent2.fromJS(_data["parent"]) : undefined as any;
+            if (Array.isArray(_data["unterverbaende"])) {
+                this.unterverbaende = [] as any;
+                for (let item of _data["unterverbaende"])
+                    this.unterverbaende!.push(VerbandRef.fromJS(item));
+            }
+            if (Array.isArray(_data["vereine"])) {
+                this.vereine = [] as any;
+                for (let item of _data["vereine"])
+                    this.vereine!.push(VerbandVereinResponse.fromJS(item));
+            }
+            this.canManage = _data["canManage"];
+        }
+    }
+
+    static fromJS(data: any): VerbandOverviewResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandOverviewResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["slug"] = this.slug;
+        data["name"] = this.name;
+        data["parent"] = this.parent ? this.parent.toJSON() : undefined as any;
+        if (Array.isArray(this.unterverbaende)) {
+            data["unterverbaende"] = [];
+            for (let item of this.unterverbaende)
+                data["unterverbaende"].push(item ? item.toJSON() : undefined as any);
+        }
+        if (Array.isArray(this.vereine)) {
+            data["vereine"] = [];
+            for (let item of this.vereine)
+                data["vereine"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["canManage"] = this.canManage;
+        return data;
+    }
+
+    clone(): VerbandOverviewResponse {
+        const json = this.toJSON();
+        let result = new VerbandOverviewResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An association with the association above it, its sub-associations and its organizations */
+export interface IVerbandOverviewResponse {
+    /** Unique short name of the association */
+    slug?: string;
+    /** Name of the association */
+    name?: string;
+    /** The association above it, or null for a top-level association */
+    parent?: Parent2 | undefined;
+    /** The sub-associations directly below it, sorted by name */
+    unterverbaende?: VerbandRef[];
+    /** The organizations that belong to it directly, sorted by name; those of sub-associations are listed there */
+    vereine?: VerbandVereinResponse[];
+    /** Whether the current user may manage the association: create organizations and sub-associations, appoint and remove managers. Always true for now, as only managers see an association. */
+    canManage?: boolean;
+
+    [key: string]: any;
+}
+
+/** An association, named by its slug and name */
+export class VerbandRef implements IVerbandRef {
+    /** Unique short name of the association */
+    slug?: string;
+    /** Name of the association */
+    name?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandRef) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.slug = _data["slug"];
+            this.name = _data["name"];
+        }
+    }
+
+    static fromJS(data: any): VerbandRef {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandRef();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["slug"] = this.slug;
+        data["name"] = this.name;
+        return data;
+    }
+
+    clone(): VerbandRef {
+        const json = this.toJSON();
+        let result = new VerbandRef();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An association, named by its slug and name */
+export interface IVerbandRef {
+    /** Unique short name of the association */
+    slug?: string;
+    /** Name of the association */
+    name?: string;
+
+    [key: string]: any;
+}
+
+/** An organization of an association, as listed in the association's overview */
+export class VerbandVereinResponse implements IVerbandVereinResponse {
+    /** Unique short name of the organization, used to open it (path prefix /v/{slug}) */
+    slug?: string;
+    /** Name of the organization */
+    name?: string;
+    /** Names of the organization's admins (board), sorted; while an invitation is pending, the name it went out under */
+    admins?: string[];
+    /** Most recent activity of the organization's members, or null if none was seen yet */
+    lastActivityAt?: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandVereinResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.slug = _data["slug"];
+            this.name = _data["name"];
+            if (Array.isArray(_data["admins"])) {
+                this.admins = [] as any;
+                for (let item of _data["admins"])
+                    this.admins!.push(item);
+            }
+            this.lastActivityAt = _data["lastActivityAt"];
+        }
+    }
+
+    static fromJS(data: any): VerbandVereinResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandVereinResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["slug"] = this.slug;
+        data["name"] = this.name;
+        if (Array.isArray(this.admins)) {
+            data["admins"] = [];
+            for (let item of this.admins)
+                data["admins"].push(item);
+        }
+        data["lastActivityAt"] = this.lastActivityAt;
+        return data;
+    }
+
+    clone(): VerbandVereinResponse {
+        const json = this.toJSON();
+        let result = new VerbandVereinResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An organization of an association, as listed in the association's overview */
+export interface IVerbandVereinResponse {
+    /** Unique short name of the organization, used to open it (path prefix /v/{slug}) */
+    slug?: string;
+    /** Name of the organization */
+    name?: string;
+    /** Names of the organization's admins (board), sorted; while an invitation is pending, the name it went out under */
+    admins?: string[];
+    /** Most recent activity of the organization's members, or null if none was seen yet */
+    lastActivityAt?: string | undefined;
+
+    [key: string]: any;
+}
+
 export class Violation implements IViolation {
     propertyPath?: string;
     message?: string;
@@ -14146,6 +19466,159 @@ export class Violation implements IViolation {
 export interface IViolation {
     propertyPath?: string;
     message?: string;
+
+    [key: string]: any;
+}
+
+export class Parent implements IParent {
+
+    [key: string]: any;
+
+    constructor(data?: IParent) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+        }
+    }
+
+    static fromJS(data: any): Parent {
+        data = typeof data === 'object' ? data : {};
+        let result = new Parent();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        return data;
+    }
+
+    clone(): Parent {
+        const json = this.toJSON();
+        let result = new Parent();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IParent {
+
+    [key: string]: any;
+}
+
+export class Verband implements IVerband {
+
+    [key: string]: any;
+
+    constructor(data?: IVerband) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+        }
+    }
+
+    static fromJS(data: any): Verband {
+        data = typeof data === 'object' ? data : {};
+        let result = new Verband();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        return data;
+    }
+
+    clone(): Verband {
+        const json = this.toJSON();
+        let result = new Verband();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IVerband {
+
+    [key: string]: any;
+}
+
+export class Parent2 implements IParent2 {
+
+    [key: string]: any;
+
+    constructor(data?: IParent2) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+        }
+    }
+
+    static fromJS(data: any): Parent2 {
+        data = typeof data === 'object' ? data : {};
+        let result = new Parent2();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        return data;
+    }
+
+    clone(): Parent2 {
+        const json = this.toJSON();
+        let result = new Parent2();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IParent2 {
 
     [key: string]: any;
 }

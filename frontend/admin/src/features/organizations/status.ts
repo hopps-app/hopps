@@ -16,7 +16,7 @@ const DORMANT_DAYS = 90;
 
 const DAY = 24 * 60 * 60 * 1000;
 
-export function deriveStatus(row: AdminOrganizationRow, now: number): OrgStatus {
+export function deriveStatus(row: Pick<AdminOrganizationRow, 'lastActivityAt' | 'createdAt' | 'belegeCount'>, now: number): OrgStatus {
     // No recorded activity ever — distinct from "went quiet".
     if (row.lastActivityAt === null) {
         const created = row.createdAt ? new Date(row.createdAt).getTime() : null;

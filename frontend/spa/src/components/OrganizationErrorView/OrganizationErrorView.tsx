@@ -1,34 +1,88 @@
 import { OrganizationInput } from '@hopps/api-client';
-import { useState } from 'react';
+import { ArrowLeft, ChevronRight, type LucideIcon, Mail, Plus, UserRound } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { OrganizationFields } from '@/components/Forms/OrganizationFields/OrganizationFields';
 import Button from '@/components/ui/Button';
 import { useInstance } from '@/hooks/use-instance';
 import { DEFAULT_ORGANIZATION_FIELDS, organizationFieldErrors, type OrganizationFieldValues } from '@/lib/organizationTypes';
+import { createSlug } from '@/lib/slug';
 import apiService from '@/services/ApiService';
 import authService from '@/services/auth/auth.service';
 import { fetchInstanceInfo } from '@/services/instance/instanceService';
+import { organizationSelection } from '@/services/organizationSelection';
 import { useStore } from '@/store/store';
 import { getErrorStatus } from '@/utils/errorUtils';
 
-/** Turns an organization name into a URL-safe slug (lowercase, ascii, hyphen-separated). */
-function createSlug(input: string): string {
-    return input
-        .toLowerCase()
-        .normalize('NFKD')
-        .replace(/[̀-ͯ]/g, '') // strip combining diacritics (ä→a, é→e, …)
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
+/** What the screen shows: the choice, the note for someone waiting to be invited, or the form for a new organization. */
+type Step = 'choose' | 'wait' | 'create';
+
+/**
+ * Whether the account may act somewhere by now: in an organization it was invited to, or in an association it was
+ * made a manager of.
+ */
+async function hasAccessNow(): Promise<boolean> {
+    // A slug kept from an earlier membership would make the question fail for that organization only.
+    organizationSelection.clear();
+    try {
+        await apiService.orgService.myGET();
+        return true;
+    } catch {
+        // No organization; an association may still be there.
+    }
+    try {
+        return (await apiService.orgService.getMyVerbaende()).some((verband) => verband.slug);
+    } catch {
+        return false;
+    }
 }
 
 /**
- * Shown to a logged-in account without an organization, so it can create one. On a single-tenant installation this
- * only happens during the initial setup (see App.tsx) and reads as such.
+ * Shown to a logged-in account without an organization. The account first chooses: wait for an invitation, or create
+ * an organization of its own. The form comes only after that choice, so an account that is without an organization
+ * for a while (its membership ended, the invitation is not there yet) does not create one by filling in what is in
+ * front of it. On a single-tenant installation this screen only appears during the initial setup (see App.tsx); there
+ * is nothing to choose then, and it shows the form at once. The card is white in the light theme and follows the dark
+ * theme, as the form fields in it do.
  */
 function OrganizationErrorView() {
     const { t } = useTranslation();
     const isSetup = useInstance().tenancy === 'single';
+    const user = useStore((state) => state.user);
+    const [chosen, setChosen] = useState<Step>('choose');
+    const step: Step = isSetup ? 'create' : chosen;
+    const [checking, setChecking] = useState(false);
+    const [notYet, setNotYet] = useState(false);
+    const headingRef = useRef<HTMLHeadingElement>(null);
+    const firstRender = useRef(true);
+
+    // A step replaces the whole card, so the focus moves to its heading; screen readers announce the new step.
+    useEffect(() => {
+        if (firstRender.current) {
+            firstRender.current = false;
+            return;
+        }
+        headingRef.current?.focus();
+    }, [step]);
+
+    const goTo = (next: Step) => {
+        setChosen(next);
+        setNotYet(false);
+    };
+
+    const checkAgain = async () => {
+        if (checking) return;
+        setChecking(true);
+        setNotYet(false);
+        if (await hasAccessNow()) {
+            // Start over, so the app loads with the organization or association as it does after a login.
+            window.location.reload();
+            return;
+        }
+        setNotYet(true);
+        setChecking(false);
+    };
     const [organization, setOrganization] = useState<OrganizationFieldValues>(DEFAULT_ORGANIZATION_FIELDS);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -85,40 +139,127 @@ function OrganizationErrorView() {
         }
     };
 
+    const logout = (
+        <button
+            type="button"
+            onClick={handleLogout}
+            className="mt-4 w-full text-sm text-gray-500 dark:text-muted-foreground hover:text-gray-800 dark:hover:text-foreground transition-colors"
+        >
+            {t('header.logout')}
+        </button>
+    );
+    const back = !isSetup && (
+        <button
+            type="button"
+            onClick={() => goTo('choose')}
+            className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground transition-colors"
+        >
+            <ArrowLeft size={16} aria-hidden="true" />
+            {t('organization.unassigned.back')}
+        </button>
+    );
+    const header = (Icon: LucideIcon, title: string, description: string) => (
+        <div className="mb-6 text-center">
+            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 mb-4 text-primary dark:bg-white/10 dark:text-[var(--purple-800)]">
+                <Icon size={24} aria-hidden="true" />
+            </div>
+            <h1 ref={headingRef} tabIndex={-1} className="text-xl font-semibold text-gray-900 dark:text-foreground mb-2 outline-none">
+                {title}
+            </h1>
+            <p className="text-gray-600 dark:text-muted-foreground text-sm">{description}</p>
+        </div>
+    );
+    const option = (Icon: LucideIcon, title: string, text: string, onClick: () => void) => (
+        <button
+            type="button"
+            onClick={onClick}
+            className="group flex w-full items-start gap-3 rounded-2xl border border-gray-200 dark:border-[var(--border-strong)] p-4 text-left transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary dark:bg-white/10 dark:text-[var(--purple-800)]">
+                <Icon size={20} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-gray-900 dark:text-foreground">{title}</span>
+                <span className="mt-0.5 block text-sm text-gray-600 dark:text-muted-foreground">{text}</span>
+            </span>
+            <ChevronRight
+                size={18}
+                className="mt-2.5 shrink-0 text-gray-400 dark:text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+            />
+        </button>
+    );
+
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-            <div className="max-w-md w-full bg-white shadow-lg rounded-[30px] p-8">
-                <div className="mb-6 text-center">
-                    <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 mb-4">
-                        <svg className="h-6 w-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                        </svg>
-                    </div>
-                    <h1 className="text-xl font-semibold text-gray-900 mb-2">{isSetup ? t('organization.setup.header') : t('organization.create.title')}</h1>
-                    <p className="text-gray-600 text-sm">{isSetup ? t('organization.setup.existingAccountSubtitle') : t('organization.create.description')}</p>
-                </div>
+        <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4 dark:bg-background">
+            <div className="max-w-md w-full bg-white shadow-lg rounded-[30px] p-8 dark:bg-background-secondary">
+                {step === 'choose' && (
+                    <>
+                        {header(UserRound, t('organization.unassigned.title'), t('organization.unassigned.description'))}
+                        <div className="space-y-3">
+                            {option(Mail, t('organization.unassigned.wait.option'), t('organization.unassigned.wait.optionText'), () => goTo('wait'))}
+                            {option(Plus, t('organization.unassigned.create.option'), t('organization.unassigned.create.optionText'), () => goTo('create'))}
+                        </div>
+                        {user?.email && (
+                            <p className="mt-5 text-center text-xs text-gray-400 dark:text-muted-foreground">
+                                {t('organization.unassigned.signedInAs', { email: user.email })}
+                            </p>
+                        )}
+                    </>
+                )}
 
-                <form onSubmit={handleCreate} className="space-y-4">
-                    <div className="text-left">
-                        <OrganizationFields
-                            value={organization}
-                            errors={fieldErrors}
-                            onChange={(next) => {
-                                setOrganization(next);
-                                setError(null);
-                            }}
-                        />
-                        {error && <p className="mt-1.5 text-[13px] text-red-600">{error}</p>}
-                    </div>
+                {step === 'wait' && (
+                    <>
+                        {back}
+                        {header(
+                            Mail,
+                            t('organization.unassigned.wait.title'),
+                            user?.email ? t('organization.unassigned.wait.description') : t('organization.unassigned.wait.noEmail')
+                        )}
+                        {user?.email && (
+                            <p className="mb-4 rounded-xl bg-gray-50 dark:bg-background px-4 py-3 text-center font-semibold text-gray-900 dark:text-foreground break-all">
+                                {user.email}
+                            </p>
+                        )}
+                        <p className="mb-5 text-center text-sm text-gray-600 dark:text-muted-foreground">{t('organization.unassigned.wait.hint')}</p>
+                        <Button type="button" variant="outline" onClick={() => void checkAgain()} disabled={checking} className="w-full">
+                            {checking ? t('organization.unassigned.wait.checking') : t('organization.unassigned.wait.check')}
+                        </Button>
+                        <p role="status" className="mt-2 min-h-5 text-center text-[13px] text-gray-600 dark:text-muted-foreground">
+                            {notYet ? t('organization.unassigned.wait.notYet') : ''}
+                        </p>
+                    </>
+                )}
 
-                    <Button type="submit" variant="default" disabled={!organization.name.trim() || submitting} className="w-full">
-                        {submitting ? '…' : isSetup ? t('organization.setup.submit') : t('organization.create.submit')}
-                    </Button>
-                </form>
+                {step === 'create' && (
+                    <>
+                        {back}
+                        {header(
+                            Plus,
+                            isSetup ? t('organization.setup.header') : t('organization.create.title'),
+                            isSetup ? t('organization.setup.existingAccountSubtitle') : t('organization.unassigned.create.description')
+                        )}
+                        <form onSubmit={handleCreate} className="space-y-4">
+                            <div className="text-left">
+                                <OrganizationFields
+                                    value={organization}
+                                    errors={fieldErrors}
+                                    onChange={(next) => {
+                                        setOrganization(next);
+                                        setError(null);
+                                    }}
+                                />
+                                {error && <p className="mt-1.5 text-[13px] text-red-600">{error}</p>}
+                            </div>
 
-                <button type="button" onClick={handleLogout} className="mt-4 w-full text-sm text-gray-500 hover:text-gray-800 transition-colors">
-                    {t('header.logout')}
-                </button>
+                            <Button type="submit" variant="default" disabled={!organization.name.trim() || submitting} className="w-full">
+                                {submitting ? '…' : isSetup ? t('organization.setup.submit') : t('organization.create.submit')}
+                            </Button>
+                        </form>
+                    </>
+                )}
+
+                {logout}
             </div>
         </div>
     );

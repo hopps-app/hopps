@@ -4,6 +4,7 @@ import app.hopps.member.domain.Member;
 import app.hopps.organization.domain.Organization;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
@@ -14,6 +15,7 @@ import jakarta.persistence.NamedQuery;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 import java.util.Objects;
 import java.util.Set;
@@ -60,6 +62,9 @@ public class Bommel extends PanacheEntity {
     private String emoji;
 
     @ManyToOne(cascade = { CascadeType.DETACH, CascadeType.REFRESH })
+    @JsonSerialize(using = MemberReferenceSerializer.class)
+    @Schema(description = "The member responsible for this bommel, a member of its organization. Sent and returned as a "
+            + "reference with only the id, e.g. {\"id\": 15}; the member list has their details.")
     private Member responsibleMember;
 
     @OneToOne(mappedBy = "rootBommel", cascade = { CascadeType.DETACH, CascadeType.REFRESH, CascadeType.PERSIST,

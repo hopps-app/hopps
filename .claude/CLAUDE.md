@@ -46,22 +46,27 @@ Hopps ist eine cloud-basierte Open-Source Buchhaltungssoftware mit KI für gemei
 - `Category` - Kategorisierungssystem für Transaktionen
 - `Transaction` - Finanztransaktionen mit Dokumentreferenzen
 - `Document` + `TradeParty`, `DocumentTag` - hochgeladene Belege inkl. Analyse-/Extraktionsstatus
-- `BankAccount`, `BankImport`, `BankTransaction`, `BankCsvSchema`, `BankCsvColumnMapping`, `BankTransactionMatch` - Bank-CSV-, MT940- und PayPal-Import und Abgleich mit Transaktionen (`bankimport`-Slice). Konto-Art `BANK` (IBAN) oder `PAYPAL` (PayPal-E-Mail, keine IBAN); Umsätze zwischen eigenen Konten haben Status `TRANSFER`
+- `BankAccount`, `BankImport`, `BankTransaction`, `BankCsvSchema`, `BankCsvColumnMapping`, `BankTransactionMatch` - Bank-CSV-, MT940- und PayPal-Import und Abgleich mit Transaktionen (`bankimport`-Slice). Konto-Art `BANK` (IBAN optional), `PAYPAL` (PayPal-E-Mail, keine IBAN) oder `PLEO` (Pleo-Ausgabenexport mit Belegen und Kategorien, keine IBAN); Umsätze zwischen eigenen Konten haben Status `TRANSFER`
 - `Tag` (shared)
 
 **API Endpoints** (class-level `@Path`):
+- Präfix `/v/{slug}` vor jedem dieser Pfade (z. B. `/v/buehnefrei-ev/transactions`) wählt die Organisation des Requests (`shared/security/OrganizationPathPrefix`, der API-Client setzt es hinter die Base-URL); Requests ohne Präfix nutzen die zuletzt gewählte Organisation. Mit `quarkus.http.root-path` steht das Präfix hinter dem Root-Path.
 - `/organization`, `/organizations` - Organisation CRUD, Registrierungsworkflow, Bommel-Zuordnung
 - `/bommel` - Baumstruktur-Management mit rekursiven Operationen
 - `/member` - Member-Verwaltung
-- `/category` - Kategorie-Verwaltung
+- `/category-groups` - Kategoriegruppen und Kategorien; Vorgaben des Besitzers über `PUT /category-groups/{id}/preset` und `PUT /category-groups/{id}/values/{valueId}/preset` (`MANAGE_CATEGORY_PRESETS`), vorgegebene Kategorien nur ausblendbar, Erweiterungsregel `NONE`/`CHILDREN_ONLY`/`FREE`
 - `/transactions` - Transaktionsdatensätze
 - `/documents` - Dokumenten-Upload und Abruf
 - `/statistics` - Auswertungen/Kennzahlen
 - `/bankaccounts`, `/imports`, `/bank-transactions`, `/bank-schemas` - Bank-Import-Feature
 - `/upload-links/{bommelId}` - Upload-Link eines Bommels verwalten (erzeugen/neu erzeugen, widerrufen)
 - `/public/upload-links/{token}` - öffentlich (ohne Login): Upload-Seite-Infos und Beleg einreichen; rate-limitiert
+- `/verbaende` - Verbände (Übersicht, Organisationen und Unterverbände anlegen, Manager:innen)
+- `/verbaende/{slug}/category-groups` - Kategorien-Vorgaben eines Verbands (Vorlagen, als Kopie in jede Organisation darunter synchronisiert, `VerbandPresetService`)
+- `/admin/verbaende` - Verbände verwalten (Betreiber; anlegen, verschieben/umbenennen per PUT, Manager:innen, Organisationen zuordnen/lösen)
+- `/organization/my/verband-access` - Verband und Manager:innen der aktuellen Organisation
 - `/health` - Health-Check
-- `/ws/documents` - WebSocket für Live-Updates zu Dokumentanalysen
+- `/ws/documents` - WebSocket für Live-Updates zu Dokumentanalysen; nur mit gültigem Token (der Browser schickt ihn als Subprotokoll `quarkus-http-upgrade#Authorization#Bearer%20<token>` neben `bearer-token-carrier`, `quarkus.websockets-next.server.propagate-subprotocol-headers`), die Organisation kommt wie bei REST aus dem Präfix (`/v/{slug}/ws/documents`) bzw. dem Default des Members, und eine Verbindung bekommt nur Änderungen ihrer Organisation (`DocumentEventUpgradeCheck`, `DocumentChangeBroadcaster`)
 
 **Features:**
 - Keycloak User Provisioning
@@ -78,9 +83,9 @@ ZUGFeRD-Rechnungsverarbeitung (XML aus PDFs extrahieren)
 
 ### Datenbank Setup
 - **Flyway Migrations:** `/src/main/resources/db/migration`
-- **Testdaten:** `/src/main/resources/db/testdata` (dev mode)
+- **Testdaten:** `/src/main/resources/db/testdata` (dev mode); Beispiel-Verband `landesverband-beispiel` (Kategorien-Vorgabe „Kostenstellen“, `CHILDREN_ONLY`) mit Unterverband `bezirk-nord` (alice als Managerin) nur im Profil `%dev` in `src/main/resources/testdata/testdata-dev.yaml`
 - **Multi-Database:** Separate DBs für org, keycloak
-- **Schema Version:** aktuell V1.0.42 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
+- **Schema Version:** aktuell V1.0.54 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
 
 ## Frontend
 
@@ -138,8 +143,12 @@ src/
 - `/transactions` - Transaktionsübersicht (protected)
 - `/bank-accounts`, `/bank-schemas` - Konten, Bank-Import und CSV-Schemata (protected)
 - `/admin/categories`, `/admin/ngo-details` - Admin (protected)
+- `/verband/:slug` - Verbandsübersicht (protected); Verbände erscheinen im Organisationswechsel
 - `/profile` - Benutzereinstellungen (protected)
 - `/upload/:token` - öffentliche Upload-Seite eines Bommel-Upload-Links (ohne Login; `App.tsx` überspringt dort den Session-Check)
+
+### Admin-App (`frontend/admin`)
+Betreiber-Oberfläche (Rolle `admin`); die Menüpunkte sind Features in `components/sidebar-navigation/shared/menu-config.ts`. Feature `verbaende` (`/verbaende`, `/verbaende/:slug`): Verbände anlegen, benennen/verschieben, Manager:innen, Organisationen zuordnen/lösen über `/admin/verbaende`.
 
 ### Mobile App
 
@@ -265,6 +274,12 @@ HOPPS_AZURE_OPENAI_DEPLOYMENT_NAME
 HOPPS_AZURE_OPENAI_KEY
 ```
 
+**hopps' eigener Mailer** (`QUARKUS_MAILER_HOST`, `_PORT`, `_START_TLS`, `_USERNAME`, `_PASSWORD`, `_FROM`): nötig für
+Mitglieder-Einladungen. Wer eingeladen wird und schon ein hopps-Konto hat, bekommt den Hinweis von hopps selbst
+(`MembershipNotifier`), nicht vom Identity Provider (dessen SMTP ist getrennt konfiguriert). Ohne funktionierenden Mailer
+wird jede solche Einladung `INVITATION_FAILED`. Außerdem genutzt für die Registrierungs-Benachrichtigung
+(`HOPPS_REGISTRATION_NOTIFICATION_RECIPIENTS`). Im Docker-Compose-Setup mit Keycloak-Overlay standardmäßig `mailpit`.
+
 ### Authentik als Identity Provider lokal testen
 
 Der Login läuft über **Keycloak** (via Quarkus Keycloak Dev Services), und Keycloak brokert per OIDC zu **Authentik**. Um die "Log in with Authentik"-Schaltfläche im Custom-Theme (`frontend/keycloak-theme`) end-to-end zu testen, müssen drei Dinge zusammenpassen: das Theme-Image, die Realm-Konfiguration und die laufende Authentik-Instanz.
@@ -333,7 +348,7 @@ Der Login läuft über **Keycloak** (via Quarkus Keycloak Dev Services), und Key
 - Konfiguration: `release-please-config.json`, `.release-please-manifest.json`.
 
 ### Kubernetes/Helm
-**Chart:** `/charts/hopps` (Version 0.3.0)
+**Chart:** `/charts/hopps` (Version 0.4.1)
 **Dependencies:** KeycloakX (codecentric, v7.0.1), PostgreSQL (bitnami, v16.4.5)
 
 #### WICHTIG: Chart-Änderungen für das `hopps.cloud`-Repo verfügbar machen
@@ -440,6 +455,14 @@ Vereins/Verbands/Interessenten übergeben werden** (typisch: PDF/Word aus OneDri
 
 ## Wichtige Hinweise für AI-Assistenten
 
+### Schreibweise des Produktnamens:
+**hopps wird immer klein geschrieben**, auch am Satzanfang und in Überschriften, in allen Sprachen. Das gilt für alles, was
+Menschen lesen: UI-Texte und Übersetzungen (`de.json`, `en.json`, `uk.json`), Antworten und Prompts des Chatbots,
+Fehlermeldungen, API-Beschreibungen (`@Operation`), Doku, Commit-Messages und PR-Texte.
+- Richtig: „hopps schickt eine Einladung“, „in hopps anmelden“, „hopps-Assistent“.
+- Unverändert bleiben Code-Bezeichner und feste Namen: Klassen (`HoppsAssistant`), HTTP-Header (`X-Hopps-Internal-Token`),
+  Umgebungsvariablen (`HOPPS_*`), Pakete und Repository-/Organisationsnamen (`app.hopps`, `hopps-app/hopps`).
+
 ### Bei Backend-Änderungen:
 1. Folge dem etablierten Vertical Slice Architecture Pattern (siehe "Backend Code-Organisation")
 2. Verwende konsistente Package-Benennung (`api/` statt `endpoint/`)
@@ -447,6 +470,36 @@ Vereins/Verbands/Interessenten übergeben werden** (typisch: PDF/Word aus OneDri
 4. DTOs als Records (nicht Classes)
 5. Alle DB-Änderungen als Flyway Migrations
 6. Tests in entsprechender Struktur anlegen
+7. Jeden Endpoint absichern wie unter "Berechtigungen im Backend" beschrieben
+
+### Berechtigungen im Backend (org-Service):
+Code prüft **Permissions, nie Rollen**. Eine Rolle (`member/domain/Role`) ist nur ein Bündel von Permissions
+(`member/domain/Permission`); eine neue Rolle ändert keine einzige Prüfung. Rollen liegen in der hopps-DB pro
+Organisation, nicht beim Identity Provider. 
+
+1. **Jeder Endpoint nennt, was er braucht.** `quarkus.security.jaxrs.deny-unannotated-endpoints=true` sperrt jeden
+   Endpoint ohne Annotation.
+   - Fachliche Endpoints: `@PermissionsAllowed(Permission.Names.XYZ)` an **jeder Methode**, keine Annotation auf
+     Klassenebene. Lesen braucht `VIEW_BOOKKEEPING`, `POST`/`PUT`/`PATCH`/`DELETE` mindestens `EDIT_BOOKKEEPING`.
+   - `@Authenticated` nur für Daten des eigenen Kontos, `@PermitAll` nur für öffentliche Endpoints (Upload-Link,
+     `/instance`, Health), `@RolesAllowed("admin")` für `/admin/*`.
+   - `EndpointSecurityTest` prüft diese Regeln beim Build.
+2. **Die Annotation prüft nur die Rolle.** `shared/security/MemberPermissionCheckers` (Quarkus `@PermissionChecker`)
+   gewährt eine Permission, wenn die Rolle des Members in seiner Organisation sie enthält (`AccessService`).
+   Neue Permission: Enum-Wert plus Konstante in `Permission.Names`, Checker-Methode in `MemberPermissionCheckers`
+   (mit `@Blocking` und `@ActivateRequestContext`, sonst gibt es ein stilles 403 ohne Log), Zuordnung in `Role`.
+   Beispiel: Kategorien pflegen Besitzer und Admins (`MANAGE_CATEGORIES`), Vorgaben festlegen nur Besitzer
+   (`MANAGE_CATEGORY_PRESETS`).
+3. **Im Endpoint bzw. Service erneut prüfen, auf welche Daten zugegriffen wird.** Die Annotation weiß nicht, welche
+   Organisation oder welcher Bommel betroffen ist.
+   - Entities nur über org-gescopte Repository-Methoden laden (z. B. `findByIdScoped`); gehört die Entity zu einer
+     anderen Organisation, `404` liefern.
+   - Braucht eine Operation eine Permission auf eine bestimmte Organisation (z. B. Members verwalten), zusätzlich
+     `accessService.require(member, Permission.X, organization)` aufrufen.
+4. **Tests:** Die Rollen-Matrix in `EndpointSecurityTest` ruft jeden `@PermissionsAllowed`-Endpoint einmal pro Rolle
+   auf und erwartet `403` genau dort, wo der Rolle die Permission fehlt. Neue Endpoints sind damit automatisch
+   abgedeckt, keine eigene Testdatei pro Endpoint. Neue Rolle: Member mit dieser Rolle in Organisation 4 der
+   Testdaten (`testdata.yaml`) anlegen und eine Testmethode in der Matrix ergänzen.
 
 ### Bei Frontend-Änderungen:
 1. Neue UI-Komponenten in `components/ui/`
@@ -500,4 +553,4 @@ const { t } = useTranslation();
 4. **Neue Methoden verwenden:** Importiere die generierten Typen und Methoden aus `@hopps/api-client`
 5. **NIEMALS:** Direkte fetch/axios Calls zum Backend - immer den API Client verwenden
 6. Pact Tests für Consumer/Provider aktualisieren
-7. Keycloak Roles beachten
+7. Berechtigungen beachten (siehe "Berechtigungen im Backend")

@@ -188,6 +188,28 @@
         }
     },
     "organization": {
+        "unassigned": {
+            "title": "Non ancora assegnato a un'organizzazione",
+            "description": "Questo account ha effettuato l'accesso, ma al momento non appartiene a nessuna organizzazione. Come vuoi procedere?",
+            "signedInAs": "Accesso effettuato come {{email}}",
+            "back": "Torna alla scelta",
+            "wait": {
+                "option": "Attendere un invito",
+                "optionText": "Per chi fa parte di un'organizzazione esistente. Lì una persona con diritti di amministrazione può invitare questo account.",
+                "title": "Attendere un invito",
+                "description": "Una persona con diritti di amministrazione nell'organizzazione può invitare questo account come membro. Basta l'indirizzo e-mail di questo account:",
+                "noEmail": "Basta l'indirizzo e-mail di questo account.",
+                "hint": "Qui non c'è altro da fare. Appena l'invito è presente, «Controlla di nuovo» apre l'organizzazione.",
+                "check": "Controlla di nuovo",
+                "checking": "Controllo in corso …",
+                "notYet": "Non c'è ancora un invito per questo account."
+            },
+            "create": {
+                "option": "Creare una propria organizzazione",
+                "optionText": "Per chi configura hopps per una nuova organizzazione. Viene creata una nuova organizzazione vuota.",
+                "description": "Qui viene creata una nuova organizzazione vuota. Questo account ne diventa il proprietario."
+            }
+        },
         "registration": {
             "organizationEmail": "Email dell'organizzazione (facoltativa)",
             "step": "Passo {{current}} di {{total}}",
@@ -325,7 +347,6 @@
                     "emailInvalid": "Inserisci un indirizzo email valido",
                     "submit": "Aggiungi",
                     "success": "Utente aggiunto",
-                    "duplicate": "Questo indirizzo email è già in uso.",
                     "error": "Impossibile aggiungere l'utente."
                 }
             }
@@ -1333,8 +1354,8 @@
     },
     "bankAccounts": {
         "form": {
-            "createTitle": "Crea conto bancario",
-            "editTitle": "Modifica conto bancario",
+            "createTitle": "Crea conto",
+            "editTitle": "Modifica conto",
             "name": "Nome del conto",
             "namePlaceholder": "es. Conto dell'associazione",
             "iban": "IBAN",
@@ -1574,7 +1595,7 @@
         "balance": "Saldo",
         "open": "aperto",
         "allMatched": "riconciliato",
-        "addAccount": "Aggiungi conto bancario",
+        "addAccount": "Aggiungi banca/cassa/PayPal",
         "accounts": "Conti",
         "accountsExpand": "Mostra dettagli",
         "accountsCollapse": "Nascondi dettagli",
@@ -1663,7 +1684,6 @@
             "otherStatus_other": "{{count}} movimenti hanno un altro stato."
         },
         "form": {
-            "subtitle": "Dati anagrafici del conto",
             "bankPlaceholder": "es. Sparkasse",
             "create": "Crea"
         },
@@ -1737,7 +1757,27 @@
         "firstAccount": {
             "title": "Crea prima un conto bancario",
             "text": "Gli estratti conto appartengono sempre a un conto. Una volta creato un conto, puoi importare e riconciliare i movimenti.",
-            "action": "Aggiungi conto bancario"
+            "action": "Aggiungi banca/cassa/PayPal"
+        },
+        "accountType": {
+            "subtitle": "Che tipo di conto è? Da questo dipende come vengono importati i movimenti.",
+            "soon": "Prossimamente",
+            "bank": {
+                "title": "Conto bancario",
+                "text": "Conto corrente o di risparmio. I movimenti arrivano da un estratto conto CSV."
+            },
+            "pleo": {
+                "title": "Pleo",
+                "text": "Carte aziendali Pleo. L’export delle spese viene importato con le ricevute e ogni spesa diventa una bozza di registrazione."
+            },
+            "cash": {
+                "title": "Cassa",
+                "text": "Cassa contanti per entrate e uscite in contanti."
+            },
+            "paypal": {
+                "title": "PayPal",
+                "text": "Conto PayPal con pagamenti in entrata e in uscita."
+            }
         }
     },
     "bankMatch": {

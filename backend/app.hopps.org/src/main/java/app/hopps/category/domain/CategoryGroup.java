@@ -7,6 +7,8 @@ import io.quarkus.hibernate.orm.panache.PanacheEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
@@ -58,6 +60,24 @@ public class CategoryGroup extends PanacheEntity {
     @Column(name = "source_key")
     @JsonIgnore
     private String sourceKey;
+
+    /**
+     * Whether the group is given to the organization: its admins may hide its preset values and add within
+     * {@link #extensionRule}, but never change, shrink or delete the group. Imported or template-made groups are no
+     * preset until marked.
+     */
+    private boolean preset;
+
+    /** Who gave the group; set exactly when {@link #preset} is. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "preset_source")
+    private PresetSource presetSource;
+
+    /** What the admins may add to the group while it is a preset. */
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "extension_rule")
+    private ExtensionRule extensionRule = ExtensionRule.FREE;
 
     @NotNull
     @ManyToOne(optional = false)
@@ -112,6 +132,30 @@ public class CategoryGroup extends PanacheEntity {
 
     public void setSourceKey(String sourceKey) {
         this.sourceKey = sourceKey;
+    }
+
+    public boolean isPreset() {
+        return preset;
+    }
+
+    public void setPreset(boolean preset) {
+        this.preset = preset;
+    }
+
+    public PresetSource getPresetSource() {
+        return presetSource;
+    }
+
+    public void setPresetSource(PresetSource presetSource) {
+        this.presetSource = presetSource;
+    }
+
+    public ExtensionRule getExtensionRule() {
+        return extensionRule;
+    }
+
+    public void setExtensionRule(ExtensionRule extensionRule) {
+        this.extensionRule = extensionRule;
     }
 
     public Organization getOrganization() {

@@ -4,6 +4,7 @@ import app.hopps.bommel.domain.Bommel;
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.MemberOrganization;
 import app.hopps.member.domain.Role;
+import app.hopps.verband.domain.Verband;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
@@ -14,6 +15,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Transient;
@@ -120,6 +123,17 @@ public class Organization extends PanacheEntity {
     @Schema(description = "Soft-delete marker; null while the organization is active", examples = "null")
     private Instant deletedAt;
 
+    /**
+     * The association the organization belongs to, if any. Its managers act as owners here, and nobody can be made an
+     * owner of the organization itself. Never part of the organization's JSON; responses that name the association
+     * carry it in fields of their own.
+     */
+    @JsonIgnore
+    @Schema(hidden = true)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "verband_id")
+    private Verband verband;
+
     @JsonIgnore
     @Schema(hidden = true)
     private String logoKey;
@@ -216,6 +230,13 @@ public class Organization extends PanacheEntity {
         return logoKey != null && !logoKey.isBlank();
     }
 
+    /**
+     * The organization's members. Never part of the organization's JSON: it would hand every member's account data
+     * (email, phone, whether they have logged in) to anyone who can read the organization. The member list has its own
+     * endpoint, which shows what the organization may see of each membership.
+     */
+    @JsonIgnore
+    @Schema(hidden = true)
     public Set<Member> getMembers() {
         return memberships.stream()
                 .map(MemberOrganization::getMember)
@@ -325,6 +346,15 @@ public class Organization extends PanacheEntity {
 
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
+    }
+
+    @JsonIgnore
+    public Verband getVerband() {
+        return verband;
+    }
+
+    public void setVerband(Verband verband) {
+        this.verband = verband;
     }
 
     public Instant getDeletedAt() {

@@ -1,6 +1,8 @@
 export type BommelTreeNodeData = {
     id?: number;
     emoji: string;
+    /** Id of the responsible member; an update of the bommel sends it back so it is kept. */
+    responsibleMemberId?: number;
     isNew?: boolean;
     isRoot?: boolean;
     // Financial and statistics data
