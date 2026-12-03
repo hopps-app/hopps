@@ -14,7 +14,7 @@ export class Client {
 
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         this.http = http ? http : window as any;
-        this.baseUrl = baseUrl ?? "http://localhost:8080";
+        this.baseUrl = baseUrl ?? "http://localhost:8101";
     }
 
     /**
@@ -4991,6 +4991,106 @@ export class Client {
     }
 
     /**
+     * Update my profile
+     * @return Profile updated
+     */
+    updateMyProfile(body: MemberProfileInput): Promise<MyProfileResponse> {
+        let url_ = this.baseUrl + "/member/me";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateMyProfile(_response);
+        });
+    }
+
+    protected processUpdateMyProfile(response: Response): Promise<MyProfileResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MyProfileResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A name is blank, or the phone number is too long or contains other characters than digits, spaces and + ( ) / . -", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not a member of any organization (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<MyProfileResponse>(null as any);
+    }
+
+    /**
+     * Get my profile
+     * @return The current user's profile
+     */
+    getMyProfile(): Promise<MyProfileResponse> {
+        let url_ = this.baseUrl + "/member/me";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetMyProfile(_response);
+        });
+    }
+
+    protected processGetMyProfile(response: Response): Promise<MyProfileResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MyProfileResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not a member of any organization (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<MyProfileResponse>(null as any);
+    }
+
+    /**
      * Validates the member input
      * @return Validation successful
      */
@@ -5086,7 +5186,7 @@ export class Client {
             let result400: any = null;
             let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
             result400 = ValidationResult.fromJS(resultData400);
-            return throwException("Validation of fields failed", status, _responseText, _headers, result400);
+            return throwException("Validation of fields failed, or the ALTCHA challenge is missing, invalid, expired or already used (code ALTCHA_FAILED)", status, _responseText, _headers, result400);
             });
         } else if (status === 403) {
             return response.text().then((_responseText) => {
@@ -5401,7 +5501,7 @@ export class Client {
      * Add a member to my organization
      * @return Member added to the organization
      */
-    addOrganizationMember(body: NewMemberInput): Promise<Member> {
+    addOrganizationMember(body: NewMemberInput): Promise<OrganizationMemberResponse> {
         let url_ = this.baseUrl + "/organization/my/members";
         url_ = url_.replace(/[?&]$/, "");
 
@@ -5421,19 +5521,19 @@ export class Client {
         });
     }
 
-    protected processAddOrganizationMember(response: Response): Promise<Member> {
+    protected processAddOrganizationMember(response: Response): Promise<OrganizationMemberResponse> {
         const status = response.status;
         let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
         if (status === 201) {
             return response.text().then((_responseText) => {
             let result201: any = null;
             let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result201 = Member.fromJS(resultData201);
+            result201 = OrganizationMemberResponse.fromJS(resultData201);
             return result201;
             });
         } else if (status === 400) {
             return response.text().then((_responseText) => {
-            return throwException("Validation of fields failed", status, _responseText, _headers);
+            return throwException("Validation of fields failed, or a role that cannot be given", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -5441,7 +5541,7 @@ export class Client {
             });
         } else if (status === 403) {
             return response.text().then((_responseText) => {
-            return throwException("The current user may not manage members", status, _responseText, _headers);
+            return throwException("The current user may not manage members, or not owners when the owner role was given", status, _responseText, _headers);
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
@@ -5456,7 +5556,73 @@ export class Client {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
             });
         }
-        return Promise.resolve<Member>(null as any);
+        return Promise.resolve<OrganizationMemberResponse>(null as any);
+    }
+
+    /**
+     * Correct a member's details
+     * @param memberId Id of the member to correct
+     * @return Member corrected
+     */
+    updateOrganizationMember(memberId: number, body: MemberUpdateInput): Promise<OrganizationMemberResponse> {
+        let url_ = this.baseUrl + "/organization/my/members/{memberId}";
+        if (memberId === undefined || memberId === null)
+            throw new globalThis.Error("The parameter 'memberId' must be defined.");
+        url_ = url_.replace("{memberId}", encodeURIComponent("" + memberId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateOrganizationMember(_response);
+        });
+    }
+
+    protected processUpdateOrganizationMember(response: Response): Promise<OrganizationMemberResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = OrganizationMemberResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("A name is blank or the email is invalid", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The current user may not manage members", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No member with that id in the current user\'s organization", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The email belongs to another member, or the member has logged in and keeps their email", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<OrganizationMemberResponse>(null as any);
     }
 
     /**
@@ -5495,7 +5661,7 @@ export class Client {
             });
         } else if (status === 403) {
             return response.text().then((_responseText) => {
-            return throwException("The current user may not manage members", status, _responseText, _headers);
+            return throwException("The current user may not manage members, or not owners when the member is one", status, _responseText, _headers);
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
@@ -5503,7 +5669,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The member to remove is the current user or the owner", status, _responseText, _headers);
+            return throwException("The member to remove is the current user", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -5511,6 +5677,72 @@ export class Client {
             });
         }
         return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * Change a member's role
+     * @param memberId Id of the member whose role changes
+     * @return Role changed; the member with the new role
+     */
+    changeOrganizationMemberRole(memberId: number, body: MemberRoleInput): Promise<OrganizationMemberResponse> {
+        let url_ = this.baseUrl + "/organization/my/members/{memberId}/role";
+        if (memberId === undefined || memberId === null)
+            throw new globalThis.Error("The parameter 'memberId' must be defined.");
+        url_ = url_.replace("{memberId}", encodeURIComponent("" + memberId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processChangeOrganizationMemberRole(_response);
+        });
+    }
+
+    protected processChangeOrganizationMemberRole(response: Response): Promise<OrganizationMemberResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = OrganizationMemberResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("No role, or a role that cannot be given, was given", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The current user may not manage roles, or not owners when an owner is involved", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No member with that id in the current user\'s organization", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The member is the current user", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<OrganizationMemberResponse>(null as any);
     }
 
     /**
@@ -5611,6 +5843,14 @@ export class Client {
             result400 = ValidationResult.fromJS(resultData400);
             return throwException("Validation failed", status, _responseText, _headers, result400);
             });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Authorized", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Allowed", status, _responseText, _headers);
+            });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
@@ -5676,7 +5916,7 @@ export class Client {
      * Get organization members
      * @return Members retrieved successfully
      */
-    members(slug: string): Promise<Member[]> {
+    members(slug: string): Promise<OrganizationMemberResponse[]> {
         let url_ = this.baseUrl + "/organization/{slug}/members";
         if (slug === undefined || slug === null)
             throw new globalThis.Error("The parameter 'slug' must be defined.");
@@ -5695,7 +5935,7 @@ export class Client {
         });
     }
 
-    protected processMembers(response: Response): Promise<Member[]> {
+    protected processMembers(response: Response): Promise<OrganizationMemberResponse[]> {
         const status = response.status;
         let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
         if (status === 200) {
@@ -5705,7 +5945,7 @@ export class Client {
             if (Array.isArray(resultData200)) {
                 result200 = [] as any;
                 for (let item of resultData200)
-                    result200!.push(Member.fromJS(item));
+                    result200!.push(OrganizationMemberResponse.fromJS(item));
             }
             else {
                 result200 = null as any;
@@ -5729,7 +5969,7 @@ export class Client {
             return throwException("An unexpected server error occurred.", status, _responseText, _headers);
             });
         }
-        return Promise.resolve<Member[]>(null as any);
+        return Promise.resolve<OrganizationMemberResponse[]>(null as any);
     }
 
     /**
@@ -5791,6 +6031,44 @@ export class Client {
             });
         }
         return Promise.resolve<TreeSearchBommel[]>(null as any);
+    }
+
+    /**
+     * Get a spam-protection challenge
+     * @return A new challenge
+     */
+    challenge(): Promise<Challenge> {
+        let url_ = this.baseUrl + "/public/altcha/challenge";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processChallenge(_response);
+        });
+    }
+
+    protected processChallenge(response: Response): Promise<Challenge> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = Challenge.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<Challenge>(null as any);
     }
 
     /**
@@ -10384,6 +10662,79 @@ export interface ICategoryValueEntry {
     [key: string]: any;
 }
 
+/** An ALTCHA proof-of-work challenge (protocol version 2), solved by the altcha widget */
+export class Challenge implements IChallenge {
+    parameters?: { [key: string]: any; };
+    signature?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IChallenge) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (_data["parameters"]) {
+                this.parameters = {} as any;
+                for (let key in _data["parameters"]) {
+                    if (_data["parameters"].hasOwnProperty(key))
+                        (this.parameters as any)![key] = _data["parameters"][key];
+                }
+            }
+            this.signature = _data["signature"];
+        }
+    }
+
+    static fromJS(data: any): Challenge {
+        data = typeof data === 'object' ? data : {};
+        let result = new Challenge();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (this.parameters) {
+            data["parameters"] = {};
+            for (let key in this.parameters) {
+                if (this.parameters.hasOwnProperty(key))
+                    (data["parameters"] as any)[key] = (this.parameters as any)[key];
+            }
+        }
+        data["signature"] = this.signature;
+        return data;
+    }
+
+    clone(): Challenge {
+        const json = this.toJSON();
+        let result = new Challenge();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An ALTCHA proof-of-work challenge (protocol version 2), solved by the altcha widget */
+export interface IChallenge {
+    parameters?: { [key: string]: any; };
+    signature?: string;
+
+    [key: string]: any;
+}
+
 export class CsvPreviewResponse implements ICsvPreviewResponse {
     detectedEncoding?: string;
     detectedDelimiter?: string;
@@ -11756,6 +12107,8 @@ export class Member implements IMember {
     email!: string;
     /** Office held in the association, free text and optional */
     position?: string;
+    /** Phone number, optional */
+    phoneNumber?: string;
     /** Whether the member can log in, and how far their invitation got */
     readonly status!: MemberStatus;
     /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after adding a member whose invitation email could not be sent. */
@@ -11783,6 +12136,7 @@ export class Member implements IMember {
             this.lastName = _data["lastName"];
             this.email = _data["email"];
             this.position = _data["position"];
+            this.phoneNumber = _data["phoneNumber"];
             (this as any).status = _data["status"];
             (this as any).setupLink = _data["setupLink"];
         }
@@ -11806,6 +12160,7 @@ export class Member implements IMember {
         data["lastName"] = this.lastName;
         data["email"] = this.email;
         data["position"] = this.position;
+        data["phoneNumber"] = this.phoneNumber;
         data["status"] = this.status;
         data["setupLink"] = this.setupLink;
         return data;
@@ -11829,6 +12184,8 @@ export interface IMember {
     email: string;
     /** Office held in the association, free text and optional */
     position?: string;
+    /** Phone number, optional */
+    phoneNumber?: string;
     /** Whether the member can log in, and how far their invitation got */
     status: MemberStatus;
     /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after adding a member whose invitation email could not be sent. */
@@ -11837,7 +12194,188 @@ export interface IMember {
     [key: string]: any;
 }
 
+export class MemberProfileInput implements IMemberProfileInput {
+    firstName?: string;
+    lastName?: string;
+    phoneNumber?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IMemberProfileInput) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.firstName = _data["firstName"];
+            this.lastName = _data["lastName"];
+            this.phoneNumber = _data["phoneNumber"];
+        }
+    }
+
+    static fromJS(data: any): MemberProfileInput {
+        data = typeof data === 'object' ? data : {};
+        let result = new MemberProfileInput();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["firstName"] = this.firstName;
+        data["lastName"] = this.lastName;
+        data["phoneNumber"] = this.phoneNumber;
+        return data;
+    }
+
+    clone(): MemberProfileInput {
+        const json = this.toJSON();
+        let result = new MemberProfileInput();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IMemberProfileInput {
+    firstName?: string;
+    lastName?: string;
+    phoneNumber?: string;
+
+    [key: string]: any;
+}
+
+export class MemberRoleInput implements IMemberRoleInput {
+    role?: Role;
+
+    [key: string]: any;
+
+    constructor(data?: IMemberRoleInput) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.role = _data["role"];
+        }
+    }
+
+    static fromJS(data: any): MemberRoleInput {
+        data = typeof data === 'object' ? data : {};
+        let result = new MemberRoleInput();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["role"] = this.role;
+        return data;
+    }
+
+    clone(): MemberRoleInput {
+        const json = this.toJSON();
+        let result = new MemberRoleInput();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IMemberRoleInput {
+    role?: Role;
+
+    [key: string]: any;
+}
+
 export type MemberStatus = "NO_ACCESS" | "INVITED" | "INVITATION_FAILED" | "ACTIVE";
+
+export class MemberUpdateInput implements IMemberUpdateInput {
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IMemberUpdateInput) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.firstName = _data["firstName"];
+            this.lastName = _data["lastName"];
+            this.email = _data["email"];
+        }
+    }
+
+    static fromJS(data: any): MemberUpdateInput {
+        data = typeof data === 'object' ? data : {};
+        let result = new MemberUpdateInput();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["firstName"] = this.firstName;
+        data["lastName"] = this.lastName;
+        data["email"] = this.email;
+        return data;
+    }
+
+    clone(): MemberUpdateInput {
+        const json = this.toJSON();
+        let result = new MemberUpdateInput();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IMemberUpdateInput {
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+
+    [key: string]: any;
+}
 
 export type Mode = "SINGLE" | "MULTI";
 
@@ -12050,11 +12588,121 @@ export interface IMonthlyUploadResponse {
     [key: string]: any;
 }
 
+/** The current user's profile in their organization */
+export class MyProfileResponse implements IMyProfileResponse {
+    /** Member id */
+    id?: number;
+    /** First name */
+    firstName?: string;
+    /** Last name */
+    lastName?: string;
+    /** Email address, managed by the sign-in service */
+    email?: string;
+    /** Phone number, optional */
+    phoneNumber?: string;
+    /** Name of the organization */
+    organizationName?: string;
+    /** Role in the organization */
+    role?: Role;
+    /** What the role allows */
+    permissions?: Permission[];
+
+    [key: string]: any;
+
+    constructor(data?: IMyProfileResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.firstName = _data["firstName"];
+            this.lastName = _data["lastName"];
+            this.email = _data["email"];
+            this.phoneNumber = _data["phoneNumber"];
+            this.organizationName = _data["organizationName"];
+            this.role = _data["role"];
+            if (Array.isArray(_data["permissions"])) {
+                this.permissions = [] as any;
+                for (let item of _data["permissions"])
+                    this.permissions!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): MyProfileResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MyProfileResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["firstName"] = this.firstName;
+        data["lastName"] = this.lastName;
+        data["email"] = this.email;
+        data["phoneNumber"] = this.phoneNumber;
+        data["organizationName"] = this.organizationName;
+        data["role"] = this.role;
+        if (Array.isArray(this.permissions)) {
+            data["permissions"] = [];
+            for (let item of this.permissions)
+                data["permissions"].push(item);
+        }
+        return data;
+    }
+
+    clone(): MyProfileResponse {
+        const json = this.toJSON();
+        let result = new MyProfileResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The current user's profile in their organization */
+export interface IMyProfileResponse {
+    /** Member id */
+    id?: number;
+    /** First name */
+    firstName?: string;
+    /** Last name */
+    lastName?: string;
+    /** Email address, managed by the sign-in service */
+    email?: string;
+    /** Phone number, optional */
+    phoneNumber?: string;
+    /** Name of the organization */
+    organizationName?: string;
+    /** Role in the organization */
+    role?: Role;
+    /** What the role allows */
+    permissions?: Permission[];
+
+    [key: string]: any;
+}
+
 export class NewMemberInput implements INewMemberInput {
     firstName?: string;
     lastName?: string;
     email?: string;
     position?: string;
+    role?: Role;
 
     [key: string]: any;
 
@@ -12077,6 +12725,7 @@ export class NewMemberInput implements INewMemberInput {
             this.lastName = _data["lastName"];
             this.email = _data["email"];
             this.position = _data["position"];
+            this.role = _data["role"];
         }
     }
 
@@ -12097,6 +12746,7 @@ export class NewMemberInput implements INewMemberInput {
         data["lastName"] = this.lastName;
         data["email"] = this.email;
         data["position"] = this.position;
+        data["role"] = this.role;
         return data;
     }
 
@@ -12113,6 +12763,7 @@ export interface INewMemberInput {
     lastName?: string;
     email?: string;
     position?: string;
+    role?: Role;
 
     [key: string]: any;
 }
@@ -12462,6 +13113,113 @@ export interface IOrganizationInput {
     [key: string]: any;
 }
 
+/** A member of the current user's organization, with their role in it */
+export class OrganizationMemberResponse implements IOrganizationMemberResponse {
+    /** Member id, needed to remove the member or change their role */
+    id?: number;
+    /** First name */
+    firstName?: string;
+    /** Last name */
+    lastName?: string;
+    /** Email address */
+    email?: string;
+    /** Free-text office from older invitations; no longer asked for */
+    position?: string;
+    /** Phone number the member entered on their profile */
+    phoneNumber?: string;
+    /** Whether the member can log in, and how far their invitation got */
+    status?: MemberStatus;
+    /** The member's role in the organization */
+    role?: Role;
+    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after adding a member whose invitation email could not be sent. */
+    setupLink?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IOrganizationMemberResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.firstName = _data["firstName"];
+            this.lastName = _data["lastName"];
+            this.email = _data["email"];
+            this.position = _data["position"];
+            this.phoneNumber = _data["phoneNumber"];
+            this.status = _data["status"];
+            this.role = _data["role"];
+            this.setupLink = _data["setupLink"];
+        }
+    }
+
+    static fromJS(data: any): OrganizationMemberResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new OrganizationMemberResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["firstName"] = this.firstName;
+        data["lastName"] = this.lastName;
+        data["email"] = this.email;
+        data["position"] = this.position;
+        data["phoneNumber"] = this.phoneNumber;
+        data["status"] = this.status;
+        data["role"] = this.role;
+        data["setupLink"] = this.setupLink;
+        return data;
+    }
+
+    clone(): OrganizationMemberResponse {
+        const json = this.toJSON();
+        let result = new OrganizationMemberResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A member of the current user's organization, with their role in it */
+export interface IOrganizationMemberResponse {
+    /** Member id, needed to remove the member or change their role */
+    id?: number;
+    /** First name */
+    firstName?: string;
+    /** Last name */
+    lastName?: string;
+    /** Email address */
+    email?: string;
+    /** Free-text office from older invitations; no longer asked for */
+    position?: string;
+    /** Phone number the member entered on their profile */
+    phoneNumber?: string;
+    /** Whether the member can log in, and how far their invitation got */
+    status?: MemberStatus;
+    /** The member's role in the organization */
+    role?: Role;
+    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after adding a member whose invitation email could not be sent. */
+    setupLink?: string;
+
+    [key: string]: any;
+}
+
 export class OrganizationStatistics implements IOrganizationStatistics {
     totalBommels?: number;
     transactionsCount?: number;
@@ -12668,7 +13426,7 @@ export interface IPagedValuesResponse {
     [key: string]: any;
 }
 
-export type Permission = "MANAGE_MEMBERS";
+export type Permission = "VIEW_BOOKKEEPING" | "EDIT_BOOKKEEPING" | "MANAGE_ORGANIZATION" | "MANAGE_MEMBERS" | "MANAGE_ROLES" | "MANAGE_CATEGORIES" | "MANAGE_OWNERS";
 
 export class PublicReceiptForm implements IPublicReceiptForm {
     /** The receipt (PNG, JPEG or PDF) */
@@ -13017,6 +13775,8 @@ export interface IReopenImpactResponse {
 
     [key: string]: any;
 }
+
+export type Role = "OWNER" | "ADMIN" | "TREASURER" | "VIEWER" | "AUDITOR";
 
 export class SchemaDetectionResult implements ISchemaDetectionResult {
     /** Type of match found */

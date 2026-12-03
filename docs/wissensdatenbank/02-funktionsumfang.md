@@ -31,8 +31,8 @@ Status-Skala siehe [README.md](README.md). Pfade relativ zu
 | E-Rechnung ZUGFeRD auslesen | ✅ | XML aus PDF | Service `app.hopps.zugferd` |
 | KI-Analyse abschaltbar | ✅ | Pro Organisation (`autoAnalyzeDocuments`) oder pro Upload (`?analyze=false`) | BE `organization/domain/Organization` |
 | Prüfen/Bestätigen-Workflow | ✅ | Status `UPLOADED → ANALYZING → ANALYZED → CONFIRMED` / `FAILED`, Live-Updates per WebSocket | BE `document/domain/DocumentStatus`, `/ws/documents` |
-| Beleg bearbeiten (Betrag, Kategorie, Bommel, Tags, Steuer, Fälligkeit) | ✅ | Jedes Mitglied der Organisation (keine Rollenprüfung) | `PATCH /documents/{id}`, `PATCH /transactions/{id}` |
-| Beleg löschen | ✅ | **Hartes Löschen** inkl. Datei – kein Papierkorb, keine Rollenprüfung | `DELETE /documents/{id}` |
+| Beleg bearbeiten (Betrag, Kategorie, Bommel, Tags, Steuer, Fälligkeit) | ✅ | Besitzer, Vorstand und Kassier:in; Leser nur lesend (Stand 2026-11-24) | `PATCH /documents/{id}`, `PATCH /transactions/{id}` |
+| Beleg löschen | ✅ | **Hartes Löschen** inkl. Datei – kein Papierkorb; nur Besitzer, Vorstand und Kassier:in (Stand 2026-11-24) | `DELETE /documents/{id}` |
 | Beleg-Detailansicht mit Vorschau | ✅ | Nach dem Buchen führt „Weiter zum nächsten Beleg“ zum nächsten ungeprüften Beleg, beim letzten schließt „Abschließen“ die Prüfung (Stand 2026-11-01) | SPA `BelegeView` ReviewDrawer, `GET /documents/{id}/file` |
 | „Privat bezahlt" (Auslage) markieren | ✅ | Boolean `privatelyPaid`, filterbar | BE `document/domain/Document`, `GET /transactions?privatelyPaid=true` |
 | Auslagen-Erstattung (Empfänger, IBAN, Auszahlungsstatus) | ❌ / 💡 | Nur das Flag oben; keine Person/IBAN/Status/Summe pro Person | – |
@@ -47,7 +47,7 @@ Status-Skala siehe [README.md](README.md). Pfade relativ zu
 | Kategoriegruppen mit Werten | ✅ | Pro Organisation frei definierbar, Pflichtfeld-Option | BE `/category-groups`, SPA `/admin/categories` |
 | Zweistufige Kategorien | ✅ | Kategorien lassen sich einer Oberkategorie derselben Gruppe unterordnen (max. zwei Ebenen). Pro Oberkategorie einstellbar: direkt buchbar oder reine Sammlung. Auswertungen summieren je Oberkategorie mit Aufklappen, der Transaktionsfilter schließt Unterkategorien ein (Stand 2026-11-01) | BE `category/`, Migration `V1.0.41__category_hierarchy.sql`, SPA `CategoryGroups/CategoryValueList` |
 | Kategorien ausblenden | ✅ | Ausgeblendete Kategorien sind für neue Buchungen nicht wählbar, bestehende Buchungen bleiben speicherbar und in Auswertungen; eine ausgeblendete Oberkategorie blendet ihre Unterkategorien mit aus (Stand 2026-11-01) | `PUT /category-groups/{id}/values/{valueId}` |
-| Kategoriegruppen exportieren/importieren | ✅ | Export als Datei mit Hierarchie und Einstellungen, ohne Bommel-Zuordnung. Der Import legt die Gruppe an, erneuter Import derselben Vorgabe ergänzt nur neue Kategorien. Kein Schutz importierter Kategorien, der folgt mit dem Rollenkonzept (Stand 2026-11-01) | `GET /category-groups/{id}/export`, `POST /category-groups/import` |
+| Kategoriegruppen exportieren/importieren | ✅ | Export als Datei mit Hierarchie und Einstellungen, ohne Bommel-Zuordnung. Der Import legt die Gruppe an, erneuter Import derselben Vorgabe ergänzt nur neue Kategorien. Kategorien pflegt, auch per Import, nur der Besitzer; alle anderen Rollen können sie auf Belegen und Buchungen verwenden (Stand 2026-11-24) | `GET /category-groups/{id}/export`, `POST /category-groups/import` |
 | Kategorien Bommeln zuordnen (mit Vererbung) | ✅ | Zuordnung vererbt sich auf Unter-Bommel | Migration `V1.0.22__category_groups.sql` |
 | Kategorie-Vorlagen (zum Kopieren) | ✅ | Hopps pflegt Vorlagen (Gruppenname, Kategorien, Pflichtfeld) zentral im Admin-Bereich. Ein neuer Verein wählt auf der leeren Kategorien-Seite eine Vorlage, später jederzeit über „Aus Vorlage übernehmen“ im Gruppen-Dialog. Die Vorlage befüllt den Dialog, Bommel wählt der Verein selbst, danach ist die Gruppe frei änderbar (Stand 2026-10-01) | BE `template/`, `GET /category-groups/templates[/{id}]`, Admin `/templates`, SPA `components/CategoryGroups/CategoryGroupSetup.tsx` |
 | Kontenrahmen (SKR49, Kontenplan) | ❌ | Siehe [04-roadmap.md](04-roadmap.md) | – |
@@ -94,14 +94,17 @@ Status-Skala siehe [README.md](README.md). Pfade relativ zu
 
 | Funktion | Status | Details | Beleg |
 |---|---|---|---|
-| Mitglieder per E-Mail einladen | ✅ | Einladung auf **Organisations**-Ebene (Keycloak-Mail) | `POST /organization/my/members`, SPA `AddUserDialog.tsx` |
-| Mitgliederliste mit Funktion (Freitext) & Status | ✅ | `position` ist Freitext **ohne Rechte** | BE `member/domain/Member.java` |
-| Rollen (Admin, Kassier, Prüfer, Leser …) | ❌ | Keycloak-Realm-Rollen existieren, werden aber im Org-Service nicht geprüft → **jedes Mitglied darf alles in seiner Organisation** | BE: nur `@RolesAllowed("admin")` für SaaS-Admin |
+| Mitglieder per E-Mail einladen | ✅ | Einladung auf **Organisations**-Ebene (Keycloak-Mail), mit Wahl der Rolle (Stand 2026-11-18) | `POST /organization/my/members`, SPA `AddUserDialog.tsx` |
+| Mitgliederliste mit Rolle & Status | ✅ | Spalte Rolle statt der früheren Freitext-Funktion (Stand 2026-11-18) | `GET /organization/{slug}/members`, BE `organization/api/dto/OrganizationMemberResponse.java` |
+| Rollen Besitzer, Vorstand, Kassier:in, Leser | ✅ | Pro Organisation. Besitzer: alles inkl. Vereinsdaten, Kategorien, Rollen und weiteren Besitzern; ein Verein hat einen oder mehrere. Vorstand: Buchhaltung bearbeiten, Mitglieder und Rollen verwalten (nicht die des Besitzers). Kassier:in: Buchhaltung bearbeiten und bestätigen. Leser: alles sehen, nichts ändern. Der Server prüft jede Anfrage, die Oberfläche blendet nicht erlaubte Aktionen aus. Bisher eingeladene Mitglieder sind Vorstand, neue Einladungen haben standardmäßig die Rolle Kassier:in. Die Rolle Kassenprüfung ist ausgeblendet (Stand 2026-11-24) | BE `member/domain/Role.java`, `shared/security/MemberPermissionCheckers.java` |
+| Kassenprüfung: Buchungen prüfen und festschreiben | 🔜 | Zurückgestellt, Issue #960 | – |
+| Mehrere Besitzer | ✅ | Besitzer können weitere Besitzer einladen oder ernennen und andere Besitzer zurückstufen oder entfernen. Der Vorstand kann das nicht. Der letzte Besitzer bleibt, da niemand die eigene Rolle ändern oder sich selbst entfernen kann (Stand 2026-11-24) | `PUT /organization/my/members/{id}/role`, BE `OrganizationMemberService` |
 | Rechte pro Bommel (z. B. nur eigener Anlass) | ❌ | `checkUserHasPermission()` ist ein TODO | BE `bommel/api/BommelResource.java` |
 | Einladung / Direktlink zu einem Bommel | ❌ / 💡 | – | – |
-| Mitglied entfernen, Rollen ändern (UI) | ❌ | – | – |
-| Eigenes Profil: Sprache, Theme | ✅ | – | SPA `/profile` |
-| Eigenes Profil: Name, IBAN/Auszahlungskonto | ❌ | Name ggf. über Keycloak-Account-Konsole ❓ | – |
+| Mitglied entfernen, Rollen ändern (UI) | ✅ | Entfernen und Rollen ändern: Besitzer und Vorstand; die eigene Rolle ist nicht änderbar, die eines Besitzers nur durch einen anderen Besitzer (Stand 2026-11-24) | `DELETE /organization/my/members/{id}`, `PUT /organization/my/members/{id}/role` |
+| Einstellungen: Sprache, Theme | ✅ | Im Browser gespeichert, erreichbar über das Benutzermenü (Stand 2026-11-18) | SPA `/settings` |
+| Eigenes Profil: Name, Telefonnummer, Rolle und Berechtigungen | ✅ | E-Mail-Adresse nur lesbar (verwaltet beim Anmeldedienst); Passwort und Zwei-Faktor-Anmeldung über Links zum Konto beim Anmeldedienst (Stand 2026-11-18) | `GET/PUT /member/me`, SPA `/profile` |
+| Eigenes Profil: IBAN/Auszahlungskonto | ❌ | – | – |
 | SaaS-Administration (alle Organisationen, Impersonation) | ✅ | Nur Betreiber; im Single-Tenant-Modus deaktiviert | `frontend/admin`, BE `AdminOrganizationResource` |
 
 ## 8. Login & Identity
