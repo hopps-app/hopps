@@ -1,6 +1,7 @@
 package app.hopps.bankimport.domain;
 
 import app.hopps.bommel.domain.Bommel;
+import app.hopps.category.domain.CategoryGroup;
 import app.hopps.organization.domain.Organization;
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
 import jakarta.persistence.Column;
@@ -41,7 +42,10 @@ public class BankAccount extends PanacheEntity {
     @Column(name = "accounttype", nullable = false, length = 16)
     private BankAccountType accountType = BankAccountType.BANK;
 
-    /** Set for {@link BankAccountType#BANK} accounts, null for PayPal accounts. */
+    /**
+     * Optional for {@link BankAccountType#BANK} accounts (they can be imported without it), null for PayPal and Pleo
+     * accounts.
+     */
     @Column(length = 34)
     private String iban;
 
@@ -75,6 +79,11 @@ public class BankAccount extends PanacheEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "defaultschema_id")
     private BankCsvSchema defaultSchema;
+
+    /** The category group the last Pleo import filled; offered again for the next one. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "categorygroup_id")
+    private CategoryGroup categoryGroup;
 
     @Column(nullable = false)
     private boolean archived = false;
@@ -146,6 +155,18 @@ public class BankAccount extends PanacheEntity {
 
     public void setPaypalEmail(String paypalEmail) {
         this.paypalEmail = paypalEmail;
+    }
+
+    public boolean isPleo() {
+        return accountType == BankAccountType.PLEO;
+    }
+
+    public CategoryGroup getCategoryGroup() {
+        return categoryGroup;
+    }
+
+    public void setCategoryGroup(CategoryGroup categoryGroup) {
+        this.categoryGroup = categoryGroup;
     }
 
     public String getIban() {

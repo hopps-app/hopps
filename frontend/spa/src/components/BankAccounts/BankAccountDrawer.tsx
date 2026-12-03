@@ -6,7 +6,7 @@ import { Resolver, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
-import { PaypalLogo } from '@/components/BankAccounts/PaypalLogo';
+import { AccountTypeIcon } from '@/components/BankAccounts/AccountTypeDialog';
 import { LoadingState } from '@/components/common/LoadingState';
 import Button from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -31,25 +31,33 @@ const ACCT_COLORS = ['#9955CC', '#2E9E6B', '#2A6FDB', '#C8385A', '#B47C18', '#5B
 
 const IBAN_FORMAT = /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/;
 
-const ACCOUNT_TYPES: BankAccountType[] = ['BANK', 'PAYPAL'];
-
-/** Preselected when PayPal is picked: the blue of the swatches, close to PayPal's own. */
+/** Preselected for a new PayPal account: the blue of the swatches, close to PayPal's own. */
 const PAYPAL_COLOR = '#2A6FDB';
 
 /**
+ * A PayPal account (no IBAN) needs its PayPal email. For the others the IBAN is optional (a Pleo card account has none,
+ * and no import needs it); a given one is checked.
+ *
  * @param organizationCurrency accounts are kept in it (no conversion yet), so the IBAN has to fit it: CH/LI means CHF,
  *            everything else EUR.
  * @param storedIban the IBAN the account is saved with. The rule only applies to a new or changed IBAN (like in the
  *            backend), so an account created before the rule can still be edited.
- *
- * A bank account needs an IBAN, a PayPal account (no IBAN) its PayPal email instead.
  */
-function buildSchema(t: (k: string, o?: Record<string, unknown>) => string, organizationCurrency: CurrencyCode, storedIban?: string | null) {
+function buildSchema(
+    t: (k: string, o?: Record<string, unknown>) => string,
+    accountType: BankAccountType,
+    organizationCurrency: CurrencyCode,
+    storedIban?: string | null
+) {
     return z
         .object({
-            accountType: z.enum(['BANK', 'PAYPAL']),
             name: z.string().min(1, t('bankAccounts.form.validation.nameRequired')),
-            iban: z.string().transform(normalizeIban),
+            iban: z
+                .string()
+                .transform(normalizeIban)
+                .refine((v) => v === '' || v.length >= 15, t('bankAccounts.form.validation.ibanTooShort'))
+                .refine((v) => v.length <= 34, t('bankAccounts.form.validation.ibanTooLong'))
+                .refine((v) => v === '' || IBAN_FORMAT.test(v), t('bankAccounts.form.validation.ibanInvalidFormat')),
             paypalEmail: z.string().trim(),
             bankName: z.string().optional(),
             openingBalance: z.preprocess((v) => (v === '' || v === null || v === undefined ? undefined : Number(v)), z.number().optional()),
@@ -57,29 +65,16 @@ function buildSchema(t: (k: string, o?: Record<string, unknown>) => string, orga
             color: z.string().optional(),
         })
         .superRefine((data, ctx) => {
-            if (data.accountType === 'PAYPAL') {
+            if (accountType === 'PAYPAL') {
                 if (!data.paypalEmail) {
                     ctx.addIssue({ code: z.ZodIssueCode.custom, message: t('bankAccounts.form.validation.paypalEmailRequired'), path: ['paypalEmail'] });
                 } else if (!z.string().email().safeParse(data.paypalEmail).success) {
                     ctx.addIssue({ code: z.ZodIssueCode.custom, message: t('bankAccounts.form.validation.paypalEmailInvalid'), path: ['paypalEmail'] });
                 }
-            } else {
-                const ibanIssue = !data.iban
-                    ? 'ibanRequired'
-                    : data.iban.length < 15
-                      ? 'ibanTooShort'
-                      : data.iban.length > 34
-                        ? 'ibanTooLong'
-                        : !IBAN_FORMAT.test(data.iban)
-                          ? 'ibanInvalidFormat'
-                          : null;
-                if (ibanIssue) {
-                    ctx.addIssue({ code: z.ZodIssueCode.custom, message: t(`bankAccounts.form.validation.${ibanIssue}`), path: ['iban'] });
-                }
             }
-            const ibanCurrency = currencyForIban(data.iban);
+            const ibanCurrency = data.iban ? currencyForIban(data.iban) : organizationCurrency;
             const unchanged = storedIban != null && normalizeIban(storedIban) === data.iban;
-            if (data.accountType === 'BANK' && data.iban && IBAN_FORMAT.test(data.iban) && ibanCurrency !== organizationCurrency && !unchanged) {
+            if (accountType !== 'PAYPAL' && IBAN_FORMAT.test(data.iban) && ibanCurrency !== organizationCurrency && !unchanged) {
                 ctx.addIssue({
                     code: z.ZodIssueCode.custom,
                     message: t('bankAccounts.form.validation.ibanOtherCurrency', {
@@ -118,18 +113,25 @@ interface BankAccountDrawerProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     account?: BankAccountResponse;
+    /** Type of a new account, picked beforehand in the AccountTypeDialog. An existing account keeps its own. */
+    accountType?: BankAccountType;
+    /** Back to picking the type, offered while creating. */
+    onBack?: () => void;
     /** Called after saving, with the saved account (e.g. to select a newly created one). */
     onSuccess?: (account: BankAccountResponse) => void;
     /** Called after the account was deleted or archived. */
     onRemoved?: (accountId: number) => void;
 }
 
-export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRemoved }: BankAccountDrawerProps) {
+export function BankAccountDrawer({ open, onOpenChange, account, accountType: newAccountType = 'BANK', onBack, onSuccess, onRemoved }: BankAccountDrawerProps) {
     // Accounts are kept in the organization's currency; the backend sets it, the form only checks that the IBAN fits.
     const { currency: organizationCurrency } = useCurrency();
     const { t } = useTranslation();
-    const schema = buildSchema(t, organizationCurrency, account?.iban);
     const isEdit = !!account;
+    // Chosen before the form opens; afterwards it decides how the account is imported and stays as it is.
+    const accountType = account?.accountType ?? newAccountType;
+    const isPaypal = accountType === 'PAYPAL';
+    const schema = buildSchema(t, accountType, organizationCurrency, account?.iban);
 
     const createMutation = useCreateBankAccount();
     const updateMutation = useUpdateBankAccount();
@@ -153,7 +155,6 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
     // The archived account the typed IBAN belongs to, offered for restoring instead of a second account.
     const [archivedMatch, setArchivedMatch] = useState<number | null>(null);
     const restoreMutation = useRestoreBankAccount();
-
     const {
         register,
         handleSubmit,
@@ -167,7 +168,6 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
         // output type so useForm, handleSubmit and the field helpers all operate on the resolved FormValues.
         resolver: zodResolver(schema) as Resolver<FormValues>,
         defaultValues: {
-            accountType: 'BANK',
             name: '',
             iban: '',
             paypalEmail: '',
@@ -184,7 +184,6 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
             reset(
                 account
                     ? {
-                          accountType: account.accountType ?? 'BANK',
                           name: account.name ?? '',
                           iban: formatIban(account.iban ?? ''),
                           paypalEmail: account.paypalEmail ?? '',
@@ -198,30 +197,32 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
                           color: account.color ?? ACCT_COLORS[0],
                       }
                     : {
-                          accountType: 'BANK',
                           name: '',
                           iban: '',
                           paypalEmail: '',
-                          bankName: '',
+                          bankName: newAccountType === 'PLEO' ? 'Pleo' : '',
                           openingBalance: undefined,
                           openingBalanceDate: '',
-                          color: ACCT_COLORS[0],
+                          // PayPal accounts start out blue.
+                          color: newAccountType === 'PAYPAL' ? PAYPAL_COLOR : ACCT_COLORS[0],
                       }
             );
         }
-    }, [open, account, reset]);
+    }, [open, account, newAccountType, reset]);
 
     const onSubmit = async (values: FormValues) => {
         setArchivedMatch(null);
         const openingBalanceDate = values.openingBalanceDate ? new Date(values.openingBalanceDate) : undefined;
-        // Only the identifier of the account's type is sent: the IBAN of a bank account, the email of a PayPal account.
-        const { accountType, iban, paypalEmail, ...rest } = values;
-        const identifier = accountType === 'PAYPAL' ? { paypalEmail } : { iban };
+        // Only the identifier of the account's type is sent: the email of a PayPal account, else the (optional) IBAN.
+        // An emptied IBAN is sent as "" when editing, so the backend removes it; a new account just has none.
+        const { iban, paypalEmail, ...rest } = values;
+        const identifier = accountType === 'PAYPAL' ? { paypalEmail } : { iban: iban === '' && !isEdit ? undefined : iban };
         const payload = { ...rest, ...identifier, openingBalanceDate };
-        const createPayload = { ...payload, accountType };
         try {
             const saved =
-                isEdit && account?.id ? await updateMutation.mutateAsync({ id: account.id, data: payload }) : await createMutation.mutateAsync(createPayload);
+                isEdit && account?.id
+                    ? await updateMutation.mutateAsync({ id: account.id, data: payload })
+                    : await createMutation.mutateAsync({ ...payload, accountType });
             onSuccess?.(saved);
         } catch (err) {
             if (ApiException.isApiException(err) && err.status === 409) {
@@ -257,8 +258,6 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
     };
 
     const selectedColor = watch('color') ?? ACCT_COLORS[0];
-    const accountType = watch('accountType');
-    const isPaypal = accountType === 'PAYPAL';
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -283,7 +282,10 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
 
                 <DialogHeader>
                     <DialogTitle>{isEdit ? t('bankAccounts.form.editTitle') : t('bankAccounts.form.createTitle')}</DialogTitle>
-                    <p className="text-sm text-muted-foreground">{t('konten.form.subtitle')}</p>
+                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <AccountTypeIcon type={accountType} className="h-4 w-4 flex-shrink-0" />
+                        {t(`konten.accountType.${accountType === 'PLEO' ? 'pleo' : accountType === 'PAYPAL' ? 'paypal' : 'bank'}.title`)}
+                    </p>
                 </DialogHeader>
 
                 <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 pt-1">
@@ -293,41 +295,6 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
                         <BaseInput id="ba-name" {...register('name')} placeholder={t('bankAccounts.form.namePlaceholder')} autoFocus />
                         {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
                     </div>
-
-                    {/* Kind of account. Fixed once created: its imports depend on it. */}
-                    {!isEdit && (
-                        <div className="grid gap-1.5">
-                            <Label>{t('bankAccounts.form.type')}</Label>
-                            <div
-                                role="radiogroup"
-                                className="grid grid-cols-2 gap-1 rounded-[var(--btn-radius)] p-1"
-                                style={{ background: 'var(--surface-track)' }}
-                            >
-                                {ACCOUNT_TYPES.map((type) => (
-                                    <button
-                                        key={type}
-                                        type="button"
-                                        role="radio"
-                                        aria-checked={accountType === type}
-                                        onClick={() => {
-                                            setValue('accountType', type, { shouldValidate: false });
-                                            // PayPal accounts start out blue; switching back to a bank account restores the default.
-                                            setValue('color', type === 'PAYPAL' ? PAYPAL_COLOR : ACCT_COLORS[0]);
-                                        }}
-                                        className={cn(
-                                            'inline-flex items-center justify-center gap-1.5 rounded-[calc(var(--btn-radius)-2px)] px-3 py-1.5 text-sm font-semibold transition-colors',
-                                            accountType === type
-                                                ? 'bg-[var(--background-secondary)] text-foreground shadow-sm'
-                                                : 'text-muted-foreground hover:text-foreground'
-                                        )}
-                                    >
-                                        {type === 'PAYPAL' && <PaypalLogo className="h-3.5 w-3.5 text-[#2A6FDB]" />}
-                                        {t(type === 'PAYPAL' ? 'bankAccounts.form.typePaypal' : 'bankAccounts.form.typeBank')}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    )}
 
                     {/* PayPal email (PayPal accounts have no IBAN) */}
                     {isPaypal && (
@@ -347,7 +314,9 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
                     {/* IBAN */}
                     {!isPaypal && (
                         <div className="grid gap-1.5">
-                            <Label htmlFor="ba-iban">{t('bankAccounts.form.iban')}</Label>
+                            <Label htmlFor="ba-iban">
+                                {t('bankAccounts.form.iban')} <span className="font-normal text-muted-foreground">{t('bankAccounts.form.optional')}</span>
+                            </Label>
                             <BaseInput
                                 id="ba-iban"
                                 {...register('iban', {
@@ -430,6 +399,11 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
                     </div>
 
                     <DialogFooter className="pt-2">
+                        {!isEdit && onBack && (
+                            <Button type="button" variant="link" className="sm:mr-auto" onClick={onBack} disabled={isLoading}>
+                                {t('common.goBack')}
+                            </Button>
+                        )}
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
                             {t('common.cancel')}
                         </Button>
