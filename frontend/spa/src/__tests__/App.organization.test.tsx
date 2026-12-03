@@ -28,7 +28,11 @@ vi.mock('@/services/instance/instanceService', () => ({
 }));
 
 vi.mock('@/services/auth/auth.service.ts', () => ({
-    default: { init: vi.fn().mockResolvedValue(true), isAuthenticated: vi.fn().mockReturnValue(true) },
+    default: {
+        init: vi.fn().mockResolvedValue(true),
+        isAuthenticated: vi.fn().mockReturnValue(true),
+        getAuthToken: vi.fn(),
+    },
 }));
 vi.mock('@/services/ApiService', () => ({ default: { orgService: { myGET: vi.fn(), getMyVerbaende: vi.fn() } } }));
 

@@ -10,6 +10,8 @@ ENV VITE_API_ORG_URL="VITE_API_ORG_URL_VALUE"
 ENV VITE_API_FIN_URL="VITE_API_FIN_URL_VALUE"
 # VITE_OIDC_SCOPE is optional and deliberately has no default here: left unset,
 # replaceEnvs.sh fills in "openid profile email".
+# VITE_ADMIN_URL is optional, too: the address of the admin portal, linked from the
+# support-access banner. Left unset, replaceEnvs.sh empties it and no link is shown.
 
 # Legal pages (Impressum / Datenschutzerklärung) are configured at runtime, not
 # baked in. Link an external page with HOPPS_IMPRINT_URL / HOPPS_PRIVACY_URL, or

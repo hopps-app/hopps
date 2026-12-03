@@ -292,6 +292,13 @@
                 "option": "Create your own organization",
                 "optionText": "For everyone setting up hopps for a new organization. This creates a new, empty organization.",
                 "description": "This creates a new, empty organization. This account becomes its owner."
+            },
+            "admin": {
+                "title": "Platform admin without an organization",
+                "description": "This account belongs to no organization. As a platform admin, any organization can be opened from the admin portal.",
+                "openPortal": "To the admin portal",
+                "noPortal": "In the admin portal, “Open organization” in the list of organizations opens the one you need.",
+                "other": "Wait for an invitation or create an organization instead"
             }
         },
         "registration": {
@@ -626,7 +633,13 @@
         "current": "Current organization",
         "associations": "Associations",
         "associationOverview": "Association overview",
-        "viaAssociation": "via {{name}}"
+        "viaAssociation": "via {{name}}",
+        "supportAccess": "Support access"
+    },
+    "supportAccess": {
+        "title": "Support access as platform admin",
+        "description": "This account works in “{{organization}}” with all rights, without being a member there. Changes are marked as hopps support.",
+        "backToPortal": "To the admin portal"
     },
     "menu": {
         "badge": {

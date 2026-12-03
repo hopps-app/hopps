@@ -35,9 +35,11 @@ export function MyOrganizationsSection() {
     }
 
     // Leaving the last membership deletes the person's details in hopps, unless they still manage an association: then
-    // they keep them. Organizations reached through an association are no membership and do not count.
-    const memberships = organizations.filter((organization) => !organization.viaVerband);
-    const managesAnAssociation = verbaende.length > 0 || memberships.length < organizations.length;
+    // they keep them. Organizations reached through an association or through support access are no membership and do
+    // not count.
+    const isMembership = (organization: MyOrganizationResponse) => !organization.viaVerband && !(organization.supportAccess && !organization.role);
+    const memberships = organizations.filter(isMembership);
+    const managesAnAssociation = verbaende.length > 0 || organizations.some((organization) => organization.viaVerband);
     // While the associations are still loading, the warning that the details get deleted is not shown (it might be wrong).
     const leavingLastMembership = memberships.length === 1 && !verbaendeLoading && !managesAnAssociation;
 
@@ -89,13 +91,16 @@ export function MyOrganizationsSection() {
                                     {t(`organization.details.users.roles.${organization.role}.name`)}
                                 </span>
                             ) : (
-                                organization.viaVerband && (
-                                    <span className="text-[13px] text-[#6B6B76] dark:text-[#A0A0AC]">{t('myProfile.organizations.viaAssociation')}</span>
+                                (organization.viaVerband || organization.supportAccess) && (
+                                    <span className="text-[13px] text-[#6B6B76] dark:text-[#A0A0AC]">
+                                        {t(organization.viaVerband ? 'myProfile.organizations.viaAssociation' : 'organizationSwitcher.supportAccess')}
+                                    </span>
                                 )
                             )}
                         </span>
-                        {/* Access through an association is no membership: it ends when the association's managers remove the person. */}
-                        {!organization.viaVerband && (
+                        {/* Access through an association is no membership: it ends when the association's managers remove the
+                            person. Support access is none either: there is nothing to leave. */}
+                        {isMembership(organization) && (
                             <BaseButton
                                 type="button"
                                 variant="ghost"

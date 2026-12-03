@@ -11,6 +11,9 @@ STRING_MAP["VITE_OIDC_CLIENT_ID_VALUE"]=$VITE_OIDC_CLIENT_ID
 STRING_MAP["VITE_OIDC_SCOPE_VALUE"]=${VITE_OIDC_SCOPE:-openid profile email}
 STRING_MAP["VITE_API_ORG_URL_VALUE"]=$VITE_API_ORG_URL
 STRING_MAP["VITE_API_FIN_URL_VALUE"]=$VITE_API_FIN_URL
+# Optional: the address of the admin portal, for the way back from support access. Unset leaves it empty, and the
+# SPA shows no link.
+STRING_MAP["VITE_ADMIN_URL_VALUE"]=${VITE_ADMIN_URL:-}
 
 # Specify the relative directory where you want to perform the replacement
 RELATIVE_DIRECTORY="./build"

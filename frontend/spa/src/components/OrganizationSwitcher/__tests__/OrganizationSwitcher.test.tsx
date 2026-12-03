@@ -71,6 +71,21 @@ describe('OrganizationSwitcher', () => {
         expect(container).toBeEmptyDOMElement();
     });
 
+    it('marks an organization opened through support access', async () => {
+        vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
+            organizations(
+                { slug: 'buehnefrei-ev', name: 'Bühnefrei e.V.', role: undefined, current: true, supportAccess: true },
+                { slug: 'gruenes-herz-ev', name: 'Grünes Herz e.V.' }
+            )
+        );
+        renderWithProviders(<OrganizationSwitcher collapsed={false} />);
+
+        await userEvent.click(await screen.findByRole('button', { name: /switch organization/i }));
+
+        expect(await screen.findByRole('menuitemcheckbox', { name: /bühnefrei e\.v\..*support access/i })).toBeChecked();
+        expect(screen.getByRole('menuitemcheckbox', { name: /grünes herz e\.v\./i })).not.toHaveAccessibleName(/support access/i);
+    });
+
     it('lists the organizations and marks the current one', async () => {
         vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(TWO_ORGANIZATIONS);
         renderWithProviders(<OrganizationSwitcher collapsed={false} />);

@@ -4,6 +4,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import LegalFooter from '@/components/common/LegalFooter/LegalFooter';
 import SidebarNavigation from '@/components/sidebar-navigation';
+import { SupportAccessBanner } from '@/components/SupportAccessBanner';
 import { PageTitleProvider } from '@/hooks/PageTitleProvider';
 import { useActivityHeartbeat } from '@/hooks/use-activity-heartbeat';
 
@@ -37,6 +38,7 @@ export default function AuthLayout() {
                         <div className="flex h-full flex-col">
                             {/* Below sm the fixed menu button (top-4, h-10) sits over the page, so the content starts under it */}
                             <div className="flex-1 p-4 pt-[72px] sm:p-7 sm:pb-5">
+                                <SupportAccessBanner />
                                 <ErrorBoundary key={location.pathname}>
                                     <Outlet />
                                 </ErrorBoundary>

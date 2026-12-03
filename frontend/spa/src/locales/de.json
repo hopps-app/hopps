@@ -291,6 +291,13 @@
                 "option": "Eigene Organisation anlegen",
                 "optionText": "Für alle, die hopps für einen neuen Verein einrichten. Es entsteht eine neue, leere Organisation.",
                 "description": "Hier entsteht eine neue, leere Organisation. Dieses Konto wird ihr Besitzer."
+            },
+            "admin": {
+                "title": "Plattform-Admin ohne eigenen Verein",
+                "description": "Dieses Konto gehört zu keiner Organisation. Als Plattform-Admin lässt sich jeder Verein über das Adminportal öffnen.",
+                "openPortal": "Zum Adminportal",
+                "noPortal": "Im Adminportal öffnet „Verein öffnen“ in der Vereinsliste den gewünschten Verein.",
+                "other": "Stattdessen auf eine Einladung warten oder eine Organisation anlegen"
             }
         },
         "registration": {
@@ -625,7 +632,13 @@
         "current": "Aktueller Verein",
         "associations": "Verbände",
         "associationOverview": "Verbandsübersicht",
-        "viaAssociation": "über {{name}}"
+        "viaAssociation": "über {{name}}",
+        "supportAccess": "Support-Zugriff"
+    },
+    "supportAccess": {
+        "title": "Support-Zugriff als Plattform-Admin",
+        "description": "Dieses Konto arbeitet in „{{organization}}“ mit allen Rechten, ohne dort Mitglied zu sein. Änderungen werden als hopps-Support vermerkt.",
+        "backToPortal": "Zum Adminportal"
     },
     "menu": {
         "badge": {

@@ -64,6 +64,7 @@ jobs:
           VITE_OIDC_SCOPE: "VITE_OIDC_SCOPE_VALUE"
           VITE_API_ORG_URL: "VITE_API_ORG_URL_VALUE"
           VITE_API_FIN_URL: "VITE_API_FIN_URL_VALUE"
+          VITE_ADMIN_URL: "VITE_ADMIN_URL_VALUE"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7

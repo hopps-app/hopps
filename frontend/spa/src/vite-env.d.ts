@@ -10,6 +10,9 @@ interface ImportMetaEnv {
 
     // API URLs
     readonly VITE_API_ORG_URL: string;
+
+    // Address of the admin portal, for the way back from support access. Optional.
+    readonly VITE_ADMIN_URL?: string;
 }
 
 interface ImportMeta {

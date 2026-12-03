@@ -7,6 +7,7 @@ import AppRoutes from './AppRoutes';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { NoAccessView } from '@/components/NoAccessView';
 import { OrganizationErrorView } from '@/components/OrganizationErrorView';
+import { consumeOrganizationEntryLink } from '@/lib/organizationEntryLink';
 import { isPublicUploadPage } from '@/lib/publicUpload';
 import authService from '@/services/auth/auth.service.ts';
 import connectivityService from '@/services/ConnectivityService.ts';
@@ -94,6 +95,9 @@ function App() {
     useEffect(() => {
         const initApp = async () => {
             try {
+                // An entry link /v/{slug} (the admin portal opens an organization this way) names the organization
+                // of this tab. Taken off the address first, so the login returns to the page behind it.
+                consumeOrganizationEntryLink();
                 themeService.init();
                 languageService.init();
                 await emojiService.init();

@@ -1,11 +1,13 @@
 import { OrganizationInput } from '@hopps/api-client';
-import { ArrowLeft, ChevronRight, type LucideIcon, Mail, Plus, UserRound } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ChevronRight, LifeBuoy, type LucideIcon, Mail, Plus, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { OrganizationFields } from '@/components/Forms/OrganizationFields/OrganizationFields';
 import Button from '@/components/ui/Button';
+import { BaseButton } from '@/components/ui/shadecn/BaseButton';
 import { useInstance } from '@/hooks/use-instance';
+import { adminPortalUrl, isPlatformAdminToken } from '@/lib/adminPortal';
 import { DEFAULT_ORGANIZATION_FIELDS, organizationFieldErrors, type OrganizationFieldValues } from '@/lib/organizationTypes';
 import { createSlug } from '@/lib/slug';
 import apiService from '@/services/ApiService';
@@ -15,8 +17,11 @@ import { organizationSelection } from '@/services/organizationSelection';
 import { useStore } from '@/store/store';
 import { getErrorStatus } from '@/utils/errorUtils';
 
-/** What the screen shows: the choice, the note for someone waiting to be invited, or the form for a new organization. */
-type Step = 'choose' | 'wait' | 'create';
+/**
+ * What the screen shows: the choice, the note for someone waiting to be invited, the form for a new organization, or
+ * the way to the admin portal for a platform administrator.
+ */
+type Step = 'choose' | 'wait' | 'create' | 'admin';
 
 /**
  * Whether the account may act somewhere by now: in an organization it was invited to, or in an association it was
@@ -43,14 +48,17 @@ async function hasAccessNow(): Promise<boolean> {
  * an organization of its own. The form comes only after that choice, so an account that is without an organization
  * for a while (its membership ended, the invitation is not there yet) does not create one by filling in what is in
  * front of it. On a single-tenant installation this screen only appears during the initial setup (see App.tsx); there
- * is nothing to choose then, and it shows the form at once. The card is white in the light theme and follows the dark
- * theme, as the form fields in it do.
+ * is nothing to choose then, and it shows the form at once. A platform administrator is first pointed to the admin
+ * portal, where they open the organization they want to work in; the choice stays one step away. The card is white in
+ * the light theme and follows the dark theme, as the form fields in it do.
  */
 function OrganizationErrorView() {
     const { t } = useTranslation();
     const isSetup = useInstance().tenancy === 'single';
     const user = useStore((state) => state.user);
-    const [chosen, setChosen] = useState<Step>('choose');
+    // Platform administrators exist on a multi-tenant installation only. Read once: the token stays the same here.
+    const [isPlatformAdmin] = useState(() => !isSetup && isPlatformAdminToken(authService.getAuthToken()));
+    const [chosen, setChosen] = useState<Step>(isPlatformAdmin ? 'admin' : 'choose');
     const step: Step = isSetup ? 'create' : chosen;
     const [checking, setChecking] = useState(false);
     const [notYet, setNotYet] = useState(false);
@@ -158,6 +166,7 @@ function OrganizationErrorView() {
             {t('organization.unassigned.back')}
         </button>
     );
+    const portal = adminPortalUrl();
     const header = (Icon: LucideIcon, title: string, description: string) => (
         <div className="mb-6 text-center">
             <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 mb-4 text-primary dark:bg-white/10 dark:text-[var(--purple-800)]">
@@ -200,6 +209,34 @@ function OrganizationErrorView() {
                             {option(Mail, t('organization.unassigned.wait.option'), t('organization.unassigned.wait.optionText'), () => goTo('wait'))}
                             {option(Plus, t('organization.unassigned.create.option'), t('organization.unassigned.create.optionText'), () => goTo('create'))}
                         </div>
+                        {user?.email && (
+                            <p className="mt-5 text-center text-xs text-gray-400 dark:text-muted-foreground">
+                                {t('organization.unassigned.signedInAs', { email: user.email })}
+                            </p>
+                        )}
+                    </>
+                )}
+
+                {step === 'admin' && (
+                    <>
+                        {header(LifeBuoy, t('organization.unassigned.admin.title'), t('organization.unassigned.admin.description'))}
+                        {portal ? (
+                            <BaseButton asChild className="w-full gap-1.5">
+                                <a href={portal}>
+                                    {t('organization.unassigned.admin.openPortal')}
+                                    <ArrowUpRight size={16} aria-hidden="true" />
+                                </a>
+                            </BaseButton>
+                        ) : (
+                            <p className="text-center text-sm text-gray-600 dark:text-muted-foreground">{t('organization.unassigned.admin.noPortal')}</p>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => goTo('choose')}
+                            className="mt-5 w-full text-sm font-semibold text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-foreground transition-colors"
+                        >
+                            {t('organization.unassigned.admin.other')}
+                        </button>
                         {user?.email && (
                             <p className="mt-5 text-center text-xs text-gray-400 dark:text-muted-foreground">
                                 {t('organization.unassigned.signedInAs', { email: user.email })}
