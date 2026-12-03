@@ -100,8 +100,10 @@ public class KeycloakIdentityProvisioningService implements IdentityProvisioning
      *            the realm role to assign, created on the fly if the realm does not have it yet
      *
      * @return whether this call created the account. False when an account for that email already existed and was
-     *         linked instead — only an account we created ourselves may be removed again if persisting fails. Keycloak
-     *         emails a linked account like a new one, so hopps never has to send a notice of its own.
+     *         linked instead — only an account we created ourselves may be removed again if persisting fails. A linked
+     *         account that was never used gets the invitation like a new one. One its person signs in with already (a
+     *         password or a brokered login, e.g. after they left their last organization and are invited again) gets no
+     *         email from Keycloak: asking them to set a password would be wrong, so hopps sends its own notice.
      */
     @Override
     public InvitationResult inviteMember(Member user, String roleName) {
@@ -136,10 +138,22 @@ public class KeycloakIdentityProvisioningService implements IdentityProvisioning
                 .realmLevel()
                 .add(List.of(role));
 
+        if (!userCreated && isUsed(usersResource, userId)) {
+            // Their person can log in already, so there is no password to set. hopps tells them itself.
+            user.setStatus(MemberStatus.INVITED);
+            return InvitationResult.linkedWithoutEmail();
+        }
+
         boolean invitationSent = sendInvitationEmail(usersResource, userId, user.getEmail());
         user.setStatus(invitationSent ? MemberStatus.INVITED : MemberStatus.INVITATION_FAILED);
 
         return InvitationResult.emailed(userCreated);
+    }
+
+    /** Whether someone signs in with the account: it has a password or a login at a brokered provider. */
+    private static boolean isUsed(UsersResource usersResource, String userId) {
+        var user = usersResource.get(userId);
+        return !user.credentials().isEmpty() || !user.getFederatedIdentity().isEmpty();
     }
 
     /**
@@ -165,8 +179,7 @@ public class KeycloakIdentityProvisioningService implements IdentityProvisioning
     @Override
     public boolean deleteUnusedUser(String keycloakId) {
         try {
-            var user = keycloak.realm(realmName).users().get(keycloakId);
-            if (!user.credentials().isEmpty() || !user.getFederatedIdentity().isEmpty()) {
+            if (isUsed(keycloak.realm(realmName).users(), keycloakId)) {
                 LOG.info("Keeping Keycloak user {}: it has a password or a linked login", keycloakId);
                 return false;
             }
