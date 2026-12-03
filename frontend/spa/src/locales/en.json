@@ -272,6 +272,28 @@
         }
     },
     "organization": {
+        "unassigned": {
+            "title": "Not part of an organization yet",
+            "description": "This account is signed in but does not belong to any organization right now. What would you like to do?",
+            "signedInAs": "Signed in as {{email}}",
+            "back": "Back to the choice",
+            "wait": {
+                "option": "Wait for an invitation",
+                "optionText": "For everyone who belongs to an existing organization. Someone with admin rights there can invite this account.",
+                "title": "Wait for an invitation",
+                "description": "Someone with admin rights in the organization can invite this account as a member. All they need is this account's email address:",
+                "noEmail": "All they need is this account's email address.",
+                "hint": "There is nothing else to do here. Once the invitation is in place, \"Check again\" opens the organization.",
+                "check": "Check again",
+                "checking": "Checking …",
+                "notYet": "There is no invitation for this account yet."
+            },
+            "create": {
+                "option": "Create your own organization",
+                "optionText": "For everyone setting up hopps for a new organization. This creates a new, empty organization.",
+                "description": "This creates a new, empty organization. This account becomes its owner."
+            }
+        },
         "registration": {
             "organizationEmail": "Organization email (optional)",
             "step": "Step {{current}} of {{total}}",
