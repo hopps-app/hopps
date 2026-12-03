@@ -142,6 +142,15 @@
             "tokenUsage": "KI-Token-Verbrauch",
             "tokenNone": "Noch nicht erfasst"
         },
+        "open": {
+            "action": "Verein öffnen",
+            "actionFor": "Verein {{name}} öffnen",
+            "opening": "Wird geöffnet…",
+            "hint": "Öffnet den Verein in der Anwendung, mit allen Rechten und unter deiner eigenen Anmeldung. Der Vorgang wird protokolliert.",
+            "failed": "Der Verein konnte nicht geöffnet werden. Bitte erneut versuchen.",
+            "emailMissing": "Der Verein konnte nicht geöffnet werden: Dein Konto hat keine E-Mail-Adresse. Trage sie im Anmeldedienst ein und melde dich neu an.",
+            "emailInUse": "Der Verein konnte nicht geöffnet werden: Deine E-Mail-Adresse gehört in hopps bereits zu einer Person mit einer anderen Anmeldung."
+        },
         "impersonate": {
             "action": "Impersonieren",
             "starting": "Wird gestartet…",

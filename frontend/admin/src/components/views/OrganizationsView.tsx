@@ -8,6 +8,7 @@ import { formatNumber } from '@/features/organizations/format';
 import OrganizationsTable, { type SortDir, type SortKey } from '@/features/organizations/OrganizationsTable';
 import OrganizationsTableSkeleton from '@/features/organizations/OrganizationsTableSkeleton';
 import type { AdminOrganizationRow } from '@/features/organizations/types';
+import { useOpenOrganization } from '@/features/organizations/useOpenOrganization';
 
 /** Sortable value of one column. Dates become timestamps so they compare chronologically. */
 function sortValue(row: AdminOrganizationRow, key: SortKey): number | string | null {
@@ -40,6 +41,7 @@ export default function OrganizationsView() {
     const [query, setQuery] = useState('');
     const [sortKey, setSortKey] = useState<SortKey>('lastActivityAt');
     const [sortDir, setSortDir] = useState<SortDir>('desc');
+    const { open: openOrganization, openingId, error: openError } = useOpenOrganization();
 
     useEffect(() => {
         let cancelled = false;
@@ -99,6 +101,12 @@ export default function OrganizationsView() {
                 </div>
             </div>
 
+            {openError && (
+                <p role="alert" className="mb-3.5 text-[13.5px] text-neg-ink">
+                    {openError}
+                </p>
+            )}
+
             {failed ? (
                 <div className="card card--flat p-10 text-center">
                     <p className="text-[13.5px] text-neg-ink">{t('organizations.loadError')}</p>
@@ -118,6 +126,8 @@ export default function OrganizationsView() {
                     sortDir={sortDir}
                     onSort={handleSort}
                     onRowClick={(row) => navigate(`/organizations/${row.id}`)}
+                    onOpen={(row) => void openOrganization(row.id)}
+                    openingId={openingId}
                 />
             )}
         </div>

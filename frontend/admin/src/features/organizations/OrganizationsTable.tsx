@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronsUpDown, ChevronUp, ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { formatDate, formatNumber, formatRelative } from './format';
@@ -8,7 +8,7 @@ import type { AdminOrganizationRow } from './types';
 
 /** Shared grid template so header and rows stay column-aligned.
     Name is widest (name + slug); the rest are near-even so gaps read consistently. */
-const GRID = 'minmax(0,2.2fr) 1.3fr 0.9fr 1.1fr 1fr 1fr';
+const GRID = 'minmax(0,2.2fr) 1.3fr 0.9fr 1.1fr 1fr 1fr 40px';
 
 export type SortKey = 'name' | 'belegeCount' | 'lastActivityAt' | 'createdAt';
 export type SortDir = 'asc' | 'desc';
@@ -19,6 +19,10 @@ type OrganizationsTableProps = {
     sortDir: SortDir;
     onSort: (key: SortKey) => void;
     onRowClick: (row: AdminOrganizationRow) => void;
+    /** Opens the organization in the member app (support access). */
+    onOpen: (row: AdminOrganizationRow) => void;
+    /** The organization being opened right now, whose button waits. */
+    openingId: number | null;
 };
 
 /** Em-dash for values the backend cannot supply yet, so an empty cell never reads as zero. */
@@ -26,7 +30,7 @@ function Empty() {
     return <span className="text-ink-3">—</span>;
 }
 
-export default function OrganizationsTable({ rows, sortKey, sortDir, onSort, onRowClick }: OrganizationsTableProps) {
+export default function OrganizationsTable({ rows, sortKey, sortDir, onSort, onRowClick, onOpen, openingId }: OrganizationsTableProps) {
     const { t, i18n } = useTranslation();
     const locale = i18n.language;
     const now = Date.now();
@@ -71,6 +75,7 @@ export default function OrganizationsTable({ rows, sortKey, sortDir, onSort, onR
                 <Header label={t('organizations.columns.lastActivity')} col="lastActivityAt" />
                 <Header label={t('organizations.columns.created')} col="createdAt" />
                 <Header label={t('organizations.columns.status')} />
+                <span className="sr-only">{t('organizations.open.action')}</span>
             </div>
 
             {rows.map((row, i) => {
@@ -95,6 +100,21 @@ export default function OrganizationsTable({ rows, sortKey, sortDir, onSort, onR
                         <span>
                             <StatusBadge status={deriveStatus(row, now)} />
                         </span>
+                        <button
+                            type="button"
+                            className="icbtn !w-9 !h-9 disabled:opacity-50 disabled:cursor-default"
+                            disabled={openingId !== null}
+                            aria-busy={openingId === row.id}
+                            aria-label={t('organizations.open.actionFor', { name: row.name })}
+                            title={t('organizations.open.hint')}
+                            onClick={(e) => {
+                                // The row itself leads to the detail page.
+                                e.stopPropagation();
+                                onOpen(row);
+                            }}
+                        >
+                            {openingId === row.id ? <span className="spinner" /> : <ExternalLink size={16} />}
+                        </button>
                     </div>
                 );
             })}
