@@ -501,6 +501,64 @@ export class Client {
     }
 
     /**
+     * Open an organization for support access
+     * @param id The organization id
+     * @return Opening recorded
+     */
+    openOrganizationAsSupport(id: number): Promise<SupportAccessTicket> {
+        let url_ = this.baseUrl + "/admin/organizations/{id}/support-access";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "POST",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processOpenOrganizationAsSupport(_response);
+        });
+    }
+
+    protected processOpenOrganizationAsSupport(response: Response): Promise<SupportAccessTicket> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = SupportAccessTicket.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not an admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("Organization not found or soft-deleted", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The administrator cannot become a hopps person: the account has no e-mail address (code SUPPORT_ACCOUNT_WITHOUT_EMAIL), or the address belongs to a person under another login (code SUPPORT_ACCOUNT_EMAIL_IN_USE)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<SupportAccessTicket>(null as any);
+    }
+
+    /**
      * List templates
      * @param type (optional) Only templates of this type
      * @return Templates
@@ -15480,12 +15538,14 @@ export class MyOrganizationResponse implements IMyOrganizationResponse {
     slug?: string;
     /** Name of the organization */
     name?: string;
-    /** The user's role in the organization; null if they are no member there and act in it as a manager of its association (see viaVerband) */
+    /** The user's role in the organization; null if they are no member there and act in it as a manager of its association (see viaVerband) or through support access (see supportAccess) */
     role?: string | undefined;
     /** Whether this request acts in this organization */
     current?: boolean;
     /** Slug of the association the organization belongs to, if the user acts in it as a manager of that association (or of one above it) without being a member; null for a membership */
     viaVerband?: string | undefined;
+    /** Whether the user acts in this organization through support access (as a platform administrator). Only the organization the request acts in can be one: organizations a platform administrator could open are not listed */
+    supportAccess?: boolean;
 
     [key: string]: any;
 
@@ -15509,6 +15569,7 @@ export class MyOrganizationResponse implements IMyOrganizationResponse {
             this.role = _data["role"];
             this.current = _data["current"];
             this.viaVerband = _data["viaVerband"];
+            this.supportAccess = _data["supportAccess"];
         }
     }
 
@@ -15530,6 +15591,7 @@ export class MyOrganizationResponse implements IMyOrganizationResponse {
         data["role"] = this.role;
         data["current"] = this.current;
         data["viaVerband"] = this.viaVerband;
+        data["supportAccess"] = this.supportAccess;
         return data;
     }
 
@@ -15547,12 +15609,14 @@ export interface IMyOrganizationResponse {
     slug?: string;
     /** Name of the organization */
     name?: string;
-    /** The user's role in the organization; null if they are no member there and act in it as a manager of its association (see viaVerband) */
+    /** The user's role in the organization; null if they are no member there and act in it as a manager of its association (see viaVerband) or through support access (see supportAccess) */
     role?: string | undefined;
     /** Whether this request acts in this organization */
     current?: boolean;
     /** Slug of the association the organization belongs to, if the user acts in it as a manager of that association (or of one above it) without being a member; null for a membership */
     viaVerband?: string | undefined;
+    /** Whether the user acts in this organization through support access (as a platform administrator). Only the organization the request acts in can be one: organizations a platform administrator could open are not listed */
+    supportAccess?: boolean;
 
     [key: string]: any;
 }
@@ -15571,10 +15635,12 @@ export class MyProfileResponse implements IMyProfileResponse {
     phoneNumber?: string;
     /** Name of the organization */
     organizationName?: string;
-    /** Role in the organization */
-    role?: Role;
-    /** What the role allows */
+    /** Role in the organization; null without a membership (a manager of its association, or support access) */
+    role?: string | undefined;
+    /** What the user may do in the organization: what their role allows, or everything an owner may do for a manager of its association and for support access */
     permissions?: Permission[];
+    /** Whether the user acts in the organization through support access: as a platform administrator, without a role of their own or an association that makes them its owner */
+    supportAccess?: boolean;
 
     [key: string]: any;
 
@@ -15605,6 +15671,7 @@ export class MyProfileResponse implements IMyProfileResponse {
                 for (let item of _data["permissions"])
                     this.permissions!.push(item);
             }
+            this.supportAccess = _data["supportAccess"];
         }
     }
 
@@ -15633,6 +15700,7 @@ export class MyProfileResponse implements IMyProfileResponse {
             for (let item of this.permissions)
                 data["permissions"].push(item);
         }
+        data["supportAccess"] = this.supportAccess;
         return data;
     }
 
@@ -15658,10 +15726,12 @@ export interface IMyProfileResponse {
     phoneNumber?: string;
     /** Name of the organization */
     organizationName?: string;
-    /** Role in the organization */
-    role?: Role;
-    /** What the role allows */
+    /** Role in the organization; null without a membership (a manager of its association, or support access) */
+    role?: string | undefined;
+    /** What the user may do in the organization: what their role allows, or everything an owner may do for a manager of its association and for support access */
     permissions?: Permission[];
+    /** Whether the user acts in the organization through support access: as a platform administrator, without a role of their own or an association that makes them its owner */
+    supportAccess?: boolean;
 
     [key: string]: any;
 }
@@ -17382,6 +17452,71 @@ export interface ISchemaDetectionResult {
     name?: string;
     /** Confidence score between 0.0 and 1.0 */
     confidence?: number;
+
+    [key: string]: any;
+}
+
+/** An organization opened for support access, to be opened in the member app */
+export class SupportAccessTicket implements ISupportAccessTicket {
+    /** Slug of the organization; the member app opens it at /v/{slug} */
+    slug?: string;
+    /** Name of the organization */
+    name?: string;
+
+    [key: string]: any;
+
+    constructor(data?: ISupportAccessTicket) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.slug = _data["slug"];
+            this.name = _data["name"];
+        }
+    }
+
+    static fromJS(data: any): SupportAccessTicket {
+        data = typeof data === 'object' ? data : {};
+        let result = new SupportAccessTicket();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["slug"] = this.slug;
+        data["name"] = this.name;
+        return data;
+    }
+
+    clone(): SupportAccessTicket {
+        const json = this.toJSON();
+        let result = new SupportAccessTicket();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An organization opened for support access, to be opened in the member app */
+export interface ISupportAccessTicket {
+    /** Slug of the organization; the member app opens it at /v/{slug} */
+    slug?: string;
+    /** Name of the organization */
+    name?: string;
 
     [key: string]: any;
 }
