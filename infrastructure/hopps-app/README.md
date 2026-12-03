@@ -172,7 +172,9 @@ In Authentik:
    flow** whose Authentication is *No requirement*. Optionally put the UUID of
    an **Email stage** into `AUTHENTIK_EMAIL_STAGE_ID` so Authentik mails the
    set-password link; without it the inviting admin sees the link and passes it
-   on.
+   on, but only with a single organization (`HOPPS_TENANCY_MODE=single`). With
+   several organizations, an invitation that could not be mailed is marked as
+   failed and no link is made.
 
 If the `org` container cannot reach the issuer under its public address, set `OIDC_INTERNAL_URL` to the same
 URL with an internal host. The issuer inside the tokens is still checked
@@ -215,6 +217,10 @@ client's redirect URIs and web origins in the Keycloak admin console as well.
 <http://localhost:8025>. It exists so invitations can be verified without
 sending anything. For production, point the realm at a real SMTP server in
 *Keycloak → Realm settings → Email*.
+
+Hopps also sends mail itself, e.g. the notice to an invited person who already
+has an account. It goes to mailpit as well until the `QUARKUS_MAILER_*`
+variables in `.env` name a real SMTP server (see `.env.example`).
 
 #### Brokering to another provider
 

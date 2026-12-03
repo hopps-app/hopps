@@ -363,9 +363,9 @@
                     "emailInvalid": "Please enter a valid email address",
                     "submit": "Add",
                     "success": "User added",
-                    "duplicate": "This email address is already in use.",
                     "error": "The user could not be added.",
-                    "role": "Role"
+                    "role": "Role",
+                    "alreadyMember": "This person is already a member of the organization."
                 },
                 "setupLink": {
                     "title": "Pass on the invitation link",
@@ -425,10 +425,12 @@
                     "emailLocked": "After their first login, the person changes their email address themselves.",
                     "submit": "Save",
                     "success": "Changes saved",
-                    "duplicate": "This email address already belongs to someone else.",
+                    "alreadyMember": "This person is already a member of the organization.",
+                    "nameManagedByPerson": "The person changes their name in their profile.",
                     "error": "The changes could not be saved."
                 },
-                "you": "(you)"
+                "you": "(you)",
+                "invitationChanged": "The invitation has changed in the meantime. The list is being reloaded."
             }
         },
         "noOrganization": {
@@ -1969,6 +1971,21 @@
             "twoFactor": "Two-factor sign-in",
             "twoFactorHint": "An extra code when signing in",
             "noteKeycloak": "Takes you to the sign-in service and back to hopps."
+        },
+        "organizations": {
+            "title": "My organizations",
+            "note": "Organizations this account is a member of, with the role in each",
+            "leave": {
+                "button": "Leave organization",
+                "buttonFor": "Leave organization {{organization}}",
+                "title": "Leave the organization?",
+                "description": "You will no longer have access to {{organization}}. Getting access again takes a new invitation.",
+                "descriptionLast": "You will no longer have access to {{organization}}. As it is the last organization of this account, your personal details in hopps are deleted as well. Your sign-in account stays.",
+                "confirm": "Leave",
+                "success": "Left {{organization}}",
+                "lastOwner": "The last owner cannot leave the organization. Make another member an owner first.",
+                "error": "The organization could not be left."
+            }
         }
     }
 }

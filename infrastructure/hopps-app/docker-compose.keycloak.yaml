@@ -43,6 +43,10 @@ services:
       QUARKUS_KEYCLOAK_ADMIN_CLIENT_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       # Where the link in Keycloak's invitation email lands after the password is set.
       HOPPS_SPA_URL: ${PUBLIC_SPA_URL}/
+      # hopps's own mail goes to mailpit too unless .env names a real SMTP server.
+      QUARKUS_MAILER_HOST: ${QUARKUS_MAILER_HOST:-mailpit}
+      QUARKUS_MAILER_PORT: ${QUARKUS_MAILER_PORT:-1025}
+      QUARKUS_MAILER_FROM: ${QUARKUS_MAILER_FROM:-noreply@hopps.local}
 
   # Creates Keycloak's database if it is missing, then exits. Runs on every start,
   # so Keycloak can also be added to an existing installation.

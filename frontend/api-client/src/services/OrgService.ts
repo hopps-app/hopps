@@ -5198,6 +5198,60 @@ export class Client {
     }
 
     /**
+     * Leave an organization
+     * @param slug The slug of the organization to leave
+     * @return Membership ended
+     */
+    leaveMyOrganization(slug: string): Promise<void> {
+        let url_ = this.baseUrl + "/member/me/organizations/{slug}";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processLeaveMyOrganization(_response);
+        });
+    }
+
+    protected processLeaveMyOrganization(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No member is linked to this account (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("The user has no membership in an organization with that slug", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The user is the organization\'s last owner (code LAST_OWNER)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
      * Validates the member input
      * @return Validation successful
      */
@@ -5656,7 +5710,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("A member with that email already exists", status, _responseText, _headers);
+            return throwException("The person already belongs to the organization (code ALREADY_MEMBER), or their address changed while the invitation went out (code INVITATION_CHANGED)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -5669,7 +5723,7 @@ export class Client {
     /**
      * Correct a member's details
      * @param memberId Id of the member to correct
-     * @return Member corrected
+     * @return Member corrected, or the invitation of the corrected address
      */
     updateOrganizationMember(memberId: number, body: MemberUpdateInput): Promise<OrganizationMemberResponse> {
         let url_ = this.baseUrl + "/organization/my/members/{memberId}";
@@ -5714,7 +5768,7 @@ export class Client {
             });
         } else if (status === 403) {
             return response.text().then((_responseText) => {
-            return throwException("The current user may not manage members", status, _responseText, _headers);
+            return throwException("The current user may not manage members, or not owners when an owner\'s invitation gets a new address", status, _responseText, _headers);
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
@@ -5722,7 +5776,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The email belongs to another member, or the member has logged in and keeps their email", status, _responseText, _headers);
+            return throwException("The email belongs to a member of the organization (code ALREADY_MEMBER), or the member works in the organization already and keeps their email, or their name would change while the installation has several organizations, as only the person changes it then (code NAME_MANAGED_BY_PERSON), or the invitation changed while it was corrected (code INVITATION_CHANGED)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -5776,7 +5830,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The member to remove is the current user", status, _responseText, _headers);
+            return throwException("The member to remove is the current user, or the organization\'s last owner (code LAST_OWNER)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -5842,7 +5896,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The member is the current user", status, _responseText, _headers);
+            return throwException("The member is the current user, or the organization\'s last owner, who stays an owner (code LAST_OWNER)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -8952,6 +9006,7 @@ export class Bommel implements IBommel {
     id?: number;
     name?: string;
     emoji?: string;
+    /** The member responsible for this bommel, a member of its organization. Sent and returned as a reference with only the id, e.g. {"id": 15}; the member list has their details. */
     responsibleMember?: Member;
     organization?: Organization;
     parent?: Bommel;
@@ -9016,6 +9071,7 @@ export interface IBommel {
     id?: number;
     name?: string;
     emoji?: string;
+    /** The member responsible for this bommel, a member of its organization. Sent and returned as a reference with only the id, e.g. {"id": 15}; the member list has their details. */
     responsibleMember?: Member;
     organization?: Organization;
     parent?: Bommel;
@@ -12289,7 +12345,7 @@ export class Member implements IMember {
     phoneNumber?: string;
     /** Whether the member can log in, and how far their invitation got */
     readonly status!: MemberStatus;
-    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after adding a member whose invitation email could not be sent. */
+    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after inviting a new account whose invitation email could not be sent, and only on an installation with a single organization (tenancy mode single). */
     readonly setupLink?: string;
 
     [key: string]: any;
@@ -12366,7 +12422,7 @@ export interface IMember {
     phoneNumber?: string;
     /** Whether the member can log in, and how far their invitation got */
     status: MemberStatus;
-    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after adding a member whose invitation email could not be sent. */
+    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after inviting a new account whose invitation email could not be sent, and only on an installation with a single organization (tenancy mode single). */
     setupLink?: string;
 
     [key: string]: any;
@@ -13125,7 +13181,6 @@ export class Organization implements IOrganization {
     deletedAt?: Date;
     /** Whether a logo has been uploaded for this organization */
     hasLogo?: boolean;
-    members?: Member[];
 
     [key: string]: any;
 
@@ -13165,11 +13220,6 @@ export class Organization implements IOrganization {
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
             this.deletedAt = _data["deletedAt"] ? new Date(_data["deletedAt"].toString()) : undefined as any;
             this.hasLogo = _data["hasLogo"];
-            if (Array.isArray(_data["members"])) {
-                this.members = [] as any;
-                for (let item of _data["members"])
-                    this.members!.push(Member.fromJS(item));
-            }
         }
     }
 
@@ -13207,11 +13257,6 @@ export class Organization implements IOrganization {
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
         data["deletedAt"] = this.deletedAt ? this.deletedAt.toISOString() : undefined as any;
         data["hasLogo"] = this.hasLogo;
-        if (Array.isArray(this.members)) {
-            data["members"] = [];
-            for (let item of this.members)
-                data["members"].push(item ? item.toJSON() : undefined as any);
-        }
         return data;
     }
 
@@ -13252,7 +13297,6 @@ export interface IOrganization {
     deletedAt?: Date;
     /** Whether a logo has been uploaded for this organization */
     hasLogo?: boolean;
-    members?: Member[];
 
     [key: string]: any;
 }
@@ -13372,21 +13416,21 @@ export interface IOrganizationInput {
 export class OrganizationMemberResponse implements IOrganizationMemberResponse {
     /** Member id, needed to remove the member or change their role */
     id?: number;
-    /** First name */
+    /** First name; while the invitation is pending, the one the member was invited under */
     firstName?: string;
-    /** Last name */
+    /** Last name; while the invitation is pending, the one the member was invited under */
     lastName?: string;
-    /** Email address */
+    /** Email address; in lowercase while the invitation is pending */
     email?: string;
-    /** Free-text office from older invitations; no longer asked for */
+    /** Free-text office from older invitations; no longer asked for. Not shown while the invitation is pending */
     position?: string;
-    /** Phone number the member entered on their profile */
+    /** Phone number the member entered on their profile. Not shown while the invitation is pending */
     phoneNumber?: string;
-    /** Whether the member can log in, and how far their invitation got */
+    /** How far the invitation to this organization got, ACTIVE once the member has worked in it */
     status?: MemberStatus;
     /** The member's role in the organization */
     role?: Role;
-    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after adding a member whose invitation email could not be sent. */
+    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after inviting a new account whose invitation email could not be sent, and only on an installation with a single organization (tenancy mode single). */
     setupLink?: string;
 
     [key: string]: any;
@@ -13455,21 +13499,21 @@ export class OrganizationMemberResponse implements IOrganizationMemberResponse {
 export interface IOrganizationMemberResponse {
     /** Member id, needed to remove the member or change their role */
     id?: number;
-    /** First name */
+    /** First name; while the invitation is pending, the one the member was invited under */
     firstName?: string;
-    /** Last name */
+    /** Last name; while the invitation is pending, the one the member was invited under */
     lastName?: string;
-    /** Email address */
+    /** Email address; in lowercase while the invitation is pending */
     email?: string;
-    /** Free-text office from older invitations; no longer asked for */
+    /** Free-text office from older invitations; no longer asked for. Not shown while the invitation is pending */
     position?: string;
-    /** Phone number the member entered on their profile */
+    /** Phone number the member entered on their profile. Not shown while the invitation is pending */
     phoneNumber?: string;
-    /** Whether the member can log in, and how far their invitation got */
+    /** How far the invitation to this organization got, ACTIVE once the member has worked in it */
     status?: MemberStatus;
     /** The member's role in the organization */
     role?: Role;
-    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after adding a member whose invitation email could not be sent. */
+    /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after inviting a new account whose invitation email could not be sent, and only on an installation with a single organization (tenancy mode single). */
     setupLink?: string;
 
     [key: string]: any;

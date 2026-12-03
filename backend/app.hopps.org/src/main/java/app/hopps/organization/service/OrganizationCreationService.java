@@ -8,6 +8,7 @@ import app.hopps.member.domain.Role;
 import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.OrganizationRepository;
+import app.hopps.shared.domain.EmailAddress;
 import app.hopps.shared.tenancy.TenancyService;
 import app.hopps.shared.validation.NonUniqueConstraintViolation;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -138,7 +139,8 @@ public class OrganizationCreationService {
         if (newMember) {
             member = new Member();
             member.setKeycloakId(keycloakId);
-            member.setEmail(email);
+            // Lowercase like invitations and the identity providers store it.
+            member.setEmail(EmailAddress.normalize(email));
             member.setFirstName(firstName);
             member.setLastName(lastName);
             // The Keycloak account already exists — this member is only catching up with an identity that can log in.

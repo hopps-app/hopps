@@ -4,6 +4,7 @@ import app.hopps.member.domain.MemberStatus;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.Query;
 
 /**
  * Loads Member entities from testdata configuration. Members are loaded second (order=20) after organizations, as they
@@ -33,6 +34,12 @@ public class MemberDataLoader implements EntityDataLoader<TestdataConfig.MemberD
 
         Log.infof("Loading %d members", config.getMembers().size());
 
+        // Migration tests load the testdata into an older schema, from before memberships had a status.
+        boolean membershipHasStatus = ((Number) entityManager.createNativeQuery("""
+                SELECT count(*) FROM information_schema.columns
+                WHERE table_schema = current_schema() AND table_name = 'member_verein' AND column_name = 'status'
+                """).getSingleResult()).intValue() > 0;
+
         for (TestdataConfig.MemberData member : config.getMembers()) {
             // Insert member
             // Seeded members exist to be logged in as, so their status follows from whether they have a Keycloak id.
@@ -58,16 +65,25 @@ public class MemberDataLoader implements EntityDataLoader<TestdataConfig.MemberD
             // Organizations without an OWNER get theirs below.
             if (member.getOrganizationIds() != null) {
                 for (Long orgId : member.getOrganizationIds()) {
-                    String relationSql = """
-                            INSERT INTO Member_Verein (id, member_id, organizations_id, role)
-                            VALUES (nextval('member_verein_seq'), :memberId, :orgId, :role)
-                            """;
+                    // The membership has the status of its (seeded) person.
+                    String relationSql = membershipHasStatus
+                            ? """
+                                    INSERT INTO Member_Verein (id, member_id, organizations_id, role, status)
+                                    VALUES (nextval('member_verein_seq'), :memberId, :orgId, :role, :status)
+                                    """
+                            : """
+                                    INSERT INTO Member_Verein (id, member_id, organizations_id, role)
+                                    VALUES (nextval('member_verein_seq'), :memberId, :orgId, :role)
+                                    """;
 
-                    entityManager.createNativeQuery(relationSql)
+                    Query relation = entityManager.createNativeQuery(relationSql)
                             .setParameter("memberId", member.getId())
                             .setParameter("orgId", orgId)
-                            .setParameter("role", member.getRole() != null ? member.getRole() : "TREASURER")
-                            .executeUpdate();
+                            .setParameter("role", member.getRole() != null ? member.getRole() : "TREASURER");
+                    if (membershipHasStatus) {
+                        relation.setParameter("status", status);
+                    }
+                    relation.executeUpdate();
                 }
             }
 

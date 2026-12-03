@@ -81,7 +81,7 @@ ZUGFeRD-Rechnungsverarbeitung (XML aus PDFs extrahieren)
 - **Flyway Migrations:** `/src/main/resources/db/migration`
 - **Testdaten:** `/src/main/resources/db/testdata` (dev mode)
 - **Multi-Database:** Separate DBs für org, keycloak
-- **Schema Version:** aktuell V1.0.46 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
+- **Schema Version:** aktuell V1.0.48 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
 
 ## Frontend
 
@@ -265,6 +265,12 @@ HOPPS_AZURE_OPENAI_RESOURCE_NAME
 HOPPS_AZURE_OPENAI_DEPLOYMENT_NAME
 HOPPS_AZURE_OPENAI_KEY
 ```
+
+**hopps' eigener Mailer** (`QUARKUS_MAILER_HOST`, `_PORT`, `_START_TLS`, `_USERNAME`, `_PASSWORD`, `_FROM`): nötig für
+Mitglieder-Einladungen. Wer eingeladen wird und schon ein hopps-Konto hat, bekommt den Hinweis von hopps selbst
+(`MembershipNotifier`), nicht vom Identity Provider (dessen SMTP ist getrennt konfiguriert). Ohne funktionierenden Mailer
+wird jede solche Einladung `INVITATION_FAILED`. Außerdem genutzt für die Registrierungs-Benachrichtigung
+(`HOPPS_REGISTRATION_NOTIFICATION_RECIPIENTS`). Im Docker-Compose-Setup mit Keycloak-Overlay standardmäßig `mailpit`.
 
 ### Authentik als Identity Provider lokal testen
 

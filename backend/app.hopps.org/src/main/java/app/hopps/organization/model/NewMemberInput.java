@@ -2,6 +2,7 @@ package app.hopps.organization.model;
 
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.Role;
+import app.hopps.shared.domain.EmailAddress;
 
 /**
  * Payload for adding a person to an existing organization.
@@ -29,7 +30,9 @@ public record NewMemberInput(String firstName, String lastName, String email, St
         Member member = new Member();
         member.setFirstName(trimToNull(firstName));
         member.setLastName(trimToNull(lastName));
-        member.setEmail(trimToNull(email));
+        // Lowercase like the identity providers store it, so the answer shows the address the same way whether or not
+        // it already belonged to an account.
+        member.setEmail(EmailAddress.normalize(email));
         member.setPosition(trimToNull(position));
         return member;
     }

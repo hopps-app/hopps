@@ -25,7 +25,8 @@ type EditUserDialogProps = {
 
 /**
  * Dialog for correcting a member's name and, while their invitation is pending, their email address. After their first
- * login the email field is read-only.
+ * login the email field is read-only. With several organizations the member list offers the dialog for pending
+ * invitations only: the name of a person who works in the organization shows in all of theirs, and only they change it.
  */
 export function EditUserDialog({ member, onClose, onSubmit }: EditUserDialogProps) {
     // Keeps the last member while the dialog animates closed, so the content does not empty out on the way.

@@ -1,6 +1,7 @@
 package app.hopps.shared.security;
 
 import app.hopps.member.domain.Member;
+import app.hopps.member.domain.MemberOrganization;
 import app.hopps.member.domain.MemberStatus;
 import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.domain.Organization;
@@ -32,6 +33,7 @@ public class SecurityUtils {
     /**
      * Retrieves the organization the current request acts in, as decided by {@link OrganizationResolver}: the one named
      * in the path prefix {@value RequestedOrganization#PREFIX}{slug}, else the member's last selected or oldest one.
+     * The member's membership there counts as used from now on, see {@link #recordActivity(Member, Organization)}.
      *
      * @param securityContext
      *            the JAX-RS security context containing user principal
@@ -46,7 +48,10 @@ public class SecurityUtils {
      *             not act in
      */
     public Organization getUserOrganization(SecurityContext securityContext) {
-        return organizationResolver.resolve(requireMember(securityContext), requestedOrganization.slug());
+        Member member = requireMember(securityContext);
+        Organization organization = organizationResolver.resolve(member, requestedOrganization.slug());
+        recordActivity(member, organization);
+        return organization;
     }
 
     /**
@@ -110,6 +115,42 @@ public class SecurityUtils {
             LOG.info("Member {} has logged in, status is now {}", member.getEmail(), MemberStatus.ACTIVE);
         } catch (RuntimeException e) {
             LOG.warn("Could not mark member {} as active", member.getEmail(), e);
+        }
+    }
+
+    /**
+     * Marks the member's membership in the organization the request acts in as {@link MemberStatus#ACTIVE}: an
+     * invitation counts as accepted once the person works in exactly that organization. Working in one organization
+     * leaves their other memberships as they are, so the member list of an organization never tells whether an invited
+     * person already had an account elsewhere.
+     * <p>
+     * Like {@link #recordAuthentication(Member)}: nothing to do for an active membership (the common case, decided on
+     * the memberships the resolver has already loaded), its own transaction, and failures are logged, not thrown.
+     *
+     * @param member
+     *            the member behind the request
+     * @param organization
+     *            the organization the request acts in
+     */
+    public void recordActivity(Member member, Organization organization) {
+        if (member == null || organization == null) {
+            return;
+        }
+        MemberOrganization membership = member.membershipIn(organization).orElse(null);
+        if (membership == null || membership.getStatus() == MemberStatus.ACTIVE) {
+            return;
+        }
+
+        try {
+            QuarkusTransaction.requiringNew()
+                    .run(() -> memberRepository.markMembershipActive(member.id, organization.getId()));
+            // Keep the instance the running request holds in sync with the row we just wrote.
+            membership.setStatus(MemberStatus.ACTIVE);
+            LOG.info("Member {} works in organization {}, membership status is now {}", member.getEmail(),
+                    organization.getSlug(), MemberStatus.ACTIVE);
+        } catch (RuntimeException e) {
+            LOG.warn("Could not mark the membership of member {} in organization {} as active", member.getEmail(),
+                    organization.getSlug(), e);
         }
     }
 }

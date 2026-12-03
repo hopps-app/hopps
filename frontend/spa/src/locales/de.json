@@ -362,9 +362,9 @@
                     "emailInvalid": "Bitte eine gültige E-Mail-Adresse angeben",
                     "submit": "Hinzufügen",
                     "success": "Benutzer hinzugefügt",
-                    "duplicate": "Diese E-Mail-Adresse wird bereits verwendet.",
                     "error": "Benutzer konnte nicht hinzugefügt werden.",
-                    "role": "Rolle"
+                    "role": "Rolle",
+                    "alreadyMember": "Diese Person ist bereits Mitglied des Vereins."
                 },
                 "setupLink": {
                     "title": "Einladungslink weitergeben",
@@ -424,10 +424,12 @@
                     "emailLocked": "Nach der ersten Anmeldung ändert die Person ihre E-Mail-Adresse selbst.",
                     "submit": "Speichern",
                     "success": "Änderungen gespeichert",
-                    "duplicate": "Diese E-Mail-Adresse gehört bereits einer anderen Person.",
+                    "alreadyMember": "Diese Person ist bereits Mitglied des Vereins.",
+                    "nameManagedByPerson": "Den Namen ändert die Person selbst im Profil.",
                     "error": "Die Änderungen konnten nicht gespeichert werden."
                 },
-                "you": "(ich)"
+                "you": "(ich)",
+                "invitationChanged": "Die Einladung wurde inzwischen geändert. Die Liste wird neu geladen."
             }
         },
         "noOrganization": {
@@ -1969,6 +1971,21 @@
             "twoFactor": "Zwei-Faktor-Anmeldung",
             "twoFactorHint": "Zusätzlicher Code beim Anmelden",
             "noteKeycloak": "Führt zum Anmeldedienst und danach zurück zu hopps."
+        },
+        "organizations": {
+            "title": "Meine Vereine",
+            "note": "Vereine, in denen dieses Konto Mitglied ist, mit der Rolle in jedem",
+            "leave": {
+                "button": "Verein verlassen",
+                "buttonFor": "Verein {{organization}} verlassen",
+                "title": "Verein verlassen?",
+                "description": "Danach besteht kein Zugang mehr zu {{organization}}. Ein neuer Zugang ist nur über eine neue Einladung möglich.",
+                "descriptionLast": "Danach besteht kein Zugang mehr zu {{organization}}. Da es der letzte Verein dieses Kontos ist, werden auch die persönlichen Angaben in hopps gelöscht. Die Anmeldung beim Anmeldedienst bleibt bestehen.",
+                "confirm": "Verlassen",
+                "success": "{{organization}} wurde verlassen",
+                "lastOwner": "Der letzte Besitzer kann den Verein nicht verlassen. Vorher eine weitere Person zum Besitzer machen.",
+                "error": "Der Verein konnte nicht verlassen werden."
+            }
         }
     }
 }

@@ -11,6 +11,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.time.Instant;
+import java.util.Locale;
 
 @ApplicationScoped
 public class MemberRepository implements PanacheRepository<Member> {
@@ -27,6 +28,24 @@ public class MemberRepository implements PanacheRepository<Member> {
      */
     public boolean markActive(Long memberId) {
         return update("status = ?1 where id = ?2 and status <> ?1", MemberStatus.ACTIVE, memberId) > 0;
+    }
+
+    /**
+     * Flips the member's membership in the given organization to {@link MemberStatus#ACTIVE}: they have started working
+     * there. A bulk update for the same reasons as {@link #markActive(Long)}; a no-op for a membership that already is
+     * active, and for one that does not exist.
+     *
+     * @return whether this call changed the row
+     */
+    public boolean markMembershipActive(Long memberId, Long organizationId) {
+        return getEntityManager()
+                .createQuery("update MemberOrganization mo set mo.status = :active"
+                        + " where mo.member.id = :memberId and mo.organization.id = :organizationId"
+                        + " and mo.status <> :active")
+                .setParameter("active", MemberStatus.ACTIVE)
+                .setParameter("memberId", memberId)
+                .setParameter("organizationId", organizationId)
+                .executeUpdate() > 0;
     }
 
     /**
@@ -56,6 +75,17 @@ public class MemberRepository implements PanacheRepository<Member> {
 
     public Member findByEmail(String email) {
         return find("email", email).firstResult();
+    }
+
+    /**
+     * Looks up a member by email regardless of capitalization, as identity providers treat addresses: an invitation to
+     * {@code Kim@Example.test} is for the person stored as {@code kim@example.test}.
+     */
+    public Member findByEmailIgnoreCase(String email) {
+        if (email == null) {
+            return null;
+        }
+        return find("lower(email) = ?1", email.toLowerCase(Locale.ROOT)).firstResult();
     }
 
     /**

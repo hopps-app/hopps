@@ -216,6 +216,13 @@ public class Organization extends PanacheEntity {
         return logoKey != null && !logoKey.isBlank();
     }
 
+    /**
+     * The organization's members. Never part of the organization's JSON: it would hand every member's account data
+     * (email, phone, whether they have logged in) to anyone who can read the organization. The member list has its own
+     * endpoint, which shows what the organization may see of each membership.
+     */
+    @JsonIgnore
+    @Schema(hidden = true)
     public Set<Member> getMembers() {
         return memberships.stream()
                 .map(MemberOrganization::getMember)

@@ -25,6 +25,8 @@ import org.keycloak.admin.client.Keycloak;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
@@ -78,6 +80,35 @@ class OrganizationResourceAuthorizedTests {
                 .then()
                 .statusCode(200)
                 .body("name", is("Grünes Herz e.V."));
+    }
+
+    @Test
+    @DisplayName("should not list the members' account data with the organization")
+    @TestSecurity(user = "emanuel_urban@domain.none")
+    @OidcSecurity(claims = {
+            @Claim(key = "sub", value = "00000000-0000-0000-0000-000000000002")
+    })
+    void organizationCarriesNoMembers() {
+        given()
+                .when()
+                .get("my")
+                .then()
+                .statusCode(200)
+                .body("$", not(hasKey("members")));
+        given()
+                .when()
+                .get("gruenes-herz-ev")
+                .then()
+                .statusCode(200)
+                .body("$", not(hasKey("members")));
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\": \"Grünes Herz e.V.\"}")
+                .when()
+                .put("my")
+                .then()
+                .statusCode(200)
+                .body("$", not(hasKey("members")));
     }
 
     @Test
@@ -158,7 +189,8 @@ class OrganizationResourceAuthorizedTests {
                 .then()
                 .statusCode(201)
                 .body("email", is("kim.rakete@example.test"))
-                .body("position", is("Kassenwart"))
+                // Stored, but not shown while the invitation is pending, like anything else from the person's account.
+                .body("position", is(nullValue()))
                 // Without a chosen role, the person becomes Treasurer.
                 .body("role", is("TREASURER"))
                 // The account is provisioned, but Dev Services builds the test realm without an SMTP server, so the
@@ -308,7 +340,7 @@ class OrganizationResourceAuthorizedTests {
     }
 
     @Test
-    @DisplayName("should reject a member whose email is already taken")
+    @DisplayName("should reject inviting someone who is already a member of the organization")
     @TestSecurity(user = "emanuel_urban@domain.none")
     @OidcSecurity(claims = {
             @Claim(key = "sub", value = "00000000-0000-0000-0000-000000000002")
@@ -321,7 +353,7 @@ class OrganizationResourceAuthorizedTests {
                 .post("my/members")
                 .then()
                 .statusCode(409)
-                .body("conflictingFields", hasItem("email"));
+                .body("code", is("ALREADY_MEMBER"));
     }
 
     @Test

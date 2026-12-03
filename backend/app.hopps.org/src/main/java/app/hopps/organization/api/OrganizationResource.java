@@ -204,9 +204,6 @@ public class OrganizationResource {
         organizationRepository.persist(organization);
         organizationRepository.flush();
 
-        // Initialize lazy collections before transaction ends to avoid LazyInitializationException during serialization
-        organization.getMembers().size();
-
         LOG.info("Successfully updated organization: {}", organization.getSlug());
         return Response.ok(organizationCurrencyService.withCurrencyLock(organization)).build();
     }
@@ -231,10 +228,6 @@ public class OrganizationResource {
         logoService.upload(organization, file);
         organizationRepository.persist(organization);
         organizationRepository.flush();
-
-        // Initialize lazy collections before the transaction ends to avoid a LazyInitializationException during
-        // serialization.
-        organization.getMembers().size();
 
         LOG.info("Successfully uploaded logo for organization: {}", organization.getSlug());
         return organization;
@@ -402,13 +395,13 @@ public class OrganizationResource {
     @PermissionsAllowed(Permission.Names.MANAGE_MEMBERS)
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "addOrganizationMember", summary = "Add a member to my organization", description = "Adds a person to the current user's organization with the given role (ADMIN for the board, TREASURER or VIEWER; OWNER to appoint a further owner; TREASURER if none is given) and gives them access to the app. Needs the MANAGE_MEMBERS permission, and MANAGE_OWNERS for the owner role. With Keycloak, an account is provisioned and Keycloak emails them an invitation link in which they set their own password. With Authentik, an existing account for that email is linked as is; otherwise one is created and Authentik emails the link, or, without a mail server, the returned member carries it as setupLink for the inviting admin to pass on. The status says whether an email went out (INVITED) or not (INVITATION_FAILED); the account exists either way.")
+    @Operation(operationId = "addOrganizationMember", summary = "Add a member to my organization", description = "Adds a person to the current user's organization with the given role (ADMIN for the board, TREASURER or VIEWER; OWNER to appoint a further owner; TREASURER if none is given) and gives them access to the app. Needs the MANAGE_MEMBERS permission, and MANAGE_OWNERS for the owner role. With Keycloak, an account is provisioned and Keycloak emails them an invitation link in which they set their own password. With Authentik, an existing account for that email is linked: if it was never used, Authentik emails it the set-password link; if its person logs in with it already, hopps emails them a notice. Otherwise an account is created and Authentik emails the link, or, without a mail server, the returned member carries it as setupLink for the inviting admin to pass on. The link is only handed out on an installation with a single organization (tenancy mode single); with several organizations an invitation that could not be emailed is INVITATION_FAILED without a link. A person who already has a hopps account (from another organization) keeps it: they become a member right away and hopps emails them a notice instead. The answer is the same in both cases, so it does not tell whether the person had an account: the entered name, the role, and the status of the email, INVITED if it went out, INVITATION_FAILED if not (the account exists either way). Until the person first works in the organization, the entry carries no phone number or position. Only a person who already belongs to this organization is answered differently, with 409 ALREADY_MEMBER.")
     @APIResponse(responseCode = "201", description = "Member added to the organization", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OrganizationMemberResponse.class)))
     @APIResponse(responseCode = "400", description = "Validation of fields failed, or a role that cannot be given")
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "The current user may not manage members, or not owners when the owner role was given")
     @APIResponse(responseCode = "404", description = "Organization not found for user")
-    @APIResponse(responseCode = "409", description = "A member with that email already exists", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+    @APIResponse(responseCode = "409", description = "The person already belongs to the organization (code ALREADY_MEMBER), or their address changed while the invitation went out (code INVITATION_CHANGED)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public Response addMemberToMyOrganization(@Context SecurityContext securityContext,
             @Parameter(description = "The person to add") NewMemberInput input) {
         Member currentUser = securityUtils.getCurrentUser(securityContext);
@@ -425,15 +418,6 @@ public class OrganizationResource {
                     .collect(Collectors.joining(", "));
             LOG.warn("Validation failed for new member: {}", message);
             throw new BadRequestException(Response.status(Response.Status.BAD_REQUEST).entity(message).build());
-        } catch (NonUniqueConstraintViolation.NonUniqueConstraintViolationException e) {
-            Set<String> conflictingFields = e.getViolations()
-                    .stream()
-                    .map(NonUniqueConstraintViolation::field)
-                    .collect(Collectors.toSet());
-            LOG.warn("Uniqueness constraint violation for new member: {}", conflictingFields);
-            return Response.status(Response.Status.CONFLICT)
-                    .entity(Map.of("conflictingFields", conflictingFields))
-                    .build();
         }
 
         return Response.status(Response.Status.CREATED)
@@ -452,7 +436,7 @@ public class OrganizationResource {
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "The current user may not manage roles, or not owners when an owner is involved")
     @APIResponse(responseCode = "404", description = "No member with that id in the current user's organization")
-    @APIResponse(responseCode = "409", description = "The member is the current user")
+    @APIResponse(responseCode = "409", description = "The member is the current user, or the organization's last owner, who stays an owner (code LAST_OWNER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public OrganizationMemberResponse changeMemberRole(@Context SecurityContext securityContext,
             @PathParam("memberId") @Parameter(description = "Id of the member whose role changes") long memberId,
             @Parameter(description = "The new role") MemberRoleInput input) {
@@ -468,13 +452,13 @@ public class OrganizationResource {
     @PermissionsAllowed(Permission.Names.MANAGE_MEMBERS)
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "updateOrganizationMember", summary = "Correct a member's details", description = "Corrects the first name, last name and, while the invitation is pending (INVITED or INVITATION_FAILED), the email address of a member of the current user's organization. A new address gets the invitation again; the account for the old address is deleted if it was never used. Fields left out keep their value. Needs the MANAGE_MEMBERS permission.")
-    @APIResponse(responseCode = "200", description = "Member corrected", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OrganizationMemberResponse.class)))
+    @Operation(operationId = "updateOrganizationMember", summary = "Correct a member's details", description = "Corrects the first name, last name and, while the membership in the current user's organization is pending (INVITED or INVITATION_FAILED), the email address of a member. While pending, a name corrects the name the invitation went out under, and the person's own name only if they exist for this invitation alone (only membership, account made by the invitation, never logged in). A corrected address never takes the person's account along, and the answer does not tell whether the new address belongs to an account: the new address is always invited like any other and returned with a new id, and the person is taken out of the organization (and deleted with their unused account if they existed for the invitation alone). Once the membership is active, a corrected name changes the person's own name, and only on an installation with a single organization; with several, the person changes it in their profile (409, code NAME_MANAGED_BY_PERSON; names sent unchanged are no correction). A set-password link (setupLink) is returned only on an installation with a single organization. Fields left out keep their value. Needs the MANAGE_MEMBERS permission, and MANAGE_OWNERS to correct the address of an owner's invitation.")
+    @APIResponse(responseCode = "200", description = "Member corrected, or the invitation of the corrected address", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OrganizationMemberResponse.class)))
     @APIResponse(responseCode = "400", description = "A name is blank or the email is invalid")
     @APIResponse(responseCode = "401", description = "User not logged in")
-    @APIResponse(responseCode = "403", description = "The current user may not manage members")
+    @APIResponse(responseCode = "403", description = "The current user may not manage members, or not owners when an owner's invitation gets a new address")
     @APIResponse(responseCode = "404", description = "No member with that id in the current user's organization")
-    @APIResponse(responseCode = "409", description = "The email belongs to another member, or the member has logged in and keeps their email", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+    @APIResponse(responseCode = "409", description = "The email belongs to a member of the organization (code ALREADY_MEMBER), or the member works in the organization already and keeps their email, or their name would change while the installation has several organizations, as only the person changes it then (code NAME_MANAGED_BY_PERSON), or the invitation changed while it was corrected (code INVITATION_CHANGED)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public Response updateMember(@Context SecurityContext securityContext,
             @PathParam("memberId") @Parameter(description = "Id of the member to correct") long memberId,
             @Parameter(description = "The corrected details") MemberUpdateInput input) {
@@ -490,10 +474,6 @@ public class OrganizationResource {
                     .map(violation -> violation.getPropertyPath() + " " + violation.getMessage())
                     .collect(Collectors.joining(", "));
             throw new BadRequestException(Response.status(Response.Status.BAD_REQUEST).entity(message).build());
-        } catch (NonUniqueConstraintViolation.NonUniqueConstraintViolationException e) {
-            return Response.status(Response.Status.CONFLICT)
-                    .entity(Map.of("conflictingFields", Set.of("email")))
-                    .build();
         }
     }
 
@@ -519,7 +499,7 @@ public class OrganizationResource {
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "The current user may not manage members, or not owners when the member is one")
     @APIResponse(responseCode = "404", description = "No member with that id in the current user's organization")
-    @APIResponse(responseCode = "409", description = "The member to remove is the current user")
+    @APIResponse(responseCode = "409", description = "The member to remove is the current user, or the organization's last owner (code LAST_OWNER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public Response removeMemberFromMyOrganization(@Context SecurityContext securityContext,
             @PathParam("memberId") @Parameter(description = "Id of the member to remove") long memberId) {
         Member currentUser = securityUtils.getCurrentUser(securityContext);

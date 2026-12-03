@@ -106,14 +106,17 @@ public class Member extends PanacheEntity {
 
     /**
      * One-time link in which an invited person sets their own password, for the inviting admin to pass on. Only set in
-     * the response to adding a member, and only when the identity provider could not email the invitation itself
-     * (Authentik without a mail server). Never persisted: it is a credential for the new account.
+     * the response to inviting a new account, only when the identity provider could not email the invitation itself
+     * (Authentik without a mail server), and only on an installation with a single organization: with several, the link
+     * could let one organization's admin log in as a person of another. Never persisted: it is a credential for the new
+     * account.
      */
     @Transient
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Schema(description = "One-time link in which the invited person sets their password, to be passed on by the "
-            + "inviting admin. Only present right after adding a member whose invitation email could not be sent.")
+            + "inviting admin. Only present right after inviting a new account whose invitation email could not "
+            + "be sent, and only on an installation with a single organization (tenancy mode single).")
     private String setupLink;
 
     @JsonIgnore
@@ -135,15 +138,26 @@ public class Member extends PanacheEntity {
         return membershipIn(organization).map(MemberOrganization::getRole);
     }
 
-    /** This member's membership in the given organization, which carries their role there, if they belong to it. */
-    private Optional<MemberOrganization> membershipIn(Organization organization) {
+    /**
+     * This member's membership in the given organization, which carries their role and invitation status there, if they
+     * belong to it.
+     */
+    public Optional<MemberOrganization> membershipIn(Organization organization) {
         return organizationMemberships.stream()
                 .filter(link -> Objects.equals(link.getOrganization().getId(), organization.getId()))
                 .findFirst();
     }
 
-    public void addOrganization(Organization organization, Role role) {
-        organizationMemberships.add(new MemberOrganization(this, organization, role));
+    /**
+     * Makes this member a member of the given organization with the given role. The membership is
+     * {@link MemberStatus#ACTIVE}; an invitation sets its own status and name on the returned membership.
+     *
+     * @return the new membership
+     */
+    public MemberOrganization addOrganization(Organization organization, Role role) {
+        MemberOrganization membership = new MemberOrganization(this, organization, role);
+        organizationMemberships.add(membership);
+        return membership;
     }
 
     /** Changes the role this member holds in the given organization; does nothing if they do not belong to it. */
