@@ -2525,5 +2525,6 @@
     "policies": []
   },
   "loginTheme": "hopps-login-theme",
+  "emailTheme": "hopps-login-theme",
   "defaultLocale": "de"
 }

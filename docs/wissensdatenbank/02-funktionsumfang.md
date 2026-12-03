@@ -122,6 +122,7 @@ Status-Skala siehe [README.md](README.md). Pfade relativ zu
 | Funktion | Status | Details | Beleg |
 |---|---|---|---|
 | Login mit E-Mail/Passwort (Keycloak) | ✅ | Eigenes Login-Theme | `frontend/keycloak-theme` |
+| E-Mails von Keycloak im hopps-Layout | ✅ | Einladung (Passwort festlegen), „Passwort vergessen“ und E-Mail-Bestätigung als HTML und Text, Deutsch und Englisch; übrige Keycloak-Mails im selben Rahmen mit Standardtext. Realm braucht `emailTheme: hopps-login-theme` (Stand 12/2026) | `frontend/keycloak-theme/src/email` |
 | Externer Identity-Provider via OIDC (SSO) | ✅ (Self-Hosting) / ❓ (SaaS) | Generischer OIDC-Broker per `.env` konfigurierbar, getestet mit Authentik; Button im Login-Theme | `infrastructure/hopps-app/EXTERNAL-IDP.md`, `hopps-realm.json` |
 | Anbindung hitobito/MIDATA | 💡 | Nicht getestet; hitobito bietet OAuth2/OIDC → voraussichtlich Konfiguration. Voraussetzung: `email`-Claim (Principal) | `quarkus.oidc.token.principal-claim=email` |
 | Neue SSO-Nutzer automatisch Organisation zuordnen | ❌ | SSO-Nutzer müssen als Mitglied eingeladen sein, sonst „Kein Zugriff" | BE `shared/tenancy` |
