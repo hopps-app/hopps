@@ -5,12 +5,15 @@ import app.hopps.member.domain.MemberOrganization;
 import app.hopps.member.domain.MemberStatus;
 import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.domain.Organization;
+import app.hopps.verband.service.VerbandAccess;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.SecurityContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.Optional;
 
 /**
  * Security utility class for common authentication and authorization operations. Provides centralized methods for user
@@ -29,6 +32,9 @@ public class SecurityUtils {
 
     @Inject
     RequestedOrganization requestedOrganization;
+
+    @Inject
+    VerbandAccess verbandAccess;
 
     /**
      * Retrieves the organization the current request acts in, as decided by {@link OrganizationResolver}: the one named
@@ -52,6 +58,30 @@ public class SecurityUtils {
         Organization organization = organizationResolver.resolve(member, requestedOrganization.slug());
         recordActivity(member, organization);
         return organization;
+    }
+
+    /**
+     * Like {@link #getUserOrganization(SecurityContext)}, but a member without a default organization gets none instead
+     * of 403: a manager without any membership has no organization until they select one, yet may list what they can
+     * reach.
+     *
+     * @return the organization the request acts in, or empty if it names none and the member has no default
+     *
+     * @throws NoOrganizationAccessException
+     *             (403) if no member is linked to the token
+     * @throws OrganizationNotAccessibleException
+     *             (403) if the request names an organization the member may not act in
+     */
+    public Optional<Organization> findUserOrganization(SecurityContext securityContext) {
+        Member member = requireMember(securityContext);
+        Organization organization;
+        try {
+            organization = organizationResolver.resolve(member, requestedOrganization.slug());
+        } catch (NoOrganizationAccessException e) {
+            return Optional.empty();
+        }
+        recordActivity(member, organization);
+        return Optional.of(organization);
     }
 
     /**
@@ -124,6 +154,9 @@ public class SecurityUtils {
      * leaves their other memberships as they are, so the member list of an organization never tells whether an invited
      * person already had an account elsewhere.
      * <p>
+     * Working in an organization of an association also takes up the member's pending appointments as a manager of that
+     * association or one above it ({@link VerbandAccess#recordActivity}).
+     * <p>
      * Like {@link #recordAuthentication(Member)}: nothing to do for an active membership (the common case, decided on
      * the memberships the resolver has already loaded), its own transaction, and failures are logged, not thrown.
      *
@@ -135,6 +168,10 @@ public class SecurityUtils {
     public void recordActivity(Member member, Organization organization) {
         if (member == null || organization == null) {
             return;
+        }
+        if (organization.getVerband() != null) {
+            // Reading the id leaves the lazy association uninitialized.
+            verbandAccess.recordActivity(member, organization.getVerband().getId());
         }
         MemberOrganization membership = member.membershipIn(organization).orElse(null);
         if (membership == null || membership.getStatus() == MemberStatus.ACTIVE) {

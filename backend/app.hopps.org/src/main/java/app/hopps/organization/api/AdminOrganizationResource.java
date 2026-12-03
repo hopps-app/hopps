@@ -4,7 +4,9 @@ import app.hopps.document.domain.ExtractionSource;
 import app.hopps.member.domain.ImpersonationAudit;
 import app.hopps.member.domain.Member;
 import app.hopps.organization.api.dto.AdminOrganizationDetail;
+import app.hopps.organization.api.dto.AdminOrganizationRef;
 import app.hopps.organization.api.dto.AdminOrganizationRow;
+import app.hopps.organization.api.dto.AdminOrganizationSearchResult;
 import app.hopps.organization.api.dto.ExtractionBreakdownResponse;
 import app.hopps.organization.api.dto.ImpersonationTicket;
 import app.hopps.organization.api.dto.LoginActivityResponse;
@@ -16,12 +18,14 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.jwt.Claims;
@@ -51,6 +55,9 @@ public class AdminOrganizationResource {
 
     private static final Logger LOG = LoggerFactory.getLogger(AdminOrganizationResource.class);
 
+    /** The most organizations one search returns; the search field shows a short list and asks to narrow it down. */
+    static final int MAX_SEARCH_RESULTS = 50;
+
     @Inject
     AdminOrganizationRepository adminRepository;
 
@@ -78,8 +85,31 @@ public class AdminOrganizationResource {
                         resolveContactEmail(org),
                         belegeCounts.getOrDefault(org.getId(), 0L),
                         lastActivity.get(org.getId()),
-                        org.getCreatedAt()))
+                        org.getCreatedAt(),
+                        org.getVerband() == null || org.getVerband().getDeletedAt() != null
+                                ? null
+                                : org.getVerband().getSlug()))
                 .toList();
+    }
+
+    @GET
+    @Path("/without-verband")
+    @Transactional
+    @Operation(operationId = "searchAdminOrganizationsWithoutVerband", summary = "Search organizations without an association", description = "Returns the first organizations that belong to no association and whose name or slug contains the search text (case-insensitive, taken literally), sorted by name, together with the number of all matches. Without a search text every such organization matches. For picking an organization to attach to an association; soft-deleted organizations are excluded.")
+    @APIResponse(responseCode = "200", description = "The first matches and the number of all matches", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AdminOrganizationSearchResult.class)))
+    @APIResponse(responseCode = "401", description = "User not logged in")
+    @APIResponse(responseCode = "403", description = "User is not an admin")
+    public AdminOrganizationSearchResult searchWithoutVerband(
+            @QueryParam("q") @Parameter(description = "Text the name or slug has to contain; empty for all") String query,
+            @QueryParam("limit") @DefaultValue("20") @Parameter(description = "How many organizations to return at most, 1 to "
+                    + MAX_SEARCH_RESULTS + "; values outside are clamped") int limit) {
+        int bounded = Math.max(1, Math.min(limit, MAX_SEARCH_RESULTS));
+        return new AdminOrganizationSearchResult(
+                adminRepository.searchWithoutVerband(query, bounded)
+                        .stream()
+                        .map(AdminOrganizationRef::of)
+                        .toList(),
+                adminRepository.countWithoutVerband(query));
     }
 
     @GET

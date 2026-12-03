@@ -58,6 +58,7 @@ function mapRow(r: GenRow): AdminOrganizationRow {
         belegeCount: r.belegeCount ?? 0,
         lastActivityAt: toIso(r.lastActivityAt),
         createdAt: toIso(r.createdAt),
+        verbandSlug: r.verbandSlug ?? null,
     };
 }
 

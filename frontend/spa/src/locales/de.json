@@ -165,7 +165,7 @@
             "serverError": "Auf dem Server ist ein Fehler aufgetreten. Bitte später erneut versuchen.",
             "notFound": "Der Eintrag wurde nicht gefunden.",
             "unauthorized": "Die Sitzung ist abgelaufen. Bitte erneut anmelden.",
-            "forbidden": "Für diese Aktion fehlt die Berechtigung. Bitte an den Besitzer oder den Vorstand des Vereins wenden.",
+            "forbidden": "Für diese Aktion fehlt die Berechtigung. Bitte an Besitzer oder Admins des Vereins wenden.",
             "conflict": "Der Eintrag wurde inzwischen geändert. Bitte die Seite neu laden.",
             "badRequest": "Die Eingaben sind ungültig. Bitte überprüfen.",
             "unknown": "Ein unerwarteter Fehler ist aufgetreten. Bitte erneut versuchen.",
@@ -390,7 +390,7 @@
                         "description": "Kann alles, pflegt Vereinsdaten und Kategorien, verwaltet Mitglieder und Rollen und ernennt weitere Besitzer."
                     },
                     "ADMIN": {
-                        "name": "Vorstand",
+                        "name": "Admin",
                         "description": "Sieht und bearbeitet die Buchhaltung und verwaltet Mitglieder und Rollen, außer die des Besitzers."
                     },
                     "TREASURER": {
@@ -413,7 +413,7 @@
                 },
                 "rolesNotice": {
                     "title": "Jetzt mit Rollen",
-                    "text": "Neu können Rollen vergeben werden: Vorstand, Kassier:in oder Leser. Alle bisherigen Mitglieder sind Vorstand und können damit Mitglieder und Rollen verwalten. Wer nur die Buchhaltung führen soll, lässt sich hier in der Liste auf Kassier:in umstellen.",
+                    "text": "Neu können Rollen vergeben werden: Admin, Kassier:in oder Leser. Alle bisherigen Mitglieder sind Admins und können damit Mitglieder und Rollen verwalten. Wer nur die Buchhaltung führen soll, lässt sich hier in der Liste auf Kassier:in umstellen.",
                     "dismiss": "Verstanden"
                 },
                 "edit": {
@@ -429,7 +429,12 @@
                     "error": "Die Änderungen konnten nicht gespeichert werden."
                 },
                 "you": "(ich)",
-                "invitationChanged": "Die Einladung wurde inzwischen geändert. Die Liste wird neu geladen."
+                "invitationChanged": "Die Einladung wurde inzwischen geändert. Die Liste wird neu geladen.",
+                "verbandAccess": {
+                    "title": "Zugriff über Verband {{name}}",
+                    "note": "Die Manager:innen des Verbands haben in diesem Verein die Rechte der Besitzer:in, ohne Mitglied zu sein. Ein Entfernen ist hier nicht möglich.",
+                    "empty": "Noch keine Manager:innen."
+                }
             }
         },
         "noOrganization": {
@@ -551,7 +556,10 @@
     },
     "organizationSwitcher": {
         "label": "Verein wechseln",
-        "current": "Aktueller Verein"
+        "current": "Aktueller Verein",
+        "associations": "Verbände",
+        "associationOverview": "Verbandsübersicht",
+        "viaAssociation": "über {{name}}"
     },
     "menu": {
         "badge": {
@@ -1985,7 +1993,64 @@
                 "success": "{{organization}} wurde verlassen",
                 "lastOwner": "Der letzte Besitzer kann den Verein nicht verlassen. Vorher eine weitere Person zum Besitzer machen.",
                 "error": "Der Verein konnte nicht verlassen werden."
-            }
+            },
+            "viaAssociation": "Zugriff über einen Verband"
+        }
+    },
+    "verband": {
+        "title": "Verband",
+        "notFound": "Dieser Verband existiert nicht oder ist nicht zugänglich.",
+        "partOf": "Teil von",
+        "create": "Anlegen",
+        "unterverbaende": {
+            "title": "Unterverbände",
+            "empty": "Noch keine Unterverbände."
+        },
+        "vereine": {
+            "title": "Vereine ({{count}})",
+            "empty": "Noch keine Vereine.",
+            "admins": "Admins: {{names}}",
+            "noAdmin": "Noch kein Admin",
+            "lastActive": "Zuletzt aktiv: {{date}}",
+            "neverActive": "Noch nicht aktiv",
+            "open": "Öffnen",
+            "openFor": "{{name}} öffnen"
+        },
+        "createVerein": {
+            "button": "Verein anlegen",
+            "title": "Verein anlegen",
+            "description": "Der Verein gehört zum Verband. Dessen Manager:innen haben dort die Rechte der Besitzer:in und laden die ersten Admins ein.",
+            "success": "{{name}} wurde angelegt.",
+            "error": "Der Verein konnte nicht angelegt werden."
+        },
+        "createUnterverband": {
+            "button": "Unterverband anlegen",
+            "title": "Unterverband anlegen",
+            "description": "Die Manager:innen dieses Verbands verwalten auch den Unterverband.",
+            "name": "Name",
+            "nameRequired": "Bitte einen Namen eingeben.",
+            "nameInvalid": "Dieser Name kann nicht verwendet werden. Bitte einen anderen Namen wählen.",
+            "slugConflict": "Ein Verband mit diesem Namen existiert bereits. Bitte einen anderen Namen wählen.",
+            "success": "{{name}} wurde angelegt.",
+            "error": "Der Unterverband konnte nicht angelegt werden."
+        },
+        "managers": {
+            "title": "Manager:innen",
+            "description": "Manager:innen von {{name}} haben in jedem Verein dieses Verbands und seiner Unterverbände die Rechte der Besitzer:in.",
+            "descriptionFlat": "Manager:innen von {{name}} haben in jedem Verein dieses Verbands die Rechte der Besitzer:in.",
+            "appointTitle": "Manager:in ernennen",
+            "appoint": "Ernennen",
+            "appointed": "{{name}} wurde ernannt.",
+            "alreadyManager": "Diese Person verwaltet den Verband bereits.",
+            "invitationChanged": "Die Ernennung hat sich inzwischen geändert. Bitte erneut versuchen.",
+            "appointError": "Die Manager:in konnte nicht ernannt werden.",
+            "removeButton": "{{name}} entfernen",
+            "removeTitle": "Manager:in entfernen?",
+            "removeDescription": "{{name}} verwaltet {{verband}} danach nicht mehr und verliert den Zugriff auf dessen Vereine, außer bei eigener Mitgliedschaft.",
+            "removeConfirm": "Entfernen",
+            "removed": "{{name}} wurde entfernt.",
+            "lastManager": "Die letzte Manager:in eines Verbands kann sich nicht selbst entfernen. Bitte das hopps-Team kontaktieren.",
+            "removeError": "Die Manager:in konnte nicht entfernt werden."
         }
     }
 }

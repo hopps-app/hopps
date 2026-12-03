@@ -14,6 +14,7 @@ import { TransactionsSkeleton } from '@/components/Transactions/TransactionsSkel
 import { BommelSkeleton } from '@/components/views/Bommel/components/BommelSkeleton';
 import HomeView from '@/components/views/HomeView';
 import NotFoundView from '@/components/views/NotFoundView';
+import AssociationOnlyGuard from '@/guards/AssociationOnlyGuard';
 import AuthGuard from '@/guards/AuthGuard';
 import SetupGuard from '@/guards/SetupGuard';
 import AuthLayout from '@/layouts/default/AuthLayout';
@@ -39,6 +40,7 @@ const TransactionenView = lazy(() => import('@/components/views/TransactionenVie
 const ReportsView = lazy(() => import('@/components/views/ReportsView').then((m) => ({ default: m.ReportsView })));
 const BankSchemasView = lazy(() => import('@/components/views/BankSchemasView').then((m) => ({ default: m.BankSchemasView })));
 const PublicUploadView = lazy(() => import('@/components/views/PublicUploadView').then((m) => ({ default: m.PublicUploadView })));
+const VerbandView = lazy(() => import('@/components/views/Verband/VerbandView').then((m) => ({ default: m.VerbandView })));
 const LegalView = lazy(() => import('@/components/views/LegalView').then((m) => ({ default: m.LegalView })));
 
 function LazyRoute({ children, fallback }: { children: React.ReactNode; fallback?: React.ReactNode }) {
@@ -94,7 +96,9 @@ export default function AppRoutes() {
             <Route
                 element={
                     <AuthGuard>
-                        <AuthLayout />
+                        <AssociationOnlyGuard>
+                            <AuthLayout />
+                        </AssociationOnlyGuard>
                     </AuthGuard>
                 }
             >
@@ -177,6 +181,16 @@ export default function AppRoutes() {
                     element={
                         <LazyRoute>
                             <BankSchemasView />
+                        </LazyRoute>
+                    }
+                />
+
+                {/* overview of an association, for its managers */}
+                <Route
+                    path="/verband/:slug"
+                    element={
+                        <LazyRoute>
+                            <VerbandView />
                         </LazyRoute>
                     }
                 />

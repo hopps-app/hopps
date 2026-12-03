@@ -23,6 +23,8 @@ type AddUserDialogProps = {
     open: boolean;
     /** Whether the owner role can be chosen, which only owners may hand out. For anyone else it is shown but locked. */
     canManageOwners?: boolean;
+    /** False in an organization of an association, whose managers act as its owners: the owner role is not offered at all. */
+    ownerAssignable?: boolean;
     onClose: () => void;
     onSubmit: (values: NewUserValues) => Promise<void>;
 };
@@ -31,20 +33,21 @@ type AddUserDialogProps = {
  * Dialog for giving a person access to the organization in hopps. These are hopps users, not club members; the
  * backend calls the entity Member. Whoever invites picks the person's role, which decides what they may do (issue #959).
  */
-export function AddUserDialog({ open, canManageOwners = false, onClose, onSubmit }: AddUserDialogProps) {
+export function AddUserDialog({ open, canManageOwners = false, ownerAssignable = true, onClose, onSubmit }: AddUserDialogProps) {
     const { t } = useTranslation();
-    const roleItems = useMemo(() => roleSelectItems(t, canManageOwners), [t, canManageOwners]);
+    const roleItems = useMemo(() => roleSelectItems(t, canManageOwners, undefined, { ownerAssignable }), [t, canManageOwners, ownerAssignable]);
 
     const schema = useMemo(
         () =>
             z.object({
                 firstName: z.string().trim().min(1, t('organization.details.users.add.firstNameRequired')),
                 lastName: z.string().trim().min(1, t('organization.details.users.add.lastNameRequired')),
-                // Only owners may hand out the owner role (the backend refuses it for anyone else as well).
-                role: z.enum(ASSIGNABLE_ROLES).refine((role) => role !== 'OWNER' || canManageOwners),
+                // Only owners may hand out the owner role, and nobody in an organization of an association (the backend
+                // refuses it as well).
+                role: z.enum(ASSIGNABLE_ROLES).refine((role) => role !== 'OWNER' || (canManageOwners && ownerAssignable)),
                 email: z.string().trim().email(t('organization.details.users.add.emailInvalid')),
             }),
-        [t, canManageOwners]
+        [t, canManageOwners, ownerAssignable]
     );
 
     const {

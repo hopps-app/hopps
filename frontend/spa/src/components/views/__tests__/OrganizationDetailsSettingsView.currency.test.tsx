@@ -13,6 +13,7 @@ vi.mock('@/services/ApiService', () => ({
         orgService: {
             members: vi.fn().mockResolvedValue([]),
             getMyPermissions: vi.fn().mockResolvedValue(['VIEW_BOOKKEEPING', 'EDIT_BOOKKEEPING', 'MANAGE_ORGANIZATION', 'MANAGE_MEMBERS']),
+            getMyVerbandAccess: vi.fn().mockResolvedValue({ managers: [] }),
             myGET: vi.fn(),
             myPUT: vi.fn(),
         },

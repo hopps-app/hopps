@@ -56,6 +56,14 @@ public class AuditLog extends PanacheEntity {
     @Column(name = "actor_name")
     public String actorName;
 
+    /**
+     * The association the actor acted through: set when they were no member of the organization but reached it as a
+     * manager of its association or of one above it (the nearest one they manage themselves). Null otherwise. A copy
+     * like the other fields, not a relation.
+     */
+    @Column(name = "via_verband_id")
+    public Long viaVerbandId;
+
     @Column(name = "occurred_at", nullable = false)
     public Instant occurredAt;
 

@@ -10,11 +10,15 @@ export const profileKeys = {
     organizations: ['my-organizations'] as const,
 };
 
-/** The current user's profile: their details, organization, role and permissions. */
-export function useMyProfile() {
+/**
+ * The current user's profile: their details, organization, role and permissions. Needs an organization, so it is
+ * switched off (`enabled: false`) for a manager of an association who belongs to none.
+ */
+export function useMyProfile({ enabled = true }: { enabled?: boolean } = {}) {
     return useQuery({
         queryKey: profileKeys.mine,
         queryFn: () => apiService.orgService.getMyProfile(),
+        enabled,
     });
 }
 
@@ -37,7 +41,10 @@ export function useUpdateMyProfile() {
     });
 }
 
-/** The organizations the current user is a member of, with their role in each; `current` marks the one this tab acts in. */
+/**
+ * The organizations the current user works in, with their role in each; `current` marks the one this tab acts in.
+ * Organizations reached as a manager of their association carry `viaVerband` and no role.
+ */
 export function useMyOrganizations() {
     return useQuery({
         queryKey: profileKeys.organizations,

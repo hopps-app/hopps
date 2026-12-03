@@ -1,20 +1,21 @@
-import { CurrentOrganizationInput } from '@hopps/api-client';
 import { CaretSortIcon } from '@radix-ui/react-icons';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 
 import {
     BaseDropdownMenu,
     DropdownMenuCheckboxItem,
     DropdownMenuContent,
+    DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/shadecn/BaseDropdownMenu';
 import { useMyOrganizations } from '@/hooks/queries/useProfile';
-import { allowLeavingPage, hasUnsavedChanges } from '@/hooks/use-unsaved-changes-warning';
-import apiService from '@/services/ApiService';
-import { organizationSelection } from '@/services/organizationSelection';
+import { useMyVerbaende } from '@/hooks/queries/useVerband';
+import { useSwitchOrganization } from '@/hooks/use-switch-organization';
+import { useGuardedNavigate } from '@/hooks/use-unsaved-changes-warning';
 import { useStore } from '@/store/store';
 
 /** First letter of the organization's name, the switcher's icon. */
@@ -22,41 +23,44 @@ function initialOf(name: string | undefined): string {
     return name?.trim().charAt(0).toUpperCase() ?? '';
 }
 
+/** The slug of the association overview on screen, if any. */
+function verbandSlugOf(pathname: string): string | undefined {
+    return /^\/verband\/([^/]+)/.exec(pathname)?.[1];
+}
+
 /**
- * Switches between the organizations the user is a member of. Only shown with more than one membership.
+ * Switches between the organizations the user works in and leads to the overviews of the associations they manage.
+ * Shown with more than one organization or at least one association.
  *
- * A switch stores the slug (in the path prefix /v/{slug} of every request from then on), saves it as the last selected organization on
- * the server and reloads to the dashboard: the full reload drops every React Query and Zustand cache of the previous
- * organization, so nothing of it can leak into the next one.
+ * The organizations are the user's memberships and those reached as a manager of their association, which are marked.
+ * A switch goes through {@link useSwitchOrganization}: it reloads into the organization, so nothing of the previous
+ * one can leak into it. An association overview is a page of its own and opens without a switch.
  */
-export function OrganizationSwitcher({ collapsed }: { collapsed: boolean }) {
+export function OrganizationSwitcher({
+    collapsed,
+    onNavigated,
+}: {
+    collapsed: boolean;
+    /** Called after it led to an association overview, e.g. to close the mobile drawer. A switch reloads instead. */
+    onNavigated?: () => void;
+}) {
     const { t } = useTranslation();
+    const { pathname } = useLocation();
+    const navigate = useGuardedNavigate();
+    const switchTo = useSwitchOrganization();
     const storeOrganizationName = useStore((s) => s.organization?.name);
     const { data: organizations } = useMyOrganizations();
+    const { data: verbaende = [] } = useMyVerbaende();
 
-    if (!organizations || organizations.length <= 1) {
+    if (!organizations || (organizations.length <= 1 && verbaende.length === 0)) {
         return null;
     }
 
-    const currentName = organizations.find((o) => o.current)?.name ?? storeOrganizationName ?? '';
+    const verbandName = (slug: string | undefined) => verbaende.find((v) => v.slug === slug)?.name;
+    // Without an organization (a manager who belongs to none) the trigger names the association on screen.
+    const onScreenVerband = verbandSlugOf(pathname);
+    const currentName = organizations.find((o) => o.current)?.name ?? storeOrganizationName ?? verbandName(onScreenVerband) ?? verbaende[0]?.name ?? '';
     const label = t('organizationSwitcher.label');
-
-    const switchTo = async (slug: string) => {
-        // Ask before anything changes: once the slug is stored, every request of this tab, saving the open form
-        // included, acts in the new organization. The browser's own beforeunload prompt would come too late.
-        if (hasUnsavedChanges()) {
-            if (!window.confirm(t('common.unsavedChangesWarning'))) return;
-            allowLeavingPage();
-        }
-        try {
-            await apiService.orgService.setMyCurrentOrganization(CurrentOrganizationInput.fromJS({ slug }));
-        } catch (e) {
-            // Only the default for later logins is lost; this browser still switches through the stored slug.
-            console.error('Failed to save the selected organization:', e);
-        }
-        organizationSelection.set(slug);
-        window.location.assign('/dashboard');
-    };
 
     const badge = (
         <span className="flex-shrink-0 w-6 h-6 rounded-md bg-purple-100 dark:bg-purple-300 text-primary dark:text-purple-950 flex items-center justify-center text-xs font-bold">
@@ -104,9 +108,33 @@ export function OrganizationSwitcher({ collapsed }: { collapsed: boolean }) {
             ) : (
                 trigger
             )}
-            <DropdownMenuContent className="w-56" align="start" side={collapsed ? 'right' : 'bottom'}>
-                <DropdownMenuLabel>{label}</DropdownMenuLabel>
-                <DropdownMenuSeparator />
+            <DropdownMenuContent className="w-64" align="start" side={collapsed ? 'right' : 'bottom'}>
+                {verbaende.length > 0 && (
+                    <>
+                        <DropdownMenuLabel>{t('organizationSwitcher.associations')}</DropdownMenuLabel>
+                        {verbaende.map((verband) => (
+                            <DropdownMenuItem
+                                key={verband.slug}
+                                aria-current={verband.slug === onScreenVerband ? 'page' : undefined}
+                                onSelect={() => {
+                                    if (verband.slug && navigate(`/verband/${verband.slug}`)) onNavigated?.();
+                                }}
+                            >
+                                <span className="flex min-w-0 flex-col">
+                                    <span className="truncate">{verband.name}</span>
+                                    <span className="text-xs text-grey-700">{t('organizationSwitcher.associationOverview')}</span>
+                                </span>
+                            </DropdownMenuItem>
+                        ))}
+                    </>
+                )}
+                {verbaende.length > 0 && organizations.length > 0 && <DropdownMenuSeparator />}
+                {organizations.length > 0 && (
+                    <>
+                        <DropdownMenuLabel>{label}</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                    </>
+                )}
                 {organizations.map((organization) => (
                     <DropdownMenuCheckboxItem
                         key={organization.slug}
@@ -116,7 +144,14 @@ export function OrganizationSwitcher({ collapsed }: { collapsed: boolean }) {
                             if (!organization.current && organization.slug) void switchTo(organization.slug);
                         }}
                     >
-                        <span className="truncate">{organization.name}</span>
+                        <span className="flex min-w-0 flex-col">
+                            <span className="truncate">{organization.name}</span>
+                            {organization.viaVerband && (
+                                <span className="text-xs text-grey-700">
+                                    {t('organizationSwitcher.viaAssociation', { name: verbandName(organization.viaVerband) ?? organization.viaVerband })}
+                                </span>
+                            )}
+                        </span>
                         {organization.current && <span className="sr-only"> ({t('organizationSwitcher.current')})</span>}
                     </DropdownMenuCheckboxItem>
                 ))}

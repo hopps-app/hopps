@@ -13,6 +13,7 @@ import app.hopps.shared.domain.EmailAddress;
 import app.hopps.shared.security.AccessService;
 import app.hopps.shared.security.OrganizationResolver;
 import app.hopps.shared.tenancy.TenancyService;
+import app.hopps.verband.repository.VerbandManagerRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -24,7 +25,6 @@ import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -69,8 +69,11 @@ public class OrganizationMemberService {
     @Inject
     OrganizationResolver organizationResolver;
 
-    @ConfigProperty(name = "app.hopps.org.auth.member-role")
-    String memberRoleName;
+    @Inject
+    VerbandManagerRepository verbandManagerRepository;
+
+    @Inject
+    AccountInvitations accountInvitations;
 
     /**
      * Invites a person into the organization. Someone new gets an account at the identity provider, which emails them
@@ -104,141 +107,74 @@ public class OrganizationMemberService {
      */
     public Member addMember(Organization organization, Member member, Role role, Member currentUser) {
         accessService.require(currentUser, Permission.MANAGE_MEMBERS, organization);
-        requireAssignable(role);
+        requireAssignable(role, organization);
         requireManageOwnersIfOwnerRole(role, currentUser, organization);
 
         LOG.info("Adding member {} to organization {}", member.getEmail(), organization.getSlug());
 
-        // validate constraints using Jakarta Bean Validation
-        Set<ConstraintViolation<Member>> violations = validator.validate(member);
-        if (!violations.isEmpty()) {
-            throw new ConstraintViolationException(violations);
-        }
+        Member added = accountInvitations.invite(member, new MembershipTarget(organization, role), currentUser);
 
-        // the email is unique across all members, in any capitalization: an existing one is the same person, who keeps
-        // their account
-        Member existing = memberRepository.findByEmailIgnoreCase(member.getEmail());
-        if (existing != null) {
-            return addExistingAccount(organization, existing, member, role, currentUser);
-        }
-
-        // provision the identity provider account and send the invitation, deliberately before and outside of the
-        // transaction
-        InvitationResult invitation = identityProvisioningService.inviteMember(member, memberRoleName);
-        withholdSetupLinkUnlessSingleOrganization(member);
-
-        try {
-            persistenceDelegate.persistMember(member, organization, role, invitation.accountCreated());
-        } catch (RuntimeException e) {
-            // Undo the invitation so a failed request does not leave an account behind that nothing points at. Only
-            // an account we created ourselves may go — a linked, pre-existing one belongs to someone else.
-            if (invitation.accountCreated()) {
-                LOG.warn("Persisting member {} failed, removing the identity provider account again",
-                        member.getEmail());
-                // Only while unused: a concurrent invitation may have linked it to someone who set a password since.
-                identityProvisioningService.deleteUnusedUser(member.getKeycloakId());
-            }
-            throw e;
-        }
-        if (invitation.noticeNeeded()) {
-            notifyOrMarkFailed(member, organization, role, currentUser);
-        }
-
-        LOG.info("Added member {} to organization {} as {} with status {}", member.getEmail(),
-                organization.getSlug(), role, member.getStatus());
-        return member;
-    }
-
-    /**
-     * Adds a person who already has a hopps account. Their account stays untouched, the membership is written under the
-     * entered name, and hopps tells them by email. If that email cannot be sent, the membership is
-     * {@link MemberStatus#INVITATION_FAILED}, just like a failed invitation of a new account.
-     * <p>
-     * A person who has never logged in has no password yet, so a notice to sign in as usual would not help them. They
-     * get the identity provider's invitation again instead.
-     */
-    private Member addExistingAccount(Organization organization, Member existing, Member invitation, Role role,
-            Member currentUser) {
-        if (existing.membershipIn(organization).isPresent()) {
-            throw new AlreadyMemberException();
-        }
-        if (existing.getStatus() != MemberStatus.ACTIVE) {
-            return reinviteUnusedAccount(organization, existing, invitation, role, currentUser);
-        }
-
-        Member added = persistenceDelegate.addMembership(existing.id, existing.getEmail(), organization, role,
-                invitation.getFirstName(), invitation.getLastName(), MemberStatus.INVITED, null);
-        notifyOrMarkFailed(added, organization, role, currentUser);
-
-        LOG.info("Added existing member {} to organization {} as {}", added.id, organization.getSlug(), role);
+        LOG.info("Added member {} to organization {} as {}", added.id, organization.getSlug(), role);
         return added;
     }
 
     /**
-     * Sends hopps's own notice about a new membership to a person who can log in already, deliberately after and
-     * outside of the transaction, like the identity provider's invitation. If it cannot be sent, the membership is
-     * {@link MemberStatus#INVITATION_FAILED}, in the database and on the member returned.
+     * A membership in an organization with a role, as the target of an invitation ({@link AccountInvitations}). The
+     * person's row is locked while the membership is written ({@link PersistMemberDelegate#addMembership}).
      */
-    private void notifyOrMarkFailed(Member added, Organization organization, Role role, Member currentUser) {
-        if (!membershipNotifier.notifyAddedToOrganization(added, organization, role, currentUser)) {
-            persistenceDelegate.markInvitationFailed(added.id, organization);
-            added.membershipIn(organization)
+    private final class MembershipTarget implements InvitationTarget {
+
+        private final Organization organization;
+        private final Role role;
+
+        MembershipTarget(Organization organization, Role role) {
+            this.organization = organization;
+            this.role = role;
+        }
+
+        @Override
+        public String describe() {
+            return "organization " + organization.getSlug();
+        }
+
+        @Override
+        public boolean heldBy(Member existing) {
+            return existing.membershipIn(organization).isPresent();
+        }
+
+        @Override
+        public ClientErrorException alreadyHeld() {
+            return new AlreadyMemberException();
+        }
+
+        @Override
+        public boolean mayHandOutSetupLink() {
+            return true;
+        }
+
+        @Override
+        public void persistNewPerson(Member member, boolean accountCreated) {
+            persistenceDelegate.persistMember(member, organization, role, accountCreated);
+        }
+
+        @Override
+        public Member addToExistingPerson(Long memberId, String invitedEmail, String invitedFirstName,
+                String invitedLastName, MemberStatus status, String newIdentityId) {
+            return persistenceDelegate.addMembership(memberId, invitedEmail, organization, role, invitedFirstName,
+                    invitedLastName, status, newIdentityId);
+        }
+
+        @Override
+        public boolean sendNotice(Member invited, Member invitedBy) {
+            return membershipNotifier.notifyAddedToOrganization(invited, organization, role, invitedBy);
+        }
+
+        @Override
+        public void markNoticeFailed(Member invited) {
+            persistenceDelegate.markInvitationFailed(invited.id, organization);
+            invited.membershipIn(organization)
                     .ifPresent(membership -> membership.setStatus(MemberStatus.INVITATION_FAILED));
         }
-    }
-
-    /**
-     * Sends the set-password invitation again to an account that was invited before but never used, then writes the
-     * membership with the invitation's outcome. Like a new invitation, the identity provider is called first and
-     * outside of the transaction, so a provider that is down fails the request the same way. The provider works on a
-     * stand-in, so the stored account only changes where it has to: a person without a usable identity provider account
-     * (none yet, as for members from before accounts were provisioned, or deleted there) is linked to the one the
-     * invitation created. Only such a newly created account is deleted again if persisting fails, and only while it is
-     * unused, so an account a concurrent request linked and its person already set a password for stays.
-     * <p>
-     * If the provider linked an account the person signs in with already (at Authentik, used for other applications)
-     * and sent nothing, hopps sends its notice instead, as for a person who works in another organization.
-     */
-    private Member reinviteUnusedAccount(Organization organization, Member existing, Member invitation, Role role,
-            Member currentUser) {
-        Member standIn = new Member();
-        standIn.setEmail(existing.getEmail());
-        standIn.setFirstName(invitation.getFirstName());
-        standIn.setLastName(invitation.getLastName());
-        InvitationResult result = identityProvisioningService.inviteMember(standIn, memberRoleName);
-        boolean userCreated = result.accountCreated();
-        String newIdentityId = Objects.equals(standIn.getKeycloakId(), existing.getKeycloakId())
-                ? null
-                : standIn.getKeycloakId();
-        if (newIdentityId != null) {
-            LOG.info("Member {} had no usable identity provider account, linking them to {}", existing.id,
-                    newIdentityId);
-        }
-
-        // A set-password link is never handed out here: the account may get linked to a person who is invited
-        // elsewhere, and the link would let this organization's admin log in as them. Without the provider's email
-        // the invitation failed, just like a notice that could not be sent.
-        MemberStatus status = standIn.getSetupLink() != null ? MemberStatus.INVITATION_FAILED : standIn.getStatus();
-
-        Member added;
-        try {
-            added = persistenceDelegate.addMembership(existing.id, existing.getEmail(), organization, role,
-                    invitation.getFirstName(), invitation.getLastName(), status, newIdentityId);
-        } catch (RuntimeException e) {
-            if (userCreated) {
-                LOG.warn("Persisting the membership of member {} failed, removing the identity provider account again",
-                        existing.id);
-                identityProvisioningService.deleteUnusedUser(standIn.getKeycloakId());
-            }
-            throw e;
-        }
-        if (result.noticeNeeded()) {
-            notifyOrMarkFailed(added, organization, role, currentUser);
-        }
-
-        LOG.info("Added member {} who never logged in to organization {} as {}, invitation sent again with status {}",
-                added.id, organization.getSlug(), role, status);
-        return added;
     }
 
     /**
@@ -272,7 +208,7 @@ public class OrganizationMemberService {
     @Transactional
     public Member changeRole(Organization organization, long memberId, Role role, Member currentUser) {
         accessService.require(currentUser, Permission.MANAGE_ROLES, organization);
-        requireAssignable(role);
+        requireAssignable(role, organization);
         requireManageOwnersIfOwnerRole(role, currentUser, organization);
 
         Member member = memberRepository.findById(memberId);
@@ -288,6 +224,12 @@ public class OrganizationMemberService {
                 .orElseThrow(() -> new NotFoundException(
                         "No member " + memberId + " in organization " + organization.getSlug()));
         requireManageOwnersIfOwnerRole(currentRole, currentUser, organization);
+        // The organization of the request was read before the lock: the platform admin may have attached it to an
+        // association since, and attaching takes the same lock.
+        if (role.isOwnerRole() && belongsToVerband(organization)) {
+            throw new BadRequestException("An organization of an association has no owners; the association's "
+                    + "managers act as its owners");
+        }
         if (currentRole.isOwnerRole() && !role.isOwnerRole()) {
             requireAnotherOwnerLocked(organization, member);
         }
@@ -401,7 +343,8 @@ public class OrganizationMemberService {
      */
     private Member replaceInvitation(Organization organization, Member stored, Member corrected, Role role,
             Member currentUser) {
-        boolean ownedByInvitation = PersistMemberDelegate.isOwnedByInvitation(stored, organization);
+        boolean ownedByInvitation = PersistMemberDelegate.isOwnedByInvitation(stored, organization,
+                verbandManagerRepository.isManagerAnywhere(stored.id));
         String oldIdentityId = stored.getKeycloakId();
 
         Member invitation = new Member();
@@ -423,39 +366,50 @@ public class OrganizationMemberService {
         return invited;
     }
 
-    /**
-     * A set-password link from the identity provider (Authentik without a mail server) goes to the inviting admin only
-     * when the installation has a single organization. With several, an admin holding the link of an account that later
-     * joins another organization, or is linked to a person who belongs to one, could log in there as them. So the link
-     * is dropped, and the invitation counts as failed: nothing reached the person.
-     */
-    private void withholdSetupLinkUnlessSingleOrganization(Member invited) {
-        if (invited.getSetupLink() != null && !tenancyService.isSingle()) {
-            invited.setSetupLink(null);
-            invited.setStatus(MemberStatus.INVITATION_FAILED);
-        }
-    }
-
     /** The trimmed value, or the fallback if the value is missing or blank. */
     private static String valueOr(String value, String fallback) {
         return value == null || value.isBlank() ? fallback : value.trim();
     }
 
-    private static void requireAssignable(Role role) {
+    /**
+     * Checked before whether the current user may hand out the role, so that the owner's role in an organization of an
+     * association is refused as not assignable (400) to anyone, rather than as forbidden to an admin only.
+     *
+     * @throws BadRequestException
+     *             if no role is given, the role is hidden, or it is the owner's and the organization belongs to an
+     *             association, whose managers act as its owners instead
+     */
+    private void requireAssignable(Role role, Organization organization) {
         if (role == null || !role.isAssignable()) {
             throw new BadRequestException("Role " + role + " cannot be assigned");
         }
+        if (role.isOwnerRole() && !tenancyService.isSingle() && organization.getVerband() != null) {
+            throw new BadRequestException("An organization of an association has no owners; the association's "
+                    + "managers act as its owners");
+        }
+    }
+
+    /** Whether the organization belongs to an association as stored; never in a single-tenant installation. */
+    private boolean belongsToVerband(Organization organization) {
+        return !tenancyService.isSingle() && organizationRepository.belongsToVerband(organization);
     }
 
     /**
      * Keeps at least one owner. Called with the organization's row lock taken ({@link #lockAndReadRole}), which makes
      * owner changes run one after the other, so two owners who demote or remove each other at once cannot both pass:
      * the second one finds the first one's change committed and no owner left besides themselves.
+     * <p>
+     * An organization of an association needs no owner of its own, as the association's managers act as its owners: an
+     * owner left there from before can step down or go. Whether it belongs to an association is read as stored, under
+     * the same lock.
      *
      * @throws LastOwnerException
-     *             if the member is the organization's last owner
+     *             if the member is the last owner of an organization without an association
      */
     private void requireAnotherOwnerLocked(Organization organization, Member leaving) {
+        if (belongsToVerband(organization)) {
+            return;
+        }
         if (organizationRepository.countOwnersExcept(organization, leaving) == 0) {
             throw new LastOwnerException();
         }
@@ -485,7 +439,7 @@ public class OrganizationMemberService {
      * provider (Keycloak or Authentik) stays untouched, so they can still log in there, just no longer into this
      * organization. Their roles within the organization go with them, they are no longer the responsible person of any
      * of its bommels (also when they stay in another organization), and a member without any organization left is
-     * deleted entirely.
+     * deleted entirely, unless they manage an association.
      *
      * @param organization
      *            the current user's organization
@@ -529,8 +483,8 @@ public class OrganizationMemberService {
 
     /**
      * Lets a person leave an organization themselves. It ends the same way as {@link #removeMember}: their role there
-     * and their responsibility for its bommels go, a person without any organization left is deleted, and their account
-     * at the identity provider stays.
+     * and their responsibility for its bommels go, a person without any organization left is deleted (unless they
+     * manage an association), and their account at the identity provider stays.
      *
      * @param currentUser
      *            the member leaving

@@ -3,6 +3,7 @@ package app.hopps.organization.service;
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.Role;
 import app.hopps.organization.domain.Organization;
+import app.hopps.verband.domain.Verband;
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.Mailer;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -13,9 +14,9 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Tells a person who already has a hopps account, or a login hopps links (an Authentik account they use already), that
- * they were added to a further organization. The text speaks of their existing login, not of a hopps account, as the
- * person may know hopps only through it. They need no new account and no invitation from the identity provider, so
- * hopps sends this notice itself, in German with the English version below.
+ * they were added to a further organization, or appointed to manage an association. The text speaks of their existing
+ * login, not of a hopps account, as the person may know hopps only through it. They need no new account and no
+ * invitation from the identity provider, so hopps sends this notice itself, in German with the English version below.
  * <p>
  * Sent synchronously, unlike {@link RegistrationNotifier}: whether it went out becomes the status of the new membership
  * ({@code INVITED} or {@code INVITATION_FAILED}), which the inviting admin sees in the answer. A mail server that is
@@ -62,6 +63,60 @@ public class MembershipNotifier {
         }
     }
 
+    /**
+     * Tells a person with an account that they now manage an association. Like {@link #notifyAddedToOrganization}: the
+     * notice goes to their stored address, names only the inviting member's first and last name, and a mail server that
+     * is down only shows in the returned value.
+     *
+     * @param invited
+     *            the person with the existing account
+     * @param verband
+     *            the association they now manage
+     * @param invitedBy
+     *            the manager who appointed them
+     *
+     * @return whether the notice went out
+     */
+    public boolean notifyAppointedManager(Member invited, Verband verband, Member invitedBy) {
+        Mail mail = Mail.withText(invited.getEmail(), managerSubject(verband),
+                managerText(verband, displayName(invitedBy), appUrl));
+        try {
+            mailer.send(mail);
+            LOG.info("Sent the manager notice for association {} to member {}", verband.getSlug(), invited.id);
+            return true;
+        } catch (RuntimeException e) {
+            LOG.warn("Could not send the manager notice for association {} to member {}: {}", verband.getSlug(),
+                    invited.id, e.getMessage());
+            return false;
+        }
+    }
+
+    static String managerSubject(Verband verband) {
+        return "Zugriff auf den Verband " + verband.getName() + " in hopps / Access to the association "
+                + verband.getName() + " in hopps";
+    }
+
+    static String managerText(Verband verband, String inviterName, String appUrl) {
+        String invitedByDe = inviterName.isEmpty() ? "" : ", eingeladen von " + inviterName;
+        String invitedByEn = inviterName.isEmpty() ? "" : ", invited by " + inviterName;
+        return """
+                Mit dem bestehenden Zugang besteht jetzt Zugriff auf den Verband „%s“ als Verbandsmanagement%s.
+                Damit sind alle Vereine dieses Verbands und seiner Unterverbände erreichbar.
+
+                Die Anmeldung funktioniert wie gewohnt mit den bisherigen Zugangsdaten:
+                %s
+
+                ---
+
+                Your existing login now gives access to the association "%s" as association management%s.
+                This includes every organization of the association and of its sub-associations.
+
+                Sign in as usual with your current credentials:
+                %s
+                """
+                .formatted(verband.getName(), invitedByDe, appUrl, verband.getName(), invitedByEn, appUrl);
+    }
+
     static String subject(Organization organization) {
         return "Zugriff auf " + organization.getName() + " in hopps / Access to " + organization.getName()
                 + " in hopps";
@@ -96,7 +151,7 @@ public class MembershipNotifier {
     static String germanName(Role role) {
         return switch (role) {
             case OWNER -> "Besitzer";
-            case ADMIN -> "Vorstand";
+            case ADMIN -> "Admin";
             case TREASURER -> "Kassier:in";
             case VIEWER -> "Leser";
             case AUDITOR -> "Kassenprüfung";
@@ -106,7 +161,7 @@ public class MembershipNotifier {
     static String englishName(Role role) {
         return switch (role) {
             case OWNER -> "Owner";
-            case ADMIN -> "Board";
+            case ADMIN -> "Admin";
             case TREASURER -> "Treasurer";
             case VIEWER -> "Reader";
             case AUDITOR -> "Auditor";

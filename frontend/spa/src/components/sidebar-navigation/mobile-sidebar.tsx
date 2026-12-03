@@ -13,6 +13,7 @@ import { OrganizationSwitcher } from '@/components/OrganizationSwitcher';
 import Icon from '@/components/ui/Icon';
 import { useGuardedNavigate } from '@/hooks/use-unsaved-changes-warning';
 import authService from '@/services/auth/auth.service.ts';
+import { useStore } from '@/store/store.ts';
 
 const MobileSidebar: React.FC = () => {
     const location = useLocation();
@@ -20,6 +21,8 @@ const MobileSidebar: React.FC = () => {
     const navigate = useGuardedNavigate();
     const { t } = useTranslation();
     const [isOpen, setIsOpen] = React.useState(false);
+    // A manager of an association without organization sees only the association overviews (see AssociationOnlyGuard).
+    const associationOnly = useStore((state) => state.associationHome != null);
     const badges = useMenuBadges();
 
     const isItemActive = (path: string) => {
@@ -32,8 +35,10 @@ const MobileSidebar: React.FC = () => {
         if (navigate(path)) setIsOpen(false);
     };
 
-    const mainItems = menuConfig.filter((item) => !item.isAdmin);
-    const adminItems = menuConfig.filter((item) => item.isAdmin);
+    const organizationItems = associationOnly ? [] : menuConfig;
+    const mainItems = organizationItems.filter((item) => !item.isAdmin);
+    const adminItems = organizationItems.filter((item) => item.isAdmin);
+    const userItems = associationOnly ? userMenuConfig.filter((item) => item.id !== 'profile') : userMenuConfig;
 
     const renderNavItem = (item: MenuItem) => {
         const active = isItemActive(item.path);
@@ -88,8 +93,8 @@ const MobileSidebar: React.FC = () => {
                     </div>
 
                     <div className="flex-shrink-0 px-2">
-                        <OrganizationSwitcher collapsed={false} />
-                        <SetupNavItem collapsed={false} onNavigated={() => setIsOpen(false)} />
+                        <OrganizationSwitcher collapsed={false} onNavigated={() => setIsOpen(false)} />
+                        {!associationOnly && <SetupNavItem collapsed={false} onNavigated={() => setIsOpen(false)} />}
                         <div className="mx-1 mt-2 border-t border-separator" />
                     </div>
 
@@ -97,7 +102,7 @@ const MobileSidebar: React.FC = () => {
 
                     <div className="flex-shrink-0 px-2 pb-4 space-y-1">
                         {adminItems.map(renderNavItem)}
-                        {userMenuConfig.map(renderNavItem)}
+                        {userItems.map(renderNavItem)}
                         <button
                             type="button"
                             onClick={() => authService.logout().catch((e) => console.error('Failed to logout:', e))}

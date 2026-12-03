@@ -3,6 +3,7 @@ package app.hopps.organization.service;
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.Role;
 import app.hopps.organization.domain.Organization;
+import app.hopps.verband.domain.Verband;
 import io.quarkus.mailer.Mailer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,20 +60,40 @@ class MembershipNotifierTest {
                 "https://hopps.example/");
 
         assertTrue(text.startsWith(
-                "Mit dem bestehenden Zugang besteht jetzt Zugriff auf „Testverein e.V.“ als Vorstand, eingeladen von Erika Einladend."),
+                "Mit dem bestehenden Zugang besteht jetzt Zugriff auf „Testverein e.V.“ als Admin, eingeladen von Erika Einladend."),
                 text);
         assertTrue(text.contains(
-                "Your existing login now gives access to \"Testverein e.V.\" as Board, invited by Erika Einladend."),
+                "Your existing login now gives access to \"Testverein e.V.\" as Admin, invited by Erika Einladend."),
                 text);
         // The person may know hopps only through a login they use elsewhere (Authentik), so no hopps account is
         // claimed.
         assertFalse(text.contains("hopps-Konto"), text);
         assertFalse(text.contains("hopps account"), text);
-        assertTrue(text.indexOf("Vorstand") < text.indexOf("Board"), text);
+        assertTrue(text.indexOf("als Admin") < text.indexOf("as Admin"), text);
         assertTrue(text.contains("https://hopps.example/"), text);
         // Nothing about the inviter but their name.
         assertFalse(text.contains("erika@example.test"), text);
         assertFalse(text.contains("+49"), text);
+    }
+
+    @Test
+    void namesTheAssociationAndTheAppointingManagerInGermanThenEnglish() {
+        Verband verband = new Verband("Landesverband Beispiel", "landesverband-beispiel", null);
+
+        String text = MembershipNotifier.managerText(verband, MembershipNotifier.displayName(inviter),
+                "https://hopps.example/");
+
+        assertTrue(text.startsWith("Mit dem bestehenden Zugang besteht jetzt Zugriff auf den Verband "
+                + "„Landesverband Beispiel“ als Verbandsmanagement, eingeladen von Erika Einladend.\n"
+                + "Damit sind alle Vereine dieses Verbands und seiner Unterverbände erreichbar.\n"), text);
+        assertTrue(text.contains("Your existing login now gives access to the association \"Landesverband Beispiel\" "
+                + "as association management, invited by Erika Einladend.\n"
+                + "This includes every organization of the association and of its sub-associations.\n"), text);
+        assertFalse(text.contains("  "), text);
+        assertTrue(text.indexOf("Verbandsmanagement") < text.indexOf("association management"), text);
+        assertTrue(text.contains("https://hopps.example/"), text);
+        assertFalse(text.contains("erika@example.test"), text);
+        assertTrue(MembershipNotifier.managerSubject(verband).contains("Landesverband Beispiel"));
     }
 
     @Test

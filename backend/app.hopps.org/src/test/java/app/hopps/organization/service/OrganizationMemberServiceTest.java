@@ -11,6 +11,7 @@ import app.hopps.organization.model.MemberUpdateInput;
 import app.hopps.organization.repository.OrganizationRepository;
 import app.hopps.shared.tenancy.TenancyService;
 import app.hopps.shared.validation.NonUniqueConstraintViolation;
+import app.hopps.verband.repository.VerbandManagerRepository;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -66,6 +67,9 @@ class OrganizationMemberServiceTest {
 
     @InjectMock
     TenancyService tenancyService;
+
+    @InjectMock
+    VerbandManagerRepository verbandManagerRepository;
 
     private Organization testOrganization;
     private Member testMember;
@@ -717,6 +721,22 @@ class OrganizationMemberServiceTest {
         organizationMemberService.updateMember(testOrganization, 2L, new MemberUpdateInput("Kim", null, null), owner);
 
         verify(persistenceDelegate).correctName(2L, testOrganization, "Kim", null, true);
+    }
+
+    @Test
+    @DisplayName("should keep the account of an invited person who also manages an association when the email is corrected")
+    void shouldKeepTheAccountOfAnInvitedManager() {
+        Member invited = invitedOnlyHere(2L, Role.ADMIN, true);
+        invited.setKeycloakId("old-account");
+        when(memberRepository.findById(2L)).thenReturn(invited);
+        when(verbandManagerRepository.isManagerAnywhere(2L)).thenReturn(true);
+        stubSuccessfulInvite(true);
+
+        organizationMemberService.updateMember(testOrganization, 2L,
+                new MemberUpdateInput(null, null, "right@example.com"), owner);
+
+        verify(persistenceDelegate).withdrawInvitation(2L, testOrganization);
+        verify(identityProvisioningService, never()).deleteUnusedUser("old-account");
     }
 
     @Test

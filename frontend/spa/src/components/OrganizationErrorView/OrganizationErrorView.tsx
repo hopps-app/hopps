@@ -6,21 +6,12 @@ import { OrganizationFields } from '@/components/Forms/OrganizationFields/Organi
 import Button from '@/components/ui/Button';
 import { useInstance } from '@/hooks/use-instance';
 import { DEFAULT_ORGANIZATION_FIELDS, organizationFieldErrors, type OrganizationFieldValues } from '@/lib/organizationTypes';
+import { createSlug } from '@/lib/slug';
 import apiService from '@/services/ApiService';
 import authService from '@/services/auth/auth.service';
 import { fetchInstanceInfo } from '@/services/instance/instanceService';
 import { useStore } from '@/store/store';
 import { getErrorStatus } from '@/utils/errorUtils';
-
-/** Turns an organization name into a URL-safe slug (lowercase, ascii, hyphen-separated). */
-function createSlug(input: string): string {
-    return input
-        .toLowerCase()
-        .normalize('NFKD')
-        .replace(/[̀-ͯ]/g, '') // strip combining diacritics (ä→a, é→e, …)
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-}
 
 /**
  * Shown to a logged-in account without an organization, so it can create one. On a single-tenant installation this

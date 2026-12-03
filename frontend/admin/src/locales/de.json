@@ -11,7 +11,8 @@
         "expand": "Ausklappen",
         "logout": "Abmelden",
         "userMenu": "Benutzermenü",
-        "userFallback": "Benutzer"
+        "userFallback": "Benutzer",
+        "verbaende": "Verbände"
     },
     "common": {
         "loading": "Wird geladen…",
@@ -88,7 +89,7 @@
             "notFound": "Diesen Verein gibt es nicht.",
             "stammdaten": "Stammdaten",
             "aktivitaet": "Aktivität",
-            "vorstand": "Vorstand & Zugänge",
+            "vorstand": "Admins & Zugänge",
             "actions": "Aktionen"
         },
         "charts": {
@@ -158,6 +159,111 @@
             "impersonateHint": "Ansicht dieses Nutzers öffnen",
             "delete": "Löschen",
             "deleteHint": "Zugang entfernen · nicht umkehrbar"
+        }
+    },
+    "verbaende": {
+        "title": "Verbände",
+        "subtitle": "Verbände fassen Vereine und Unterverbände zusammen.",
+        "subtitleFlat": "Verbände fassen Vereine zusammen.",
+        "count_one": "{{formatted}} Verband",
+        "count_other": "{{formatted}} Verbände",
+        "loadError": "Verbände konnten nicht geladen werden. Bitte erneut versuchen.",
+        "emptyTitle": "Noch keine Verbände",
+        "emptyText": "Ein Verband fasst Vereine zusammen; seine Verbandsmanager:innen haben in allen diesen Vereinen die Rechte von Besitzer:innen.",
+        "noManager": "Ohne Management",
+        "columns": {
+            "verband": "Verband",
+            "parent": "Übergeordneter Verband",
+            "organizations": "Vereine",
+            "managers": "Management",
+            "created": "Erstellt"
+        },
+        "fields": {
+            "name": "Name",
+            "namePlaceholder": "z. B. Landesverband Beispiel",
+            "slug": "Kürzel",
+            "slugHint": "Kleinbuchstaben, Ziffern und Bindestriche; lässt sich später nicht ändern.",
+            "slugInvalid": "Nur Kleinbuchstaben, Ziffern und Bindestriche, nicht am Anfang oder Ende.",
+            "parent": "Übergeordneter Verband",
+            "noParent": "Keiner (oberste Ebene)",
+            "firstName": "Vorname",
+            "lastName": "Nachname",
+            "email": "E-Mail"
+        },
+        "create": {
+            "open": "Verband anlegen",
+            "title": "Verband anlegen",
+            "text": "Der neue Verband hat noch kein Management. Die Managerinnen und Manager übergeordneter Verbände verwalten ihn mit.",
+            "submit": "Anlegen",
+            "saving": "Wird angelegt…"
+        },
+        "detail": {
+            "back": "Zurück zu den Verbänden",
+            "notFound": "Diesen Verband gibt es nicht.",
+            "below": "unter",
+            "createSub": "Unterverband anlegen",
+            "unterverbaende": "Unterverbände",
+            "noUnterverbaende": "Keine Unterverbände.",
+            "loadError": "Der Verband konnte nicht geladen werden. Bitte erneut versuchen."
+        },
+        "managers": {
+            "title": "Verbandsmanagement",
+            "hint": "Hat in allen Vereinen dieses Verbands und seiner Unterverbände die Rechte von Besitzer:innen.",
+            "hintFlat": "Hat in allen Vereinen dieses Verbands die Rechte von Besitzer:innen.",
+            "hintSub": "Hat in allen Vereinen dieses Verbands und seiner Unterverbände die Rechte von Besitzer:innen, zusätzlich zum Management der übergeordneten Verbände.",
+            "empty": "Noch niemand ernannt.",
+            "appointFirst": "Erste Person ernennen",
+            "appoint": "Ernennen",
+            "appointing": "Wird ernannt…",
+            "appointTitle": "Verbandsmanagement ernennen",
+            "appointText": "Die Person erhält Zugriff auf „{{name}}“. Eine neue Adresse bekommt eine Einladung zum Festlegen des Passworts, ein bestehender Zugang eine Benachrichtigung.",
+            "remove": "{{name}} entfernen",
+            "removeConfirm": "Wirklich entfernen",
+            "status": {
+                "ACTIVE": "Aktiv",
+                "INVITED": "Eingeladen",
+                "INVITATION_FAILED": "E-Mail nicht versendet"
+            }
+        },
+        "organizations": {
+            "title": "Vereine",
+            "empty": "Noch keine Vereine in diesem Verband.",
+            "attach": "Verein anhängen",
+            "attaching": "Wird angehängt…",
+            "attachTitle": "Verein anhängen",
+            "attachText": "Der Verein gehört danach zu „{{name}}“. Seine bisherigen Besitzer:innen werden Admins, denn das Verbandsmanagement hat dort die Rechte von Besitzer:innen.",
+            "organization": "Verein",
+            "search": {
+                "placeholder": "Name oder Kürzel eingeben…",
+                "none": "Kein Verein ohne Verband passt zu „{{query}}“.",
+                "more": "{{shown}} von {{total}} Vereinen. Zum Eingrenzen weitertippen.",
+                "count_one": "{{formatted}} Verein ohne Verband",
+                "count_other": "{{formatted}} Vereine ohne Verband",
+                "change": "Anderen Verein statt {{name}} wählen"
+            },
+            "noneFree": "Alle Vereine gehören bereits zu einem Verband.",
+            "detach": "Lösen",
+            "detachFor": "{{name}} aus dem Verband lösen",
+            "detaching": "Wird gelöst…",
+            "detachTitle": "Verein aus dem Verband lösen",
+            "detachText": "„{{organization}}“ gehört danach nicht mehr zu „{{verband}}“ und braucht wieder eine Besitzerin oder einen Besitzer. Dafür eine Person aus den Mitgliedern des Vereins auswählen.",
+            "newOwner": "Neue Besitzerin oder neuer Besitzer",
+            "chooseOwner": "Mitglied auswählen",
+            "noMembers": "Der Verein hat keine aktiven Mitglieder und kann deshalb nicht gelöst werden.",
+            "newOwnerHint": "Nur Mitglieder, die im Verein bereits aktiv sind; offene Einladungen zählen nicht."
+        },
+        "errors": {
+            "failed": "Das hat nicht geklappt. Bitte erneut versuchen.",
+            "invalid": "Die Angaben sind nicht gültig.",
+            "slugTaken": "Dieses Kürzel ist bereits vergeben.",
+            "alreadyManager": "Diese Person gehört bereits zum Management dieses Verbands.",
+            "alreadyInVerband": "Der Verein gehört bereits zu einem anderen Verband.",
+            "notAMember": "Die ausgewählte Person ist kein Mitglied des Vereins.",
+            "loadOrganizations": "Vereine konnten nicht geladen werden.",
+            "loadMembers": "Mitglieder konnten nicht geladen werden.",
+            "ownerNotActive": "Die ausgewählte Person ist im Verein noch nicht aktiv und kann nicht Besitzer:in werden.",
+            "alreadyDetached": "Der Verein gehört nicht mehr zu diesem Verband; er wurde bereits gelöst.",
+            "loadVerbaende": "Verbände konnten nicht geladen werden. Bitte erneut versuchen."
         }
     },
     "templates": {

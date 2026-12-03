@@ -26,6 +26,9 @@ import app.hopps.shared.security.SecurityUtils;
 import app.hopps.shared.validation.NonUniqueConstraintViolation;
 import app.hopps.shared.validation.RestValidator;
 import app.hopps.shared.validation.RestValidator.ValidationResult;
+import app.hopps.shared.tenancy.TenancyService;
+import app.hopps.verband.api.dto.VerbandAccessResponse;
+import app.hopps.verband.service.VerbandService;
 import io.quarkus.security.Authenticated;
 import io.quarkus.security.PermissionsAllowed;
 import jakarta.annotation.security.PermitAll;
@@ -103,13 +106,19 @@ public class OrganizationResource {
     @Inject
     RegistrationNotifier registrationNotifier;
 
+    @Inject
+    VerbandService verbandService;
+
+    @Inject
+    TenancyService tenancyService;
+
     @GET
     @Path("{slug}")
     @Authenticated
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Get organization", description = "Retrieves the details of an organization the current user is a member of, using its unique slug identifier. Other organizations are not visible: their slugs answer 404 just like unknown ones.")
+    @Operation(summary = "Get organization", description = "Retrieves the details of an organization the current user may act in, using its unique slug identifier: one they are a member of, or one they reach as a manager of its association (or of one above it). Other organizations are not visible: their slugs answer 404 just like unknown ones.")
     @APIResponse(responseCode = "200", description = "Organization retrieved successfully", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Organization.class)))
-    @APIResponse(responseCode = "403", description = "User is not a member of any organization")
+    @APIResponse(responseCode = "403", description = "No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)")
     @APIResponse(responseCode = "404", description = "Organization not found for provided slug")
     public Response getOrganizationBySlug(@Context SecurityContext securityContext, @PathParam("slug") String slug) {
         Organization organization = accessibleOrganizationBySlug(securityContext, slug);
@@ -135,11 +144,25 @@ public class OrganizationResource {
     @Path("/my")
     @Authenticated
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Get my organization", description = "Retrieves the details of the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one). A logged-in account that has not been invited into an organization gets 403 with code NO_ORGANIZATION_ACCESS.")
+    @Operation(summary = "Get my organization", description = "Retrieves the details of the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one, otherwise the one of the oldest membership). The current user may act in an organization they are a member of, or in one they reach as a manager of its association (or of one above it). A logged-in account without either gets 403 with code NO_ORGANIZATION_ACCESS, as does a manager without a membership who has not selected an organization yet; a prefix naming an organization the user may not act in gets 403 with code ORGANIZATION_NOT_ACCESSIBLE.")
     @APIResponse(responseCode = "200", description = "Own organization retrieved successfully", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Organization.class)))
-    @APIResponse(responseCode = "403", description = "User is not a member of any organization (code NO_ORGANIZATION_ACCESS)")
+    @APIResponse(responseCode = "403", description = "User may act in no organization, or has none selected (code NO_ORGANIZATION_ACCESS), or the prefix names one they may not act in (code ORGANIZATION_NOT_ACCESSIBLE)")
     public Organization getMyOrganization(@Context SecurityContext securityContext) {
         return organizationCurrencyService.withCurrencyLock(securityUtils.getUserOrganization(securityContext));
+    }
+
+    @GET
+    @Path("/my/verband-access")
+    @Authenticated
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(operationId = "getMyVerbandAccess", summary = "Get who reaches my organization through its association", description = "Returns the association the organization this request acts in belongs to, and the names of the managers of that association and of the associations above it: they act as the organization's owners without being members. Visible to every member, so everyone sees who has access; they cannot be removed in the organization. Without an association, verband is null and the list is empty.")
+    @APIResponse(responseCode = "200", description = "The association and its managers, or none", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = VerbandAccessResponse.class)))
+    @APIResponse(responseCode = "401", description = "User not logged in")
+    @APIResponse(responseCode = "403", description = "User may act in no organization (code NO_ORGANIZATION_ACCESS), or the prefix names one they may not act in (code ORGANIZATION_NOT_ACCESSIBLE)")
+    public VerbandAccessResponse getMyVerbandAccess(@Context SecurityContext securityContext) {
+        Organization organization = securityUtils.getUserOrganization(securityContext);
+        // A single-tenant installation has no associations.
+        return tenancyService.isSingle() ? VerbandAccessResponse.NONE : verbandService.accessTo(organization);
     }
 
     @PUT
@@ -328,9 +351,9 @@ public class OrganizationResource {
     @Path("{slug}/members")
     @Authenticated
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Get organization members", description = "Retrieves the members of an organization the current user is a member of, using its unique slug identifier, each with their role in it, ordered by role (owner, board, treasurer, reader, auditor) and then by name. Other organizations' slugs answer 404.")
+    @Operation(summary = "Get organization members", description = "Retrieves the members of an organization the current user may act in (as a member, or as a manager of its association), using its unique slug identifier, each with their role in it, ordered by role (owner, board, treasurer, reader, auditor) and then by name. Other organizations' slugs answer 404.")
     @APIResponse(responseCode = "200", description = "Members retrieved successfully", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = OrganizationMemberResponse.class)))
-    @APIResponse(responseCode = "403", description = "User is not a member of any organization")
+    @APIResponse(responseCode = "403", description = "No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)")
     @APIResponse(responseCode = "404", description = "Organization not found for provided slug")
     public Response getOrganizationMembersBySlug(@Context SecurityContext securityContext,
             @PathParam("slug") String slug) {
@@ -397,7 +420,7 @@ public class OrganizationResource {
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(operationId = "addOrganizationMember", summary = "Add a member to my organization", description = "Adds a person to the current user's organization with the given role (ADMIN for the board, TREASURER or VIEWER; OWNER to appoint a further owner; TREASURER if none is given) and gives them access to the app. Needs the MANAGE_MEMBERS permission, and MANAGE_OWNERS for the owner role. With Keycloak, an account is provisioned and Keycloak emails them an invitation link in which they set their own password. With Authentik, an existing account for that email is linked: if it was never used, Authentik emails it the set-password link; if its person logs in with it already, hopps emails them a notice. Otherwise an account is created and Authentik emails the link, or, without a mail server, the returned member carries it as setupLink for the inviting admin to pass on. The link is only handed out on an installation with a single organization (tenancy mode single); with several organizations an invitation that could not be emailed is INVITATION_FAILED without a link. A person who already has a hopps account (from another organization) keeps it: they become a member right away and hopps emails them a notice instead. The answer is the same in both cases, so it does not tell whether the person had an account: the entered name, the role, and the status of the email, INVITED if it went out, INVITATION_FAILED if not (the account exists either way). Until the person first works in the organization, the entry carries no phone number or position. Only a person who already belongs to this organization is answered differently, with 409 ALREADY_MEMBER.")
     @APIResponse(responseCode = "201", description = "Member added to the organization", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OrganizationMemberResponse.class)))
-    @APIResponse(responseCode = "400", description = "Validation of fields failed, or a role that cannot be given")
+    @APIResponse(responseCode = "400", description = "Validation of fields failed, or a role that cannot be given (also the owner role in an organization of an association, whose managers act as its owners)")
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "The current user may not manage members, or not owners when the owner role was given")
     @APIResponse(responseCode = "404", description = "Organization not found for user")
@@ -432,11 +455,11 @@ public class OrganizationResource {
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(operationId = "changeOrganizationMemberRole", summary = "Change a member's role", description = "Gives a member of the current user's organization another role: OWNER, ADMIN (board), TREASURER or VIEWER. Needs the MANAGE_ROLES permission, and MANAGE_OWNERS to make someone an owner or to change an owner, so there is always at least one owner. Nobody can change their own role. The new role applies with the member's next request.")
     @APIResponse(responseCode = "200", description = "Role changed; the member with the new role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = OrganizationMemberResponse.class)))
-    @APIResponse(responseCode = "400", description = "No role, or a role that cannot be given, was given")
+    @APIResponse(responseCode = "400", description = "No role, or a role that cannot be given, was given (also the owner role in an organization of an association, whose managers act as its owners)")
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "The current user may not manage roles, or not owners when an owner is involved")
     @APIResponse(responseCode = "404", description = "No member with that id in the current user's organization")
-    @APIResponse(responseCode = "409", description = "The member is the current user, or the organization's last owner, who stays an owner (code LAST_OWNER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+    @APIResponse(responseCode = "409", description = "The member is the current user, or the last owner of an organization without an association, who stays an owner (code LAST_OWNER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public OrganizationMemberResponse changeMemberRole(@Context SecurityContext securityContext,
             @PathParam("memberId") @Parameter(description = "Id of the member whose role changes") long memberId,
             @Parameter(description = "The new role") MemberRoleInput input) {
@@ -499,7 +522,7 @@ public class OrganizationResource {
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "The current user may not manage members, or not owners when the member is one")
     @APIResponse(responseCode = "404", description = "No member with that id in the current user's organization")
-    @APIResponse(responseCode = "409", description = "The member to remove is the current user, or the organization's last owner (code LAST_OWNER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+    @APIResponse(responseCode = "409", description = "The member to remove is the current user, or the last owner of an organization without an association (code LAST_OWNER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public Response removeMemberFromMyOrganization(@Context SecurityContext securityContext,
             @PathParam("memberId") @Parameter(description = "Id of the member to remove") long memberId) {
         Member currentUser = securityUtils.getCurrentUser(securityContext);

@@ -18,6 +18,7 @@ public class TestdataConfig {
     private List<BankAccountData> bankAccounts;
     private List<BankTransactionData> bankTransactions;
     private List<CategoryGroupData> categoryGroups;
+    private List<VerbandData> verbaende;
     private Map<String, Long> sequences;
 
     public List<OrganizationData> getOrganizations() {
@@ -84,6 +85,14 @@ public class TestdataConfig {
         this.categoryGroups = categoryGroups;
     }
 
+    public List<VerbandData> getVerbaende() {
+        return verbaende;
+    }
+
+    public void setVerbaende(List<VerbandData> verbaende) {
+        this.verbaende = verbaende;
+    }
+
     /**
      * Adds the entries of another configuration (e.g. the dev-only extras) to this one: lists are appended, sequence
      * values of {@code extra} win.
@@ -97,6 +106,7 @@ public class TestdataConfig {
         bankAccounts = concat(bankAccounts, extra.bankAccounts);
         bankTransactions = concat(bankTransactions, extra.bankTransactions);
         categoryGroups = concat(categoryGroups, extra.categoryGroups);
+        verbaende = concat(verbaende, extra.verbaende);
         if (extra.sequences != null) {
             Map<String, Long> merged = new HashMap<>(sequences != null ? sequences : Map.of());
             merged.putAll(extra.sequences);
@@ -184,6 +194,67 @@ public class TestdataConfig {
 
         public void setRootBommelId(Long rootBommelId) {
             this.rootBommelId = rootBommelId;
+        }
+    }
+
+    /**
+     * An association: the organizations that belong to it (their owners become admins, as in an organization that joins
+     * an association) and the members appointed as its managers. Associations above others come first.
+     */
+    public static class VerbandData {
+        private Long id;
+        private String slug;
+        private String name;
+        private Long parentId;
+        private List<Long> organizationIds;
+        private List<Long> managerIds;
+
+        public Long getId() {
+            return id;
+        }
+
+        public void setId(Long id) {
+            this.id = id;
+        }
+
+        public String getSlug() {
+            return slug;
+        }
+
+        public void setSlug(String slug) {
+            this.slug = slug;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public void setName(String name) {
+            this.name = name;
+        }
+
+        public Long getParentId() {
+            return parentId;
+        }
+
+        public void setParentId(Long parentId) {
+            this.parentId = parentId;
+        }
+
+        public List<Long> getOrganizationIds() {
+            return organizationIds;
+        }
+
+        public void setOrganizationIds(List<Long> organizationIds) {
+            this.organizationIds = organizationIds;
+        }
+
+        public List<Long> getManagerIds() {
+            return managerIds;
+        }
+
+        public void setManagerIds(List<Long> managerIds) {
+            this.managerIds = managerIds;
         }
     }
 

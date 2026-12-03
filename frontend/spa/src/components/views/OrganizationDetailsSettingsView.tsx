@@ -482,6 +482,22 @@ function OrganizationDetailsSettingsView() {
         queryFn: () => apiService.orgService.members(slug!),
         enabled: !!slug,
     });
+    // The association the organization belongs to and its managers, who act as its owners without being members.
+    // Shown to every member (transparency); nobody can remove them here.
+    // A single-tenant installation has no associations, so nothing is asked there. (With several organizations, a
+    // member who works here already changes their name and address themselves, so there is nothing to edit for them.)
+    const isSingleOrganization = useInstance().tenancy === 'single';
+    const { data: verbandAccess, isSuccess: verbandAccessKnown } = useQuery({
+        queryKey: ['organization', slug, 'verband-access'],
+        queryFn: () => apiService.orgService.getMyVerbandAccess(),
+        enabled: !!slug && !isSingleOrganization,
+    });
+    const verband = verbandAccess?.verband as { slug?: string; name?: string } | undefined;
+    const verbandManagers = verbandAccess?.managers ?? [];
+    // In an organization of an association nobody can be made owner: its managers act as the owners (the backend refuses too).
+    // Until the lookup has succeeded (still running, or failed) it counts as an association organization, so OWNER
+    // neither flashes up nor falls back to being offered. Without associations (single mode) nothing is looked up.
+    const ownerAssignable = isSingleOrganization || (verbandAccessKnown && !verband);
     const canManageMembers = useHasPermission('MANAGE_MEMBERS');
     const canManageRoles = useHasPermission('MANAGE_ROLES');
     // Appointing, changing and removing owners is for owners only (the backend refuses it for anyone else).
@@ -489,9 +505,6 @@ function OrganizationDetailsSettingsView() {
     // Only the owner changes the organization details; everyone else sees them (issue #959).
     const canManageOrganization = useHasPermission('MANAGE_ORGANIZATION');
     const currentUserEmail = useStore((state) => state.user?.email)?.toLowerCase();
-    // With several organizations, a member who works here already changes their name and address themselves, so there
-    // is nothing to edit for them (the backend refuses a new name too).
-    const isSingleOrganization = useInstance().tenancy === 'single';
 
     const [memberToRemove, setMemberToRemove] = useState<OrganizationMemberResponse | null>(null);
     const [removingMember, setRemovingMember] = useState(false);
@@ -991,7 +1004,7 @@ function OrganizationDetailsSettingsView() {
                                                             className="min-w-0"
                                                             size="sm"
                                                             value={user.role}
-                                                            items={roleSelectItems(t, canManageOwners, user.role)}
+                                                            items={roleSelectItems(t, canManageOwners, user.role, { ownerAssignable })}
                                                             disabled={changingRoleOf === user.id}
                                                             onValueChanged={(role) => handleChangeRole(user, role as Role)}
                                                             ariaLabel={t('organization.details.users.changeRole.label', { name })}
@@ -1039,13 +1052,44 @@ function OrganizationDetailsSettingsView() {
                                     </div>
                                 </div>
                             )}
+                            {verband && (
+                                <div data-testid="verband-access" className="mt-5 border-t border-[#E9E9EE] pt-4 dark:border-[var(--border-soft)]">
+                                    <h3 className="text-[14.5px] font-bold text-[#1B1B1F] dark:text-[#F2F2F5]">
+                                        {t('organization.details.users.verbandAccess.title', { name: verband.name ?? verband.slug })}
+                                    </h3>
+                                    <p className="mt-1 text-[13px] text-[#6B6B76] dark:text-[#A0A0AC]">{t('organization.details.users.verbandAccess.note')}</p>
+                                    {verbandManagers.length === 0 ? (
+                                        <p className="mt-3 text-[13.5px] text-[#9A9AA3] dark:text-[#7A7A86]">
+                                            {t('organization.details.users.verbandAccess.empty')}
+                                        </p>
+                                    ) : (
+                                        <ul className="mt-2 flex flex-col">
+                                            {verbandManagers.map((manager, index) => (
+                                                <li
+                                                    key={`${index}-${manager}`}
+                                                    className="flex items-center gap-2.5 py-2 text-[14.5px] font-bold text-[#1B1B1F] dark:text-[#F2F2F5]"
+                                                >
+                                                    <UserAvatar name={manager} />
+                                                    <span className="truncate">{manager}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
+                            )}
                         </SectionCard>
                     </div>
                 </div>
             </form>
 
             {/* Outside the form on purpose: a portalled dialog still bubbles its submit up the React tree. */}
-            <AddUserDialog open={addUserOpen} canManageOwners={canManageOwners} onClose={() => setAddUserOpen(false)} onSubmit={handleAddUser} />
+            <AddUserDialog
+                open={addUserOpen}
+                canManageOwners={canManageOwners}
+                ownerAssignable={ownerAssignable}
+                onClose={() => setAddUserOpen(false)}
+                onSubmit={handleAddUser}
+            />
             <EditUserDialog member={memberToEdit} onClose={() => setMemberToEdit(null)} onSubmit={handleEditMember} />
             <SetupLinkDialog link={setupLink?.link ?? null} name={setupLink?.name ?? ''} onClose={() => setSetupLink(null)} />
             <ConfirmDialog
