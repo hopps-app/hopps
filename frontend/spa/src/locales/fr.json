@@ -188,6 +188,28 @@
         }
     },
     "organization": {
+        "unassigned": {
+            "title": "Pas encore rattaché à une organisation",
+            "description": "Ce compte est connecté, mais n'appartient actuellement à aucune organisation. Que souhaitez-vous faire ?",
+            "signedInAs": "Connecté en tant que {{email}}",
+            "back": "Retour au choix",
+            "wait": {
+                "option": "Attendre une invitation",
+                "optionText": "Pour les personnes qui font partie d'une organisation existante. Une personne disposant des droits d'administration peut y inviter ce compte.",
+                "title": "Attendre une invitation",
+                "description": "Une personne disposant des droits d'administration dans l'organisation peut inviter ce compte comme membre. L'adresse e-mail de ce compte suffit :",
+                "noEmail": "L'adresse e-mail de ce compte suffit.",
+                "hint": "Il n'y a rien d'autre à faire ici. Dès que l'invitation existe, « Vérifier à nouveau » ouvre l'organisation.",
+                "check": "Vérifier à nouveau",
+                "checking": "Vérification …",
+                "notYet": "Il n'y a pas encore d'invitation pour ce compte."
+            },
+            "create": {
+                "option": "Créer sa propre organisation",
+                "optionText": "Pour les personnes qui mettent en place hopps pour une nouvelle organisation. Une nouvelle organisation vide est créée.",
+                "description": "Une nouvelle organisation vide est créée ici. Ce compte en devient le propriétaire."
+            }
+        },
         "registration": {
             "organizationEmail": "E-mail de l'organisation (facultatif)",
             "step": "Étape {{current}} sur {{total}}",

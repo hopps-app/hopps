@@ -271,6 +271,28 @@
         }
     },
     "organization": {
+        "unassigned": {
+            "title": "Noch keiner Organisation zugeordnet",
+            "description": "Dieses Konto ist angemeldet, gehört aber aktuell zu keiner Organisation. Wie soll es weitergehen?",
+            "signedInAs": "Angemeldet als {{email}}",
+            "back": "Zurück zur Auswahl",
+            "wait": {
+                "option": "Auf eine Einladung warten",
+                "optionText": "Für alle, die zu einem bestehenden Verein gehören. Dort kann eine Person mit Admin-Rechten dieses Konto einladen.",
+                "title": "Auf eine Einladung warten",
+                "description": "Eine Person mit Admin-Rechten im Verein kann dieses Konto als Mitglied einladen. Dafür genügt die E-Mail-Adresse dieses Kontos:",
+                "noEmail": "Dafür genügt die E-Mail-Adresse dieses Kontos.",
+                "hint": "Hier ist nichts weiter zu tun. Sobald die Einladung vorliegt, führt „Erneut prüfen“ in den Verein.",
+                "check": "Erneut prüfen",
+                "checking": "Wird geprüft …",
+                "notYet": "Für dieses Konto liegt noch keine Einladung vor."
+            },
+            "create": {
+                "option": "Eigene Organisation anlegen",
+                "optionText": "Für alle, die hopps für einen neuen Verein einrichten. Es entsteht eine neue, leere Organisation.",
+                "description": "Hier entsteht eine neue, leere Organisation. Dieses Konto wird ihr Besitzer."
+            }
+        },
         "registration": {
             "organizationEmail": "E-Mail der Organisation (optional)",
             "step": "Schritt {{current}} von {{total}}",
