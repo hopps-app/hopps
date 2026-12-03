@@ -10,8 +10,9 @@ import { useSetupStore } from '@/store/setup/setupStore';
 /**
  * First-use strip on top of the dashboard: four steps to a working setup, each a card that leads to its page, with the
  * progress shown large. It disappears once all steps are done. After hiding it, the sidebar entry ("Erste Schritte")
- * brings it back. The step cards are white on the purple gradient in both themes, so
- * their colours are fixed values rather than theme tokens (like the open-receipts banner).
+ * brings it back. In the light theme the step cards are white on the purple gradient, so their colours are fixed
+ * values rather than theme tokens (like the open-receipts banner). In the dark theme open steps are dark cards and done
+ * steps recede into the gradient, using the dark tokens.
  */
 export function SetupStrip({ organizationId }: { organizationId: number }) {
     const { t } = useTranslation();
@@ -77,27 +78,47 @@ export function SetupStrip({ organizationId }: { organizationId: number }) {
                             disabled={step.done}
                             onClick={() => navigate(step.path)}
                             className={cn(
-                                'group flex min-w-0 items-center gap-3 rounded-[14px] bg-white px-3.5 py-3 text-left shadow-[0_2px_8px_rgba(0,0,0,0.12)] transition-all',
-                                step.done ? 'opacity-75' : 'hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(0,0,0,0.18)]'
+                                'group flex min-w-0 items-center gap-3 rounded-[14px] px-3.5 py-3 text-left transition-all',
+                                step.done
+                                    ? // Dark: a done step recedes into the gradient instead of a washed-out white card.
+                                      'bg-white opacity-75 shadow-[0_2px_8px_rgba(0,0,0,0.12)] dark:bg-transparent dark:opacity-100 dark:shadow-none dark:ring-1 dark:ring-inset dark:ring-white/25'
+                                    : 'bg-white shadow-[0_2px_8px_rgba(0,0,0,0.12)] hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(0,0,0,0.18)] dark:bg-[var(--background-secondary)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.35)] dark:hover:shadow-[0_8px_22px_rgba(0,0,0,0.45)]'
                             )}
                         >
                             <span
                                 className={cn(
                                     'grid h-9 w-9 shrink-0 place-items-center rounded-[11px]',
-                                    step.done ? 'bg-[#E7F4EC] text-[#1F7A50]' : 'bg-[#F3EAFB] text-[#7E3FB4]'
+                                    step.done
+                                        ? 'bg-[#E7F4EC] text-[#1F7A50] dark:bg-[var(--positive-surface-strong)] dark:text-[var(--positive)]'
+                                        : 'bg-[#F3EAFB] text-[#7E3FB4] dark:bg-[var(--accent-surface-strong)] dark:text-[var(--purple-800)]'
                                 )}
                             >
                                 <Icon size={18} strokeWidth={step.done ? 2.75 : 2} />
                             </span>
                             <span className="min-w-0 flex-1">
-                                <span className="block text-[13.5px] font-extrabold leading-tight text-[#7E3FB4]">
+                                <span
+                                    className={cn(
+                                        'block text-[13.5px] font-extrabold leading-tight text-[#7E3FB4]',
+                                        step.done ? 'dark:text-white/85' : 'dark:text-[var(--purple-800)]'
+                                    )}
+                                >
                                     {t(`dashboard.setup.steps.${step.key}.title`)}
                                 </span>
-                                <span className="mt-0.5 block text-xs leading-snug text-[#6B6B76]">
+                                <span
+                                    className={cn(
+                                        'mt-0.5 block text-xs leading-snug text-[#6B6B76]',
+                                        step.done ? 'dark:text-white/65' : 'dark:text-[var(--ink-faint)]'
+                                    )}
+                                >
                                     {step.done ? t('dashboard.setup.stepDone') : t(`dashboard.setup.steps.${step.key}.text`)}
                                 </span>
                             </span>
-                            {!step.done && <ArrowRight size={17} className="shrink-0 text-[#7E3FB4] transition-transform group-hover:translate-x-0.5" />}
+                            {!step.done && (
+                                <ArrowRight
+                                    size={17}
+                                    className="shrink-0 text-[#7E3FB4] transition-transform group-hover:translate-x-0.5 dark:text-[var(--purple-800)]"
+                                />
+                            )}
                         </button>
                     );
                 })}
