@@ -64,6 +64,14 @@ public class AuditLog extends PanacheEntity {
     @Column(name = "via_verband_id")
     public Long viaVerbandId;
 
+    /**
+     * Whether the actor acted through support access: as a platform admin, without a role of their own or an
+     * association that would have allowed the change. The actor fields name the admin as they name anyone; this mark
+     * tells that they acted as hopps support.
+     */
+    @Column(name = "via_platform_admin", nullable = false)
+    public boolean viaPlatformAdmin;
+
     @Column(name = "occurred_at", nullable = false)
     public Instant occurredAt;
 

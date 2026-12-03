@@ -2357,8 +2357,9 @@
       "id": "af134cab-f41c-4675-b141-205f975db679",
       "username": "admin",
       "enabled": true,
+      "email": "admin@example.test",
       "totp": false,
-      "emailVerified": false,
+      "emailVerified": true,
       "credentials": [
         {
           "type": "password",

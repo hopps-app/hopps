@@ -37,16 +37,19 @@ public class DocumentEventSubscriptions {
      *            the {@code sub} of the token
      * @param requestedSlug
      *            the slug of the path prefix, if any
+     * @param platformAdmin
+     *            whether the login is a platform admin, who may follow any organization named in the prefix; said by
+     *            the caller, as the request context opened here does not carry the login
      */
     @Transactional
     @ActivateRequestContext
-    public Optional<Long> organizationOf(String keycloakId, Optional<String> requestedSlug) {
+    public Optional<Long> organizationOf(String keycloakId, Optional<String> requestedSlug, boolean platformAdmin) {
         Member member = memberRepository.findByKeycloakId(keycloakId);
         if (member == null) {
             return Optional.empty();
         }
         try {
-            return Optional.of(organizationResolver.resolve(member, requestedSlug).getId());
+            return Optional.of(organizationResolver.resolve(member, requestedSlug, platformAdmin).getId());
         } catch (OrganizationNotAccessibleException | NoOrganizationAccessException e) {
             return Optional.empty();
         }
