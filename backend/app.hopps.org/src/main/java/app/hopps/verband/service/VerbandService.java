@@ -83,6 +83,9 @@ public class VerbandService {
     @Inject
     Validator validator;
 
+    @Inject
+    VerbandPresetService verbandPresetService;
+
     /**
      * The association with the slug, if the member manages it, directly or through an association above it.
      *
@@ -150,7 +153,8 @@ public class VerbandService {
 
     /**
      * Creates an organization that belongs to the association, with its root bommel like a registered one, but without
-     * any member: the managers reach it through the association and invite its first admins.
+     * any member: the managers reach it through the association and invite its first admins. It gets the category
+     * presets of the association and of all associations above it.
      *
      * @throws NotFoundException
      *             if the member does not manage the association, or it does not exist
@@ -163,7 +167,10 @@ public class VerbandService {
      */
     @Transactional
     public VerbandVereinResponse createOrganization(Member member, String slug, OrganizationInput input) {
+        verbandRepository.lockHierarchyShared();
         Verband verband = requireManaged(member, slug);
+        // before the organization is inserted, which locks the association for key share (see VerbandPresetService)
+        verbandPresetService.lockFor(verband);
         if (input.country() != null && !Currency.isSupportedCountry(input.country())) {
             throw new BadRequestException("Organizations can only be registered in a euro or Swiss franc country");
         }
@@ -183,6 +190,7 @@ public class VerbandService {
         organization.setRootBommel(rootBommel);
         organizationRepository.persist(organization);
         bommelRepository.persist(rootBommel);
+        verbandPresetService.reconcile(organization);
 
         LOG.info("Member {} created organization {} in association {}", member.id, organization.getSlug(),
                 verband.getSlug());

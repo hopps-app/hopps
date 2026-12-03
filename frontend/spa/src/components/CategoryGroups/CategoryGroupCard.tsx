@@ -4,6 +4,9 @@ import { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { RequiredBadge } from './CategoryGroupSetup';
+import LockedAction from './LockedAction';
+import PresetLock from './PresetLock';
+import { presetRules, verbandTextOptions } from './presetRules';
 
 import Emoji from '@/components/ui/Emoji';
 import { useCategoryGroupValues } from '@/hooks/queries/useCategoryGroups';
@@ -31,8 +34,10 @@ const sectionLabel = 'mb-2 text-[11.5px] font-bold uppercase tracking-[0.08em] t
 const CategoryGroupCard: FC<CategoryGroupCardProps> = ({ group, rootId, onEdit, onExport, onDelete }) => {
     const { t } = useTranslation();
     const allBommels = useBommelsStore((s) => s.allBommels);
-    // Everyone sees the groups and can export them; only the owner changes them (issue #959).
+    // Everyone sees the groups and can export them; owner and admins change them, within what is preset.
     const canEdit = useHasPermission('MANAGE_CATEGORIES');
+    const rules = presetRules(group, useHasPermission('MANAGE_CATEGORY_PRESETS'));
+    const byVerband = verbandTextOptions(rules);
     const { data: values } = useCategoryGroupValues(group.id, '', true, { topLevel: true });
 
     const valueCount = group.valueCount ?? 0;
@@ -42,14 +47,43 @@ const CategoryGroupCard: FC<CategoryGroupCardProps> = ({ group, rootId, onEdit, 
     const bommelIds = group.bommelIds ?? [];
 
     return (
-        <div className="flex flex-col gap-3.5 rounded-[var(--r-card)] border border-[var(--border-soft)] bg-[var(--background-secondary)] px-5 py-[18px]">
+        <div className="flex min-w-0 flex-col gap-3.5 rounded-[var(--r-card)] border border-[var(--border-soft)] bg-[var(--background-secondary)] px-5 py-[18px]">
             <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-[var(--accent-surface)] text-purple-700">
                         <Tag size={19} />
                     </span>
                     <div className="min-w-0">
-                        <div className="truncate text-[15.5px] font-extrabold text-[var(--font-color)]">{group.name}</div>
+                        <div className="flex min-w-0 items-center gap-1.5">
+                            <div className="truncate text-[15.5px] font-extrabold text-[var(--font-color)]">{group.name}</div>
+                            {group.preset && (
+                                <PresetLock
+                                    size={15}
+                                    label={t(rules.fromVerband ? 'categoryGroups.preset.lockedVerband' : 'categoryGroups.preset.locked', {
+                                        name: group.name,
+                                        ...byVerband,
+                                    })}
+                                    hint={t(
+                                        rules.fromVerband
+                                            ? 'categoryGroups.preset.groupHintVerband'
+                                            : rules.canPreset
+                                              ? 'categoryGroups.preset.groupHintOwner'
+                                              : 'categoryGroups.preset.groupHint',
+                                        byVerband
+                                    )}
+                                />
+                            )}
+                        </div>
+                        {/* Who the group comes from, at a glance: an organization below several associations has presets of each */}
+                        {rules.verbandName && (
+                            <div
+                                className="mt-0.5 truncate text-[12.5px] font-semibold text-purple-700"
+                                // The full name on hover, as a narrow card cuts a long association name short
+                                title={t('categoryGroups.preset.presetBy', { verband: rules.verbandName })}
+                            >
+                                {t('categoryGroups.preset.presetBy', { verband: rules.verbandName })}
+                            </div>
+                        )}
                         <div className="mt-1 flex items-center gap-[9px]">
                             <RequiredBadge required={!!group.required} />
                             <span className="whitespace-nowrap text-[12.5px] text-[var(--muted)]">
@@ -78,16 +112,26 @@ const CategoryGroupCard: FC<CategoryGroupCardProps> = ({ group, rootId, onEdit, 
                     >
                         <Download size={16} />
                     </button>
-                    {canEdit && (
-                        <button
-                            type="button"
-                            onClick={onDelete}
-                            aria-label={t('common.delete')}
-                            className="grid rounded-lg p-1 text-[var(--muted)] hover:bg-[var(--negative-surface)] hover:text-[var(--negative)]"
-                        >
-                            <Trash2 size={16} />
-                        </button>
-                    )}
+                    {canEdit &&
+                        (rules.bound ? (
+                            // Only whoever presets the group deletes it; the reason shows on hover and focus
+                            <LockedAction
+                                className="grid rounded-lg p-1 text-[var(--muted)]"
+                                label={t('common.delete')}
+                                reason={t(rules.fromVerband ? 'categoryGroups.preset.deleteLockedVerband' : 'categoryGroups.preset.deleteLocked', byVerband)}
+                            >
+                                <Trash2 size={16} />
+                            </LockedAction>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={onDelete}
+                                aria-label={t('common.delete')}
+                                className="grid rounded-lg p-1 text-[var(--muted)] hover:bg-[var(--negative-surface)] hover:text-[var(--negative)]"
+                            >
+                                <Trash2 size={16} />
+                            </button>
+                        ))}
                 </div>
             </div>
 
@@ -156,7 +200,7 @@ const CategoryGroupCard: FC<CategoryGroupCardProps> = ({ group, rootId, onEdit, 
                                 {t('categoryGroups.setup.moreValues', { count: notShown })}
                             </span>
                         ))}
-                    {canEdit && (
+                    {canEdit && (rules.canAddTopLevel || rules.canAddChild) && (
                         <button
                             type="button"
                             onClick={onEdit}

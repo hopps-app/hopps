@@ -313,6 +313,13 @@ class SingleTenantOrganizationResourceTest {
                 .then()
                 .statusCode(404);
         given().when().get("/v/musterverein-ev/verbaende/mine").then().statusCode(404);
+        given().when().get("/verbaende/landesverband-beispiel/category-groups").then().statusCode(404);
+        given().when()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\":\"Kostenstellen\"}")
+                .post("/verbaende/landesverband-beispiel/category-groups")
+                .then()
+                .statusCode(404);
     }
 
     @Test

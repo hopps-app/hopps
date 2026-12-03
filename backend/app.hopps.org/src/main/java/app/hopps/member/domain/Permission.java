@@ -24,8 +24,14 @@ public enum Permission {
     /** Change the role of a member. */
     MANAGE_ROLES,
 
-    /** Create, change, delete and import category groups and their values. */
+    /** Create, change, delete and import category groups and their values, within what the owners preset. */
     MANAGE_CATEGORIES,
+
+    /**
+     * Preset category groups and their values, and set what may be added to them. Others who manage categories may then
+     * only hide preset values and add within the group's extension rule.
+     */
+    MANAGE_CATEGORY_PRESETS,
 
     /**
      * Make a member an owner, or change or remove one. Checked in the service, as the endpoints for members are open to
@@ -41,6 +47,7 @@ public enum Permission {
         public static final String MANAGE_MEMBERS = "MANAGE_MEMBERS";
         public static final String MANAGE_ROLES = "MANAGE_ROLES";
         public static final String MANAGE_CATEGORIES = "MANAGE_CATEGORIES";
+        public static final String MANAGE_CATEGORY_PRESETS = "MANAGE_CATEGORY_PRESETS";
         public static final String MANAGE_OWNERS = "MANAGE_OWNERS";
 
         private Names() {

@@ -71,6 +71,9 @@ public class VerbandAdminService {
     @Inject
     EntityManager entityManager;
 
+    @Inject
+    VerbandPresetService verbandPresetService;
+
     /** Every association, sorted by name, with how many organizations and managers it has itself. */
     @Transactional
     public List<AdminVerbandRow> list() {
@@ -127,8 +130,10 @@ public class VerbandAdminService {
     /**
      * Renames an association and moves it below another one or to the top. Its slug, managers and organizations stay;
      * whoever manages the associations above its new place manages it from now on, and those above its old place no
-     * longer do. Moves happen one after the other ({@link VerbandRepository#lockHierarchy()}), so two of them cannot
-     * together put two associations below each other.
+     * longer do; the organizations below take over the category presets of the associations above its new place and
+     * keep those of its old place as their own groups; what it and those below it added to presets of its old place is
+     * withdrawn there. Moves happen one after the other ({@link VerbandRepository#lockHierarchy()}), so two of them
+     * cannot together put two associations below each other.
      *
      * @throws NotFoundException
      *             if there is no active association with the slug
@@ -136,6 +141,8 @@ public class VerbandAdminService {
      *             if the new parent does not exist, or is the association itself or one below it
      * @throws ConstraintViolationException
      *             if the name is missing or too long
+     * @throws PresetConflictException
+     *             if a category preset of the association or one below it has the name of one of its new place
      */
     @Transactional
     public AdminVerbandDetail update(String slug, AdminVerbandUpdateInput input) {
@@ -145,6 +152,10 @@ public class VerbandAdminService {
         if (parent != null && verbandRepository.isSelfOrBelow(parent.getId(), verband.getId())) {
             throw new BadRequestException("An association cannot be moved below itself or one of its sub-associations");
         }
+        // one lock set in id order: no category preset change of the old or new place interleaves with the move
+        verbandRepository.lockAll(verbandPresetService.locksForMove(verband, parent));
+        verbandPresetService.checkMove(verband, parent);
+        List<Long> oldPath = VerbandPresetService.path(verband);
         verband.setName(input.name() == null ? null : input.name().trim());
         verband.setParent(parent);
         Set<ConstraintViolation<Verband>> violations = validator.validate(verband);
@@ -152,6 +163,7 @@ public class VerbandAdminService {
             throw new ConstraintViolationException(violations);
         }
         verbandAccess.forgetAll();
+        verbandPresetService.moved(verband, oldPath);
         LOG.info("The platform admin moved association {} {}", slug,
                 parent == null ? "to the top" : "below " + parent.getSlug());
         return detailOf(verband);
@@ -180,7 +192,9 @@ public class VerbandAdminService {
 
     /**
      * Attaches an existing organization to the association. Its owners become admins, as the association's managers act
-     * as its owners from now on. Attaching it where it belongs already changes nothing.
+     * as its owners from now on. It takes over the category presets of the association and those above it; an own group
+     * of the same name as a preset gets "(alt)" added to its name. Attaching it where it belongs already changes
+     * nothing.
      *
      * @throws NotFoundException
      *             if there is no active association with the slug, or no organization with the id
@@ -189,7 +203,10 @@ public class VerbandAdminService {
      */
     @Transactional
     public void attach(String slug, long organizationId) {
+        verbandRepository.lockHierarchyShared();
         Verband verband = require(slug);
+        // association rows before the organization's (lock order: see VerbandPresetService)
+        verbandPresetService.lockFor(verband);
         Organization organization = lockOrganization(organizationId);
         if (organization.getVerband() != null) {
             if (organization.getVerband().getId().equals(verband.getId())) {
@@ -206,13 +223,14 @@ public class VerbandAdminService {
                 .setParameter("organizationId", organizationId)
                 .executeUpdate();
         verbandAccess.forgetAll();
+        verbandPresetService.reconcile(organization);
         LOG.info("The platform admin attached organization {} to association {}; {} owner(s) became admins",
                 organization.getSlug(), verband.getSlug(), demoted);
     }
 
     /**
      * Detaches an organization from the association. As it has no association's managers any more, one of its active
-     * members becomes its owner.
+     * members becomes its owner. The category presets of the associations become its own groups with own values.
      *
      * @param newOwnerMemberId
      *            the member who becomes the organization's owner
@@ -226,10 +244,14 @@ public class VerbandAdminService {
      */
     @Transactional
     public void detach(String slug, long organizationId, Long newOwnerMemberId) {
+        verbandRepository.lockHierarchyShared();
         Verband verband = require(slug);
         if (newOwnerMemberId == null) {
             throw new BadRequestException("A member who becomes the organization's owner is required");
         }
+        // the associations it leaves, before the organization's row (lock order: see VerbandPresetService): no sync of
+        // their presets may add to it while it lets them go
+        verbandPresetService.lockFor(verband);
         Organization organization = lockOrganization(organizationId);
         if (organization.getVerband() == null || !organization.getVerband().getId().equals(verband.getId())) {
             throw new NotFoundException("Organization " + organizationId + " does not belong to " + slug);
@@ -248,13 +270,15 @@ public class VerbandAdminService {
         organization.setVerband(null);
         membership.setRole(Role.OWNER);
         verbandAccess.forgetAll();
+        verbandPresetService.reconcile(organization);
         LOG.info("The platform admin detached organization {} from association {}; member {} became its owner",
                 organization.getSlug(), slug, newOwnerMemberId);
     }
 
     /**
-     * Loads the organization with its row locked, as the first thing in the transaction, so it is read as stored under
-     * the lock that every change to who owns it takes.
+     * Loads the organization with its row locked, before it is read anywhere else in the transaction, so it is read as
+     * stored under the lock that every change to who owns it takes. Only the hierarchy and association locks come
+     * before it (lock order: see VerbandPresetService).
      */
     private Organization lockOrganization(long organizationId) {
         Organization organization = organizationRepository.findById(organizationId, LockModeType.PESSIMISTIC_WRITE);

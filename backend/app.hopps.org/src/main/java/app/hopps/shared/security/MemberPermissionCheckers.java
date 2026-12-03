@@ -79,6 +79,13 @@ public class MemberPermissionCheckers {
         return isGranted(identity, Permission.MANAGE_CATEGORIES);
     }
 
+    @PermissionChecker(Permission.Names.MANAGE_CATEGORY_PRESETS)
+    @Blocking
+    @ActivateRequestContext
+    public boolean canManageCategoryPresets(SecurityIdentity identity) {
+        return isGranted(identity, Permission.MANAGE_CATEGORY_PRESETS);
+    }
+
     boolean isGranted(SecurityIdentity identity, Permission permission) {
         if (identity == null || identity.isAnonymous()) {
             return false;

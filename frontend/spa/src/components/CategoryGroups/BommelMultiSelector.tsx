@@ -17,6 +17,8 @@ type BommelMultiSelectorProps = {
     placeholder?: string;
     /** Shown in the list when nothing can be picked. */
     emptyText?: string;
+    /** Id of a text that describes the field, e.g. why it cannot be changed. */
+    describedBy?: string;
 };
 
 type Row = { bommel: Bommel; depth: number };
@@ -46,7 +48,7 @@ function treeRows(bommels: Bommel[]): Row[] {
  * Multi-select for bommels (category group dialog, reports filter): a search field that opens the bommel tree with
  * checkboxes, and the chosen bommels as removable chips below it. An empty selection means no bommel.
  */
-const BommelMultiSelector: FC<BommelMultiSelectorProps> = ({ value, onChange, disabled, allowedIds, placeholder, emptyText }) => {
+const BommelMultiSelector: FC<BommelMultiSelectorProps> = ({ value, onChange, disabled, allowedIds, placeholder, emptyText, describedBy }) => {
     const { t } = useTranslation();
     const allBommels = useBommelsStore((s) => s.allBommels);
     const [open, setOpen] = useState(false);
@@ -88,7 +90,10 @@ const BommelMultiSelector: FC<BommelMultiSelectorProps> = ({ value, onChange, di
                                 setOpen(!disabled);
                             }}
                             onFocus={() => !disabled && setOpen(true)}
-                            disabled={disabled}
+                            // Read-only rather than disabled, so the field stays focusable and its description can be read
+                            readOnly={disabled}
+                            aria-disabled={disabled || undefined}
+                            aria-describedby={describedBy}
                             placeholder={placeholder ?? t('categoryGroups.modal.bommelSearch')}
                             className="min-w-0 flex-1 border-none bg-transparent text-sm text-gray-800 outline-none placeholder:text-muted dark:text-gray-100"
                         />

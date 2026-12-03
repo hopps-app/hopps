@@ -41,6 +41,7 @@ const ReportsView = lazy(() => import('@/components/views/ReportsView').then((m)
 const BankSchemasView = lazy(() => import('@/components/views/BankSchemasView').then((m) => ({ default: m.BankSchemasView })));
 const PublicUploadView = lazy(() => import('@/components/views/PublicUploadView').then((m) => ({ default: m.PublicUploadView })));
 const VerbandView = lazy(() => import('@/components/views/Verband/VerbandView').then((m) => ({ default: m.VerbandView })));
+const VerbandPresetsView = lazy(() => import('@/components/views/Verband/VerbandPresetsView').then((m) => ({ default: m.VerbandPresetsView })));
 const LegalView = lazy(() => import('@/components/views/LegalView').then((m) => ({ default: m.LegalView })));
 
 function LazyRoute({ children, fallback }: { children: React.ReactNode; fallback?: React.ReactNode }) {
@@ -191,6 +192,14 @@ export default function AppRoutes() {
                     element={
                         <LazyRoute>
                             <VerbandView />
+                        </LazyRoute>
+                    }
+                />
+                <Route
+                    path="/verband/:slug/vorgaben"
+                    element={
+                        <LazyRoute>
+                            <VerbandPresetsView />
                         </LazyRoute>
                     }
                 />

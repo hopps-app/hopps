@@ -138,11 +138,11 @@ class EndpointSecurityTest {
     }
 
     @Test
-    void boardKeepsTheBooksAndManagesMembersAndRolesButNotTheOwnersAreas() {
+    void boardKeepsTheBooksAndManagesMembersRolesAndCategoriesButNotTheOwnersAreas() {
         assertEquals(EnumSet.of(Permission.VIEW_BOOKKEEPING, Permission.EDIT_BOOKKEEPING, Permission.MANAGE_MEMBERS,
-                Permission.MANAGE_ROLES), Role.ADMIN.getPermissions());
+                Permission.MANAGE_ROLES, Permission.MANAGE_CATEGORIES), Role.ADMIN.getPermissions());
         assertFalse(Role.ADMIN.getPermissions().contains(Permission.MANAGE_ORGANIZATION));
-        assertFalse(Role.ADMIN.getPermissions().contains(Permission.MANAGE_CATEGORIES));
+        assertFalse(Role.ADMIN.getPermissions().contains(Permission.MANAGE_CATEGORY_PRESETS));
         assertFalse(Role.ADMIN.getPermissions().contains(Permission.MANAGE_OWNERS));
     }
 

@@ -6,6 +6,7 @@ import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.LockModeType;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -49,6 +50,53 @@ public class VerbandRepository implements PanacheRepository<Verband> {
      */
     public void lockForManagerChange(long verbandId) {
         find("id", verbandId).withLock(LockModeType.PESSIMISTIC_WRITE).firstResult();
+    }
+
+    /**
+     * Locks the associations' rows until the current transaction ends, in the order of their ids so that two
+     * transactions never wait for each other. Changes to an association's category presets and the organizations taking
+     * them over happen one after the other this way.
+     * <p>
+     * {@code for no key update}, the mode {@code PESSIMISTIC_WRITE} takes on PostgreSQL, too: these locks exclude each
+     * other, but not the {@code for key share} that inserting a row referencing an association (an organization, a
+     * preset) takes, so a transaction that has inserted such a row and waits for these locks cannot deadlock with one
+     * that holds them.
+     */
+    public void lockAll(Collection<Long> verbandIds) {
+        if (verbandIds.isEmpty()) {
+            return;
+        }
+        getEntityManager()
+                .createNativeQuery("select id from verband where id in (:ids) order by id for no key update")
+                .setParameter("ids", verbandIds)
+                .getResultList();
+    }
+
+    /**
+     * The association and all associations below it, each with the one above it (null for the topmost). Deleted
+     * associations and what is below them are left out, as {@link #chainUp} stops at them. {@code union} ends the
+     * recursion even if the data ever held a cycle.
+     */
+    public Map<Long, Long> subtree(long verbandId) {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = getEntityManager()
+                .createNativeQuery("""
+                        with recursive below(id, parent_id) as (
+                            select v.id, v.parent_id from verband v where v.id = :verbandId and v.deleted_at is null
+                          union
+                            select child.id, child.parent_id from verband child
+                            join below b on child.parent_id = b.id
+                            where child.deleted_at is null
+                        )
+                        select id, parent_id from below
+                        """)
+                .setParameter("verbandId", verbandId)
+                .getResultList();
+        Map<Long, Long> parents = new HashMap<>();
+        for (Object[] row : rows) {
+            parents.put(((Number) row[0]).longValue(), row[1] == null ? null : ((Number) row[1]).longValue());
+        }
+        return parents;
     }
 
     /**
@@ -184,6 +232,18 @@ public class VerbandRepository implements PanacheRepository<Verband> {
      */
     public void lockHierarchy() {
         getEntityManager().createNativeQuery("select count(pg_advisory_xact_lock(:key))")
+                .setParameter("key", HIERARCHY_LOCK_KEY)
+                .getSingleResult();
+    }
+
+    /**
+     * The shared side of {@link #lockHierarchy()}, until the current transaction ends: whoever relies on the
+     * associations above one staying where they are while it works with them (category presets, organizations joining
+     * or leaving) takes it before reading them, so no move happens in between. Shared holders do not wait for each
+     * other.
+     */
+    public void lockHierarchyShared() {
+        getEntityManager().createNativeQuery("select count(pg_advisory_xact_lock_shared(:key))")
                 .setParameter("key", HIERARCHY_LOCK_KEY)
                 .getSingleResult();
     }

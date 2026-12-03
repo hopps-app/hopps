@@ -584,6 +584,16 @@ verbaende:
     parentId: 1
     organizationIds: [3]
 
+# A category preset of the state association, created as alice would on its page: Grünes Herz (2) and, through the
+# district, Kältekrieger (3) get it as a locked group for the whole organization. Optional; under its rule they may add
+# subcategories below "Projekte" and "Verwaltung", but no top-level categories.
+verbandCategoryGroups:
+  - verbandId: 1
+    name: "Kostenstellen"
+    required: false
+    extensionRule: "CHILDREN_ONLY"
+    values: ["Projekte", "Verwaltung"]
+
 sequences:
   verband_seq: 2
   Document_SEQ: 300

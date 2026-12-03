@@ -9,6 +9,7 @@ import app.hopps.verband.api.dto.VerbandManagerResponse;
 import app.hopps.verband.service.AlreadyInVerbandException;
 import app.hopps.verband.service.AlreadyManagerException;
 import app.hopps.verband.service.OwnerNotActiveException;
+import app.hopps.verband.service.PresetConflictException;
 import app.hopps.verband.service.VerbandAdminService;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -92,6 +93,9 @@ public class AdminVerbandResource {
     @APIResponse(responseCode = "401", description = NOT_LOGGED_IN)
     @APIResponse(responseCode = "403", description = NOT_ADMIN)
     @APIResponse(responseCode = "404", description = NO_ASSOCIATION)
+    @APIResponse(responseCode = "409", description = "A category preset of the association or one below it has the name of one that applies at the new place (code "
+            + PresetConflictException.NAME_TAKEN
+            + "); nothing was changed", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public Response update(@PathParam("slug") @Parameter(description = SLUG_DESCRIPTION) String slug,
             @Parameter(description = "The new name and parent") AdminVerbandUpdateInput input) {
         return VerbandResource.respond(Response.Status.OK,
