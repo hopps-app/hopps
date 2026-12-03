@@ -117,6 +117,7 @@ Status-Skala siehe [README.md](README.md). Pfade relativ zu
 | Eigenes Profil: Name, Telefonnummer, Rolle und Berechtigungen | ✅ | E-Mail-Adresse nur lesbar (verwaltet beim Anmeldedienst); Passwort und Zwei-Faktor-Anmeldung über Links zum Konto beim Anmeldedienst (Stand 2026-11-18) | `GET/PUT /member/me`, SPA `/profile` |
 | Eigenes Profil: IBAN/Auszahlungskonto | ❌ | – | – |
 | SaaS-Administration (alle Organisationen, Impersonation) | ✅ | Nur Betreiber; im Single-Tenant-Modus deaktiviert | `frontend/admin`, BE `AdminOrganizationResource` |
+| Support-Zugriff für Betreiber (Plattform-Admins) | ✅ | Konten mit der Realm-Rolle `admin` öffnen im Admin-Bereich über „Verein öffnen“ jede Organisation in der Anwendung (Einstiegslink `/v/{slug}`) und arbeiten dort unter der eigenen Anmeldung mit den Rechten von Besitzer:innen, ohne Mitglied zu sein. Anders als bei der Impersonation bleibt die eigene Anmeldung bestehen. In der Anwendung zeigt ein Banner „Support-Zugriff als Plattform-Admin“ auf jeder Seite, wo gearbeitet wird; der Link zurück in den Admin-Bereich erscheint, wenn dessen Adresse konfiguriert ist (`VITE_ADMIN_URL`). Plattform-Admins erscheinen nicht in der Mitgliederliste, sind nicht als Verantwortliche wählbar und erhalten keine Mails der Organisation; die Liste „Meine Vereine“ enthält nur die geöffnete Organisation, nie alle. Beim ersten Öffnen legt hopps für das Konto eine Person ohne Mitgliedschaft an (Name und E-Mail aus der Anmeldung); ein Konto ohne E-Mail-Adresse oder mit einer Adresse, die schon zu einer Person mit anderer Anmeldung gehört, wird mit einem Hinweis abgewiesen. Jedes Öffnen wird protokolliert (`support_access_audit`), Änderungen werden im Verlauf als Support-Zugriff vermerkt (`audit_log.via_platform_admin`). Der Zugriff ist dauerhaft an die Rolle gebunden (keine Freigabe durch die Organisation, keine zeitliche Begrenzung) und für die Organisation selbst nicht sichtbar. Nur im SaaS-Modus (Stand 2026-12-03) | BE `PlatformAdminAccess`, `OrganizationResolver`, `AccessService`, `AdminOrganizationResource`; `frontend/admin` `supportAccess.ts`; FE `SupportAccessBanner`, `organizationEntryLink.ts` |
 
 ## 8. Login & Identity
 
@@ -153,7 +154,7 @@ Status-Skala siehe [README.md](README.md). Pfade relativ zu
 |---|---|---|---|
 | Aufbewahrung 10 Jahre / Löschschutz | ❌ | Hartes Löschen, kein Soft-Delete, kein S3-Object-Lock | `DocumentResource.deleteDocument` |
 | GoBD-Festschreibung / Änderungshistorie | ❌ | Nur Audit-Felder (`uploadedBy`, `reviewedBy`) | – |
-| Mandantentrennung | ✅ | Jede Anfrage auf Organisation des Mitglieds beschränkt | BE `shared/security`, `OrganizationContext` |
+| Mandantentrennung | ✅ | Jede Anfrage auf Organisation des Mitglieds beschränkt. Darüber hinaus erreichen nur das Verbandsmanagement die Organisationen seines Verbands und Betreiber über den protokollierten Support-Zugriff jede Organisation (siehe Abschnitt 7) | BE `shared/security`, `OrganizationContext` |
 | Datenhaltung & Sub-Dienstleister | → | Siehe [03-technik-hosting-datenschutz.md](03-technik-hosting-datenschutz.md) | – |
 
 ---
