@@ -15,6 +15,7 @@ import { useVerband } from '@/hooks/queries/useVerband';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { useSwitchOrganization } from '@/hooks/use-switch-organization';
 import { useGuardedNavigate } from '@/hooks/use-unsaved-changes-warning';
+import { SUB_ASSOCIATIONS_ENABLED } from '@/lib/features';
 
 /** The association above, as the overview gets it. */
 type VerbandRefValue = { slug?: string; name?: string };
@@ -91,7 +92,7 @@ export function VerbandView() {
                 <div className="flex min-w-0 flex-col gap-1">
                     <span className="text-[12px] font-bold uppercase tracking-[0.04em] text-[#6B6B76] dark:text-[#A0A0AC]">{t('verband.title')}</span>
                     <h1 className="text-[24px] font-extrabold tracking-[-0.01em] text-[#1B1B1F] dark:text-[#F2F2F5]">{verband.name}</h1>
-                    {parent?.slug && (
+                    {SUB_ASSOCIATIONS_ENABLED && parent?.slug && (
                         <span className="text-[13.5px] text-[#6B6B76] dark:text-[#A0A0AC]">
                             {t('verband.partOf')}{' '}
                             <button
@@ -110,10 +111,12 @@ export function VerbandView() {
                             <Plus size={15} aria-hidden="true" />
                             {t('verband.createVerein.button')}
                         </button>
-                        <button type="button" className={HEADER_BUTTON} onClick={() => setDialog('unterverband')}>
-                            <Plus size={15} aria-hidden="true" />
-                            {t('verband.createUnterverband.button')}
-                        </button>
+                        {SUB_ASSOCIATIONS_ENABLED && (
+                            <button type="button" className={HEADER_BUTTON} onClick={() => setDialog('unterverband')}>
+                                <Plus size={15} aria-hidden="true" />
+                                {t('verband.createUnterverband.button')}
+                            </button>
+                        )}
                         <button type="button" className={HEADER_BUTTON} onClick={() => navigate(`/verband/${slug}/vorgaben`)}>
                             <Tag size={15} aria-hidden="true" />
                             {t('verband.presets.title')}
@@ -126,25 +129,27 @@ export function VerbandView() {
                 )}
             </header>
 
-            <SectionCard icon={<Network size={19} aria-hidden="true" />} title={t('verband.unterverbaende.title')}>
-                {unterverbaende.length === 0 ? (
-                    <p className="text-[13.5px] text-[#9A9AA3] dark:text-[#7A7A86]">{t('verband.unterverbaende.empty')}</p>
-                ) : (
-                    <ul className="flex flex-wrap gap-2">
-                        {unterverbaende.map((unterverband) => (
-                            <li key={unterverband.slug}>
-                                <button
-                                    type="button"
-                                    onClick={() => navigate(`/verband/${unterverband.slug}`)}
-                                    className="inline-flex items-center gap-1 rounded-full bg-[#F3EAFB] px-3 py-1.5 text-[13.5px] font-bold text-[#7E3FB4] transition-colors hover:bg-[#ECE0F6] dark:bg-[#33204A] dark:text-[#D2AEEE]"
-                                >
-                                    {unterverband.name}
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </SectionCard>
+            {SUB_ASSOCIATIONS_ENABLED && (
+                <SectionCard icon={<Network size={19} aria-hidden="true" />} title={t('verband.unterverbaende.title')}>
+                    {unterverbaende.length === 0 ? (
+                        <p className="text-[13.5px] text-[#9A9AA3] dark:text-[#7A7A86]">{t('verband.unterverbaende.empty')}</p>
+                    ) : (
+                        <ul className="flex flex-wrap gap-2">
+                            {unterverbaende.map((unterverband) => (
+                                <li key={unterverband.slug}>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate(`/verband/${unterverband.slug}`)}
+                                        className="inline-flex items-center gap-1 rounded-full bg-[#F3EAFB] px-3 py-1.5 text-[13.5px] font-bold text-[#7E3FB4] transition-colors hover:bg-[#ECE0F6] dark:bg-[#33204A] dark:text-[#D2AEEE]"
+                                    >
+                                        {unterverband.name}
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </SectionCard>
+            )}
 
             <div data-testid="verband-vereine">
                 <SectionCard icon={<Building2 size={19} aria-hidden="true" />} title={t('verband.vereine.title', { count: vereine.length })}>
@@ -167,7 +172,7 @@ export function VerbandView() {
             </div>
 
             <CreateVereinDialog verbandSlug={slug} open={dialog === 'verein'} onClose={closeDialog} />
-            <CreateUnterverbandDialog verbandSlug={slug} open={dialog === 'unterverband'} onClose={closeDialog} />
+            {SUB_ASSOCIATIONS_ENABLED && <CreateUnterverbandDialog verbandSlug={slug} open={dialog === 'unterverband'} onClose={closeDialog} />}
             <ManagersDialog verbandSlug={slug} verbandName={verband.name ?? slug} open={dialog === 'managers'} onClose={closeDialog} />
         </div>
     );

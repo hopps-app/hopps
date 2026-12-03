@@ -28,6 +28,19 @@ export type VerbandManager = {
     status: ManagerStatus;
 };
 
+/** An organization as it is picked from a search: id, name and slug. */
+export type OrganizationRef = {
+    id: number;
+    slug: string;
+    name: string;
+};
+
+/** The first matches of an organization search, and how many organizations match in all. */
+export type OrganizationSearchResult = {
+    organizations: OrganizationRef[];
+    total: number;
+};
+
 /** An organization that belongs to an association. */
 export type VerbandOrganization = {
     /** Organization id, as in the organizations list. */

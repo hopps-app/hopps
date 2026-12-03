@@ -36,6 +36,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.resource.UsersResource;
+import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 
 import java.util.HashMap;
@@ -390,6 +391,53 @@ class InviteExistingAccountTests {
         assertEquals(1, users.searchByEmail(BOB_EMAIL, true).size());
         assertEquals(accountId, users.searchByEmail(BOB_EMAIL, true).get(0).getId());
         verify(identityProvisioning, never()).deleteUser(anyString());
+    }
+
+    @Test
+    @DisplayName("tells a person who left hopps but still signs in by notice, not by a set-password invitation")
+    void invitesAPersonWhoLeftButStillHasALogin() {
+        // Someone who left their last organization: hopps knows them no longer, their login with a password remains.
+        UserRepresentation account = new UserRepresentation();
+        account.setEmail(NEW_EMAIL);
+        account.setUsername(NEW_EMAIL);
+        account.setEnabled(true);
+        CredentialRepresentation password = new CredentialRepresentation();
+        password.setType(CredentialRepresentation.PASSWORD);
+        password.setValue("a-password-of-their-own");
+        password.setTemporary(false);
+        account.setCredentials(List.of(password));
+        UsersResource users = keycloak.realm(realmName).users();
+        users.create(account).close();
+        String accountId = users.searchByEmail(NEW_EMAIL, true).get(0).getId();
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(invitation(NEW_EMAIL))
+                .when()
+                .post("/organization/my/members")
+                .then()
+                .statusCode(201)
+                .body("firstName", is("Robert"))
+                .body("status", is("INVITED"))
+                .body("setupLink", is(nullValue()));
+
+        // hopps tells them itself, as for a person who works in another organization.
+        List<Mail> mails = mailbox.getMailsSentTo(NEW_EMAIL);
+        assertEquals(1, mails.size());
+        assertTrue(mails.get(0).getSubject().contains("Grünes Herz e.V."), mails.get(0).getSubject());
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            Member person = memberRepository.findByEmail(NEW_EMAIL);
+            assertEquals(accountId, person.getKeycloakId());
+            assertEquals(MemberStatus.INVITED,
+                    person.membershipIn(organizationRepository.findBySlug(GRUENES_HERZ)).orElseThrow().getStatus());
+        });
+        // Their login is as it was: same account, same password, nothing to do before signing in.
+        assertEquals(1, users.searchByEmail(NEW_EMAIL, true).size());
+        assertEquals(1, users.get(accountId).credentials().size());
+        assertTrue(users.get(accountId).toRepresentation().getRequiredActions().isEmpty());
+        verify(identityProvisioning, never()).deleteUser(anyString());
+        verify(identityProvisioning, never()).deleteUnusedUser(anyString());
     }
 
     @Test

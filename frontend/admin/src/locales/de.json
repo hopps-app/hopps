@@ -164,6 +164,7 @@
     "verbaende": {
         "title": "Verbände",
         "subtitle": "Verbände fassen Vereine und Unterverbände zusammen.",
+        "subtitleFlat": "Verbände fassen Vereine zusammen.",
         "count_one": "{{formatted}} Verband",
         "count_other": "{{formatted}} Verbände",
         "loadError": "Verbände konnten nicht geladen werden. Bitte erneut versuchen.",
@@ -208,6 +209,7 @@
         "managers": {
             "title": "Verbandsmanagement",
             "hint": "Hat in allen Vereinen dieses Verbands und seiner Unterverbände die Rechte von Besitzer:innen.",
+            "hintFlat": "Hat in allen Vereinen dieses Verbands die Rechte von Besitzer:innen.",
             "hintSub": "Hat in allen Vereinen dieses Verbands und seiner Unterverbände die Rechte von Besitzer:innen, zusätzlich zum Management der übergeordneten Verbände.",
             "empty": "Noch niemand ernannt.",
             "appointFirst": "Erste Person ernennen",
@@ -231,7 +233,14 @@
             "attachTitle": "Verein anhängen",
             "attachText": "Der Verein gehört danach zu „{{name}}“. Seine bisherigen Besitzer:innen werden Admins, denn das Verbandsmanagement hat dort die Rechte von Besitzer:innen.",
             "organization": "Verein",
-            "choose": "Verein auswählen",
+            "search": {
+                "placeholder": "Name oder Kürzel eingeben…",
+                "none": "Kein Verein ohne Verband passt zu „{{query}}“.",
+                "more": "{{shown}} von {{total}} Vereinen. Zum Eingrenzen weitertippen.",
+                "count_one": "{{formatted}} Verein ohne Verband",
+                "count_other": "{{formatted}} Vereine ohne Verband",
+                "change": "Anderen Verein statt {{name}} wählen"
+            },
             "noneFree": "Alle Vereine gehören bereits zu einem Verband.",
             "detach": "Lösen",
             "detachFor": "{{name}} aus dem Verband lösen",

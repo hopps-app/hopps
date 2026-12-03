@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { createVerband, isValidSlug, slugFromName, verbandError } from './api';
 import Dialog, { Field } from './Dialog';
+import { SUB_ASSOCIATIONS_ENABLED } from './features';
 import type { VerbandRow } from './types';
 
 type CreateVerbandDialogProps = {
@@ -79,16 +80,18 @@ export default function CreateVerbandDialog({ verbaende, parentSlug = null, onCl
                     }}
                 />
             </Field>
-            <Field label={t('verbaende.fields.parent')}>
-                <select className="input" value={parent} disabled={busy} onChange={(e) => setParent(e.target.value)}>
-                    <option value="">{t('verbaende.fields.noParent')}</option>
-                    {verbaende.map((v) => (
-                        <option key={v.slug} value={v.slug}>
-                            {v.name}
-                        </option>
-                    ))}
-                </select>
-            </Field>
+            {SUB_ASSOCIATIONS_ENABLED && (
+                <Field label={t('verbaende.fields.parent')}>
+                    <select className="input" value={parent} disabled={busy} onChange={(e) => setParent(e.target.value)}>
+                        <option value="">{t('verbaende.fields.noParent')}</option>
+                        {verbaende.map((v) => (
+                            <option key={v.slug} value={v.slug}>
+                                {v.name}
+                            </option>
+                        ))}
+                    </select>
+                </Field>
+            )}
         </Dialog>
     );
 }

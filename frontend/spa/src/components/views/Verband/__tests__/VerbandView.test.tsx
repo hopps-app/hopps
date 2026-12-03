@@ -15,6 +15,15 @@ import { createTestQueryClient, render, screen, userEvent, waitFor, within } fro
 
 const toast = vi.fn();
 
+// The interface hides sub-associations for now (`@/lib/features`); the tests that show them switch them on.
+const features = vi.hoisted(() => ({ subAssociations: false }));
+
+vi.mock('@/lib/features', () => ({
+    get SUB_ASSOCIATIONS_ENABLED() {
+        return features.subAssociations;
+    },
+}));
+
 vi.mock('@/hooks/use-toast', () => ({
     toast: (...args: unknown[]) => toast(...args),
     useToast: () => ({ toast }),
@@ -108,12 +117,11 @@ describe('VerbandView', () => {
         useStore.setState({ user: null });
     });
 
-    it('shows the association with its sub-associations and organizations', async () => {
+    it('shows the association with its organizations', async () => {
         renderView();
 
         expect(await screen.findByRole('heading', { name: 'Landesverband Beispiel' })).toBeInTheDocument();
         expect(apiService.orgService.getVerband).toHaveBeenCalledWith('landesverband-beispiel');
-        expect(screen.getByRole('button', { name: 'Bezirk Nord' })).toBeInTheDocument();
 
         const organizations = screen.getByTestId('verband-vereine');
         expect(within(organizations).getByText(/organizations \(2\)/i)).toBeInTheDocument();
@@ -138,40 +146,6 @@ describe('VerbandView', () => {
 
         expect(await screen.findByRole('heading', { name: 'Landesverband Beispiel' })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /category presets/i })).not.toBeInTheDocument();
-    });
-
-    it('names the association above and leads there', async () => {
-        vi.mocked(apiService.orgService.getVerband).mockResolvedValue({
-            ...OVERVIEW,
-            slug: 'bezirk-nord',
-            name: 'Bezirk Nord',
-            parent: { slug: 'landesverband-beispiel', name: 'Landesverband Beispiel' },
-            unterverbaende: [],
-            vereine: [],
-        } as unknown as VerbandOverviewResponse);
-        renderView('/verband/bezirk-nord');
-
-        const parentLink = await screen.findByRole('button', { name: /landesverband beispiel/i });
-        expect(screen.getByText(/no sub-associations/i)).toBeInTheDocument();
-        await userEvent.click(parentLink);
-
-        expect(screen.getByTestId('path')).toHaveTextContent('/verband/landesverband-beispiel');
-    });
-
-    it('shows no link up when the API names no parent, as for a manager who does not manage it', async () => {
-        vi.mocked(apiService.orgService.getVerband).mockResolvedValue({
-            ...OVERVIEW,
-            slug: 'bezirk-nord',
-            name: 'Bezirk Nord',
-            parent: null,
-            unterverbaende: [],
-            vereine: [],
-        } as unknown as VerbandOverviewResponse);
-        renderView('/verband/bezirk-nord');
-
-        expect(await screen.findByRole('heading', { name: 'Bezirk Nord' })).toBeInTheDocument();
-        expect(screen.queryByText(/part of/i)).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: /landesverband/i })).not.toBeInTheDocument();
     });
 
     it('says so when the association does not exist or is not managed by the user', async () => {
@@ -239,22 +213,88 @@ describe('VerbandView', () => {
         });
     });
 
-    it('creates a sub-association', async () => {
-        vi.mocked(apiService.orgService.createUnterverband).mockResolvedValue({ slug: 'bezirk-sued', name: 'Bezirk Süd' } as never);
+    it('shows nothing of sub-associations while they are hidden', async () => {
+        vi.mocked(apiService.orgService.getVerband).mockResolvedValue({
+            ...OVERVIEW,
+            parent: { slug: 'bundesverband', name: 'Bundesverband' },
+        } as unknown as VerbandOverviewResponse);
         renderView();
 
-        await userEvent.click(await screen.findByRole('button', { name: /create sub-association/i }));
-        const dialog = await screen.findByRole('dialog');
-        await userEvent.type(within(dialog).getByLabelText(/^name/i), 'Bezirk Süd');
-        await userEvent.click(within(dialog).getByRole('button', { name: /^create$/i }));
+        expect(await screen.findByRole('heading', { name: 'Landesverband Beispiel' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /create organization/i })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /create sub-association/i })).not.toBeInTheDocument();
+        expect(screen.queryByText(/sub-associations/i)).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Bezirk Nord' })).not.toBeInTheDocument();
+        expect(screen.queryByText(/part of/i)).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /bundesverband/i })).not.toBeInTheDocument();
+    });
 
-        await waitFor(() =>
-            expect(apiService.orgService.createUnterverband).toHaveBeenCalledWith(
-                'landesverband-beispiel',
-                expect.objectContaining({ name: 'Bezirk Süd', slug: 'bezirk-sud' })
-            )
-        );
-        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    describe('with sub-associations shown', () => {
+        beforeEach(() => {
+            features.subAssociations = true;
+        });
+
+        afterEach(() => {
+            features.subAssociations = false;
+        });
+
+        it('lists the sub-associations', async () => {
+            renderView();
+
+            expect(await screen.findByRole('button', { name: 'Bezirk Nord' })).toBeInTheDocument();
+        });
+
+        it('names the association above and leads there', async () => {
+            vi.mocked(apiService.orgService.getVerband).mockResolvedValue({
+                ...OVERVIEW,
+                slug: 'bezirk-nord',
+                name: 'Bezirk Nord',
+                parent: { slug: 'landesverband-beispiel', name: 'Landesverband Beispiel' },
+                unterverbaende: [],
+                vereine: [],
+            } as unknown as VerbandOverviewResponse);
+            renderView('/verband/bezirk-nord');
+
+            const parentLink = await screen.findByRole('button', { name: /landesverband beispiel/i });
+            expect(screen.getByText(/no sub-associations/i)).toBeInTheDocument();
+            await userEvent.click(parentLink);
+
+            expect(screen.getByTestId('path')).toHaveTextContent('/verband/landesverband-beispiel');
+        });
+
+        it('shows no link up when the API names no parent, as for a manager who does not manage it', async () => {
+            vi.mocked(apiService.orgService.getVerband).mockResolvedValue({
+                ...OVERVIEW,
+                slug: 'bezirk-nord',
+                name: 'Bezirk Nord',
+                parent: null,
+                unterverbaende: [],
+                vereine: [],
+            } as unknown as VerbandOverviewResponse);
+            renderView('/verband/bezirk-nord');
+
+            expect(await screen.findByRole('heading', { name: 'Bezirk Nord' })).toBeInTheDocument();
+            expect(screen.queryByText(/part of/i)).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: /landesverband/i })).not.toBeInTheDocument();
+        });
+
+        it('creates a sub-association', async () => {
+            vi.mocked(apiService.orgService.createUnterverband).mockResolvedValue({ slug: 'bezirk-sued', name: 'Bezirk Süd' } as never);
+            renderView();
+
+            await userEvent.click(await screen.findByRole('button', { name: /create sub-association/i }));
+            const dialog = await screen.findByRole('dialog');
+            await userEvent.type(within(dialog).getByLabelText(/^name/i), 'Bezirk Süd');
+            await userEvent.click(within(dialog).getByRole('button', { name: /^create$/i }));
+
+            await waitFor(() =>
+                expect(apiService.orgService.createUnterverband).toHaveBeenCalledWith(
+                    'landesverband-beispiel',
+                    expect.objectContaining({ name: 'Bezirk Süd', slug: 'bezirk-sud' })
+                )
+            );
+            await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        });
     });
 
     describe('managers', () => {

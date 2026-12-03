@@ -15,6 +15,7 @@ import TextField from '@/components/ui/TextField';
 import { useAppointVerbandManager, useRemoveVerbandManager, useVerbandManagers } from '@/hooks/queries/useVerband';
 import { useToast } from '@/hooks/use-toast';
 import { allowLeavingPage } from '@/hooks/use-unsaved-changes-warning';
+import { SUB_ASSOCIATIONS_ENABLED } from '@/lib/features';
 import { useStore } from '@/store/store';
 import { getErrorBody, getErrorStatus } from '@/utils/errorUtils';
 
@@ -44,7 +45,7 @@ export function ManagersDialog({ verbandSlug, verbandName, open, onClose }: { ve
             onClose={onClose}
             icon={<Users size={20} aria-hidden="true" />}
             title={t('verband.managers.title')}
-            description={t('verband.managers.description', { name: verbandName })}
+            description={t(SUB_ASSOCIATIONS_ENABLED ? 'verband.managers.description' : 'verband.managers.descriptionFlat', { name: verbandName })}
             className="max-w-[560px]"
         >
             {/* Mounted only while the dialog is open: the managers load then, and every opening starts from a clean form. */}

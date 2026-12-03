@@ -8,7 +8,7 @@ import {
     type VerbandRef as GenVerbandRef,
 } from '@hopps/api-client';
 
-import type { ManagerStatus, VerbandDetail, VerbandError, VerbandManager, VerbandRef, VerbandRow } from './types';
+import type { ManagerStatus, OrganizationSearchResult, VerbandDetail, VerbandError, VerbandManager, VerbandRef, VerbandRow } from './types';
 
 import { apiClient } from '@/services/apiClient';
 
@@ -127,6 +127,21 @@ export async function appointManager(slug: string, firstName: string, lastName: 
 
 export async function removeManager(slug: string, memberId: number): Promise<void> {
     await apiClient.removeAdminVerbandManager(memberId, slug);
+}
+
+/** How many organizations the search field lists at once; the rest is reached by typing more. */
+export const ORGANIZATION_SEARCH_LIMIT = 20;
+
+/**
+ * The first organizations without an association whose name or slug contains the text, sorted by name, and the number
+ * of all matches. The server searches, so this stays fast with thousands of organizations.
+ */
+export async function searchAttachableOrganizations(text: string): Promise<OrganizationSearchResult> {
+    const result = await apiClient.searchAdminOrganizationsWithoutVerband(ORGANIZATION_SEARCH_LIMIT, text.trim() || undefined);
+    return {
+        organizations: (result.organizations ?? []).map((o) => ({ id: o.id ?? 0, slug: o.slug ?? '', name: o.name ?? '' })),
+        total: result.total ?? 0,
+    };
 }
 
 export async function attachOrganization(slug: string, organizationId: number): Promise<void> {

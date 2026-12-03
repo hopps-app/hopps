@@ -2081,6 +2081,7 @@
         "managers": {
             "title": "Manager:innen",
             "description": "Manager:innen von {{name}} haben in jedem Verein dieses Verbands und seiner Unterverbände die Rechte der Besitzer:in.",
+            "descriptionFlat": "Manager:innen von {{name}} haben in jedem Verein dieses Verbands die Rechte der Besitzer:in.",
             "appointTitle": "Manager:in ernennen",
             "appoint": "Ernennen",
             "appointed": "{{name}} wurde ernannt.",

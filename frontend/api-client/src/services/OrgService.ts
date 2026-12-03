@@ -117,6 +117,62 @@ export class Client {
     }
 
     /**
+     * Search organizations without an association
+     * @param limit (optional) How many organizations to return at most, 1 to 50; values outside are clamped
+     * @param q (optional) Text the name or slug has to contain; empty for all
+     * @return The first matches and the number of all matches
+     */
+    searchAdminOrganizationsWithoutVerband(limit: number | undefined, q: string | undefined): Promise<AdminOrganizationSearchResult> {
+        let url_ = this.baseUrl + "/admin/organizations/without-verband?";
+        if (limit === null)
+            throw new globalThis.Error("The parameter 'limit' cannot be null.");
+        else if (limit !== undefined)
+            url_ += "limit=" + encodeURIComponent("" + limit) + "&";
+        if (q === null)
+            throw new globalThis.Error("The parameter 'q' cannot be null.");
+        else if (q !== undefined)
+            url_ += "q=" + encodeURIComponent("" + q) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processSearchAdminOrganizationsWithoutVerband(_response);
+        });
+    }
+
+    protected processSearchAdminOrganizationsWithoutVerband(response: Response): Promise<AdminOrganizationSearchResult> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = AdminOrganizationSearchResult.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not an admin", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AdminOrganizationSearchResult>(null as any);
+    }
+
+    /**
      * Get organization detail
      * @param id The organization id
      * @return Organization detail
@@ -9209,6 +9265,77 @@ export interface IAdminOrganizationDetail {
     [key: string]: any;
 }
 
+/** An organization named by its id, name and slug */
+export class AdminOrganizationRef implements IAdminOrganizationRef {
+    /** Organization id */
+    id?: number;
+    /** Organization name */
+    name?: string;
+    /** URL-safe unique slug */
+    slug?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IAdminOrganizationRef) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.slug = _data["slug"];
+        }
+    }
+
+    static fromJS(data: any): AdminOrganizationRef {
+        data = typeof data === 'object' ? data : {};
+        let result = new AdminOrganizationRef();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["slug"] = this.slug;
+        return data;
+    }
+
+    clone(): AdminOrganizationRef {
+        const json = this.toJSON();
+        let result = new AdminOrganizationRef();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An organization named by its id, name and slug */
+export interface IAdminOrganizationRef {
+    /** Organization id */
+    id?: number;
+    /** Organization name */
+    name?: string;
+    /** URL-safe unique slug */
+    slug?: string;
+
+    [key: string]: any;
+}
+
 /** A single organization row for the admin overview table */
 export class AdminOrganizationRow implements IAdminOrganizationRow {
     /** Organization id */
@@ -9306,6 +9433,79 @@ export interface IAdminOrganizationRow {
     createdAt?: Date;
     /** Slug of the association the organization belongs to, or null if none */
     verbandSlug?: string | undefined;
+
+    [key: string]: any;
+}
+
+/** The first matches of an organization search and the number of all matches */
+export class AdminOrganizationSearchResult implements IAdminOrganizationSearchResult {
+    /** The first matching organizations, sorted by name */
+    organizations?: AdminOrganizationRef[];
+    /** How many organizations match in all */
+    total?: number;
+
+    [key: string]: any;
+
+    constructor(data?: IAdminOrganizationSearchResult) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            if (Array.isArray(_data["organizations"])) {
+                this.organizations = [] as any;
+                for (let item of _data["organizations"])
+                    this.organizations!.push(AdminOrganizationRef.fromJS(item));
+            }
+            this.total = _data["total"];
+        }
+    }
+
+    static fromJS(data: any): AdminOrganizationSearchResult {
+        data = typeof data === 'object' ? data : {};
+        let result = new AdminOrganizationSearchResult();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        if (Array.isArray(this.organizations)) {
+            data["organizations"] = [];
+            for (let item of this.organizations)
+                data["organizations"].push(item ? item.toJSON() : undefined as any);
+        }
+        data["total"] = this.total;
+        return data;
+    }
+
+    clone(): AdminOrganizationSearchResult {
+        const json = this.toJSON();
+        let result = new AdminOrganizationSearchResult();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The first matches of an organization search and the number of all matches */
+export interface IAdminOrganizationSearchResult {
+    /** The first matching organizations, sorted by name */
+    organizations?: AdminOrganizationRef[];
+    /** How many organizations match in all */
+    total?: number;
 
     [key: string]: any;
 }

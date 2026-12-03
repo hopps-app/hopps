@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
@@ -305,5 +306,101 @@ class AdminOrganizationResourceTests {
                 .delete(PATH + "/4")
                 .then()
                 .statusCode(403);
+    }
+
+    // --- search for organizations without an association (the "attach organization" dialog) -----------------------
+
+    @Test
+    @DisplayName("search without association is for the platform admin only")
+    @TestSecurity(user = "member@example.test", roles = { "user" })
+    void shouldRejectSearchForNonAdmin() {
+        given().get(PATH + "/without-verband").then().statusCode(403);
+    }
+
+    @Test
+    @DisplayName("without a search text, lists the organizations without association by name, with the total")
+    @TestSecurity(user = "admin@example.test", roles = { "admin" })
+    void shouldListOrganizationsWithoutAssociationByName() {
+        given().get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("total", is(3))
+                .body("organizations.slug", contains("kaeltekrieger", "gruenes-herz-ev", "buehnefrei-ev"))
+                .body("organizations[0].id", is(3))
+                .body("organizations[0].name", is("Eishockeyclub Kältekrieger e.V."));
+    }
+
+    @Test
+    @DisplayName("finds organizations by a part of the name or the slug, whatever the case")
+    @TestSecurity(user = "admin@example.test", roles = { "admin" })
+    void shouldSearchByNameOrSlug() {
+        given().queryParam("q", "KÄLTE")
+                .get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("total", is(1))
+                .body("organizations.slug", contains("kaeltekrieger"));
+        // only the slug spells it "buehne"
+        given().queryParam("q", " Buehne ")
+                .get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("organizations.slug", contains("buehnefrei-ev"));
+        given().queryParam("q", "gibt-es-nicht")
+                .get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("total", is(0))
+                .body("organizations", hasSize(0));
+    }
+
+    @Test
+    @DisplayName("search text is taken literally: % and _ are no wildcards")
+    @TestSecurity(user = "admin@example.test", roles = { "admin" })
+    void shouldNotTreatSearchTextAsPattern() {
+        given().queryParam("q", "%").get(PATH + "/without-verband").then().statusCode(200).body("total", is(0));
+        given().queryParam("q", "_").get(PATH + "/without-verband").then().statusCode(200).body("total", is(0));
+    }
+
+    @Test
+    @DisplayName("returns at most the asked number of organizations, and still the total")
+    @TestSecurity(user = "admin@example.test", roles = { "admin" })
+    void shouldLimitSearchResults() {
+        given().queryParam("limit", 2)
+                .get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("total", is(3))
+                .body("organizations", hasSize(2));
+        // nonsense limits fall back to sensible ones instead of failing
+        given().queryParam("limit", 0)
+                .get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("organizations", hasSize(1));
+        given().queryParam("limit", 100000)
+                .get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("organizations", hasSize(3));
+    }
+
+    @Test
+    @DisplayName("leaves out organizations that belong to an association, and deleted ones")
+    @TestSecurity(user = "admin@example.test", roles = { "admin" })
+    void shouldLeaveOutAttachedAndDeletedOrganizations() {
+        QuarkusTransaction.requiringNew().run(() -> {
+            entityManager.createNativeQuery(
+                    "insert into verband (id, name, slug) values (901, 'Landesverband Test', 'landesverband-test')")
+                    .executeUpdate();
+            entityManager.createNativeQuery("update organization set verband_id = 901 where id = 3").executeUpdate();
+            entityManager.createNativeQuery("update organization set deleted_at = now() where id = 2").executeUpdate();
+        });
+
+        given().get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("total", is(1))
+                .body("organizations.slug", contains("buehnefrei-ev"));
     }
 }
