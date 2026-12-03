@@ -301,8 +301,9 @@ public class OrganizationMemberService {
     /**
      * Takes a person out of an organization in hopps. Only hopps's own records change: their account at the identity
      * provider (Keycloak or Authentik) stays untouched, so they can still log in there, just no longer into this
-     * organization. Their roles within the organization go with them, and a member without any organization left is
-     * deleted entirely, which also clears them as the responsible person of any bommel.
+     * organization. Their roles within the organization go with them, they are no longer the responsible person of any
+     * of its bommels (also when they stay in another organization), and a member without any organization left is
+     * deleted entirely.
      *
      * @param organization
      *            the current user's organization
@@ -337,10 +338,13 @@ public class OrganizationMemberService {
             requireAnotherOwner(organization, member);
         }
 
+        // A former member is no longer responsible for any bommel of the organization, even if they stay in another.
+        bommelRepository.clearResponsibleMember(member, organization);
         // Role lives on the same membership row, so removing it takes the role with it.
         member.removeOrganization(organization);
 
         if (member.getOrganizations().isEmpty()) {
+            // Safety net for bommels outside their organizations (stored before body ids were checked).
             bommelRepository.update("responsibleMember = null where responsibleMember = ?1", member);
             memberRepository.delete(member);
         }

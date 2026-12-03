@@ -317,11 +317,7 @@ public class DocumentTransactionService {
         if (bommelId == null) {
             return null;
         }
-        Bommel bommel = bommelRepository.findById(bommelId);
-        if (bommel == null || !bommelRepository.getOrganization(bommel).getId().equals(organization.getId())) {
-            throw new BadRequestException("Bommel " + bommelId + " not found");
-        }
-        return bommel;
+        return bommelRepository.findInOrganization(bommelId, organization);
     }
 
     private static String nameOf(DocumentTransactionPartRequest part, Document document, int index, int count) {

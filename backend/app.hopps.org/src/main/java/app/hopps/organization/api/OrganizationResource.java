@@ -21,6 +21,7 @@ import app.hopps.shared.altcha.AltchaFailedException;
 import app.hopps.shared.altcha.AltchaService;
 import app.hopps.shared.infrastructure.storage.StoredFileNotFoundException;
 import app.hopps.shared.security.AccessService;
+import app.hopps.shared.security.OrganizationResolver;
 import app.hopps.shared.security.SecurityUtils;
 import app.hopps.shared.validation.NonUniqueConstraintViolation;
 import app.hopps.shared.validation.RestValidator;
@@ -76,6 +77,9 @@ public class OrganizationResource {
     OrganizationRepository organizationRepository;
 
     @Inject
+    OrganizationResolver organizationResolver;
+
+    @Inject
     OrganizationLogoService logoService;
 
     @Inject
@@ -103,12 +107,12 @@ public class OrganizationResource {
     @Path("{slug}")
     @Authenticated
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Get organization", description = "Retrieves the details of the current user's organization using its unique slug identifier. Other organizations are not visible: their slugs answer 404 just like unknown ones.")
+    @Operation(summary = "Get organization", description = "Retrieves the details of an organization the current user is a member of, using its unique slug identifier. Other organizations are not visible: their slugs answer 404 just like unknown ones.")
     @APIResponse(responseCode = "200", description = "Organization retrieved successfully", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Organization.class)))
     @APIResponse(responseCode = "403", description = "User is not a member of any organization")
     @APIResponse(responseCode = "404", description = "Organization not found for provided slug")
     public Response getOrganizationBySlug(@Context SecurityContext securityContext, @PathParam("slug") String slug) {
-        Organization organization = ownOrganizationBySlug(securityContext, slug);
+        Organization organization = accessibleOrganizationBySlug(securityContext, slug);
         if (organization == null) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
@@ -116,19 +120,22 @@ public class OrganizationResource {
     }
 
     /**
-     * The caller's organization if {@code slug} names it, else null. Organizations are not browsable by slug — a user
-     * only ever sees the one they belong to, so any other slug looks exactly like an unknown one.
+     * The organization with {@code slug} if the caller may act in it, else null. Organizations are not browsable by
+     * slug: one the caller has no access to looks exactly like an unknown one.
      */
-    private Organization ownOrganizationBySlug(SecurityContext securityContext, String slug) {
-        Organization own = securityUtils.getUserOrganization(securityContext);
-        return own.getSlug().equals(slug) ? own : null;
+    private Organization accessibleOrganizationBySlug(SecurityContext securityContext, String slug) {
+        Member member = securityUtils.getCurrentUser(securityContext);
+        return organizationRepository.find("slug", slug)
+                .firstResultOptional()
+                .filter(organization -> organizationResolver.canAccess(member, organization))
+                .orElse(null);
     }
 
     @GET
     @Path("/my")
     @Authenticated
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Get my organization", description = "Retrieves the details of the organization the current user is assigned to. A logged-in account that has not been invited into an organization gets 403 with code NO_ORGANIZATION_ACCESS.")
+    @Operation(summary = "Get my organization", description = "Retrieves the details of the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one). A logged-in account that has not been invited into an organization gets 403 with code NO_ORGANIZATION_ACCESS.")
     @APIResponse(responseCode = "200", description = "Own organization retrieved successfully", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Organization.class)))
     @APIResponse(responseCode = "403", description = "User is not a member of any organization (code NO_ORGANIZATION_ACCESS)")
     public Organization getMyOrganization(@Context SecurityContext securityContext) {
@@ -266,12 +273,12 @@ public class OrganizationResource {
     @Authenticated
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Create my organization", description = "Creates a new organization and links it to the already-authenticated user (found or created by their Keycloak id) — without provisioning a new Keycloak user. The organization becomes the user's default organization on the next login. On a single-tenant installation this is the initial setup for an existing account, allowed only while no organization exists (afterwards 403, code SETUP_COMPLETE).")
+    @Operation(summary = "Create my organization", description = "Creates a new organization and links it to the already-authenticated user (found or created by their Keycloak id) — without provisioning a new Keycloak user. The organization becomes the user's current one; users who belong to other organizations already may create further ones. On a single-tenant installation this is the initial setup for an existing account, allowed only while no organization exists (afterwards 403, code SETUP_COMPLETE).")
     @APIResponse(responseCode = "201", description = "Organization created and linked to the current user", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Organization.class)))
     @APIResponse(responseCode = "400", description = "Validation of fields failed")
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "Single-tenant installation that already has its organization (code SETUP_COMPLETE)")
-    @APIResponse(responseCode = "409", description = "Slug already exists, or the user is already assigned to an organization")
+    @APIResponse(responseCode = "409", description = "Slug already exists")
     public Response createMyOrganization(OrganizationInput input) {
         requireSupportedCountry(input.country());
         Organization organization = input.toOrganization();
@@ -328,13 +335,13 @@ public class OrganizationResource {
     @Path("{slug}/members")
     @Authenticated
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Get organization members", description = "Retrieves the members of the current user's organization using its unique slug identifier, each with their role in it, ordered by role (owner, board, treasurer, reader, auditor) and then by name. Other organizations' slugs answer 404.")
+    @Operation(summary = "Get organization members", description = "Retrieves the members of an organization the current user is a member of, using its unique slug identifier, each with their role in it, ordered by role (owner, board, treasurer, reader, auditor) and then by name. Other organizations' slugs answer 404.")
     @APIResponse(responseCode = "200", description = "Members retrieved successfully", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = OrganizationMemberResponse.class)))
     @APIResponse(responseCode = "403", description = "User is not a member of any organization")
     @APIResponse(responseCode = "404", description = "Organization not found for provided slug")
     public Response getOrganizationMembersBySlug(@Context SecurityContext securityContext,
             @PathParam("slug") String slug) {
-        Organization organization = ownOrganizationBySlug(securityContext, slug);
+        Organization organization = accessibleOrganizationBySlug(securityContext, slug);
         if (organization == null) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
@@ -494,7 +501,7 @@ public class OrganizationResource {
     @Path("/my/permissions")
     @Authenticated
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "getMyPermissions", summary = "Get my permissions in my organization", description = "Returns what the current user may do in their organization, derived from the role they hold in it.")
+    @Operation(operationId = "getMyPermissions", summary = "Get my permissions in my organization", description = "Returns what the current user may do in the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one), derived from the role they hold in it.")
     @APIResponse(responseCode = "200", description = "The current user's permissions", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = Permission.class)))
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "404", description = "User has no organization")

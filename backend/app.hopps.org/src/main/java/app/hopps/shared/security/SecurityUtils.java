@@ -11,8 +11,6 @@ import jakarta.ws.rs.core.SecurityContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Collection;
-
 /**
  * Security utility class for common authentication and authorization operations. Provides centralized methods for user
  * and organization retrieval.
@@ -25,32 +23,30 @@ public class SecurityUtils {
     @Inject
     MemberRepository memberRepository;
 
+    @Inject
+    OrganizationResolver organizationResolver;
+
+    @Inject
+    RequestedOrganization requestedOrganization;
+
     /**
-     * Retrieves the organization associated with the current authenticated user.
+     * Retrieves the organization the current request acts in, as decided by {@link OrganizationResolver}: the one named
+     * in the path prefix {@value RequestedOrganization#PREFIX}{slug}, else the member's last selected or oldest one.
      *
      * @param securityContext
      *            the JAX-RS security context containing user principal
      *
-     * @return the user's organization
+     * @return the organization the request acts in
      *
      * @throws NoOrganizationAccessException
      *             (403, code {@code NO_ORGANIZATION_ACCESS}) if no member is linked to the token or the member has no
      *             organization
-     * @throws IllegalStateException
-     *             if user belongs to multiple organizations (not yet supported)
+     * @throws OrganizationNotAccessibleException
+     *             (403, code {@code ORGANIZATION_NOT_ACCESSIBLE}) if the request names an organization the member may
+     *             not act in
      */
     public Organization getUserOrganization(SecurityContext securityContext) {
-        Member me = requireMember(securityContext);
-
-        Collection<Organization> orgs = me.getOrganizations();
-        if (orgs.size() > 1) {
-            throw new IllegalStateException(
-                    "More than one organization is currently not implemented. User: " + me.getEmail());
-        }
-
-        return orgs.stream()
-                .findFirst()
-                .orElseThrow(() -> new NoOrganizationAccessException("Member is not assigned to an organization"));
+        return organizationResolver.resolve(requireMember(securityContext), requestedOrganization.slug());
     }
 
     /**

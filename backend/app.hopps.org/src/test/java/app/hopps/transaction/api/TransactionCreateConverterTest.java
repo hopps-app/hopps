@@ -123,11 +123,11 @@ class TransactionCreateConverterTest {
     }
 
     @Test
-    @DisplayName("should look up and set bommel")
+    @DisplayName("should look up the bommel in the organization and set it")
     void shouldLookUpAndSetBommel() {
         Bommel bommel = new Bommel();
         bommel.setName("Marketing");
-        when(bommelRepository.findById(42L)).thenReturn(bommel);
+        when(bommelRepository.findInOrganization(42L, organization)).thenReturn(bommel);
 
         var request = new TransactionCreateRequest(
                 "Test", BigDecimal.TEN, null, null,
@@ -137,7 +137,7 @@ class TransactionCreateConverterTest {
         converter.applyRequestToTransaction(transaction, request, organization);
 
         assertEquals(bommel, transaction.getBommel());
-        verify(bommelRepository).findById(42L);
+        verify(bommelRepository).findInOrganization(42L, organization);
     }
 
     @Test
@@ -151,7 +151,7 @@ class TransactionCreateConverterTest {
         converter.applyRequestToTransaction(transaction, request, organization);
 
         assertNull(transaction.getBommel());
-        verify(bommelRepository, never()).findById(anyLong());
+        verify(bommelRepository, never()).findInOrganization(anyLong(), any());
     }
 
     @Test

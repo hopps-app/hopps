@@ -373,6 +373,10 @@
         "bookings_many": "{{count}} транзакцій",
         "bookings_other": "{{count}} транзакції"
     },
+    "organizationSwitcher": {
+        "label": "Змінити організацію",
+        "current": "Поточна організація"
+    },
     "menu": {
         "badge": {
             "receipts_one": "{{count}} документ на перевірку",

@@ -14,7 +14,7 @@ export class Client {
 
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         this.http = http ? http : window as any;
-        this.baseUrl = baseUrl ?? "http://localhost:8101";
+        this.baseUrl = baseUrl ?? "http://localhost:8080";
     }
 
     /**
@@ -2787,7 +2787,7 @@ export class Client {
             });
         } else if (status === 400) {
             return response.text().then((_responseText) => {
-            return throwException("Bommel has no parent, cannot create root-bommel", status, _responseText, _headers);
+            return throwException("<li>Bommel has no parent, cannot create root-bommel <li>Parent bommel not found in the organization of the request <li>Responsible member is not a member of the organization of the request", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -2851,7 +2851,7 @@ export class Client {
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
-            return throwException("<li>Bommel not found <li>New parent bommel not found", status, _responseText, _headers);
+            return throwException("<li>Bommel not found <li>New parent bommel not found (also if it belongs to another organization)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -2953,7 +2953,7 @@ export class Client {
             });
         } else if (status === 400) {
             return response.text().then((_responseText) => {
-            return throwException("Bad Request", status, _responseText, _headers);
+            return throwException("Responsible member is not a member of the organization of the request", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -4248,6 +4248,10 @@ export class Client {
             result200 = DocumentResponse.fromJS(resultData200);
             return result200;
             });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The bommel does not exist in the document\'s organization", status, _responseText, _headers);
+            });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
             return throwException("Not Authorized", status, _responseText, _headers);
@@ -5091,6 +5095,109 @@ export class Client {
     }
 
     /**
+     * Select my current organization
+     * @return Selection stored
+     */
+    setMyCurrentOrganization(body: CurrentOrganizationInput): Promise<void> {
+        let url_ = this.baseUrl + "/member/me/current-organization";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processSetMyCurrentOrganization(_response);
+        });
+    }
+
+    protected processSetMyCurrentOrganization(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The body is missing or the slug is blank", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The user has no access to that organization (code ORGANIZATION_NOT_ACCESSIBLE)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * List my organizations
+     * @return The organizations of the current user
+     */
+    getMyOrganizations(): Promise<MyOrganizationResponse[]> {
+        let url_ = this.baseUrl + "/member/me/organizations";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetMyOrganizations(_response);
+        });
+    }
+
+    protected processGetMyOrganizations(response: Response): Promise<MyOrganizationResponse[]> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(MyOrganizationResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not a member of any organization (code NO_ORGANIZATION_ACCESS), or the requested organization is not accessible (code ORGANIZATION_NOT_ACCESSIBLE)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<MyOrganizationResponse[]>(null as any);
+    }
+
+    /**
      * Validates the member input
      * @return Validation successful
      */
@@ -5363,7 +5470,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("Slug already exists, or the user is already assigned to an organization", status, _responseText, _headers);
+            return throwException("Slug already exists", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6023,7 +6130,7 @@ export class Client {
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
-            return throwException("Organization or root bommel not found", status, _responseText, _headers);
+            return throwException("Not the organization of the request, or it has no root bommel", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6274,7 +6381,7 @@ export class Client {
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
-            return throwException("Bommel not found", status, _responseText, _headers);
+            return throwException("Bommel not found in the organization of the request", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6330,6 +6437,10 @@ export class Client {
         } else if (status === 403) {
             return response.text().then((_responseText) => {
             return throwException("User not authorized", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("Not the organization of the request", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6400,6 +6511,10 @@ export class Client {
         } else if (status === 403) {
             return response.text().then((_responseText) => {
             return throwException("User not authorized", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("Not the organization of the request", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6563,7 +6678,7 @@ export class Client {
             });
         } else if (status === 400) {
             return response.text().then((_responseText) => {
-            return throwException("Invalid input", status, _responseText, _headers);
+            return throwException("Invalid input, or the bommel does not exist in the organization", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -6709,6 +6824,10 @@ export class Client {
             let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
             result200 = TransactionResponse.fromJS(resultData200);
             return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The bommel does not exist in the transaction\'s organization", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -10848,6 +10967,65 @@ export interface ICsvPreviewResponse {
 
 export type Currency = "EUR" | "CHF";
 
+/** The organization to select as the current one */
+export class CurrentOrganizationInput implements ICurrentOrganizationInput {
+    /** Slug of an organization the user is a member of */
+    slug!: string;
+
+    [key: string]: any;
+
+    constructor(data?: ICurrentOrganizationInput) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.slug = _data["slug"];
+        }
+    }
+
+    static fromJS(data: any): CurrentOrganizationInput {
+        data = typeof data === 'object' ? data : {};
+        let result = new CurrentOrganizationInput();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["slug"] = this.slug;
+        return data;
+    }
+
+    clone(): CurrentOrganizationInput {
+        const json = this.toJSON();
+        let result = new CurrentOrganizationInput();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The organization to select as the current one */
+export interface ICurrentOrganizationInput {
+    /** Slug of an organization the user is a member of */
+    slug: string;
+
+    [key: string]: any;
+}
+
 /** Time spent in the application on a single day, summed across members */
 export class DailyActivity implements IDailyActivity {
     /** The calendar day */
@@ -12584,6 +12762,83 @@ export class MonthlyUploadResponse implements IMonthlyUploadResponse {
 export interface IMonthlyUploadResponse {
     /** One entry per month, oldest first, gaps filled with zero */
     months?: MonthlyCount[];
+
+    [key: string]: any;
+}
+
+/** An organization the current user may act in */
+export class MyOrganizationResponse implements IMyOrganizationResponse {
+    /** Unique slug of the organization, named in the path prefix /v/{slug} to act in it */
+    slug?: string;
+    /** Name of the organization */
+    name?: string;
+    /** The user's role in the organization */
+    role?: Role;
+    /** Whether this request acts in this organization */
+    current?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IMyOrganizationResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.slug = _data["slug"];
+            this.name = _data["name"];
+            this.role = _data["role"];
+            this.current = _data["current"];
+        }
+    }
+
+    static fromJS(data: any): MyOrganizationResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MyOrganizationResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["slug"] = this.slug;
+        data["name"] = this.name;
+        data["role"] = this.role;
+        data["current"] = this.current;
+        return data;
+    }
+
+    clone(): MyOrganizationResponse {
+        const json = this.toJSON();
+        let result = new MyOrganizationResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An organization the current user may act in */
+export interface IMyOrganizationResponse {
+    /** Unique slug of the organization, named in the path prefix /v/{slug} to act in it */
+    slug?: string;
+    /** Name of the organization */
+    name?: string;
+    /** The user's role in the organization */
+    role?: Role;
+    /** Whether this request acts in this organization */
+    current?: boolean;
 
     [key: string]: any;
 }

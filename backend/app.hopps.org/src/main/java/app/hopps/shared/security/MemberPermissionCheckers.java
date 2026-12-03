@@ -11,12 +11,10 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.control.ActivateRequestContext;
 import jakarta.inject.Inject;
 
-import java.util.Collection;
-
 /**
  * Grants the {@code @PermissionsAllowed(Permission.Names.XYZ)} checks on the REST endpoints. A permission is granted
- * when the caller's role in their organization includes it ({@link AccessService}); without a member or an
- * organization, nothing is granted.
+ * when the caller's role in the organization the request acts in ({@link OrganizationResolver}) includes it
+ * ({@link AccessService}); without a member or an organization, nothing is granted.
  * <p>
  * Together with {@code quarkus.security.jaxrs.deny-unannotated-endpoints=true}, every endpoint is denied unless it
  * names what it needs.
@@ -32,6 +30,12 @@ public class MemberPermissionCheckers {
 
     @Inject
     AccessService accessService;
+
+    @Inject
+    OrganizationResolver organizationResolver;
+
+    @Inject
+    RequestedOrganization requestedOrganization;
 
     @PermissionChecker(Permission.Names.VIEW_BOOKKEEPING)
     @Blocking
@@ -85,12 +89,12 @@ public class MemberPermissionCheckers {
             return false;
         }
 
-        // Same rule as OrganizationContext and SecurityUtils: a member acts in their (for now only) organization.
-        Collection<Organization> organizations = member.getOrganizations();
-        if (organizations.isEmpty()) {
+        // Same organization as OrganizationContext and SecurityUtils: the one the request asks for, else the default.
+        try {
+            Organization organization = organizationResolver.resolve(member, requestedOrganization.slug());
+            return accessService.permissions(member, organization).contains(permission);
+        } catch (NoOrganizationAccessException | OrganizationNotAccessibleException e) {
             return false;
         }
-
-        return accessService.permissions(member, organizations.iterator().next()).contains(permission);
     }
 }

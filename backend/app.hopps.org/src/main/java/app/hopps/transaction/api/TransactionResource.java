@@ -232,7 +232,7 @@ public class TransactionResource {
     @Transactional
     @Operation(summary = "Create a manual transaction", description = "Creates a transaction without a document (manual entry)")
     @APIResponse(responseCode = "201", description = "Transaction created", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = TransactionResponse.class)))
-    @APIResponse(responseCode = "400", description = "Invalid input")
+    @APIResponse(responseCode = "400", description = "Invalid input, or the bommel does not exist in the organization")
     public Response createTransaction(@Valid TransactionCreateRequest request) {
         Organization organization = organizationContext.getCurrentOrganization();
         if (organization == null) {
@@ -263,6 +263,7 @@ public class TransactionResource {
     @Transactional
     @Operation(summary = "Update a transaction", description = "Updates a transaction with user-provided data")
     @APIResponse(responseCode = "200", description = "Transaction updated", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = TransactionResponse.class)))
+    @APIResponse(responseCode = "400", description = "The bommel does not exist in the transaction's organization")
     @APIResponse(responseCode = "404", description = "Transaction not found")
     @APIResponse(responseCode = "409", description = "Transaction is confirmed and must be reopened before it can be changed")
     public TransactionResponse updateTransaction(

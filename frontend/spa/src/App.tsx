@@ -12,8 +12,15 @@ import connectivityService from '@/services/ConnectivityService.ts';
 import emojiService from '@/services/EmojiService';
 import { fetchInstanceInfo } from '@/services/instance/instanceService';
 import languageService from '@/services/LanguageService.ts';
+import { organizationSelection } from '@/services/organizationSelection';
 import themeService from '@/services/ThemeService.ts';
 import { useStore } from '@/store/store.ts';
+import { getErrorBody, getErrorStatus } from '@/utils/errorUtils';
+
+/** 403 ORGANIZATION_NOT_ACCESSIBLE: the path prefix /v/{slug} names an organization the user is no member of. */
+function isOrganizationNotAccessible(error: unknown): boolean {
+    return getErrorStatus(error) === 403 && getErrorBody(error)?.code === 'ORGANIZATION_NOT_ACCESSIBLE';
+}
 
 function App() {
     const { isInitialized, setIsInitialized, organizationError, isAuthenticated, instance } = useStore();
@@ -29,7 +36,18 @@ function App() {
         }
 
         try {
-            const organisation = await apiService.orgService.myGET();
+            let organisation;
+            try {
+                organisation = await apiService.orgService.myGET();
+            } catch (error: unknown) {
+                // The stored organization is no longer accessible (membership ended, organization gone, another
+                // account in this browser). Drop it once and let the backend pick: the last selected, else the oldest.
+                if (!isOrganizationNotAccessible(error) || !organizationSelection.get()) throw error;
+                organizationSelection.clear();
+                organisation = await apiService.orgService.myGET();
+            }
+            // Pin the organization the backend resolved, so every later request acts in it.
+            if (organisation.slug) organizationSelection.set(organisation.slug);
             useStore.getState().setOrganization(organisation);
             useStore.getState().setOrganizationError(false);
         } catch (error: unknown) {

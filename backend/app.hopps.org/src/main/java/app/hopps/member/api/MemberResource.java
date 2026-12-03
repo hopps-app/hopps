@@ -1,10 +1,14 @@
 package app.hopps.member.api;
 
+import app.hopps.member.api.dto.CurrentOrganizationInput;
+import app.hopps.member.api.dto.MyOrganizationResponse;
 import app.hopps.member.api.dto.MyProfileResponse;
 import app.hopps.member.domain.Member;
 import app.hopps.member.model.MemberProfileInput;
 import app.hopps.organization.domain.Organization;
 import app.hopps.shared.security.AccessService;
+import app.hopps.shared.security.OrganizationNotAccessibleException;
+import app.hopps.shared.security.OrganizationResolver;
 import app.hopps.shared.security.SecurityUtils;
 import app.hopps.shared.validation.RestValidator;
 import app.hopps.shared.validation.RestValidator.ValidationResult;
@@ -12,6 +16,8 @@ import io.quarkus.security.Authenticated;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.Validator;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
@@ -25,6 +31,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
 import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
@@ -32,6 +39,7 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -44,18 +52,21 @@ public class MemberResource {
     private final Validator validator;
     private final SecurityUtils securityUtils;
     private final AccessService accessService;
+    private final OrganizationResolver organizationResolver;
 
     @Inject
-    public MemberResource(Validator validator, SecurityUtils securityUtils, AccessService accessService) {
+    public MemberResource(Validator validator, SecurityUtils securityUtils, AccessService accessService,
+            OrganizationResolver organizationResolver) {
         this.validator = validator;
         this.securityUtils = securityUtils;
         this.accessService = accessService;
+        this.organizationResolver = organizationResolver;
     }
 
     @GET
     @Path("me")
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(operationId = "getMyProfile", summary = "Get my profile", description = "Returns the current user's details, their organization, and their role and permissions in it.")
+    @Operation(operationId = "getMyProfile", summary = "Get my profile", description = "Returns the current user's details, the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one), and their role and permissions in it.")
     @APIResponse(responseCode = "200", description = "The current user's profile", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = MyProfileResponse.class)))
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "User is not a member of any organization (code NO_ORGANIZATION_ACCESS)")
@@ -63,6 +74,47 @@ public class MemberResource {
         Member me = securityUtils.getCurrentUser(securityContext);
         Organization organization = securityUtils.getUserOrganization(securityContext);
         return MyProfileResponse.of(me, organization, accessService.permissions(me, organization));
+    }
+
+    @GET
+    @Path("me/organizations")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(operationId = "getMyOrganizations", summary = "List my organizations", description = "Returns every organization the current user may act in, sorted by name, with their role in each. `current` marks the organization this request acts in (path prefix /v/{slug}, otherwise the last selected one).")
+    @APIResponse(responseCode = "200", description = "The organizations of the current user", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(type = SchemaType.ARRAY, implementation = MyOrganizationResponse.class)))
+    @APIResponse(responseCode = "401", description = "User not logged in")
+    @APIResponse(responseCode = "403", description = "User is not a member of any organization (code NO_ORGANIZATION_ACCESS), or the requested organization is not accessible (code ORGANIZATION_NOT_ACCESSIBLE)")
+    public List<MyOrganizationResponse> getMyOrganizations(@Context SecurityContext securityContext) {
+        Member me = securityUtils.getCurrentUser(securityContext);
+        Organization current = securityUtils.getUserOrganization(securityContext);
+        return organizationResolver.accessibleOrganizations(me)
+                .stream()
+                .map(organization -> new MyOrganizationResponse(
+                        organization.getSlug(),
+                        organization.getName(),
+                        me.getRole(organization).orElse(null),
+                        organization.getId().equals(current.getId())))
+                .toList();
+    }
+
+    @PUT
+    @Path("me/current-organization")
+    @Transactional
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Operation(operationId = "setMyCurrentOrganization", summary = "Select my current organization", description = "Stores the organization the current user acts in by default, when a request names none in the path prefix /v/{slug}.")
+    @APIResponse(responseCode = "204", description = "Selection stored")
+    @APIResponse(responseCode = "400", description = "The body is missing or the slug is blank")
+    @APIResponse(responseCode = "401", description = "User not logged in")
+    @APIResponse(responseCode = "403", description = "The user has no access to that organization (code ORGANIZATION_NOT_ACCESSIBLE)")
+    public Response setMyCurrentOrganization(@Context SecurityContext securityContext,
+            @Parameter(description = "The organization to select") @Valid @NotNull CurrentOrganizationInput input) {
+        Member me = securityUtils.getCurrentUser(securityContext);
+        Organization organization = organizationResolver.accessibleOrganizations(me)
+                .stream()
+                .filter(accessible -> accessible.getSlug().equals(input.slug()))
+                .findFirst()
+                .orElseThrow(() -> new OrganizationNotAccessibleException(input.slug()));
+        me.setLastOrganization(organization);
+        return Response.noContent().build();
     }
 
     @PUT
