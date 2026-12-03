@@ -142,6 +142,15 @@
             "tokenUsage": "AI token usage",
             "tokenNone": "Not tracked yet"
         },
+        "open": {
+            "action": "Open organization",
+            "actionFor": "Open organization {{name}}",
+            "opening": "Opening…",
+            "hint": "Opens the organization in the app, with all rights and under your own login. This is recorded.",
+            "failed": "The organization could not be opened. Please try again.",
+            "emailMissing": "The organization could not be opened: your account has no e-mail address. Add one at the identity provider and sign in again.",
+            "emailInUse": "The organization could not be opened: your e-mail address already belongs to a person in hopps with a different login."
+        },
         "impersonate": {
             "action": "Impersonate",
             "starting": "Starting…",

@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, LayoutGrid, MoreHorizontal, Trash2, UserCog } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ExternalLink, LayoutGrid, MoreHorizontal, Trash2, UserCog } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -18,6 +18,7 @@ import StatusBadge from '@/features/organizations/StatusBadge';
 // Hidden for now — restore alongside the <TokenTrendChart /> usage below:
 // import TokenTrendChart from '@/features/organizations/TokenTrendChart';
 import type { OrganizationDetail, OrgAddress, OrgMember } from '@/features/organizations/types';
+import { useOpenOrganization } from '@/features/organizations/useOpenOrganization';
 import { cn } from '@/lib/utils';
 
 type Modal = 'none' | 'delete' | 'impersonate';
@@ -35,6 +36,7 @@ export default function OrganizationDetailView() {
     const [impersonating, setImpersonating] = useState<OrgMember | null>(null);
     const [impersonationBusy, setImpersonationBusy] = useState(false);
     const [impersonationError, setImpersonationError] = useState<string | null>(null);
+    const { open: openOrganization, openingId, error: openError } = useOpenOrganization();
 
     useEffect(() => {
         let cancelled = false;
@@ -139,6 +141,11 @@ export default function OrganizationDetailView() {
                     </div>
                 </div>
                 <div className="flex items-center gap-2.5 flex-shrink-0">
+                    {/* Support access: the member app, in this organization, under the administrator's own login. */}
+                    <Button className="px-4" disabled={openingId !== null} title={t('organizations.open.hint')} onClick={() => void openOrganization(org.id)}>
+                        <ExternalLink size={16} />
+                        {openingId === null ? t('organizations.open.action') : t('organizations.open.opening')}
+                    </Button>
                     <DropdownMenu items={orgActions} className="w-72 p-1.5">
                         <Button variant="outline" className="px-4">
                             <LayoutGrid size={16} />
@@ -148,6 +155,11 @@ export default function OrganizationDetailView() {
                     </DropdownMenu>
                 </div>
             </div>
+            {openError && (
+                <p role="alert" className="mt-3 text-[13.5px] text-neg-ink">
+                    {openError}
+                </p>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-6 items-start">
                 <div className="flex flex-col gap-5">
