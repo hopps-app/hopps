@@ -33,6 +33,8 @@ function verbandSlugOf(pathname: string): string | undefined {
  * Shown with more than one organization or at least one association.
  *
  * The organizations are the user's memberships and those reached as a manager of their association, which are marked.
+ * A platform administrator who opened an organization through support access gets that one in addition, marked too;
+ * the organizations they could open are not listed.
  * A switch goes through {@link useSwitchOrganization}: it reloads into the organization, so nothing of the previous
  * one can leak into it. An association overview is a page of its own and opens without a switch.
  */
@@ -151,6 +153,7 @@ export function OrganizationSwitcher({
                                     {t('organizationSwitcher.viaAssociation', { name: verbandName(organization.viaVerband) ?? organization.viaVerband })}
                                 </span>
                             )}
+                            {organization.supportAccess && <span className="text-xs text-grey-700">{t('organizationSwitcher.supportAccess')}</span>}
                         </span>
                         {organization.current && <span className="sr-only"> ({t('organizationSwitcher.current')})</span>}
                     </DropdownMenuCheckboxItem>

@@ -208,6 +208,13 @@
                 "option": "Creare una propria organizzazione",
                 "optionText": "Per chi configura hopps per una nuova organizzazione. Viene creata una nuova organizzazione vuota.",
                 "description": "Qui viene creata una nuova organizzazione vuota. Questo account ne diventa il proprietario."
+            },
+            "admin": {
+                "title": "Admin della piattaforma senza organizzazione",
+                "description": "Questo account non appartiene a nessuna organizzazione. Come admin della piattaforma, ogni organizzazione si apre dal portale di amministrazione.",
+                "openPortal": "Al portale di amministrazione",
+                "noPortal": "Nel portale di amministrazione, «Apri organizzazione» nell’elenco delle organizzazioni apre quella desiderata.",
+                "other": "Attendere invece un invito o creare un’organizzazione"
             }
         },
         "registration": {
@@ -1837,5 +1844,13 @@
             "summary_one": "{{count}} ricevuta non è stata caricata. Usa il pulsante qui sotto per riprovare.",
             "summary_other": "{{count}} ricevute non sono state caricate. Usa il pulsante qui sotto per riprovare."
         }
+    },
+    "organizationSwitcher": {
+        "supportAccess": "Accesso di supporto"
+    },
+    "supportAccess": {
+        "title": "Accesso di supporto come admin della piattaforma",
+        "description": "Questo account lavora in «{{organization}}» con tutti i diritti, senza esserne membro. Le modifiche vengono contrassegnate come supporto hopps.",
+        "backToPortal": "Al portale di amministrazione"
     }
 }

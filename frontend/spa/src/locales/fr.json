@@ -208,6 +208,13 @@
                 "option": "Créer sa propre organisation",
                 "optionText": "Pour les personnes qui mettent en place hopps pour une nouvelle organisation. Une nouvelle organisation vide est créée.",
                 "description": "Une nouvelle organisation vide est créée ici. Ce compte en devient le propriétaire."
+            },
+            "admin": {
+                "title": "Admin de la plateforme sans organisation",
+                "description": "Ce compte n’appartient à aucune organisation. En tant qu’admin de la plateforme, toute organisation peut être ouverte depuis le portail d’administration.",
+                "openPortal": "Vers le portail d’administration",
+                "noPortal": "Dans le portail d’administration, « Ouvrir l’organisation » dans la liste des organisations ouvre celle qu’il faut.",
+                "other": "Attendre plutôt une invitation ou créer une organisation"
             }
         },
         "registration": {
@@ -1837,5 +1844,13 @@
             "summary_one": "{{count}} justificatif n'a pas pu être envoyé. Utilise le bouton ci-dessous pour réessayer.",
             "summary_other": "{{count}} justificatifs n'ont pas pu être envoyés. Utilise le bouton ci-dessous pour réessayer."
         }
+    },
+    "organizationSwitcher": {
+        "supportAccess": "Accès support"
+    },
+    "supportAccess": {
+        "title": "Accès support en tant qu’admin de la plateforme",
+        "description": "Ce compte travaille dans « {{organization}} » avec tous les droits, sans en être membre. Les modifications sont marquées comme support hopps.",
+        "backToPortal": "Vers le portail d’administration"
     }
 }
