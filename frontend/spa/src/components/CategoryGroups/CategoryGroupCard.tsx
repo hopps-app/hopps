@@ -47,7 +47,7 @@ const CategoryGroupCard: FC<CategoryGroupCardProps> = ({ group, rootId, onEdit, 
     const bommelIds = group.bommelIds ?? [];
 
     return (
-        <div className="flex flex-col gap-3.5 rounded-[var(--r-card)] border border-[var(--border-soft)] bg-[var(--background-secondary)] px-5 py-[18px]">
+        <div className="flex min-w-0 flex-col gap-3.5 rounded-[var(--r-card)] border border-[var(--border-soft)] bg-[var(--background-secondary)] px-5 py-[18px]">
             <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-[var(--accent-surface)] text-purple-700">
@@ -76,7 +76,11 @@ const CategoryGroupCard: FC<CategoryGroupCardProps> = ({ group, rootId, onEdit, 
                         </div>
                         {/* Who the group comes from, at a glance: an organization below several associations has presets of each */}
                         {rules.verbandName && (
-                            <div className="mt-0.5 truncate text-[12.5px] font-semibold text-purple-700">
+                            <div
+                                className="mt-0.5 truncate text-[12.5px] font-semibold text-purple-700"
+                                // The full name on hover, as a narrow card cuts a long association name short
+                                title={t('categoryGroups.preset.presetBy', { verband: rules.verbandName })}
+                            >
                                 {t('categoryGroups.preset.presetBy', { verband: rules.verbandName })}
                             </div>
                         )}

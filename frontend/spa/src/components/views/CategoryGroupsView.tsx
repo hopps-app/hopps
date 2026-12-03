@@ -138,11 +138,12 @@ function CategoryGroupsView() {
 
                     <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">
                         {groups.map((group) => (
-                            // A grid of one, so the card still fills the row height
+                            // A grid of one, so the card still fills the row height. Its column may shrink below the
+                            // card's longest line (grid-cols-1), or a long name pushes the card over its neighbour.
                             <div
                                 key={group.id}
                                 data-category-group-id={group.id}
-                                className={cn('grid rounded-[var(--r-card)]', highlightedId === group.id && 'animate-filter-hint')}
+                                className={cn('grid grid-cols-1 rounded-[var(--r-card)]', highlightedId === group.id && 'animate-filter-hint')}
                                 onAnimationEnd={() => setHighlightedId(null)}
                             >
                                 <CategoryGroupCard
