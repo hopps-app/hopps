@@ -7,10 +7,12 @@ import Button from '@/components/ui/Button';
 import { formatDate, formatNumber } from '@/features/organizations/format';
 import { fetchVerbaende } from '@/features/verbaende/api';
 import CreateVerbandDialog from '@/features/verbaende/CreateVerbandDialog';
+import { SUB_ASSOCIATIONS_ENABLED } from '@/features/verbaende/features';
 import type { VerbandRow } from '@/features/verbaende/types';
 
 /** Header and rows share one grid so the columns line up. */
-const GRID = 'minmax(0,2.2fr) minmax(0,1.6fr) 0.8fr 0.8fr 0.9fr';
+/** Without sub-associations there is no column for the association above. */
+const GRID = SUB_ASSOCIATIONS_ENABLED ? 'minmax(0,2.2fr) minmax(0,1.6fr) 0.8fr 0.8fr 0.9fr' : 'minmax(0,3fr) 0.8fr 0.8fr 0.9fr';
 
 /**
  * Associations (Verbände): each groups organizations and further associations below it, and its managers act as owners
@@ -45,7 +47,9 @@ export default function VerbaendeView() {
                 <div>
                     <h1 className="text-[27px] font-extrabold text-ink">{t('verbaende.title')}</h1>
                     <p className="text-[14.5px] text-ink-2 mt-[5px]">
-                        {rows === null ? t('verbaende.subtitle') : t('verbaende.count', { count: rows.length, formatted: formatNumber(rows.length) })}
+                        {rows === null
+                            ? t(SUB_ASSOCIATIONS_ENABLED ? 'verbaende.subtitle' : 'verbaende.subtitleFlat')
+                            : t('verbaende.count', { count: rows.length, formatted: formatNumber(rows.length) })}
                     </p>
                 </div>
                 <Button className="px-4" disabled={rows === null} onClick={() => setCreating(true)}>
@@ -75,7 +79,7 @@ export default function VerbaendeView() {
                         style={{ gridTemplateColumns: GRID, gap: 24, background: 'var(--surface-2)', borderBottom: '1px solid var(--line)' }}
                     >
                         <span>{t('verbaende.columns.verband')}</span>
-                        <span>{t('verbaende.columns.parent')}</span>
+                        {SUB_ASSOCIATIONS_ENABLED && <span>{t('verbaende.columns.parent')}</span>}
                         <span>{t('verbaende.columns.organizations')}</span>
                         <span>{t('verbaende.columns.managers')}</span>
                         <span>{t('verbaende.columns.created')}</span>
@@ -91,9 +95,11 @@ export default function VerbaendeView() {
                                 <div className="text-[14px] font-bold text-ink truncate">{row.name}</div>
                                 <div className="text-[12px] text-ink-2 truncate">{row.slug}</div>
                             </div>
-                            <span className="text-[13.5px] text-ink-2 truncate">
-                                {row.parentSlug ? (names.get(row.parentSlug) ?? row.parentSlug) : <span className="text-ink-3">—</span>}
-                            </span>
+                            {SUB_ASSOCIATIONS_ENABLED && (
+                                <span className="text-[13.5px] text-ink-2 truncate">
+                                    {row.parentSlug ? (names.get(row.parentSlug) ?? row.parentSlug) : <span className="text-ink-3">—</span>}
+                                </span>
+                            )}
                             <span className="tnum text-[13.5px] text-ink-2">{formatNumber(row.organizationCount)}</span>
                             <span className="tnum text-[13.5px] text-ink-2">
                                 {/* A sub-association without managers of its own is managed from above; only a top-level one has nobody. */}

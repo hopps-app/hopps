@@ -9,6 +9,7 @@ import AppointManagerDialog from '@/features/verbaende/AppointManagerDialog';
 import AttachOrganizationDialog from '@/features/verbaende/AttachOrganizationDialog';
 import CreateVerbandDialog from '@/features/verbaende/CreateVerbandDialog';
 import DetachOrganizationDialog from '@/features/verbaende/DetachOrganizationDialog';
+import { SUB_ASSOCIATIONS_ENABLED } from '@/features/verbaende/features';
 import type { ManagerStatus, VerbandDetail, VerbandManager, VerbandOrganization, VerbandRow } from '@/features/verbaende/types';
 import { cn } from '@/lib/utils';
 
@@ -120,7 +121,7 @@ export default function VerbandDetailView() {
                     <h1 className="text-[27px] font-extrabold text-ink">{verband.name}</h1>
                     <p className="text-[14px] text-ink-2 mt-1">
                         {verband.slug}
-                        {verband.parent && (
+                        {SUB_ASSOCIATIONS_ENABLED && verband.parent && (
                             <>
                                 {' · '}
                                 {t('verbaende.detail.below')}{' '}
@@ -136,19 +137,27 @@ export default function VerbandDetailView() {
                         )}
                     </p>
                 </div>
-                <div className="flex flex-col items-end gap-1.5">
-                    <Button variant="outline" className="px-4" onClick={openSubAssociation}>
-                        <Plus size={16} />
-                        {t('verbaende.detail.createSub')}
-                    </Button>
-                    {subError && <p className="text-[13px] text-neg-ink">{subError}</p>}
-                </div>
+                {SUB_ASSOCIATIONS_ENABLED && (
+                    <div className="flex flex-col items-end gap-1.5">
+                        <Button variant="outline" className="px-4" onClick={openSubAssociation}>
+                            <Plus size={16} />
+                            {t('verbaende.detail.createSub')}
+                        </Button>
+                        {subError && <p className="text-[13px] text-neg-ink">{subError}</p>}
+                    </div>
+                )}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-6 items-start">
                 <Section
                     title={t('verbaende.managers.title')}
-                    hint={verband.parent ? t('verbaende.managers.hintSub') : t('verbaende.managers.hint')}
+                    hint={
+                        !SUB_ASSOCIATIONS_ENABLED
+                            ? t('verbaende.managers.hintFlat')
+                            : verband.parent
+                              ? t('verbaende.managers.hintSub')
+                              : t('verbaende.managers.hint')
+                    }
                     action={
                         <Button variant="outline" size="sm" className="px-3" onClick={() => setModal({ kind: 'appoint' })}>
                             <UserPlus size={15} />
@@ -225,17 +234,19 @@ export default function VerbandDetailView() {
                         )}
                     </Section>
 
-                    <Section title={t('verbaende.detail.unterverbaende')}>
-                        {verband.unterverbaende.length === 0 ? (
-                            <p className="py-3.5 text-[13.5px] text-ink-2">{t('verbaende.detail.noUnterverbaende')}</p>
-                        ) : (
-                            <div className="flex flex-col gap-2 mt-3">
-                                {verband.unterverbaende.map((u) => (
-                                    <Row key={u.slug} title={u.name} subtitle={u.slug} onClick={() => navigate(`/verbaende/${u.slug}`)} />
-                                ))}
-                            </div>
-                        )}
-                    </Section>
+                    {SUB_ASSOCIATIONS_ENABLED && (
+                        <Section title={t('verbaende.detail.unterverbaende')}>
+                            {verband.unterverbaende.length === 0 ? (
+                                <p className="py-3.5 text-[13.5px] text-ink-2">{t('verbaende.detail.noUnterverbaende')}</p>
+                            ) : (
+                                <div className="flex flex-col gap-2 mt-3">
+                                    {verband.unterverbaende.map((u) => (
+                                        <Row key={u.slug} title={u.name} subtitle={u.slug} onClick={() => navigate(`/verbaende/${u.slug}`)} />
+                                    ))}
+                                </div>
+                            )}
+                        </Section>
+                    )}
                 </div>
             </div>
 

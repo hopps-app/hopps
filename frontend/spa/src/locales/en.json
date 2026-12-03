@@ -2037,6 +2037,7 @@
         "managers": {
             "title": "Managers",
             "description": "Managers of {{name}} act as owners of every organization in it and in its sub-associations.",
+            "descriptionFlat": "Managers of {{name}} act as owners of every organization in it.",
             "appointTitle": "Appoint a manager",
             "appoint": "Appoint",
             "appointed": "{{name}} was appointed.",

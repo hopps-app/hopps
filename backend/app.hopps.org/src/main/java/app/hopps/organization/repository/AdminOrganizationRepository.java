@@ -18,6 +18,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -40,6 +41,34 @@ public class AdminOrganizationRepository implements PanacheRepository<Organizati
 
     @Inject
     EntityManager entityManager;
+
+    private static final String WITHOUT_VERBAND = "from Organization o where o.verband is null"
+            + " and (lower(o.name) like :pattern escape '!' or lower(o.slug) like :pattern escape '!')";
+
+    /**
+     * The first active organizations without an association whose name or slug contains the text, whatever the case,
+     * sorted by name. An empty text matches all of them. The text is taken literally.
+     */
+    public List<Organization> searchWithoutVerband(String text, int limit) {
+        return entityManager
+                .createQuery("select o " + WITHOUT_VERBAND + " order by lower(o.name), o.id", Organization.class)
+                .setParameter("pattern", containsPattern(text))
+                .setMaxResults(limit)
+                .getResultList();
+    }
+
+    /** How many organizations {@link #searchWithoutVerband} matches in all. */
+    public long countWithoutVerband(String text) {
+        return entityManager.createQuery("select count(o) " + WITHOUT_VERBAND, Long.class)
+                .setParameter("pattern", containsPattern(text))
+                .getSingleResult();
+    }
+
+    /** A LIKE pattern for "contains this text", with the wildcards in the text escaped by {@code !}. */
+    private static String containsPattern(String text) {
+        String literal = text == null ? "" : text.strip().toLowerCase(Locale.ROOT);
+        return "%" + literal.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+    }
 
     /**
      * Returns all active (non-soft-deleted) organizations, newest first, each with its association loaded.
