@@ -110,7 +110,7 @@ public class OrganizationMemberService {
         requireAssignable(role, organization);
         requireManageOwnersIfOwnerRole(role, currentUser, organization);
 
-        LOG.info("Adding member {} to organization {}", member.getEmail(), organization.getSlug());
+        LOG.info("Adding a member to organization {}", organization.getSlug());
 
         Member added = accountInvitations.invite(member, new MembershipTarget(organization, role), currentUser);
 
@@ -478,7 +478,7 @@ public class OrganizationMemberService {
         }
 
         persistenceDelegate.removeMembership(member.id, organization);
-        LOG.info("Removed member {} from organization {}", member.getEmail(), organization.getSlug());
+        LOG.info("Removed member {} from organization {}", member.id, organization.getSlug());
     }
 
     /**
