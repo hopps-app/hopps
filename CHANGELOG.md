@@ -1,5 +1,31 @@
 # Changelog
 
+## [3.0.0](https://github.com/hopps-app/hopps/compare/v2.6.0...v3.0.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **member:** hopps needs its own mailer (`QUARKUS_MAILER_*`, see `.env.example`). Notices to existing accounts go out through it; without it every invitation of an existing account ends as `INVITATION_FAILED`.
+
+### Features
+
+* **admin:** "Verein öffnen" in the admin portal ([e642054](https://github.com/hopps-app/hopps/commit/e642054c09dd6f09a0882931e390ce8237201117))
+* **admin:** platform admins act in every organization as support ([2d66be1](https://github.com/hopps-app/hopps/commit/2d66be1cc7ba3e7b80eacae390ed52de33cbdcbc))
+* **bankimport:** Pleo import with receipts as a new account type ([#989](https://github.com/hopps-app/hopps/issues/989)) ([8c30a8d](https://github.com/hopps-app/hopps/commit/8c30a8dd93edef1e1975dcab700315d31f64ff8c))
+* **categories:** category presets for owners and associations ([#994](https://github.com/hopps-app/hopps/issues/994)) ([cce1025](https://github.com/hopps-app/hopps/commit/cce1025cba948cbdb2ebd4321a6f78ff55e49595))
+* **keycloak:** emails from Keycloak in the hopps look ([#995](https://github.com/hopps-app/hopps/issues/995)) ([083fb4e](https://github.com/hopps-app/hopps/commit/083fb4efda918120ac52241db18b766cb71aecd0))
+* **member:** invite existing accounts without revealing them, leave an organization ([#992](https://github.com/hopps-app/hopps/issues/992)) ([e94b1e2](https://github.com/hopps-app/hopps/commit/e94b1e25469a3581ded56af4a95dce002483bf8d))
+* **org:** switch between several organizations, organization in the API path ([#991](https://github.com/hopps-app/hopps/issues/991)) ([9061a89](https://github.com/hopps-app/hopps/commit/9061a892d358dffa18f24df1b8f0424030a570eb))
+* **roles:** roles and permissions ([#961](https://github.com/hopps-app/hopps/issues/961)) ([593b75e](https://github.com/hopps-app/hopps/commit/593b75ec23e95d5b218d3496ad12edbaf90179f8))
+* **spa:** an account without an organization chooses before any form shows ([#997](https://github.com/hopps-app/hopps/issues/997)) ([b12ca3c](https://github.com/hopps-app/hopps/commit/b12ca3cb15fda57f1c82dabe5bc66f53ec3eca46))
+* **spa:** support access banner and entry link for an organization ([f4a6be4](https://github.com/hopps-app/hopps/commit/f4a6be43519a4bde55ae2f6022fe7bfb71ac95d9))
+* **verband:** associations with managers who administer every organization below ([#993](https://github.com/hopps-app/hopps/issues/993)) ([70be972](https://github.com/hopps-app/hopps/commit/70be9729cee489949257f2848507c103542513bb))
+
+
+### Bug Fixes
+
+* **dashboard:** first-steps strip readable in the dark theme ([#996](https://github.com/hopps-app/hopps/issues/996)) ([5fe98c8](https://github.com/hopps-app/hopps/commit/5fe98c86769c3a6bb203143451250ead8d2592b5))
+
 ## [2.6.0](https://github.com/hopps-app/hopps/compare/v2.5.1...v2.6.0) (2026-11-23)
 
 
