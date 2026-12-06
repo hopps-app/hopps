@@ -88,6 +88,11 @@ function App() {
             // 403 NO_ORGANIZATION_ACCESS: the account can log in but is not a member of any organization (older
             // backends said 404). Any other failure lands on the same screen for now, so the two are not told apart.
             console.error('Failed to load organization:', error);
+            // A setup reserved for the configured owner account: the instance facts were loaded before the login, ask
+            // again now that the backend can tell whether this account is the owner.
+            if (useStore.getState().instance?.setupRestricted) {
+                useStore.getState().setInstance(await fetchInstanceInfo());
+            }
             useStore.getState().setOrganizationError(true);
         }
     };
@@ -130,10 +135,10 @@ function App() {
     }, [setIsInitialized]);
 
     // Logged in, but no organization: on the hosted SaaS they create their own organization. A single-tenant
-    // installation lets them do so only as the initial setup; once its organization exists, the person has to be
-    // invited by an administrator.
+    // installation lets them do so only as the initial setup, and only the configured owner account if there is one;
+    // once its organization exists, the person has to be invited by an administrator.
     if (isInitialized && isAuthenticated && organizationError) {
-        return instance?.tenancy === 'single' && !instance.setupRequired ? <NoAccessView /> : <OrganizationErrorView />;
+        return instance?.tenancy === 'single' && !instance.setupAllowed ? <NoAccessView /> : <OrganizationErrorView />;
     }
 
     return isInitialized ? (

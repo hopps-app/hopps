@@ -107,7 +107,7 @@ describe('OrganizationDetailsSettingsView – roles', () => {
     ] as Awaited<ReturnType<typeof apiService.orgService.members>>;
 
     it('offers no edit for an active member while there can be several organizations', async () => {
-        useStore.setState({ instance: { tenancy: 'multi', setupRequired: false, organizationName: null } });
+        useStore.setState({ instance: { tenancy: 'multi', setupRequired: false, organizationName: null, setupRestricted: false, setupAllowed: false } });
         vi.mocked(apiService.orgService.members).mockResolvedValueOnce(ACTIVE_AND_INVITED);
         renderWithProviders(<OrganizationDetailsSettingsView />);
 
@@ -116,7 +116,9 @@ describe('OrganizationDetailsSettingsView – roles', () => {
     });
 
     it('lets the admin edit an active member with a single organization', async () => {
-        useStore.setState({ instance: { tenancy: 'single', setupRequired: false, organizationName: 'Test e.V.' } });
+        useStore.setState({
+            instance: { tenancy: 'single', setupRequired: false, organizationName: 'Test e.V.', setupRestricted: false, setupAllowed: false },
+        });
         vi.mocked(apiService.orgService.members).mockResolvedValueOnce(ACTIVE_AND_INVITED);
         renderWithProviders(<OrganizationDetailsSettingsView />);
 

@@ -13,7 +13,7 @@ describe('NoAccessView', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         useStore.setState({
-            instance: { tenancy: 'single', setupRequired: false, organizationName: 'Musterverein e.V.' },
+            instance: { tenancy: 'single', setupRequired: false, organizationName: 'Musterverein e.V.', setupRestricted: false, setupAllowed: false },
             user: { id: 'u1', name: 'Kim Rakete', email: 'kim@example.test' },
         });
     });
@@ -32,7 +32,7 @@ describe('NoAccessView', () => {
     });
 
     it('falls back to a generic message while the organization name is unknown', () => {
-        useStore.setState({ instance: { tenancy: 'single', setupRequired: false, organizationName: null } });
+        useStore.setState({ instance: { tenancy: 'single', setupRequired: false, organizationName: null, setupRestricted: false, setupAllowed: false } });
         renderWithProviders(<NoAccessView />);
 
         expect(screen.getByText('Your account is not a member of this organization yet.')).toBeInTheDocument();

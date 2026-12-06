@@ -20,13 +20,13 @@ vi.mock('@/services/instance/instanceService', () => ({
     fetchInstanceInfo: vi.fn(),
 }));
 
-const SET_UP = { tenancy: 'single' as const, setupRequired: false, organizationName: 'Eigener Verein' };
+const SET_UP = { tenancy: 'single' as const, setupRequired: false, organizationName: 'Eigener Verein', setupRestricted: false, setupAllowed: false };
 
 describe('OrganizationErrorView on a single-tenant installation during the initial setup', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         useStore.setState({
-            instance: { tenancy: 'single', setupRequired: true, organizationName: null },
+            instance: { tenancy: 'single', setupRequired: true, organizationName: null, setupRestricted: false, setupAllowed: true },
             organization: null,
             organizationError: true,
         });
@@ -68,7 +68,7 @@ describe('OrganizationErrorView for an account without an organization', () => {
         vi.clearAllMocks();
         vi.stubGlobal('location', { ...window.location, reload });
         useStore.setState({
-            instance: { tenancy: 'multi', setupRequired: false, organizationName: null },
+            instance: { tenancy: 'multi', setupRequired: false, organizationName: null, setupRestricted: false, setupAllowed: false },
             organization: null,
             organizationError: true,
             user: { email: 'kim@example.test' } as never,
@@ -158,7 +158,7 @@ describe('OrganizationErrorView for a platform admin without an organization', (
     beforeEach(() => {
         vi.clearAllMocks();
         useStore.setState({
-            instance: { tenancy: 'multi', setupRequired: false, organizationName: null },
+            instance: { tenancy: 'multi', setupRequired: false, organizationName: null, setupRestricted: false, setupAllowed: false },
             organization: null,
             organizationError: true,
             user: { email: 'petra@example.test' } as never,
@@ -205,7 +205,7 @@ describe('OrganizationErrorView for a platform admin without an organization', (
     });
 
     it('knows no platform admins on a single-tenant installation', () => {
-        useStore.setState({ instance: { tenancy: 'single', setupRequired: true, organizationName: null } });
+        useStore.setState({ instance: { tenancy: 'single', setupRequired: true, organizationName: null, setupRestricted: false, setupAllowed: true } });
         renderWithProviders(<OrganizationErrorView />);
 
         expect(screen.getByRole('heading', { name: 'Initial setup' })).toBeInTheDocument();

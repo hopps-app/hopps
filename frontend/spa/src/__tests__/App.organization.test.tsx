@@ -177,13 +177,34 @@ describe('App – loading the organization', () => {
         });
 
         it('does not ask for associations on a single-tenant installation', async () => {
-            vi.mocked(fetchInstanceInfo).mockResolvedValueOnce({ tenancy: 'single', setupRequired: false, organizationName: 'Test e.V.' });
+            vi.mocked(fetchInstanceInfo).mockResolvedValueOnce({
+                tenancy: 'single',
+                setupRequired: false,
+                organizationName: 'Test e.V.',
+                setupRestricted: false,
+                setupAllowed: false,
+            });
             vi.mocked(apiService.orgService.myGET).mockRejectedValue(forbidden('NO_ORGANIZATION_ACCESS'));
 
             render(<App />);
 
             await waitFor(() => expect(useStore.getState().isInitialized).toBe(true));
             expect(apiService.orgService.getMyVerbaende).not.toHaveBeenCalled();
+            expect(useStore.getState().organizationError).toBe(true);
+        });
+
+        it('asks again after the login whether this account may do a setup reserved for the configured owner', async () => {
+            const restricted = { tenancy: 'single' as const, setupRequired: true, organizationName: null, setupRestricted: true };
+            vi.mocked(fetchInstanceInfo)
+                .mockResolvedValueOnce({ ...restricted, setupAllowed: false })
+                .mockResolvedValueOnce({ ...restricted, setupAllowed: true });
+            vi.mocked(apiService.orgService.myGET).mockRejectedValue(forbidden('NO_ORGANIZATION_ACCESS'));
+
+            render(<App />);
+
+            await waitFor(() => expect(useStore.getState().isInitialized).toBe(true));
+            expect(fetchInstanceInfo).toHaveBeenCalledTimes(2);
+            expect(useStore.getState().instance?.setupAllowed).toBe(true);
             expect(useStore.getState().organizationError).toBe(true);
         });
 

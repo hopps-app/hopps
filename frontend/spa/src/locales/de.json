@@ -253,6 +253,7 @@
         "login": "Anmelden",
         "setup": "Ersteinrichtung starten",
         "setupSubtitle": "Diese Installation ist noch nicht eingerichtet. Zuerst den Verein und das erste Administrator-Konto anlegen oder mit einem bestehenden Konto anmelden und den Verein dort anlegen.",
+        "setupOwnerSubtitle": "Diese Installation ist noch nicht eingerichtet. Die Einrichtung ist einem festgelegten Konto vorbehalten: mit diesem Konto anmelden und den Verein anlegen.",
         "singleTenantSubtitle": "Buchhaltung von {{organization}}. Anmeldung mit dem eigenen Konto."
     },
     "invoiceUpload": {
