@@ -13,10 +13,18 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  *            multi-tenant mode.
  * @param organizationName
  *            the name of the one organization of a single-tenant installation, once it exists; null otherwise
+ * @param setupRestricted
+ *            true while the pending setup is reserved for the owner account configured by the operator; the anonymous
+ *            sign-up is closed then. The address itself is not disclosed.
+ * @param setupAllowed
+ *            whether the caller may do the pending setup: false for an anonymous caller when the setup is restricted,
+ *            and for a logged-in caller whose email is not the configured one. False once the setup is done.
  */
 @Schema(name = "InstanceInfo", description = "Public facts about this installation, available without logging in")
 public record InstanceInfo(
         @Schema(description = "Whether this installation serves one organization (single) or many (multi)", examples = "single") TenancyConfig.Mode tenancy,
         @Schema(description = "True while a single-tenant installation still has to be set up, i.e. no organization exists yet", examples = "false") boolean setupRequired,
-        @Schema(description = "Name of the organization of a single-tenant installation, once set up", examples = "Musterverein e.V.", nullable = true) String organizationName) {
+        @Schema(description = "Name of the organization of a single-tenant installation, once set up", examples = "Musterverein e.V.", nullable = true) String organizationName,
+        @Schema(description = "True while the pending setup of a single-tenant installation is reserved for the owner account configured by the operator (HOPPS_SETUP_OWNER_EMAIL); the anonymous sign-up is closed then", examples = "false") boolean setupRestricted,
+        @Schema(description = "Whether the caller may do the pending setup now; a logged-in caller only if their email is the configured owner's when the setup is restricted", examples = "false") boolean setupAllowed) {
 }

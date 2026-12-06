@@ -81,13 +81,14 @@ public class OrganizationCreationService {
      * @throws jakarta.ws.rs.WebApplicationException
      *             if the identity provider account cannot be created
      * @throws jakarta.ws.rs.ForbiddenException
-     *             if the single-tenant installation already has its organization
+     *             if the single-tenant installation already has its organization, or its setup is reserved for the
+     *             configured owner account
      */
     public void createOrganization(Organization organization, Member owner, String newPassword) {
         LOG.info("Starting organization creation: slug={}", organization.getSlug());
 
         // Step 0: On a single-tenant installation, sign-up is only the one-time initial setup
-        tenancyService.assertSignUpAllowed();
+        tenancyService.assertAnonymousSignUpAllowed();
 
         // Step 1: Validate constraints using Jakarta Bean Validation
         LOG.debug("Validating constraints for organization and owner");
@@ -122,12 +123,13 @@ public class OrganizationCreationService {
      * @throws jakarta.ws.rs.ForbiddenException
      *             (403, {@code SETUP_COMPLETE}) on a single-tenant installation that already has its organization.
      *             Until then this is the initial setup for an account the identity provider already knows; afterwards
-     *             access is granted by invitation only
+     *             access is granted by invitation only. 403 {@code SETUP_NOT_ALLOWED} when the setup is reserved for an
+     *             owner account with a different email
      */
     @Transactional
     public Organization createOrganizationForCurrentUser(Organization organization, String keycloakId, String email,
             String firstName, String lastName) {
-        tenancyService.assertSignUpAllowed();
+        tenancyService.assertSignUpAllowedFor(email);
 
         if (keycloakId == null || keycloakId.isBlank()) {
             throw new ClientErrorException("Missing user identity", Response.Status.UNAUTHORIZED);
