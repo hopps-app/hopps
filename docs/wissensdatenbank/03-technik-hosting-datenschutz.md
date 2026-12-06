@@ -37,7 +37,9 @@ Hetzner/DigitalOcean-Infrastruktur nicht Richtung Azure.
 - **Single-Tenant-Modus** (`HOPPS_TENANCY_MODE=single`): eine Organisation, Ersteinrichtung,
   danach nur Zugang per Einladung – ✅. Die Ersteinrichtung geht auch mit einem bestehenden Konto
   (z. B. aus einem vorhandenen Authentik): anmelden, dann den Verein anlegen – ✅ ab dem nächsten
-  Release (Stand 2026-11-05).
+  Release (Stand 2026-11-05). Optional lässt sich die Ersteinrichtung einem festgelegten Konto
+  vorbehalten (`HOPPS_SETUP_OWNER_EMAIL`): nur dieses Konto kann nach der Anmeldung den Verein
+  anlegen, die öffentliche Registrierung ist dann geschlossen – ✅ ab dem nächsten Release (Stand 2026-12-05).
 - Für KI-Auslesung sind **eigene** Azure-Zugänge nötig (Document Intelligence + Azure OpenAI); ohne KI nutzbar
   (Analyse deaktivieren). ❓ `az-document-ai` startet derzeit nicht ohne Azure-Credentials.
 - Externer Identity-Provider (OIDC) per `.env`: `infrastructure/hopps-app/EXTERNAL-IDP.md`.

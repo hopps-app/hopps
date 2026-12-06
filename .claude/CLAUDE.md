@@ -70,7 +70,7 @@ Hopps ist eine cloud-basierte Open-Source Buchhaltungssoftware mit KI für gemei
 
 **Features:**
 - Keycloak User Provisioning
-- Tenancy-Modus (`hopps.tenancy.mode` / `HOPPS_TENANCY_MODE`, Package `shared/tenancy`): `multi` (SaaS, Default) oder `single` (Self-Hosting, genau eine Organisation: einmalige Ersteinrichtung über `POST /organization`, danach `403 SETUP_COMPLETE`; `POST /organization/my` → `403 SINGLE_TENANT`; `/admin/*` → `404`). Öffentlicher Endpoint `GET /instance` liefert Modus, `setupRequired` und Org-Name an das SPA. Eingeloggte Konten ohne Mitgliedschaft bekommen `403 NO_ORGANIZATION_ACCESS` (früher 404).
+- Tenancy-Modus (`hopps.tenancy.mode` / `HOPPS_TENANCY_MODE`, Package `shared/tenancy`): `multi` (SaaS, Default) oder `single` (Self-Hosting, genau eine Organisation: einmalige Ersteinrichtung über `POST /organization`, danach `403 SETUP_COMPLETE`; `POST /organization/my` → `403 SINGLE_TENANT`; `/admin/*` → `404`). Optional `HOPPS_SETUP_OWNER_EMAIL` (`hopps.setup.owner-email`, nur `single`, sonst Startabbruch): nur dieses bereits beim IdP existierende Konto darf die Ersteinrichtung über `POST /organization/my` machen, anonymes `POST /organization` und andere Konten → `403 SETUP_NOT_ALLOWED`. Öffentlicher Endpoint `GET /instance` liefert Modus, `setupRequired`, `setupRestricted`, `setupAllowed` (für den angemeldeten Aufrufer) und Org-Name an das SPA. Eingeloggte Konten ohne Mitgliedschaft bekommen `403 NO_ORGANIZATION_ACCESS` (früher 404).
 - Dokumentenspeicherung über `FileStorage` (`shared/infrastructure/storage`), wahlweise S3 oder lokales Verzeichnis
 - Bank-CSV-Import mit konfigurierbaren Schemata und Transaktions-Matching
 - WebSocket-Live-Benachrichtigungen
