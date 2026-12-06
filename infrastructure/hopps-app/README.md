@@ -251,6 +251,14 @@ with `HOPPS_TENANCY_MODE=single` by default. Compared to the hosted SaaS
   the organization exists the setup is closed for good: the start page only
   shows the login, `/register` redirects home, and the API answers `403`
   (`SETUP_COMPLETE`) to further sign-ups.
+- **Setup reserved for one account (optional).** Set `HOPPS_SETUP_OWNER_EMAIL`
+  to the email of the account that should create the association. The account
+  has to exist at the identity provider already.
+  The start page then shows only the login, the public sign-up is closed, and
+  only that account gets the setup after logging in; everyone else sees *No
+  access* (the API answers `403`, `SETUP_NOT_ALLOWED`). Left empty, anyone may
+  do the setup as described above. The org service refuses to start with the
+  variable set outside single-tenant mode.
 - **Access by invitation only.** Someone who can log in - through a password
   account or an [external identity provider](#identity-provider) -
   but is not a member of the organization sees *No access* with a logout

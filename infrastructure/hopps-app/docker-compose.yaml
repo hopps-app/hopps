@@ -69,6 +69,7 @@ services:
 
       # -- tenancy: one association per installation (see .env.example)
       HOPPS_TENANCY_MODE: ${HOPPS_TENANCY_MODE:-single}
+      HOPPS_SETUP_OWNER_EMAIL: ${HOPPS_SETUP_OWNER_EMAIL:-}
       # -- spam protection for sign-up and initial setup (see .env.example)
       HOPPS_ALTCHA_HMAC_SECRET: ${HOPPS_ALTCHA_HMAC_SECRET:-}
 
