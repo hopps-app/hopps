@@ -64,6 +64,8 @@ describe('OrganizationSwitcher', () => {
     });
 
     it('names a single organization and leads to its details', async () => {
+        // The router reads the real location; the stub of beforeEach would freeze it.
+        vi.unstubAllGlobals();
         vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
             organizations({ slug: 'gruenes-herz-ev', name: 'Grünes Herz e.V.', current: true })
         );
@@ -81,11 +83,13 @@ describe('OrganizationSwitcher', () => {
 
         await userEvent.click(link);
 
-        expect(screen.getByTestId('path')).toHaveTextContent('/admin/ngo-details');
+        await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/admin/ngo-details'));
         expect(onNavigated).toHaveBeenCalledTimes(1);
     });
 
     it('leads to the organization details from the menu as well', async () => {
+        // The router reads the real location; the stub of beforeEach would freeze it.
+        vi.unstubAllGlobals();
         vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(TWO_ORGANIZATIONS);
         renderWithProviders(
             <>
@@ -97,8 +101,8 @@ describe('OrganizationSwitcher', () => {
         await userEvent.click(await screen.findByRole('button', { name: /switch organization/i }));
         await userEvent.click(await screen.findByRole('menuitem', { name: /organization details/i }));
 
-        expect(screen.getByTestId('path')).toHaveTextContent('/admin/ngo-details');
-        expect(assign).not.toHaveBeenCalled();
+        await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/admin/ngo-details'));
+        expect(apiService.orgService.setMyCurrentOrganization).not.toHaveBeenCalled();
     });
 
     it('marks an organization opened through support access', async () => {
