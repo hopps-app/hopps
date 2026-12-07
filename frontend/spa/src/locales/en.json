@@ -253,6 +253,7 @@
         "login": "Login",
         "setup": "Start initial setup",
         "setupSubtitle": "This installation has not been set up yet. Create your association and the first administrator account, or sign in with an existing account and create the association from there.",
+        "setupOwnerSubtitle": "This installation has not been set up yet. The setup is reserved for a designated account: sign in with it and create the association.",
         "singleTenantSubtitle": "Accounting for {{organization}}. Sign in with your account."
     },
     "invoiceUpload": {

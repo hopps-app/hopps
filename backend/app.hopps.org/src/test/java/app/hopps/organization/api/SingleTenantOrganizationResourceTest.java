@@ -122,7 +122,9 @@ class SingleTenantOrganizationResourceTest {
                 .statusCode(200)
                 .body("tenancy", is("SINGLE"))
                 .body("setupRequired", is(true))
-                .body("organizationName", nullValue());
+                .body("organizationName", nullValue())
+                .body("setupRestricted", is(false))
+                .body("setupAllowed", is(true));
 
         setUpOrganization();
 

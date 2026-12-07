@@ -156,6 +156,10 @@ org:
   # association per installation: one-time initial setup, access by invitation
   # only, /admin switched off). Sets HOPPS_TENANCY_MODE on the org container.
   tenancyMode: multi
+  # Single mode only: email of the account that alone may do the initial setup
+  # (it must already exist at the identity provider). Empty: anyone may. Sets
+  # HOPPS_SETUP_OWNER_EMAIL on the org container.
+  setupOwnerEmail: ""
 
   # Where uploaded files (receipts, organization logos, bank import files) are stored.
   storage:

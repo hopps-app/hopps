@@ -317,7 +317,9 @@ describe('OrganizationSwitcher', () => {
         });
 
         it('does not ask for associations on a single-tenant installation', async () => {
-            useStore.setState({ instance: { tenancy: 'single', setupRequired: false, organizationName: 'Test e.V.' } });
+            useStore.setState({
+                instance: { tenancy: 'single', setupRequired: false, organizationName: 'Test e.V.', setupRestricted: false, setupAllowed: false },
+            });
             vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(TWO_ORGANIZATIONS);
             renderWithProviders(<OrganizationSwitcher collapsed={false} />);
 

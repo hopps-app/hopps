@@ -13,13 +13,14 @@ function Header() {
     const navigate = useNavigate();
     const location = useLocation();
     const { isAuthenticated } = useStore();
-    const { tenancy, setupRequired } = useInstance();
+    const { tenancy, setupRequired, setupRestricted } = useInstance();
 
     // On the registration page the auth buttons are redundant — the page itself is
     // the register action, and a "log in instead" link sits below the form.
     const isRegisterPage = location.pathname === '/register';
-    // A single-tenant installation has no sign-up, only the one-time initial setup.
-    const showRegister = tenancy !== 'single' || setupRequired;
+    // A single-tenant installation has no sign-up, only the one-time initial setup, unless that is reserved for the
+    // configured owner account, who does it after logging in.
+    const showRegister = tenancy !== 'single' || (setupRequired && !setupRestricted);
     const registerLabel = tenancy === 'single' ? t('home.setup') : t('header.register');
 
     const onClickLogin = () => {

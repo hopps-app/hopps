@@ -60,7 +60,7 @@ describe('Header', () => {
     });
 
     test('replaces the register button with the initial setup while a single-tenant installation is not set up', () => {
-        useStore.setState({ instance: { tenancy: 'single', setupRequired: true, organizationName: null } });
+        useStore.setState({ instance: { tenancy: 'single', setupRequired: true, organizationName: null, setupRestricted: false, setupAllowed: true } });
         render(
             <BrowserRouter>
                 <Header />
@@ -73,7 +73,9 @@ describe('Header', () => {
     });
 
     test('shows only the login once a single-tenant installation is set up', () => {
-        useStore.setState({ instance: { tenancy: 'single', setupRequired: false, organizationName: 'Musterverein e.V.' } });
+        useStore.setState({
+            instance: { tenancy: 'single', setupRequired: false, organizationName: 'Musterverein e.V.', setupRestricted: false, setupAllowed: false },
+        });
         render(
             <BrowserRouter>
                 <Header />
@@ -82,6 +84,18 @@ describe('Header', () => {
 
         expect(screen.getByText('Login')).toBeInTheDocument();
         expect(screen.queryByText('Register')).not.toBeInTheDocument();
+        expect(screen.queryByText('Start initial setup')).not.toBeInTheDocument();
+    });
+
+    test('shows only the login while the setup is reserved for the configured owner account', () => {
+        useStore.setState({ instance: { tenancy: 'single', setupRequired: true, organizationName: null, setupRestricted: true, setupAllowed: false } });
+        render(
+            <BrowserRouter>
+                <Header />
+            </BrowserRouter>
+        );
+
+        expect(screen.getByText('Login')).toBeInTheDocument();
         expect(screen.queryByText('Start initial setup')).not.toBeInTheDocument();
     });
 });

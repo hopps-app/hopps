@@ -52,7 +52,7 @@ describe('OrganizationRegistrationForm spam check', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        useStore.setState({ instance: { tenancy: 'multi', setupRequired: false, organizationName: null } });
+        useStore.setState({ instance: { tenancy: 'multi', setupRequired: false, organizationName: null, setupRestricted: false, setupAllowed: false } });
     });
 
     it('sends the solved challenge along with the registration', async () => {

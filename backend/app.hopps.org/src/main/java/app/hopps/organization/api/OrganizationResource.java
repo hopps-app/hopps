@@ -289,11 +289,11 @@ public class OrganizationResource {
     @Authenticated
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Create my organization", description = "Creates a new organization and links it to the already-authenticated user (found or created by their Keycloak id) — without provisioning a new Keycloak user. The organization becomes the user's current one; users who belong to other organizations already may create further ones. On a single-tenant installation this is the initial setup for an existing account, allowed only while no organization exists (afterwards 403, code SETUP_COMPLETE).")
+    @Operation(summary = "Create my organization", description = "Creates a new organization and links it to the already-authenticated user (found or created by their Keycloak id) — without provisioning a new Keycloak user. The organization becomes the user's current one; users who belong to other organizations already may create further ones. On a single-tenant installation this is the initial setup for an existing account, allowed only while no organization exists (afterwards 403, code SETUP_COMPLETE). When the operator reserved the setup for an owner account (HOPPS_SETUP_OWNER_EMAIL), only the account with that email may do it; anyone else gets 403, code SETUP_NOT_ALLOWED.")
     @APIResponse(responseCode = "201", description = "Organization created and linked to the current user", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Organization.class)))
     @APIResponse(responseCode = "400", description = "Validation of fields failed")
     @APIResponse(responseCode = "401", description = "User not logged in")
-    @APIResponse(responseCode = "403", description = "Single-tenant installation that already has its organization (code SETUP_COMPLETE)")
+    @APIResponse(responseCode = "403", description = "Single-tenant installation that already has its organization (code SETUP_COMPLETE), or whose setup is reserved for an owner account with a different email (code SETUP_NOT_ALLOWED)")
     @APIResponse(responseCode = "409", description = "Slug already exists")
     public Response createMyOrganization(OrganizationInput input) {
         requireSupportedCountry(input.country());
@@ -373,12 +373,12 @@ public class OrganizationResource {
     @PermitAll
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Create a new organization", description = "Registers a new organization together with its owner account. The request needs a solved ALTCHA challenge (see GET /public/altcha/challenge) in `altcha`; it is checked before anything else, so an unsolved request learns nothing about existing emails or slugs. On a single-tenant installation this is the one-time initial setup: it works while no organization exists and answers 403 (code SETUP_COMPLETE) afterwards.")
+    @Operation(summary = "Create a new organization", description = "Registers a new organization together with its owner account. The request needs a solved ALTCHA challenge (see GET /public/altcha/challenge) in `altcha`; it is checked before anything else, so an unsolved request learns nothing about existing emails or slugs. On a single-tenant installation this is the one-time initial setup: it works while no organization exists and answers 403 (code SETUP_COMPLETE) afterwards. When the operator reserved the setup for an owner account (HOPPS_SETUP_OWNER_EMAIL), this sign-up is closed (403, code SETUP_NOT_ALLOWED) and the owner does the setup with POST /organization/my after logging in.")
     @APIResponse(responseCode = "201", description = "Organization created successfully", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Organization.class)))
     @APIResponse(responseCode = "400", description = "Validation of fields failed, or the ALTCHA challenge is missing, invalid, expired or already used (code "
             + AltchaFailedException.CODE
             + ")", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ValidationResult.class)))
-    @APIResponse(responseCode = "403", description = "Single-tenant installation that is already set up (code SETUP_COMPLETE)")
+    @APIResponse(responseCode = "403", description = "Single-tenant installation that is already set up (code SETUP_COMPLETE), or whose setup is reserved for a configured owner account (code SETUP_NOT_ALLOWED)")
     @APIResponse(responseCode = "409", description = "Email or slug already exists", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public Response create(NewOrganizationInput input) {
         altchaService.requireSolved(input.altcha());

@@ -6231,7 +6231,7 @@ export class Client {
             });
         } else if (status === 403) {
             return response.text().then((_responseText) => {
-            return throwException("Single-tenant installation that is already set up (code SETUP_COMPLETE)", status, _responseText, _headers);
+            return throwException("Single-tenant installation that is already set up (code SETUP_COMPLETE), or whose setup is reserved for a configured owner account (code SETUP_NOT_ALLOWED)", status, _responseText, _headers);
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
@@ -6400,7 +6400,7 @@ export class Client {
             });
         } else if (status === 403) {
             return response.text().then((_responseText) => {
-            return throwException("Single-tenant installation that already has its organization (code SETUP_COMPLETE)", status, _responseText, _headers);
+            return throwException("Single-tenant installation that already has its organization (code SETUP_COMPLETE), or whose setup is reserved for an owner account with a different email (code SETUP_NOT_ALLOWED)", status, _responseText, _headers);
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
@@ -14726,6 +14726,10 @@ export class InstanceInfo implements IInstanceInfo {
     setupRequired?: boolean;
     /** Name of the organization of a single-tenant installation, once set up */
     organizationName?: string | undefined;
+    /** True while the pending setup of a single-tenant installation is reserved for the owner account configured by the operator (HOPPS_SETUP_OWNER_EMAIL); the anonymous sign-up is closed then */
+    setupRestricted?: boolean;
+    /** Whether the caller may do the pending setup now; a logged-in caller only if their email is the configured owner's when the setup is restricted */
+    setupAllowed?: boolean;
 
     [key: string]: any;
 
@@ -14747,6 +14751,8 @@ export class InstanceInfo implements IInstanceInfo {
             this.tenancy = _data["tenancy"];
             this.setupRequired = _data["setupRequired"];
             this.organizationName = _data["organizationName"];
+            this.setupRestricted = _data["setupRestricted"];
+            this.setupAllowed = _data["setupAllowed"];
         }
     }
 
@@ -14766,6 +14772,8 @@ export class InstanceInfo implements IInstanceInfo {
         data["tenancy"] = this.tenancy;
         data["setupRequired"] = this.setupRequired;
         data["organizationName"] = this.organizationName;
+        data["setupRestricted"] = this.setupRestricted;
+        data["setupAllowed"] = this.setupAllowed;
         return data;
     }
 
@@ -14785,6 +14793,10 @@ export interface IInstanceInfo {
     setupRequired?: boolean;
     /** Name of the organization of a single-tenant installation, once set up */
     organizationName?: string | undefined;
+    /** True while the pending setup of a single-tenant installation is reserved for the owner account configured by the operator (HOPPS_SETUP_OWNER_EMAIL); the anonymous sign-up is closed then */
+    setupRestricted?: boolean;
+    /** Whether the caller may do the pending setup now; a logged-in caller only if their email is the configured owner's when the setup is restricted */
+    setupAllowed?: boolean;
 
     [key: string]: any;
 }
