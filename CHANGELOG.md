@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.0](https://github.com/hopps-app/hopps/compare/v3.0.0...v3.1.0) (2026-12-07)
+
+
+### Features
+
+* **tenancy:** reserve the initial setup for a configured owner email ([#1003](https://github.com/hopps-app/hopps/issues/1003)) ([2721018](https://github.com/hopps-app/hopps/commit/2721018bf198c15dae501472cd42463c9889ffae))
+
 ## [3.0.0](https://github.com/hopps-app/hopps/compare/v2.6.0...v3.0.0) (2026-12-04)
 
 
