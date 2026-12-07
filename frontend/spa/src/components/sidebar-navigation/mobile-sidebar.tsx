@@ -6,6 +6,7 @@ import { useLocation } from 'react-router-dom';
 import { SetupNavItem } from './setup-nav-item';
 import { menuConfig, userMenuConfig } from './shared/menu-config';
 import { MenuBadge } from './shared/MenuBadge';
+import { SidebarLegalLinks } from './shared/SidebarLegalLinks';
 import type { MenuItem } from './shared/types';
 import { useMenuBadges } from './shared/use-menu-badges';
 
@@ -111,6 +112,7 @@ const MobileSidebar: React.FC = () => {
                             <Icon icon="Exit" size={18} />
                             <span className="flex-1 text-left">{t('header.logout')}</span>
                         </button>
+                        <SidebarLegalLinks onNavigated={() => setIsOpen(false)} />
                     </div>
                 </div>
 
