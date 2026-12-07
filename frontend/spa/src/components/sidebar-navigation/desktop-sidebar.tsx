@@ -66,9 +66,7 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
         return location.pathname === cleanPath || location.pathname.startsWith(cleanPath + '/');
     };
 
-    const organizationItems = associationOnly ? [] : menuConfig;
-    const mainItems = organizationItems.filter((item) => !item.isAdmin);
-    const adminItems = organizationItems.filter((item) => item.isAdmin);
+    const mainItems = associationOnly ? [] : menuConfig;
 
     const renderNavItem = (item: MenuItem) => {
         const active = isItemActive(item.path);
@@ -149,8 +147,6 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
                 <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-1">{mainItems.map(renderNavItem)}</nav>
 
                 <div className="flex-shrink-0 px-2 pb-3 space-y-1">
-                    {adminItems.map(renderNavItem)}
-
                     <div className="border-t border-separator my-2" />
 
                     {/* User profile */}
