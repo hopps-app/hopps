@@ -2,6 +2,7 @@ import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import { CheckIcon, ChevronRightIcon, DotFilledIcon } from '@radix-ui/react-icons';
 import * as React from 'react';
 
+import { lastInputWasPointer } from '@/lib/input-modality';
 import { cn } from '@/lib/utils';
 
 const BaseDropdownMenu = DropdownMenuPrimitive.Root;
@@ -56,11 +57,17 @@ DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayNam
 const DropdownMenuContent = React.forwardRef<
     React.ElementRef<typeof DropdownMenuPrimitive.Content>,
     React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 4, ...props }, ref) => (
+>(({ className, sideOffset = 4, onCloseAutoFocus, ...props }, ref) => (
     <DropdownMenuPrimitive.Portal>
         <DropdownMenuPrimitive.Content
             ref={ref}
             sideOffset={sideOffset}
+            onCloseAutoFocus={(event) => {
+                onCloseAutoFocus?.(event);
+                // Closed with the mouse or by touch: the focus does not go back to the trigger, where the browser would draw the
+                // keyboard focus ring. Closed with the keyboard, it does.
+                if (lastInputWasPointer()) event.preventDefault();
+            }}
             className={cn(
                 // `border` alone resolves to currentColor because the `border` token is an invalid hsl(#hex),
                 // which paints the panel outline near-black — pin it to the hairline colour, as BaseSelect does.
