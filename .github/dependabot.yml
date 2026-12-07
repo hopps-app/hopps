@@ -19,6 +19,12 @@ updates:
       npm-dependencies:
         patterns:
           - "*"
+    ignore:
+      # typescript-eslint (spa, admin) supports only TypeScript ">=4.8.4 <6.1.0".
+      # Remove this rule once its peerDependency allows newer TypeScript
+      # (check: npm view typescript-eslint peerDependencies.typescript).
+      - dependency-name: "typescript"
+        versions: [">=6.1.0"]
 
   # Helm chart dependencies
   - package-ecosystem: "helm"
