@@ -77,6 +77,21 @@
             <groupId>com.azure</groupId>
             <artifactId>azure-ai-documentintelligence</artifactId>
             <version>1.1.1</version>
+            <exclusions>
+                <!-- azure-core-http-netty pulls Netty 4.2 (HTTP/3, QUIC) onto a classpath where the Quarkus BOM
+                     pins Netty 4.1. The mix crashes TLS setup (NoSuchFieldError in SslContext), so every scan fails.
+                     Use the JDK HTTP client instead; it has no Netty dependency. -->
+                <exclusion>
+                    <groupId>com.azure</groupId>
+                    <artifactId>azure-core-http-netty</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>com.azure</groupId>
+            <!-- keep in step with the azure-core version azure-ai-documentintelligence brings in -->
+            <artifactId>azure-core-http-jdk-httpclient</artifactId>
+            <version>1.3.0</version>
         </dependency>
         <dependency>
             <groupId>io.quarkiverse.langchain4j</groupId>
