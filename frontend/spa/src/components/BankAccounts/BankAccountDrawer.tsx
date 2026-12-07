@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ApiException, BankAccountResponse, type BankAccountType } from '@hopps/api-client';
 import { Archive, Trash2 } from 'lucide-react';
@@ -44,7 +45,7 @@ const PAYPAL_COLOR = '#2A6FDB';
  *            backend), so an account created before the rule can still be edited.
  */
 function buildSchema(
-    t: (k: string, o?: Record<string, unknown>) => string,
+    t: TFunction,
     accountType: BankAccountType,
     organizationCurrency: CurrencyCode,
     storedIban?: string | null

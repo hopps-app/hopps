@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 /** The period the amounts on the bommel page cover: everything, one calendar year, or a free range. */
 export type Period = { kind: 'all' } | { kind: 'year'; year: number } | { kind: 'custom'; startDate: string; endDate: string };
 
@@ -52,7 +53,7 @@ export function parsePeriod(raw: unknown, today: Date = new Date()): Period {
 }
 
 /** How the period is named next to the amounts: the year, "all years", or the range as written dates. */
-export function periodLabel(period: Period, t: (key: string, options?: Record<string, string>) => string, language: string): string {
+export function periodLabel(period: Period, t: TFunction, language: string): string {
     if (period.kind === 'year') return String(period.year);
     if (period.kind === 'all') return t('bommel.period.all');
     const day = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString(language, { day: '2-digit', month: '2-digit', year: 'numeric' });
