@@ -1,5 +1,6 @@
 import { PersonIcon } from '@radix-ui/react-icons';
 import * as Tooltip from '@radix-ui/react-tooltip';
+import { ChevronUp } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
@@ -15,7 +16,6 @@ import { useMenuBadges } from './shared/use-menu-badges';
 import { OrganizationSwitcher } from '@/components/OrganizationSwitcher';
 import DropdownMenu, { DropdownMenuItem } from '@/components/ui/DropdownMenu.tsx';
 import Icon from '@/components/ui/Icon';
-import { MoreVerticalIcon } from '@/components/ui/icons/lineIcons';
 import { useMyProfile } from '@/hooks/queries/useProfile';
 import { useGuardedNavigate } from '@/hooks/use-unsaved-changes-warning';
 import authService from '@/services/auth/auth.service.ts';
@@ -156,21 +156,15 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
                                 type="button"
                                 className={`w-full flex items-center gap-2.5 rounded-[10px] transition-colors hover:bg-hover-effect dark:hover:bg-purple-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${collapsed ? 'justify-center p-2' : 'px-2 py-2'}`}
                             >
-                                <div
-                                    className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-sm"
-                                    style={{ background: 'linear-gradient(135deg,#7E3FB4,#9955CC)' }}
-                                >
+                                <div className="flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center bg-purple-100 dark:bg-purple-300 text-primary dark:text-purple-950 text-xs font-bold">
                                     {initials || <PersonIcon className="w-4 h-4" />}
                                 </div>
                                 {!collapsed && (
                                     <>
-                                        <div className="flex flex-col min-w-0 text-left">
-                                            <span className="text-[13px] font-semibold text-[#1B1B1F] dark:text-white truncate leading-tight">
-                                                {displayName || 'User'}
-                                            </span>
-                                            <span className="text-[11px] text-[#9A9AA3] truncate leading-tight">{profile?.email ?? user?.email ?? ''}</span>
-                                        </div>
-                                        <MoreVerticalIcon size={16} className="ml-auto flex-shrink-0 text-grey-700" />
+                                        <span className="min-w-0 flex-1 truncate text-left text-sm font-semibold text-grey-900 dark:text-grey-800">
+                                            {displayName || 'User'}
+                                        </span>
+                                        <ChevronUp size={16} className="flex-shrink-0 text-grey-700" aria-hidden="true" />
                                     </>
                                 )}
                             </button>
