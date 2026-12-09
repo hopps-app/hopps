@@ -1,6 +1,6 @@
-import type { TFunction } from 'i18next';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ApiException, BankAccountResponse, type BankAccountType } from '@hopps/api-client';
+import type { TFunction } from 'i18next';
 import { Archive, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Resolver, useForm } from 'react-hook-form';
@@ -44,12 +44,7 @@ const PAYPAL_COLOR = '#2A6FDB';
  * @param storedIban the IBAN the account is saved with. The rule only applies to a new or changed IBAN (like in the
  *            backend), so an account created before the rule can still be edited.
  */
-function buildSchema(
-    t: TFunction,
-    accountType: BankAccountType,
-    organizationCurrency: CurrencyCode,
-    storedIban?: string | null
-) {
+function buildSchema(t: TFunction, accountType: BankAccountType, organizationCurrency: CurrencyCode, storedIban?: string | null) {
     return z
         .object({
             name: z.string().min(1, t('bankAccounts.form.validation.nameRequired')),

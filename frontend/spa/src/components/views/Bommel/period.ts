@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+
 /** The period the amounts on the bommel page cover: everything, one calendar year, or a free range. */
 export type Period = { kind: 'all' } | { kind: 'year'; year: number } | { kind: 'custom'; startDate: string; endDate: string };
 
