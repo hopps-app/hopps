@@ -62,12 +62,12 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
                 className={`
                     w-full flex items-center gap-3 rounded-lg text-sm font-medium
                     transition-colors duration-150
-                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1
+                    focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1
                     ${collapsed ? 'justify-center p-2.5' : 'px-3 py-2'}
                     ${active ? 'bg-purple-100 dark:bg-purple-300 text-primary' : 'text-grey-900 dark:text-grey-800 hover:bg-hover-effect dark:hover:bg-purple-200'}
                 `}
             >
-                <span className="flex-shrink-0">{LucideIcon ? <LucideIcon size={18} /> : <Icon icon={item.icon} size={18} />}</span>
+                <span className="shrink-0">{LucideIcon ? <LucideIcon size={18} /> : <Icon icon={item.icon} size={18} />}</span>
                 {!collapsed && <span className="flex-1 text-left truncate">{t(item.label)}</span>}
             </button>
         );
@@ -107,8 +107,8 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
                 `}
             >
                 {/* Brand: hopps [admin] */}
-                <div className={`flex items-center h-16 flex-shrink-0 overflow-hidden ${collapsed ? 'justify-center px-2' : 'px-4 gap-2'}`}>
-                    <img src="/logo.svg" alt="hopps logo" className="w-8 h-8 flex-shrink-0" />
+                <div className={`flex items-center h-16 shrink-0 overflow-hidden ${collapsed ? 'justify-center px-2' : 'px-4 gap-2'}`}>
+                    <img src="/logo.svg" alt="hopps logo" className="w-8 h-8 shrink-0" />
                     {!collapsed && (
                         <>
                             <span className="text-primary font-bold text-xl tracking-tight whitespace-nowrap">hopps</span>
@@ -123,7 +123,7 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
                         : !collapsed && <p className="px-3 py-2 text-xs text-grey-700 dark:text-grey-600">{t('menu.empty')}</p>}
                 </nav>
 
-                <div className="flex-shrink-0 px-2 pb-3 space-y-1">
+                <div className="shrink-0 px-2 pb-3 space-y-1">
                     <div className="border-t border-separator my-2" />
 
                     {/* Current user -> logout */}
@@ -135,7 +135,7 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
                                 className={`w-full flex items-center gap-2.5 rounded-[10px] transition-colors hover:bg-hover-effect dark:hover:bg-purple-200 ${collapsed ? 'justify-center p-2' : 'px-2 py-2'}`}
                             >
                                 <div
-                                    className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-sm"
+                                    className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-sm"
                                     style={{ background: 'linear-gradient(135deg,#7E3FB4,#9955CC)' }}
                                 >
                                     {user?.name ? user.name.charAt(0).toUpperCase() : <PersonIcon className="w-4 h-4" />}
@@ -162,7 +162,7 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
                             text-grey-800 dark:text-grey-700
                             hover:bg-hover-effect dark:hover:bg-purple-200
                             transition-colors duration-150
-                            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1
+                            focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1
                             ${collapsed ? 'justify-center p-2.5' : 'px-3 py-2'}
                         `}
                     >

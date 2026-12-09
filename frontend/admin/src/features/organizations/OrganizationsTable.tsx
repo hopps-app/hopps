@@ -102,7 +102,7 @@ export default function OrganizationsTable({ rows, sortKey, sortDir, onSort, onR
                         </span>
                         <button
                             type="button"
-                            className="icbtn !w-9 !h-9 disabled:opacity-50 disabled:cursor-default"
+                            className="icbtn w-9! h-9! disabled:opacity-50 disabled:cursor-default"
                             disabled={openingId !== null}
                             aria-busy={openingId === row.id}
                             aria-label={t('organizations.open.actionFor', { name: row.name })}

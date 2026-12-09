@@ -24,13 +24,13 @@
  */
 
 /** Height of the Kennzahlen row — one third of what is left after the page furniture. */
-export const CARD_HEIGHT = 'h-[clamp(130px,calc((100vh_-_210px)/3),280px)]';
+export const CARD_HEIGHT = 'h-[clamp(130px,calc((100vh-210px)/3),280px)]';
 
 /**
  * Plot height shared by every overview chart. Two thirds of the available height, less the card's own
  * chrome (eyebrow, title, subtitle, axis labels) which sits outside the plot itself.
  */
-export const PLOT_HEIGHT = 'h-[clamp(170px,calc((100vh_-_210px)*2/3_-_110px),520px)]';
+export const PLOT_HEIGHT = 'h-[clamp(170px,calc((100vh-210px)*2/3-110px),520px)]';
 
 /** Edge length of the square viewBox everything is drawn into. */
 export const VIEW = 100;

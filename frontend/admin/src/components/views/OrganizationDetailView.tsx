@@ -140,7 +140,7 @@ export default function OrganizationDetailView() {
                         <StatusBadge status={deriveStatus(org, Date.now())} />
                     </div>
                 </div>
-                <div className="flex items-center gap-2.5 flex-shrink-0">
+                <div className="flex items-center gap-2.5 shrink-0">
                     {/* Support access: the member app, in this organization, under the administrator's own login. */}
                     <Button className="px-4" disabled={openingId !== null} title={t('organizations.open.hint')} onClick={() => void openOrganization(org.id)}>
                         <ExternalLink size={16} />
@@ -253,7 +253,7 @@ function Field({ label, value, last }: { label: string; value: React.ReactNode; 
             <span className="text-[13.5px] font-semibold text-ink-2 shrink-0">{label}</span>
             {/* Wraps rather than truncating: an address is two lines by design, and a long registration
                 number or e-mail is worth reading in full more than it is worth one tidy row. */}
-            <span className="text-[14px] font-bold text-ink text-right min-w-0 break-words">{value}</span>
+            <span className="text-[14px] font-bold text-ink text-right min-w-0 wrap-break-word">{value}</span>
         </div>
     );
 }
@@ -329,7 +329,7 @@ function MemberRow({ member, onImpersonate }: { member: OrgMember; onImpersonate
     return (
         <div className="flex items-center gap-3 rounded-xl px-3 py-2.5" style={{ background: 'var(--surface-2)' }}>
             <span
-                className="flex-shrink-0 w-9 h-9 rounded-[10px] grid place-items-center text-[12px] font-bold"
+                className="shrink-0 w-9 h-9 rounded-[10px] grid place-items-center text-[12px] font-bold"
                 style={{ background: 'var(--pp-tint2)', color: 'var(--pp-ink)' }}
             >
                 {initials}
@@ -343,7 +343,7 @@ function MemberRow({ member, onImpersonate }: { member: OrgMember; onImpersonate
                     control sitting on top of the row rather than a quiet affordance inside it. */}
                 <button
                     type="button"
-                    className="flex-shrink-0 w-8 h-8 grid place-items-center rounded-lg text-ink-2 hover:text-ink hover:bg-black/5 transition-colors"
+                    className="shrink-0 w-8 h-8 grid place-items-center rounded-lg text-ink-2 hover:text-ink hover:bg-black/5 transition-colors"
                     aria-label={t('organizations.members.actions', { name: fullName })}
                 >
                     <MoreHorizontal size={18} />

@@ -15,7 +15,7 @@ export default function InfoTip({ text, size = 14 }: { text: string; size?: numb
                     <Tooltip.Content
                         side="top"
                         sideOffset={6}
-                        className="z-[200] max-w-[260px] rounded-md bg-grey-black px-2.5 py-1.5 text-xs font-medium text-white shadow-lg"
+                        className="z-200 max-w-[260px] rounded-md bg-grey-black px-2.5 py-1.5 text-xs font-medium text-white shadow-lg"
                     >
                         {text}
                         <Tooltip.Arrow className="fill-grey-black" />
