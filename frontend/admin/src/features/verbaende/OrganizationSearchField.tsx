@@ -120,7 +120,7 @@ export default function OrganizationSearchField({ label, selected, onSelect, dis
                     <button
                         ref={changeRef}
                         type="button"
-                        className="icbtn !w-8 !h-8 shrink-0"
+                        className="icbtn w-8! h-8! shrink-0"
                         disabled={disabled}
                         onClick={clear}
                         aria-label={t('verbaende.organizations.search.change', { name: selected.name })}

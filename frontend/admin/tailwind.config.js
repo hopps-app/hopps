@@ -1,10 +1,9 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-    darkMode: ['class', '[data-theme="dark"]'],
+    // Loaded from src/styles/index.css via `@config`. Dark mode is declared there with
+    // `@custom-variant`; the component classes (badge--*, card, …) sit in the native
+    // `components` layer, so they are always emitted and need no safelist.
     content: ['./src/**/*.{js,jsx,ts,tsx}'],
-    // Badge tones are built as `badge--${tone}`, so the literal class names never
-    // appear in source for the content scanner to keep. Safelist them explicitly.
-    safelist: ['badge--pos', 'badge--neg', 'badge--warn', 'badge--neutral', 'badge--purple'],
     theme: {
         extend: {
             borderRadius: {

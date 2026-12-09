@@ -5,9 +5,30 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap');
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+/* Theme (colors, radii, shadows, font) still lives in the JS config. */
+@config '../../tailwind.config.js';
+
+/* Dark mode follows `data-theme="dark"` (or a `.dark` class) on an ancestor, as in Tailwind 3. */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
+
+/* Tailwind 4 defaults borders to `currentcolor`; keep the Tailwind 3 default so a bare `border` looks the same. */
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentcolor);
+    }
+
+    /* Tailwind 4 gives buttons `cursor: default`; keep the Tailwind 3 pointer. */
+    button:not(:disabled),
+    [role='button']:not(:disabled) {
+        cursor: pointer;
+    }
+}
 
 /* ============================ tokens ============================ */
 :root {
