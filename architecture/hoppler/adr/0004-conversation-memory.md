@@ -1,4 +1,4 @@
-# 0005 Conversation memory: Postgres first, Hindsight under evaluation
+# 0004 Conversation memory: Postgres first, Hindsight under evaluation
 
 - Status: proposed
 - Date: 2026-12-10
@@ -11,7 +11,7 @@ pgvector, and offers REST and MCP access.
 
 ## Decision
 - Phase 1 stores the chat history in Postgres through a LangChain4j chat memory store.
-- Hindsight is evaluated in a spike before Phase 3: as long-term memory only, never as the source for FAQ answers or
+- Hindsight is evaluated in a spike before long-term memory is needed: as long-term memory only, never as the source for FAQ answers or
   business data. The spike checks that it can use RegioAI for extraction, which embedding model it uses (RegioAI has
   none), cost per conversation, and deletion per user and Verein.
 

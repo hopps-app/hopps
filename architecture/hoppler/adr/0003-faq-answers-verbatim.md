@@ -1,6 +1,6 @@
-# 0004 FAQ answers are sent verbatim
+# 0003 FAQ answers are sent verbatim
 
-- Status: accepted
+- Status: accepted; mechanism (tool call) superseded by [0006](0006-intent-router-picks-faq-and-articles.md)
 - Date: 2026-12-10
 
 ## Context

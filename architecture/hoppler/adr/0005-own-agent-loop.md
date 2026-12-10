@@ -1,4 +1,4 @@
-# 0006 Own agent loop instead of an agent framework
+# 0005 Own agent loop instead of an agent framework
 
 - Status: accepted
 - Date: 2026-12-10
