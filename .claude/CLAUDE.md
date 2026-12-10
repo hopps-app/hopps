@@ -430,6 +430,8 @@ größeren Slices (organization, document, bankimport, statistics). `shared/` en
 - **Main README:** Projekt-Übersicht, Setup
 - **Service READMEs:** Spezifische Setup-Anleitungen
 - **Architektur:** `/architecture/architecture.drawio`
+- **Hoppler (KI-Assistent):** `/architecture/hoppler/` – C4-Views (Mermaid) und Entscheidungen (ADRs)
+- **Agent-Skills:** `.agents/skills/` ist der toolübergreifende Ort für Skills; `.claude/skills/<name>` verweist per Symlink darauf (z. B. `c4-architecture`)
 - **Frontend:** `frontend/FRONTEND_REFACTORING_PLAN.md`
 - **Wissensdatenbank (Produkt/Vertrieb):** `docs/wissensdatenbank/` – siehe nächster Abschnitt
 
