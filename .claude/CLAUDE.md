@@ -63,7 +63,7 @@ Hopps ist eine cloud-basierte Open-Source Buchhaltungssoftware mit KI für gemei
 - `/public/upload-links/{token}` - öffentlich (ohne Login): Upload-Seite-Infos und Beleg einreichen; rate-limitiert
 - `/verbaende` - Verbände (Übersicht, Organisationen und Unterverbände anlegen, Manager:innen)
 - `/verbaende/{slug}/category-groups` - Kategorien-Vorgaben eines Verbands (Vorlagen, als Kopie in jede Organisation darunter synchronisiert, `VerbandPresetService`); `POST .../import` übernimmt eine Exportdatei als neue Vorgabe oder ergänzt die Vorgabe gleicher Herkunft (`sourceKey`)
-- `/admin/verbaende` - Verbände verwalten (Betreiber; anlegen, verschieben/umbenennen per PUT, Manager:innen, Organisationen zuordnen/lösen)
+- `/admin/verbaende` - Verbände verwalten (Betreiber; anlegen, verschieben/umbenennen per PUT, Manager:innen, Organisationen zuordnen/lösen); `POST /admin/verbaende/{slug}/support-access` protokolliert „Verband öffnen“ (Support-Zugriff: Plattform-Admins verwalten jeden Verband über `/verbaende/{slug}` wie seine Manager:innen, `VerbandService.requireManaged`)
 - `/organization/my/verband-access` - Verband und Manager:innen der aktuellen Organisation
 - `/health` - Health-Check
 - `/ws/documents` - WebSocket für Live-Updates zu Dokumentanalysen; nur mit gültigem Token (der Browser schickt ihn als Subprotokoll `quarkus-http-upgrade#Authorization#Bearer%20<token>` neben `bearer-token-carrier`, `quarkus.websockets-next.server.propagate-subprotocol-headers`), die Organisation kommt wie bei REST aus dem Präfix (`/v/{slug}/ws/documents`) bzw. dem Default des Members, und eine Verbindung bekommt nur Änderungen ihrer Organisation (`DocumentEventUpgradeCheck`, `DocumentChangeBroadcaster`)
@@ -85,7 +85,7 @@ ZUGFeRD-Rechnungsverarbeitung (XML aus PDFs extrahieren)
 - **Flyway Migrations:** `/src/main/resources/db/migration`
 - **Testdaten:** `/src/main/resources/db/testdata` (dev mode); Beispiel-Verband `landesverband-beispiel` (Kategorien-Vorgabe „Kostenstellen“, `CHILDREN_ONLY`) mit Unterverband `bezirk-nord` (alice als Managerin) nur im Profil `%dev` in `src/main/resources/testdata/testdata-dev.yaml`
 - **Multi-Database:** Separate DBs für org, keycloak
-- **Schema Version:** aktuell V1.0.54 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
+- **Schema Version:** aktuell V1.0.56 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
 
 ## Frontend
 
@@ -148,7 +148,7 @@ src/
 - `/upload/:token` - öffentliche Upload-Seite eines Bommel-Upload-Links (ohne Login; `App.tsx` überspringt dort den Session-Check)
 
 ### Admin-App (`frontend/admin`)
-Betreiber-Oberfläche (Rolle `admin`); die Menüpunkte sind Features in `components/sidebar-navigation/shared/menu-config.ts`. Feature `verbaende` (`/verbaende`, `/verbaende/:slug`): Verbände anlegen, benennen/verschieben, Manager:innen, Organisationen zuordnen/lösen über `/admin/verbaende`.
+Betreiber-Oberfläche (Rolle `admin`); die Menüpunkte sind Features in `components/sidebar-navigation/shared/menu-config.ts`. Feature `verbaende` (`/verbaende`, `/verbaende/:slug`): Verbände anlegen, benennen/verschieben, Manager:innen, Organisationen zuordnen/lösen über `/admin/verbaende`; „Verband öffnen“ öffnet den Verband per Support-Zugriff in der SPA (`/verband/{slug}`), wie „Verein öffnen“ (`/v/{slug}`).
 
 ### Mobile App
 
