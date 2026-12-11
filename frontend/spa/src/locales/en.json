@@ -1,5 +1,6 @@
 {
     "legal": {
+        "title": "Legal",
         "imprint": "Imprint",
         "privacy": "Privacy",
         "backHome": "Back to home",
@@ -662,7 +663,6 @@
         "transactions": "Transactions",
         "reports": "Reports",
         "admin": "Admin",
-        "ngo-details": "NGO Details",
         "categories": "Categories",
         "collapse": "Collapse",
         "expand": "Expand",

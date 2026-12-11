@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
-import LegalFooter from '@/components/common/LegalFooter/LegalFooter';
 import SidebarNavigation from '@/components/sidebar-navigation';
 import { SupportAccessBanner } from '@/components/SupportAccessBanner';
 import { PageTitleProvider } from '@/hooks/PageTitleProvider';
@@ -37,14 +36,15 @@ export default function AuthLayout() {
                     <main className="flex-1 min-h-0 overflow-auto">
                         <div className="flex h-full flex-col">
                             {/* Below sm the fixed menu button (top-4, h-10) sits over the page, so the content starts under it */}
-                            <div className="flex-1 p-4 pt-[72px] sm:p-7 sm:pb-5">
+                            <div className="flex flex-1 flex-col p-4 pt-[72px] sm:p-7">
                                 <SupportAccessBanner />
-                                <ErrorBoundary key={location.pathname}>
-                                    <Outlet />
-                                </ErrorBoundary>
+                                {/* A full-height page (h-full) gets the space under the banner, so it ends at the bottom of the screen. */}
+                                <div className="flex-1">
+                                    <ErrorBoundary key={location.pathname}>
+                                        <Outlet />
+                                    </ErrorBoundary>
+                                </div>
                             </div>
-                            {/* The gap to the content is the content's own bottom padding, so the footer adds none above. */}
-                            <LegalFooter className="px-4 pt-0" />
                         </div>
                     </main>
                 </div>

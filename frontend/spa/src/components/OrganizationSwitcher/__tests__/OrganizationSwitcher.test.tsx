@@ -35,6 +35,10 @@ async function pickBuehnefrei() {
     await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /bühnefrei e\.v\./i }));
 }
 
+function CurrentPath() {
+    return <span data-testid="path">{useLocation().pathname}</span>;
+}
+
 const TWO_ORGANIZATIONS = organizations(
     { slug: 'buehnefrei-ev', name: 'Bühnefrei e.V.' },
     { slug: 'gruenes-herz-ev', name: 'Grünes Herz e.V.', current: true }
@@ -59,16 +63,46 @@ describe('OrganizationSwitcher', () => {
         sessionStorage.clear();
     });
 
-    it('renders nothing with a single organization', async () => {
+    it('names a single organization and leads to its details', async () => {
+        // The router reads the real location; the stub of beforeEach would freeze it.
+        vi.unstubAllGlobals();
         vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(
             organizations({ slug: 'gruenes-herz-ev', name: 'Grünes Herz e.V.', current: true })
         );
-        const { container } = renderWithProviders(<OrganizationSwitcher collapsed={false} />);
+        const onNavigated = vi.fn();
+        renderWithProviders(
+            <>
+                <OrganizationSwitcher collapsed={false} onNavigated={onNavigated} />
+                <CurrentPath />
+            </>
+        );
 
-        await waitFor(() => expect(apiService.orgService.getMyOrganizations).toHaveBeenCalled());
-        // Give the query a moment to settle; the switcher must stay empty afterwards, too.
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        expect(container).toBeEmptyDOMElement();
+        const link = await screen.findByRole('button', { name: /organization details/i });
+        expect(link).toHaveTextContent('Grünes Herz e.V.');
+        expect(screen.queryByRole('button', { name: /switch organization/i })).not.toBeInTheDocument();
+
+        await userEvent.click(link);
+
+        await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/admin/ngo-details'));
+        expect(onNavigated).toHaveBeenCalledTimes(1);
+    });
+
+    it('leads to the organization details from the menu as well', async () => {
+        // The router reads the real location; the stub of beforeEach would freeze it.
+        vi.unstubAllGlobals();
+        vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(TWO_ORGANIZATIONS);
+        renderWithProviders(
+            <>
+                <OrganizationSwitcher collapsed={false} />
+                <CurrentPath />
+            </>
+        );
+
+        await userEvent.click(await screen.findByRole('button', { name: /switch organization/i }));
+        await userEvent.click(await screen.findByRole('menuitem', { name: /organization details/i }));
+
+        await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/admin/ngo-details'));
+        expect(apiService.orgService.setMyCurrentOrganization).not.toHaveBeenCalled();
     });
 
     it('marks an organization opened through support access', async () => {
@@ -190,10 +224,6 @@ describe('OrganizationSwitcher', () => {
 
     describe('with associations', () => {
         const ASSOCIATIONS = [{ slug: 'landesverband-beispiel', name: 'Landesverband Beispiel' }] as MyVerbandResponse[];
-
-        function CurrentPath() {
-            return <span data-testid="path">{useLocation().pathname}</span>;
-        }
 
         it('shows up with a single organization once the user manages an association', async () => {
             vi.mocked(apiService.orgService.getMyOrganizations).mockResolvedValue(

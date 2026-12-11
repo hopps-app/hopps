@@ -6,6 +6,7 @@ import { useLocation } from 'react-router-dom';
 import { SetupNavItem } from './setup-nav-item';
 import { menuConfig, userMenuConfig } from './shared/menu-config';
 import { MenuBadge } from './shared/MenuBadge';
+import { SidebarLegalLinks } from './shared/SidebarLegalLinks';
 import type { MenuItem } from './shared/types';
 import { useMenuBadges } from './shared/use-menu-badges';
 
@@ -35,9 +36,7 @@ const MobileSidebar: React.FC = () => {
         if (navigate(path)) setIsOpen(false);
     };
 
-    const organizationItems = associationOnly ? [] : menuConfig;
-    const mainItems = organizationItems.filter((item) => !item.isAdmin);
-    const adminItems = organizationItems.filter((item) => item.isAdmin);
+    const mainItems = associationOnly ? [] : menuConfig;
     const userItems = associationOnly ? userMenuConfig.filter((item) => item.id !== 'profile') : userMenuConfig;
 
     const renderNavItem = (item: MenuItem) => {
@@ -101,7 +100,6 @@ const MobileSidebar: React.FC = () => {
                     <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-1">{mainItems.map(renderNavItem)}</nav>
 
                     <div className="flex-shrink-0 px-2 pb-4 space-y-1">
-                        {adminItems.map(renderNavItem)}
                         {userItems.map(renderNavItem)}
                         <button
                             type="button"
@@ -111,6 +109,7 @@ const MobileSidebar: React.FC = () => {
                             <Icon icon="Exit" size={18} />
                             <span className="flex-1 text-left">{t('header.logout')}</span>
                         </button>
+                        <SidebarLegalLinks onNavigated={() => setIsOpen(false)} />
                     </div>
                 </div>
 

@@ -1,5 +1,6 @@
 {
     "legal": {
+        "title": "Rechtliches",
         "imprint": "Impressum",
         "privacy": "Datenschutz",
         "backHome": "Zur Startseite",
@@ -661,7 +662,6 @@
         "transactions": "Transaktionen",
         "reports": "Berichte",
         "admin": "Admin",
-        "ngo-details": "Organisation",
         "categories": "Kategorien",
         "collapse": "Einklappen",
         "expand": "Ausklappen",
