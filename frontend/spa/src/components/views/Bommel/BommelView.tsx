@@ -6,8 +6,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { BommelDetailsPanel, DragHint, EditModeBanner, SumFlowHint, GuideCard, HintBanner, PeriodField, ToggleField, type GuideStep } from './components';
 import { BommelSkeleton } from './components/BommelSkeleton';
-import { DEMO_DRAG_HINT, useBommelTree, useStatistics, useDemoTree } from './hooks';
-import { currentYearPeriod, parsePeriod, periodLabel, type Period } from './period';
+import { DEMO_DRAG_HINT, useBommelTree, usePeriod, useStatistics, useDemoTree } from './hooks';
+import { periodLabel } from './period';
 
 import { BommelTreeComponent } from '@/components/BommelTreeView';
 import { BommelTreeNodeModel } from '@/components/BommelTreeView/BommelTreeNodeModel';
@@ -85,8 +85,7 @@ function BommelView() {
     }, [searchParams, setSearchParams]);
 
     // The amounts cover one period, by default the current year; the choice is remembered like the status filters.
-    const [storedPeriod, setPeriod] = usePersistedState<Period>('hopps.bommel.period', currentYearPeriod());
-    const period = parsePeriod(storedPeriod);
+    const [period, setPeriod] = usePeriod();
     // The note at the top of the details panel is shown until it was dismissed once.
     const [panelHintSeen, setPanelHintSeen] = usePersistedState<boolean>('hopps.bommel.panelHintSeen', false);
     const { isLoading: isStatsLoading, bommelStats, options: statisticsOptions, setIncludeDrafts, setAggregate } = useStatistics(period);
