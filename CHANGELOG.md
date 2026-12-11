@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.2.0](https://github.com/hopps-app/hopps/compare/v3.1.0...v3.2.0) (2026-12-11)
+
+
+### Features
+
+* **verband:** Kategoriegruppen als Verbands-Vorgabe importieren ([#1019](https://github.com/hopps-app/hopps/issues/1019)) ([4d8ebb9](https://github.com/hopps-app/hopps/commit/4d8ebb9f832372836e341fcfff31c726d9f2ceb2))
+
+
+### Bug Fixes
+
+* **az-document-ai:** use JDK HTTP client for Azure to stop Netty clash ([#1011](https://github.com/hopps-app/hopps/issues/1011)) ([97591b4](https://github.com/hopps-app/hopps/commit/97591b4d236a26314bd673ae4fbdd925f558a341))
+* **frontend:** prepare types for TypeScript 6, i18next 27 and keycloak-js 26 ([#1010](https://github.com/hopps-app/hopps/issues/1010)) ([1ff272b](https://github.com/hopps-app/hopps/commit/1ff272b51bbc305349beaef2a0c4784ec915a680))
+
 ## [3.1.0](https://github.com/hopps-app/hopps/compare/v3.0.0...v3.1.0) (2026-12-07)
 
 
