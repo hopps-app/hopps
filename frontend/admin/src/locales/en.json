@@ -180,6 +180,15 @@
         "emptyTitle": "No associations yet",
         "emptyText": "An association groups organizations; its managers have the rights of owners in all of them.",
         "noManager": "No managers",
+        "open": {
+            "action": "Open association",
+            "actionFor": "Open association {{name}}",
+            "opening": "Opening…",
+            "hint": "Opens the association in the app, with all rights of its managers and under your own login. This is recorded.",
+            "failed": "The association could not be opened. Please try again.",
+            "emailMissing": "The association could not be opened: your account has no e-mail address. Add one at the identity provider and sign in again.",
+            "emailInUse": "The association could not be opened: your e-mail address already belongs to a person in hopps with a different login."
+        },
         "columns": {
             "verband": "Association",
             "parent": "Parent association",
