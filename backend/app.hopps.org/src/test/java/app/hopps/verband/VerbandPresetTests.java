@@ -1044,6 +1044,123 @@ class VerbandPresetTests {
         }
     }
 
+    // --- import ---------------------------------------------------------------------------------------------------
+
+    @Test
+    @DisplayName("importing an export file creates a preset with its hierarchy and copies it below")
+    void importCreatesPreset() {
+        String file = """
+                {"formatVersion":1,"sourceKey":"fremd-123","name":" Sportarten ","required":false,"values":[
+                  {"value":"Ballsport","bookable":false},{"value":"Fußball","parent":"Ballsport"},
+                  {"value":"Schwimmen","hidden":true}]}
+                """;
+        given().contentType(JSON)
+                .body("{\"file\":" + file + ",\"extensionRule\":\"CHILDREN_ONLY\"}")
+                .post(groups(LANDESVERBAND) + "/import")
+                .then()
+                .statusCode(200)
+                .body("created", is(true))
+                .body("addedValues", is(3))
+                .body("group.name", is("Sportarten"))
+                .body("group.extensionRule", is("CHILDREN_ONLY"))
+                .body("group.sourceKey", not("fremd-123"))
+                .body("group.values.value", contains("Ballsport", "Fußball", "Schwimmen"));
+
+        for (String slug : List.of(KAELTEKRIEGER, BUEHNEFREI)) {
+            CategoryGroup copy = copy(slug, "Sportarten");
+            assertNotNull(copy, slug);
+            assertEquals(PresetSource.VERBAND, copy.getPresetSource());
+            Map<String, CategoryGroupValue> values = values(copy.getId());
+            assertEquals("Ballsport", values.get("Fußball").getParent().getValue());
+            assertFalse(values.get("Ballsport").isBookable());
+            assertFalse(values.get("Schwimmen").isHidden());
+        }
+    }
+
+    @Test
+    @DisplayName("a file exported from an organization's copy extends the preset with the missing categories only")
+    void importExtendsPresetFromSameSource() {
+        long id = create(LANDESVERBAND, KOSTENSTELLEN);
+        long copyId = copy(BUEHNEFREI, "Kostenstellen").getId();
+        String file = given().get("/v/" + BUEHNEFREI + "/category-groups/" + copyId + "/export")
+                .then()
+                .statusCode(200)
+                .extract()
+                .asString();
+        String extended = file.replace("\"values\":[",
+                "\"values\":[{\"value\":\"Neu\"},{\"value\":\"Handball\",\"parent\":\"Jugend\",\"bookable\":false},");
+
+        given().contentType(JSON)
+                .body("{\"file\":" + extended + ",\"extensionRule\":\"NONE\"}")
+                .post(groups(LANDESVERBAND) + "/import")
+                .then()
+                .statusCode(200)
+                .body("created", is(false))
+                .body("addedValues", is(2))
+                .body("group.id", is((int) id))
+                .body("group.extensionRule", is("CHILDREN_ONLY"))
+                .body("group.values.value", containsInAnyOrder("Verwaltung", "Jugend", "Fußball", "Neu", "Handball"));
+
+        Map<String, CategoryGroupValue> values = values(copyId);
+        assertEquals("Jugend", values.get("Handball").getParent().getValue());
+        assertFalse(values.get("Handball").isBookable());
+        assertTrue(values.get("Neu").isPreset());
+        assertTrue(values(copy(KAELTEKRIEGER, "Kostenstellen").getId()).containsKey("Neu"));
+    }
+
+    @Test
+    @DisplayName("importing a mandatory group needs the confirmation like creating one")
+    void importOfMandatoryGroupNeedsConfirmation() {
+        long confirmed = confirmedWithBommel(BUEHNEFREI);
+        assertTrue(confirmed > 0);
+        String body = "{\"file\":{\"formatVersion\":1,\"name\":\"Pflicht\",\"required\":true,\"values\":[{\"value\":\"A\"}]}";
+
+        given().contentType(JSON)
+                .body(body + "}")
+                .post(groups(LANDESVERBAND) + "/import")
+                .then()
+                .statusCode(409)
+                .body("code", is("REOPEN_CONFIRMATION_REQUIRED"));
+        assertNull(copy(BUEHNEFREI, "Pflicht"));
+
+        given().contentType(JSON)
+                .body(body + ",\"confirmReopen\":true}")
+                .post(groups(LANDESVERBAND) + "/import")
+                .then()
+                .statusCode(200)
+                .body("created", is(true));
+        assertTrue(copy(BUEHNEFREI, "Pflicht").isRequired());
+    }
+
+    @Test
+    @DisplayName("an import with an unknown format, or the name of an existing preset, is refused")
+    void invalidImportIsRefused() {
+        create(LANDESVERBAND, KOSTENSTELLEN);
+        given().contentType(JSON)
+                .body("{\"file\":{\"formatVersion\":99,\"name\":\"X\",\"values\":[]}}")
+                .post(groups(LANDESVERBAND) + "/import")
+                .then()
+                .statusCode(400);
+        given().contentType(JSON)
+                .body("{\"file\":{\"formatVersion\":1,\"name\":\"Kostenstellen\",\"values\":[]}}")
+                .post(groups(LANDESVERBAND) + "/import")
+                .then()
+                .statusCode(409)
+                .body("code", is(PresetConflictException.NAME_TAKEN));
+    }
+
+    @Test
+    @TestSecurity(user = BOB_EMAIL)
+    @OidcSecurity(claims = @Claim(key = "sub", value = BOB_SUB))
+    @DisplayName("an organization admin cannot import into the association")
+    void importByOrganizationAdminIsNotFound() {
+        given().contentType(JSON)
+                .body("{\"file\":{\"formatVersion\":1,\"name\":\"X\",\"values\":[]}}")
+                .post(groups(LANDESVERBAND) + "/import")
+                .then()
+                .statusCode(404);
+    }
+
     private static String groups(String slug) {
         return "/verbaende/" + slug + "/category-groups";
     }

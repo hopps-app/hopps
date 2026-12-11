@@ -1,4 +1,4 @@
-import { ApiException, type VerbandCategoryGroupResponse, type VerbandOverviewResponse } from '@hopps/api-client';
+import { ApiException, VerbandCategoryGroupImportResponse, type VerbandCategoryGroupResponse, type VerbandOverviewResponse } from '@hopps/api-client';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -32,6 +32,7 @@ vi.mock('@/services/ApiService', () => ({
             addVerbandCategoryValues: vi.fn(),
             updateVerbandCategoryValue: vi.fn(),
             withdrawVerbandCategoryValue: vi.fn(),
+            importVerbandCategoryGroup: vi.fn(),
         },
     },
 }));
@@ -48,6 +49,7 @@ const OWN = {
     extensionRule: 'CHILDREN_ONLY',
     inherited: false,
     verband: { slug: SLUG, name: 'Landesverband Beispiel' },
+    sourceKey: 'kostenstellen-key',
     values: [
         { id: 101, value: 'Jugend', bookable: false, sortIndex: 0, inherited: false },
         { id: 102, value: 'U12', parentId: 101, parentValue: 'Jugend', bookable: true, sortIndex: 1, inherited: false },
@@ -94,6 +96,17 @@ function renderView() {
     );
 }
 
+/** An export file as the browser hands it over. */
+function exportFile(content: object) {
+    return new File([JSON.stringify({ formatVersion: 1, required: false, values: [], ...content })], 'kategorien.json', { type: 'application/json' });
+}
+
+async function openImport() {
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: /^import$/i }));
+    return screen.findByRole('dialog');
+}
+
 async function openEditor(name: string) {
     renderView();
     await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^edit ${name}$`, 'i') }));
@@ -110,6 +123,9 @@ describe('VerbandPresetsView', () => {
         vi.mocked(apiService.orgService.addVerbandCategoryValues).mockReset().mockResolvedValue(OWN);
         vi.mocked(apiService.orgService.updateVerbandCategoryValue).mockReset().mockResolvedValue(OWN);
         vi.mocked(apiService.orgService.withdrawVerbandCategoryValue).mockReset().mockResolvedValue(undefined);
+        vi.mocked(apiService.orgService.importVerbandCategoryGroup)
+            .mockReset()
+            .mockResolvedValue(new VerbandCategoryGroupImportResponse({ group: OWN, created: true, addedValues: 3 }));
         toast.mockReset();
         // Radix Select needs these, which jsdom does not have
         Element.prototype.hasPointerCapture = () => false;
@@ -346,6 +362,76 @@ describe('VerbandPresetsView', () => {
                 expect.objectContaining({ variant: 'error', title: expect.stringMatching(/already has a preset of this name/i) })
             )
         );
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('imports an export file as a new preset with the chosen rule', async () => {
+        const dialog = await openImport();
+
+        const file = { name: 'Projekte', sourceKey: 'fremd', values: [{ value: 'Jugend' }, { value: 'U12', parent: 'Jugend' }] };
+        await userEvent.upload(within(dialog).getByLabelText(/choose file/i), exportFile(file));
+        expect(await within(dialog).findByText('Projekte')).toBeInTheDocument();
+        await userEvent.click(within(dialog).getByRole('combobox', { name: /extension rule/i }));
+        await userEvent.click(await screen.findByRole('option', { name: /free additions/i }));
+        await userEvent.click(within(dialog).getByRole('button', { name: /^import$/i }));
+
+        await waitFor(() => expect(apiService.orgService.importVerbandCategoryGroup).toHaveBeenCalled());
+        const [slug, body] = vi.mocked(apiService.orgService.importVerbandCategoryGroup).mock.calls[0];
+        expect(slug).toBe(SLUG);
+        expect(body).toMatchObject({ extensionRule: 'FREE', confirmReopen: false });
+        expect(body.file).toMatchObject({ name: 'Projekte', sourceKey: 'fremd' });
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success', title: expect.stringMatching(/preset imported/i) }));
+    });
+
+    it('extends the preset a file comes from without asking for a rule', async () => {
+        vi.mocked(apiService.orgService.importVerbandCategoryGroup).mockResolvedValue(
+            new VerbandCategoryGroupImportResponse({ group: OWN, created: false, addedValues: 2 })
+        );
+        const dialog = await openImport();
+
+        await userEvent.upload(within(dialog).getByLabelText(/choose file/i), exportFile({ name: 'Kostenstellen', sourceKey: 'kostenstellen-key' }));
+
+        expect(await within(dialog).findByText(/already exists as “Kostenstellen”/i)).toBeInTheDocument();
+        expect(within(dialog).queryByRole('combobox', { name: /extension rule/i })).not.toBeInTheDocument();
+        await userEvent.click(within(dialog).getByRole('button', { name: /^import$/i }));
+
+        await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success', title: '2 categories added' })));
+    });
+
+    it('rejects a file that is no export of a category group', async () => {
+        const dialog = await openImport();
+
+        await userEvent.upload(within(dialog).getByLabelText(/choose file/i), new File(['{"foo":1}'], 'other.json', { type: 'application/json' }));
+
+        expect(await within(dialog).findByText(/cannot be imported/i)).toBeInTheDocument();
+        expect(within(dialog).getByRole('button', { name: /^import$/i })).toBeDisabled();
+    });
+
+    it('asks before an imported mandatory preset resets confirmed transactions to draft', async () => {
+        vi.mocked(apiService.orgService.importVerbandCategoryGroup).mockRejectedValueOnce(
+            conflict({ code: 'REOPEN_CONFIRMATION_REQUIRED', affectedCount: 4, organizationCount: 2 })
+        );
+        const dialog = await openImport();
+
+        await userEvent.upload(within(dialog).getByLabelText(/choose file/i), exportFile({ name: 'Pflicht', required: true }));
+        await userEvent.click(await within(dialog).findByRole('button', { name: /^import$/i }));
+
+        expect(await screen.findByText(/4 confirmed transactions in 2 organizations/i)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: /save and reset to draft/i }));
+
+        await waitFor(() => expect(apiService.orgService.importVerbandCategoryGroup).toHaveBeenCalledTimes(2));
+        expect(vi.mocked(apiService.orgService.importVerbandCategoryGroup).mock.calls[1][1]).toMatchObject({ confirmReopen: true });
+    });
+
+    it('explains a name that a preset above or below has already when importing', async () => {
+        vi.mocked(apiService.orgService.importVerbandCategoryGroup).mockRejectedValueOnce(conflict({ code: 'PRESET_NAME_TAKEN' }));
+        const dialog = await openImport();
+
+        await userEvent.upload(within(dialog).getByLabelText(/choose file/i), exportFile({ name: 'Sportarten' }));
+        await userEvent.click(await within(dialog).findByRole('button', { name: /^import$/i }));
+
+        await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error' })));
         expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 });

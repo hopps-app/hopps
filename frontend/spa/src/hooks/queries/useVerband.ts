@@ -3,6 +3,7 @@ import {
     NewVerbandInput,
     OrganizationInput,
     VerbandCategoryGroupCreateRequest,
+    VerbandCategoryGroupImportRequest,
     VerbandCategoryGroupResponse,
     VerbandCategoryGroupUpdateRequest,
     VerbandCategoryValuesRequest,
@@ -178,4 +179,17 @@ export function useUpdateVerbandPresetValue(slug: string) {
 /** Withdraws a category with its subcategories; the organizations keep them as their own, hidden categories. */
 export function useWithdrawVerbandPresetValue(slug: string) {
     return usePresetMutation(slug, ({ id, valueId }: { id: number; valueId: number }) => apiService.orgService.withdrawVerbandCategoryValue(id, slug, valueId));
+}
+
+/**
+ * Imports the export file of a category group as a preset, or extends the preset it comes from. Failures are not toasted
+ * globally: the dialog tells the coded conflicts apart.
+ */
+export function useImportVerbandPreset(slug: string) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (body: VerbandCategoryGroupImportRequest) => apiService.orgService.importVerbandCategoryGroup(slug, body),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: verbandKeys.presets(slug) }),
+        meta: { silent: true },
+    });
 }

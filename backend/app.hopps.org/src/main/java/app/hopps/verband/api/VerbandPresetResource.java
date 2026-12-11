@@ -5,6 +5,8 @@ import app.hopps.category.service.PresetLockedException;
 import app.hopps.member.domain.Member;
 import app.hopps.shared.security.SecurityUtils;
 import app.hopps.verband.api.dto.VerbandCategoryGroupCreateRequest;
+import app.hopps.verband.api.dto.VerbandCategoryGroupImportRequest;
+import app.hopps.verband.api.dto.VerbandCategoryGroupImportResponse;
 import app.hopps.verband.api.dto.VerbandCategoryGroupResponse;
 import app.hopps.verband.api.dto.VerbandCategoryGroupUpdateRequest;
 import app.hopps.verband.api.dto.VerbandCategoryImpactRequest;
@@ -91,6 +93,28 @@ public class VerbandPresetResource {
         VerbandCategoryGroupResponse created = verbandPresetService.create(currentUser(securityContext), slug,
                 VerbandResource.requireBody(request));
         return Response.status(Response.Status.CREATED).entity(created).build();
+    }
+
+    @POST
+    @Path("/import")
+    @Operation(operationId = "importVerbandCategoryGroup", summary = "Import a category group as a preset", description = "Brings the export file of a category group into the association. If the file comes from a preset that applies here (its own or one from above, also exported from an organization's copy), the missing categories are added, like POST /{id}/values; existing categories and the preset's settings stay as they are. Otherwise a new preset is created from the file's name, mandatory flag and categories, with the given extension rule, and copied into every organization below, like POST. Whether a category is hidden is ignored.")
+    @APIResponse(responseCode = "200", description = "Import done", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = VerbandCategoryGroupImportResponse.class)))
+    @APIResponse(responseCode = "400", description = "Invalid or unsupported file, or the categories are nested deeper than two levels")
+    @APIResponse(responseCode = "401", description = "User not logged in")
+    @APIResponse(responseCode = "403", description = NO_ACCOUNT)
+    @APIResponse(responseCode = "404", description = NOT_FOUND)
+    @APIResponse(responseCode = "409", description = "A preset of that name applies above or below already (code "
+            + PresetConflictException.NAME_TAKEN + "), the rule from above does not allow the new categories (code "
+            + ExtensionNotAllowedException.CODE
+            + "), a category exists already in this preset for another association (code "
+            + PresetConflictException.VALUE_TAKEN + "), or confirmed transactions would be reset to draft (code "
+            + ReopenConfirmationRequiredException.CODE
+            + ", with affectedCount and organizationCount)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+    public VerbandCategoryGroupImportResponse importPreset(@Context SecurityContext securityContext,
+            @PathParam("slug") @Parameter(description = SLUG_DESCRIPTION) String slug,
+            @Valid @Parameter(description = "The export file and the settings of a new preset") VerbandCategoryGroupImportRequest request) {
+        return verbandPresetService.importPreset(currentUser(securityContext), slug,
+                VerbandResource.requireBody(request));
     }
 
     @PUT

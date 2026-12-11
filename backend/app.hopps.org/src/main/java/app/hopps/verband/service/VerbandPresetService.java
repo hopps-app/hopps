@@ -1,5 +1,6 @@
 package app.hopps.verband.service;
 
+import app.hopps.category.api.dto.CategoryGroupExport;
 import app.hopps.category.api.dto.CategoryValueEntry;
 import app.hopps.category.domain.CategoryGroup;
 import app.hopps.category.domain.CategoryGroupValue;
@@ -15,6 +16,8 @@ import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.OrganizationRepository;
 import app.hopps.transaction.domain.TransactionStatus;
 import app.hopps.verband.api.dto.VerbandCategoryGroupCreateRequest;
+import app.hopps.verband.api.dto.VerbandCategoryGroupImportRequest;
+import app.hopps.verband.api.dto.VerbandCategoryGroupImportResponse;
 import app.hopps.verband.api.dto.VerbandCategoryGroupResponse;
 import app.hopps.verband.api.dto.VerbandCategoryGroupUpdateRequest;
 import app.hopps.verband.api.dto.VerbandCategoryImpactRequest;
@@ -176,17 +179,115 @@ public class VerbandPresetService {
         Verband verband = verbandService.requireManaged(member, slug);
         List<Long> path = path(verband);
         verbandRepository.lockAll(path);
-        String name = request.name().trim();
+        VerbandCategoryGroup group = createPreset(verband, request.name().trim(), request.required(),
+                request.extensionRule(), request.values(), request.confirmReopen());
+        LOG.info("Member {} created category preset {} in association {}", member.id, group.getId(), slug);
+        return view(group, verband, path);
+    }
+
+    /**
+     * Brings an export file of a category group into the association. If the file comes from a preset that applies to
+     * the association (its own or one from above; the copies in the organizations carry the preset's source key), the
+     * categories missing there are added, within the rule from above for a preset from above; existing categories and
+     * the preset's settings stay as they are. Otherwise a new preset is created from the file, like {@link #create}.
+     * Whether a category is hidden is not part of a preset and is ignored.
+     *
+     * @throws NotFoundException
+     *             if the member does not manage the association
+     * @throws BadRequestException
+     *             if the file has an unsupported format version, no name, or categories nested deeper than two levels
+     * @throws PresetConflictException
+     *             see {@link #create} and {@link #addValues}
+     * @throws app.hopps.category.service.ExtensionNotAllowedException
+     *             if the rule from above does not allow the new categories of a preset from above
+     * @throws ReopenConfirmationRequiredException
+     *             see {@link #create}
+     */
+    @Transactional
+    public VerbandCategoryGroupImportResponse importPreset(Member member, String slug,
+            VerbandCategoryGroupImportRequest request) {
+        CategoryGroupExport file = request.file();
+        if (file.formatVersion() != CategoryGroupExport.FORMAT_VERSION) {
+            throw new BadRequestException("Unsupported file format version: " + file.formatVersion());
+        }
+        if (file.name() == null || file.name().isBlank()) {
+            throw new BadRequestException("The file has no group name");
+        }
+        List<CategoryValueEntry> entries = CategoryValueTree.normalize(trimmed(file.values()));
+
+        verbandRepository.lockHierarchyShared();
+        Verband verband = verbandService.requireManaged(member, slug);
+        List<Long> path = path(verband);
+        String sourceKey = file.sourceKey() == null ? "" : file.sourceKey().trim();
+        VerbandCategoryGroup existing = sourceKey.isEmpty() ? null
+                : groupRepository.findBySourceKey(sourceKey)
+                        .filter(g -> path.contains(g.getVerband().getId()))
+                        .orElse(null);
+
+        if (existing == null) {
+            verbandRepository.lockAll(path);
+            VerbandCategoryGroup group = createPreset(verband, file.name().trim(), file.required(),
+                    request.extensionRule(), entries, request.confirmReopen());
+            LOG.info("Member {} imported category preset {} in association {}", member.id, group.getId(), slug);
+            VerbandCategoryGroupResponse view = view(group, verband, path);
+            return new VerbandCategoryGroupImportResponse(view, true, view.values().size());
+        }
+
+        VerbandCategoryGroup group = lockVisible(existing.getId(), path);
+        int before = view(group, verband, path).values().size();
+        Set<Long> pathIds = Set.copyOf(path);
+        List<VerbandCategoryValue> all = valueRepository.listOf(group.getId());
+        Set<Long> revived = new HashSet<>();
+
+        List<String> topLevel = entries.stream()
+                .filter(e -> e.parent() == null)
+                .map(CategoryValueEntry::value)
+                .toList();
+        List<VerbandCategoryValue> created = new ArrayList<>(add(verband, path, group, all, null, topLevel, revived));
+        Map<String, List<String>> children = new LinkedHashMap<>();
+        for (CategoryValueEntry entry : entries) {
+            if (entry.parent() != null) {
+                children.computeIfAbsent(entry.parent(), k -> new ArrayList<>()).add(entry.value());
+            }
+        }
+        for (Map.Entry<String, List<String>> e : children.entrySet()) {
+            VerbandCategoryValue parent = all.stream()
+                    .filter(v -> v.getValue().equals(e.getKey()) && !v.isWithdrawn()
+                            && pathIds.contains(v.getVerband().getId()))
+                    .findFirst()
+                    .orElse(null);
+            if (parent == null || parent.getParent() != null) {
+                // the parent is a subcategory in this preset: its children cannot go under it
+                throw new BadRequestException("Categories can only be nested one level deep: " + e.getKey());
+            }
+            created.addAll(add(verband, path, group, all, parent.getId(), e.getValue(), revived));
+        }
+        Map<String, CategoryValueEntry> byText = entries.stream()
+                .collect(Collectors.toMap(CategoryValueEntry::value, e -> e));
+        for (VerbandCategoryValue value : created) {
+            value.setBookable(byText.get(value.getValue()).bookable());
+        }
+
+        sync(group, revived);
+        LOG.info("Member {} imported {} categories into category preset {} in association {}", member.id,
+                created.size() + revived.size(), group.getId(), slug);
+        VerbandCategoryGroupResponse view = view(group, verband, path);
+        return new VerbandCategoryGroupImportResponse(view, false, Math.max(0, view.values().size() - before));
+    }
+
+    /** Creates a preset of the association with its values and syncs it; the association path must be locked. */
+    private VerbandCategoryGroup createPreset(Verband verband, String name, boolean required, ExtensionRule rule,
+            List<CategoryValueEntry> entries, boolean confirmReopen) {
         checkNameFree(verband, name, null);
 
         VerbandCategoryGroup group = new VerbandCategoryGroup(verband, name);
-        group.setRequired(request.required());
-        group.setExtensionRule(request.extensionRule() == null ? ExtensionRule.FREE : request.extensionRule());
+        group.setRequired(required);
+        group.setExtensionRule(rule == null ? ExtensionRule.FREE : rule);
         groupRepository.persist(group);
 
         Map<String, VerbandCategoryValue> byText = new HashMap<>();
         int index = 0;
-        for (CategoryValueEntry entry : CategoryValueTree.normalize(request.values())) {
+        for (CategoryValueEntry entry : CategoryValueTree.normalize(entries)) {
             VerbandCategoryValue value = new VerbandCategoryValue(group, verband, entry.value(), index++);
             value.setBookable(entry.bookable());
             value.setParent(entry.parent() == null ? null : byText.get(entry.parent()));
@@ -195,9 +296,21 @@ public class VerbandPresetService {
         }
 
         sync(group);
-        requireConfirmedReopen(group, false, request.confirmReopen());
-        LOG.info("Member {} created category preset {} in association {}", member.id, group.getId(), slug);
-        return view(group, verband, path);
+        requireConfirmedReopen(group, false, confirmReopen);
+        return group;
+    }
+
+    /** The entries with their texts and parents trimmed, as a typed category would be. */
+    private static List<CategoryValueEntry> trimmed(List<CategoryValueEntry> entries) {
+        if (entries == null) {
+            return List.of();
+        }
+        return entries.stream()
+                .filter(Objects::nonNull)
+                .map(e -> new CategoryValueEntry(e.value() == null ? null : e.value().trim(),
+                        e.parent() == null || e.parent().isBlank() ? null : e.parent().trim(), e.bookable(),
+                        e.hidden()))
+                .toList();
     }
 
     /**
@@ -278,11 +391,29 @@ public class VerbandPresetService {
         verbandRepository.lockHierarchyShared();
         Verband verband = verbandService.requireManaged(member, slug);
         List<Long> path = path(verband);
-        Set<Long> pathIds = Set.copyOf(path);
         VerbandCategoryGroup group = lockVisible(id, path);
         List<VerbandCategoryValue> all = valueRepository.listOf(id);
-        VerbandCategoryValue parent = request.parentId() == null ? null
-                : requireParent(all, request.parentId(), pathIds, null);
+        Set<Long> revived = new HashSet<>();
+        add(verband, path, group, all, request.parentId(), request.values(), revived);
+        sync(group, revived);
+        return view(group, verband, path);
+    }
+
+    /**
+     * Adds the texts to the preset under the parent (or on the top level), as described at {@link #addValues}, without
+     * syncing.
+     *
+     * @param all
+     *            all values of the preset; new ones are appended
+     * @param revived
+     *            collects the withdrawn values that came back
+     *
+     * @return the values that were created
+     */
+    private List<VerbandCategoryValue> add(Verband verband, List<Long> path, VerbandCategoryGroup group,
+            List<VerbandCategoryValue> all, Long parentId, List<String> texts, Set<Long> revived) {
+        Set<Long> pathIds = Set.copyOf(path);
+        VerbandCategoryValue parent = parentId == null ? null : requireParent(all, parentId, pathIds, null);
         if (!owns(verband, group)) {
             CategoryGroupService.checkPlace(ruleAbove(group, path), parent == null);
         }
@@ -290,9 +421,9 @@ public class VerbandPresetService {
         Map<String, VerbandCategoryValue> byText = all.stream()
                 .collect(Collectors.toMap(VerbandCategoryValue::getValue, v -> v));
         Set<Long> below = null;
-        Set<Long> revived = new HashSet<>();
-        int index = valueRepository.maxSortIndex(id) + 1;
-        for (String raw : request.values() == null ? List.<String> of() : request.values()) {
+        List<VerbandCategoryValue> created = new ArrayList<>();
+        int index = valueRepository.maxSortIndex(group.getId()) + 1;
+        for (String raw : texts == null ? List.<String> of() : texts) {
             String text = raw == null ? "" : raw.trim();
             if (text.isEmpty()) {
                 continue;
@@ -304,6 +435,7 @@ public class VerbandPresetService {
                 valueRepository.persist(value);
                 all.add(value);
                 byText.put(text, value);
+                created.add(value);
                 continue;
             }
             boolean applies = pathIds.contains(existing.getVerband().getId());
@@ -334,9 +466,7 @@ public class VerbandPresetService {
             existing.setVerband(verband);
             existing.setParent(parent);
         }
-
-        sync(group, revived);
-        return view(group, verband, path);
+        return created;
     }
 
     /**
@@ -836,7 +966,7 @@ public class VerbandPresetService {
         }
         return new VerbandCategoryGroupResponse(group.getId(), group.getName(), group.isRequired(),
                 ruleOf(group, segment), inherited ? ruleAbove(group, path) : null, inherited,
-                VerbandRef.of(group.getVerband()), values);
+                VerbandRef.of(group.getVerband()), group.getSourceKey(), values);
     }
 
     private static VerbandCategoryValueResponse response(VerbandCategoryValue value, Verband verband) {

@@ -2158,6 +2158,12 @@
             "description": "Kategoriengruppen, die in allen Vereinen dieses Verbands und seiner Unterverbände gelten, jeweils für den ganzen Verein. Die Admins vor Ort können vorgegebene Kategorien ausblenden und im Rahmen der Erweiterungsregel ergänzen. Jede Änderung gilt sofort in allen Vereinen.",
             "descriptionFlat": "Kategoriengruppen, die in allen Vereinen dieses Verbands gelten, jeweils für den ganzen Verein. Die Admins vor Ort können vorgegebene Kategorien ausblenden und im Rahmen der Erweiterungsregel ergänzen. Jede Änderung gilt sofort in allen Vereinen.",
             "create": "Vorgabe anlegen",
+            "import": {
+                "button": "Importieren",
+                "title": "Kategoriegruppe als Vorgabe importieren",
+                "subtitle": "Eine exportierte Kategoriegruppe übernehmen. Danach gilt die Gruppe als Vorgabe in allen Vereinen darunter.",
+                "created": "Vorgabe importiert"
+            },
             "empty": "Noch keine Vorgaben.",
             "fromAbove": "Von Verbänden darüber",
             "rule": "Regel: {{rule}}",
