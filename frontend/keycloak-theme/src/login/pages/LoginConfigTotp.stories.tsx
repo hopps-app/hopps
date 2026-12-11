@@ -20,3 +20,31 @@ export const Default: Story = {
 export const WithCancelButton: Story = {
     render: () => <KcPageStory kcContext={{ isAppInitiatedAction: true }} />
 };
+
+/** German, with the app list Keycloak 26 sends (message keys, not names). */
+export const German: Story = {
+    render: () => (
+        <KcPageStory
+            kcContext={{
+                isAppInitiatedAction: true,
+                locale: { currentLanguageTag: "de" },
+                totp: {
+                    supportedApplications: [
+                        "totpAppMicrosoftAuthenticatorName",
+                        "totpAppGoogleName",
+                        "totpAppFreeOTPName"
+                    ]
+                }
+            }}
+        />
+    )
+};
+
+/** "QR code can't be scanned" view with the secret key and settings. */
+export const GermanManual: Story = {
+    render: () => (
+        <KcPageStory
+            kcContext={{ mode: "manual", locale: { currentLanguageTag: "de" } }}
+        />
+    )
+};

@@ -20,3 +20,11 @@ export const Default: Story = {
 export const WithCancelButton: Story = {
     render: () => <KcPageStory kcContext={{ isAppInitiatedAction: true }} />
 };
+
+export const German: Story = {
+    render: () => (
+        <KcPageStory
+            kcContext={{ isAppInitiatedAction: true, locale: { currentLanguageTag: "de" } }}
+        />
+    )
+};

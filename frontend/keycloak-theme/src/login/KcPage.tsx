@@ -17,6 +17,7 @@ const UserProfileFormFields = lazy(
 );
 
 const Login = lazy(() => import("./Login"));
+const LoginConfigTotp = lazy(() => import("./LoginConfigTotp"));
 
 const doMakeUserConfirmPassword = true;
 
@@ -58,6 +59,16 @@ export default function KcPage(props: { kcContext: KcContext }) {
                     case "login.ftl":
                         return (
                             <Login
+                                kcContext={kcContext}
+                                i18n={i18n}
+                                classes={classes}
+                                Template={HoppsTemplate}
+                                doUseDefaultCss={true}
+                            />
+                        );
+                    case "login-config-totp.ftl":
+                        return (
+                            <LoginConfigTotp
                                 kcContext={kcContext}
                                 i18n={i18n}
                                 classes={classes}
