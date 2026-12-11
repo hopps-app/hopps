@@ -20,7 +20,7 @@ parts as planned.
   5. `## Message flow` or similar: one Mermaid `flowchart` for the main decision path.
   6. `## Sequence: <flow>`: Mermaid `sequenceDiagram` for flows that are not obvious.
   7. `## Deployment` (flowchart, hosts as boundaries). Only when the deployment is settled.
-- **Spec:** `specs/<topic>/README.md`: goals and scope, phases, quality goals, constraints, open questions, a link to
+- **Spec:** `specs/<topic>/spec.md`: goals and scope, phases, quality goals, constraints, open questions, a link to
   the architecture and the ADR index. Requirements and plans go here, not into the architecture file.
 - **ADRs:** `architecture/<topic>/adr/NNNN-short-title.md`, next to `architecture.md`, in MADR format (see below). Never rewrite an accepted decision:
   add a new one with status "supersedes NNNN".

@@ -2,7 +2,7 @@
 
 Hoppler is the help chat in the hopps app and on the website (hopps.app). It answers questions about hopps, takes
 feature requests, bug reports, complaints and open questions, and hands them to the hopps team, who work with them in
-the admin app. Goals, phases and open questions: [spec](../../specs/hoppler/README.md). Decisions: [adr/](adr/).
+the admin app. Goals, phases and open questions: [spec](../../specs/hoppler/spec.md). Decisions: [adr/](adr/).
 
 Status: **planned**, nothing is built yet. Hoppler runs in the chatbot service from
 [#949](https://github.com/hopps-app/hopps/pull/949) ([ADR 0001](adr/0001-hoppler-in-chatbot-service.md)) and uses
@@ -111,10 +111,11 @@ How a report gets from the chat to the team and how the team answers.
 ```mermaid
 flowchart LR
     subgraph chatbot["chatbot service · Hoppler reports"]
-        public["PublicReportResource<br/>/chat/drafts, attachments, reports"]
+        chatsvc["Hoppler chat service<br/>report mode, marker report"]
+        public["PublicReportResource<br/>/chat/attachments, fallback form"]
         adminapi["AdminReportResource<br/>/admin/* · role admin"]
-        drafter["ReportDrafter<br/>AI service · drafts a report"]
-        reports["ReportService<br/>store, list, status, CSV"]
+        writer["ReportWriter<br/>AI service · writes the report"]
+        reports["ReportService<br/>store, list, status, delete, CSV"]
         answers["AnswerService<br/>answers to open questions"]
         attachments["AttachmentService<br/>screenshots"]
     end
@@ -124,11 +125,11 @@ flowchart LR
     files[("S3 or local volume<br/>screenshots")]
     smtp["SMTP<br/>external · e-mail"]
 
-    public -->|"asks for a draft"| drafter
-    drafter -->|"structured output"| regioai
-    public -->|"submits confirmed report"| reports
+    chatsvc -->|"transcript"| writer
+    writer -->|"structured output"| regioai
+    chatsvc -->|"stores the report"| reports
     public -->|"uploads"| attachments
-    adminapi -->|"lists, changes status"| reports
+    adminapi -->|"lists, keeps or deletes"| reports
     adminapi -->|"answers a question"| answers
     reports -->|"GET /organization/my"| org
     reports -->|"stores"| db
@@ -136,15 +137,16 @@ flowchart LR
     attachments -->|"stores"| files
 
     style chatbot stroke-dasharray:2 2
-    class public,adminapi,drafter,reports,answers,attachments,org,db,files own
+    class chatsvc,public,adminapi,writer,reports,answers,attachments,org,db,files own
     class regioai,smtp ext
     classDef own stroke-width:1.5px
     classDef ext stroke:#3b82f6,stroke-width:1.5px,stroke-dasharray:5 3
 ```
 
-The model never creates a report: it drafts, the person checks and confirms, and only then does the widget submit.
-Logged-in reports take name, e-mail and Verein from the token and from org; anonymous reports from the website carry an
-optional contact and are bound to their conversation by a signed conversation token.
+In report mode the model writes the report and the service stores it right away; the person sees what was sent. The
+team keeps or deletes reports in the admin app. If the LLM is down, the widget offers a plain fallback form. Logged-in
+reports take name, e-mail and Verein from the token and from org; anonymous reports from the website carry an
+optional contact given in the widget.
 
 ## Message flow
 
@@ -156,7 +158,7 @@ flowchart TD
     limits -- no --> form(["503: widget shows the plain report form"])
     limits -- yes --> mode{"Mode"}
     mode -- "report: bug, feature, complaint" --> ask["Assistant asks follow-up questions"]
-    ask --> draft(["Drafter builds a draft, person confirms, widget submits"])
+    ask --> write(["ReportWriter writes and stores the report, chat shows what was sent"])
     mode -- "question or explain" --> router["IntentRouter picks FAQ or articles"]
     router --> kind{"FAQ with answer<br/>in this language?"}
     kind -- yes --> faq(["Stored FAQ text verbatim"])
@@ -220,20 +222,20 @@ sequenceDiagram
     regioai-->>chatbot: Question, streamed
     chatbot-->>widget: SSE chunks
     person->>widget: Answers
-    widget->>chatbot: POST /chat/drafts, type BUG
-    chatbot->>regioai: ReportDrafter, structured output
-    regioai-->>chatbot: Draft: topic, title, description
-    chatbot-->>widget: Draft
-    person->>widget: Edits the draft, adds a screenshot
+    person->>widget: Adds a screenshot
     widget->>chatbot: POST /chat/attachments
-    person->>widget: Confirms
-    widget->>chatbot: POST /chat/reports
+    widget->>chatbot: POST .../messages, last answer
+    chatbot->>regioai: Assistant
+    regioai-->>chatbot: Enough information, marker report
+    chatbot->>regioai: ReportWriter, structured output
+    regioai-->>chatbot: Type, topic, title, description
     chatbot->>org: GET /organization/my with the same token
     org-->>chatbot: Verein id and name
     chatbot->>db: Insert report, bind screenshot
-    chatbot-->>widget: 201 Created
+    chatbot-->>widget: done, kind REPORT, with the written content
+    widget-->>person: An das hopps-Team weitergegeben
 ```
 
-From the website the org call is skipped and the optional contact from the request is stored. Open questions (#940)
-use the same calls with type `QUESTION`; the team answers in the admin app and the chatbot service sends the answer by
+From the website the org call is skipped and the contact the person gave is used. Open questions (#940) are forwarded
+with one click and written the same way with type `QUESTION`; the team answers in the admin app and the chatbot service sends the answer by
 e-mail.

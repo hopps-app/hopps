@@ -15,7 +15,7 @@ Status: **planned**. The chatbot service it builds on is in draft PR
 | Phase | Capability | Issues |
 | --- | --- | --- |
 | 1 | Answer questions in the SPA and on the website from a curated FAQ and knowledge articles only | #938 |
-| 2 | Draft reports (bug, feature, complaint, open question) and submit them after the person confirms; team view "Meldungen" in the admin app; answers to open questions by e-mail | #939, #940, #941 |
+| 2 | In report mode Hoppler writes and stores reports (bug, feature, complaint, open question) itself; team view "Meldungen" in the admin app, where the team keeps or deletes them; answers to open questions by e-mail | #939, #940, #941 |
 
 Out of scope for now: merging the WhatsApp receipt bot into Hoppler. Both live in the same service but stay separate
 flows until that is decided.
@@ -26,7 +26,8 @@ flows until that is decided.
    When Hoppler does not know, it says so.
 2. **No data access.** The chat never reads data of the Vereine or reports; org is only asked for the caller's own
    Verein, with the caller's token.
-3. **No reports without confirmation.** The model only drafts; the person checks and confirms before anything is sent.
+3. **The team decides about reports.** Hoppler creates reports only in report mode and shows the person what was sent;
+   the team keeps or deletes them.
 4. **Data protection.** Processing stays in the EU. No internal team data reaches the chat.
 5. **Self-hostable.** Everything runs from the existing Compose and Helm setups with plain environment variables.
 
@@ -35,7 +36,7 @@ flows until that is decided.
 - Language model: RegioAI through its OpenAI-compatible API (`/chat/completions`, `/models`). It has no embeddings
   endpoint. Its own `memory` and `server_tools` options are not used. See [0002](../../architecture/hoppler/adr/0002-regioai-as-llm-provider.md).
 - Backend stack: Java 21, Quarkus, LangChain4j. Login: Keycloak (OIDC).
-- German first; English and Ukrainian follow.
+- German and English.
 - The repository is public: the FAQ and guides for Hoppler must not contain internal information.
 
 ## Model use by phase
@@ -43,11 +44,12 @@ flows until that is decided.
 | Phase | Model calls | Tools |
 | --- | --- | --- |
 | 1 | `IntentRouter` (structured output), `HopplerAssistant` (streamed explanation) | None |
-| 2 | Additionally `ReportDrafter` (structured output); the person confirms every report | None |
+| 2 | Additionally `ReportWriter` (structured output), only in report mode | None |
 
-## Architecture
+## Architecture and plan
 
-Diagrams, message flow and sequences: [architecture/hoppler/architecture.md](../../architecture/hoppler/architecture.md).
+- Diagrams, message flow and sequences: [architecture/hoppler/architecture.md](../../architecture/hoppler/architecture.md)
+- How it is built: [plan.md](plan.md), tables: [data-model.md](data-model.md), order of work: [tasks.md](tasks.md)
 
 ## Architecture decision records
 
@@ -62,9 +64,11 @@ Diagrams, message flow and sequences: [architecture/hoppler/architecture.md](../
 
 ## Open questions
 
-- Whether RegioAI supports structured output (`response_format` JSON schema) for router and drafter. Verified with
+- Whether RegioAI supports structured output (`response_format` JSON schema) for router and report writer. Verified with
   the first API call; otherwise JSON in the prompt plus validation.
-- How the Hoppler chat steps sit next to the existing `ChatService` of #949 (extend it or a separate class).
-- Retention, German address form in free answers, mail sender, owner of the admin page: open points O1 to O4 of the
-  implementation plan.
+- Retention. Proposal: transcripts 30 days, question log 12 months, reports 12 months after "erledigt", screenshots
+  with their report.
+- Mail sender for answers: SMTP provider and address. Proposal: the provider Keycloak uses, sender like
+  `hilfe@hopps.app`.
+- Who checks the "Meldungen" page regularly. There is no notification by design, so it needs a clear owner.
 - Deployment details for hopps.cloud; a deployment view follows once they are settled.

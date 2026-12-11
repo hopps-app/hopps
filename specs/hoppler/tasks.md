@@ -1,0 +1,94 @@
+# Hoppler tasks
+
+Ordered work for the [plan](plan.md). `[P]` = can run in parallel with the other `[P]` tasks of the same block.
+Each block is one sub-branch from `hoppler` and one pull request back into `hoppler`.
+
+Branch names cannot start with `hoppler/` while the branch `hoppler` exists; use the names below.
+
+## 0. Check RegioAI · `spike/hoppler-regioai`
+
+- [ ] T001 Get a RegioAI key for dev and choose the fixed model (ADR 0002)
+- [ ] T002 One call each: plain chat, streaming, `response_format` with a JSON schema; note results in [spec.md](spec.md#open-questions)
+- [ ] T003 Decide router and report writer output: structured output or JSON in the prompt with validation
+
+## 1. Foundation · `feat/hoppler-foundation`
+
+Backend (`backend/app.hopps.chatbot`):
+- [ ] T010 Switch the LLM to RegioAI (`quarkus-langchain4j-openai` with base URL, `HOPPS_LLM_*`), remove the Azure extension and the `%prod` pin; WhatsApp assistant keeps working
+- [ ] T011 Datasource `chatbot`, Flyway, `V1.0.0__conversation_and_messages.sql`
+- [ ] T012 `quarkus-oidc` (service mode, dev Keycloak of org), `proactive=false`; webhook, `/internal/*` and debug chat unaffected
+- [ ] T013 Package `app.hopps.chatbot.hoppler`, `CallerIdentity`, `ConversationTokens` (sign, verify)
+- [ ] T014 `OrgUserClient` for `GET /organization/my` with the caller's token
+- [ ] T015 `POST /chat/conversations`, `GET /chat/context` with OpenAPI annotations
+- [ ] T016 [P] Rate limiter and token budget (`TokenUsageListener`, `token_usage_daily`)
+- [ ] T017 [P] `FileStorage` (s3|local) copied from org
+- [ ] T018 [P] `RetentionJob`, `UnboundAttachmentCleanup` (empty tables are fine for now)
+- [ ] T019 Hide webhook, `/internal/*` and debug endpoints from OpenAPI
+- [ ] T020 Tests: tokens, limiter, budget, boot against Postgres dev service, `/internal/*` still 404 without token
+
+Frontend:
+- [ ] T021 api-client: `hoppler-service(-local).nswag`, `generate:hoppler` scripts, `Hoppler` namespace, `streamMessage` helper
+- [ ] T022 `frontend/hoppler-widget`: package, two Vite builds, Shadow DOM styles, element API, store, locales, `de-address` test
+- [ ] T023 Playground page against the local chatbot service
+
+## 2. Content · `docs/hoppler-knowledge` [P to blocks 1 and 3]
+
+- [ ] T030 `faq.yaml` from `docs/wissensdatenbank/05-faq.md`, neutral German, `de` required
+- [ ] T031 Articles: `erste-schritte`, `belege-und-upload-links`, `transaktionen`, `bankkonten-und-import`, `kategorien`, `bommel`, `mitglieder-und-rollen`, `login-und-konto`, `auswertungen`, `roadmap`, `glossar`
+- [ ] T032 Review by the team (no internal information)
+
+## 3. #938 Answer questions · `feat/938-hoppler-answers`
+
+Backend:
+- [ ] T040 `KnowledgeLoader`, `FaqCatalog`, indexes, startup validation, `KnowledgeLintTest`
+- [ ] T041 `IntentRouter` with router prompt
+- [ ] T042 `ContextAssembler` with fallback and metric
+- [ ] T043 `HopplerAssistant` with system prompt, `DbChatMemoryStore`, `MarkerParser`
+- [ ] T044 `HopplerChatService` and `POST /chat/conversations/{id}/messages` as SSE
+- [ ] T045 `V1.0.1__question_log.sql`, `QuestionLogService`
+- [ ] T046 Unit and `@QuarkusTest` tests with fake models
+- [ ] T047 Eval set (`-Peval`, about 40 questions) and report
+
+Frontend:
+- [ ] T048 [P] Widget UI: `Launcher`, `Panel`, `MessageList`, `Composer`, `ExplainButton`, `FallbackNotice` (needs the design handoff)
+- [ ] T049 [P] SPA: `VITE_HOPPLER_URL`, `HopplerMount`, copy of the standalone bundle
+- [ ] T050 [P] Website: script tag, JSX types, privacy section (`landing-page` repo)
+- [ ] T051 Widget and SPA tests
+
+## 4. #939 Reports · `feat/939-hoppler-reports`
+
+- [ ] T060 `V1.0.2__reports.sql`, domain and repositories
+- [ ] T061 `ReportWriter`, `[[report]]` marker, `ReportService` (contact from token and org or stored website contact)
+- [ ] T062 `AttachmentService` (validation, re-encoding, bound to the conversation) and `POST /chat/attachments`
+- [ ] T063 `PUT /chat/conversations/{id}/contact`, fallback `POST /chat/reports` with honeypot
+- [ ] T064 Backend tests
+- [ ] T065 [P] Widget: `SideRail`, `ScreenshotButton`, `ContactPrompt`, `ReportNotice`, `FallbackReportForm`, tests
+- [ ] T066 [P] SPA: sidebar entry "Hilfe"
+- [ ] T067 Report quality checked on 10 sample conversations per type
+
+## 5. #941 Team view · `feat/941-hoppler-team-view`
+
+- [ ] T070 `/admin/reports` list, summary, detail, status, delete, attachment, `export.csv`
+- [ ] T071 `/admin/questions/stats`, `/admin/questions`
+- [ ] T072 Backend tests (role, filters, CSV)
+- [ ] T073 [P] Admin app: env, client, route and menu "Meldungen", `features/reports/` skeleton (list and drawer)
+- [ ] T074 Admin app: overview matrix, question stats, filter bar, export, Vitest
+
+## 6. #940 Open questions · `feat/940-hoppler-open-questions`
+
+Needs the "Meldungen" skeleton from T073.
+
+- [ ] T080 `V1.0.3__report_answers.sql`, `POST /chat/conversations/{id}/forward`, forwarding sets `forwarded`
+- [ ] T081 `/admin/reports/counts`, `AnswerService`, `AnswerMailer`, Qute templates
+- [ ] T082 Backend tests with `MockMailbox`
+- [ ] T083 [P] Widget: forward button after `UNKNOWN`, website contact hint, `ReportNotice`
+- [ ] T084 [P] Admin app: badge, filter preset, `AnswerForm`
+- [ ] T085 Optional: `/chat/answers`, `seen`, answers shown in the widget
+
+## 7. Done and rollout · `feat/hoppler-rollout`
+
+- [ ] T090 E2E with Playwright against the local stack (#938 to #941)
+- [ ] T091 Helm: chatbot values for database, OIDC, SMTP, storage, Hoppler off by default; chart version bump
+- [ ] T092 hopps.cloud: database, SOPS secrets, ingress only `/chat/*` and `/admin/*`, HelmRelease version, frontend env vars
+- [ ] T093 `docs/wissensdatenbank/`: RegioAI and SMTP as sub-processors, Hoppler rows in `02-funktionsumfang.md`
+- [ ] T094 Merge `hoppler` into `main`
