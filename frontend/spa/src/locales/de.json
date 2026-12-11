@@ -640,7 +640,8 @@
     "supportAccess": {
         "title": "Support-Zugriff als Plattform-Admin",
         "description": "Dieses Konto arbeitet in „{{organization}}“ mit allen Rechten, ohne dort Mitglied zu sein. Änderungen werden als hopps-Support vermerkt.",
-        "backToPortal": "Zum Adminportal"
+        "backToPortal": "Zum Adminportal",
+        "verbandDescription": "Dieses Konto verwaltet den Verband „{{verband}}“ mit allen Rechten, ohne dort als Manager:in eingetragen zu sein."
     },
     "menu": {
         "badge": {

@@ -7,6 +7,7 @@ import AppRoutes from './AppRoutes';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { NoAccessView } from '@/components/NoAccessView';
 import { OrganizationErrorView } from '@/components/OrganizationErrorView';
+import { isPlatformAdminToken } from '@/lib/adminPortal';
 import { consumeOrganizationEntryLink } from '@/lib/organizationEntryLink';
 import { isPublicUploadPage } from '@/lib/publicUpload';
 import authService from '@/services/auth/auth.service.ts';
@@ -29,14 +30,30 @@ function isNoOrganizationAccess(error: unknown): boolean {
     return getErrorStatus(error) === 403 && getErrorBody(error)?.code === 'NO_ORGANIZATION_ACCESS';
 }
 
+/** `/verband/{slug}`, the overview of an association, also with a page below it; the slug, or undefined. */
+function associationOfAddress(pathname: string): string | undefined {
+    const match = /^\/verband\/([^/]+)/.exec(pathname);
+    if (!match) return undefined;
+    try {
+        return decodeURIComponent(match[1]);
+    } catch {
+        return undefined;
+    }
+}
+
 /**
  * For a person who may act in no organization: the first association they manage, whose overview they land on instead
- * of the error screen. Associations exist only on a multi-tenant installation. Asked without an organization prefix,
- * since the person can act in none; undefined if they manage none or the question fails.
+ * of the error screen. A platform administrator who opened an association from the admin portal (support access) lands
+ * on that one: they manage every association without being appointed, so none of them is listed as theirs. Associations
+ * exist only on a multi-tenant installation. Asked without an organization prefix, since the person can act in none;
+ * undefined if they manage none or the question fails.
  */
 async function findAssociationHome(apiService: ApiService): Promise<string | undefined> {
     if (useStore.getState().instance?.tenancy === 'single') return undefined;
     organizationSelection.clear();
+    // Whether the backend lets them in is decided there: an association they cannot open shows its "not found" page.
+    const opened = associationOfAddress(window.location.pathname);
+    if (opened && isPlatformAdminToken(authService.getAuthToken())) return opened;
     try {
         const verbaende = await apiService.orgService.getMyVerbaende();
         return verbaende.find((verband) => verband.slug)?.slug;

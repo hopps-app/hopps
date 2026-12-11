@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 
 import apiService from '@/services/ApiService';
+import authService from '@/services/auth/auth.service.ts';
 import { fetchInstanceInfo } from '@/services/instance/instanceService';
 import { organizationSelection } from '@/services/organizationSelection';
 import { useStore } from '@/store/store';
@@ -152,6 +153,40 @@ describe('App – loading the organization', () => {
             await waitFor(() => expect(useStore.getState().isInitialized).toBe(true));
             expect(useStore.getState().associationHome).toBe('landesverband-beispiel');
             expect(organizationSelection.get()).toBeUndefined();
+        });
+
+        describe('a platform administrator who opened an association from the admin portal', () => {
+            /** An access token whose realm roles contain the platform administrator's role. */
+            const ADMIN_TOKEN = `x.${btoa(JSON.stringify({ realm_access: { roles: ['admin'] } }))}.y`;
+
+            afterEach(() => {
+                window.history.replaceState(null, '', '/');
+            });
+
+            it('lands in the opened association, which is none of their own', async () => {
+                window.history.replaceState(null, '', '/verband/bezirk-nord');
+                vi.mocked(authService.getAuthToken).mockReturnValue(ADMIN_TOKEN);
+                vi.mocked(apiService.orgService.myGET).mockRejectedValue(forbidden('NO_ORGANIZATION_ACCESS'));
+
+                render(<App />);
+
+                await waitFor(() => expect(useStore.getState().isInitialized).toBe(true));
+                expect(useStore.getState().organizationError).toBe(false);
+                expect(useStore.getState().associationHome).toBe('bezirk-nord');
+                expect(apiService.orgService.getMyVerbaende).not.toHaveBeenCalled();
+            });
+
+            it('does not take the address for an association home of anyone else', async () => {
+                window.history.replaceState(null, '', '/verband/bezirk-nord');
+                vi.mocked(authService.getAuthToken).mockReturnValue('x.e30.y');
+                vi.mocked(apiService.orgService.myGET).mockRejectedValue(forbidden('NO_ORGANIZATION_ACCESS'));
+
+                render(<App />);
+
+                await waitFor(() => expect(useStore.getState().isInitialized).toBe(true));
+                expect(useStore.getState().associationHome).toBeNull();
+                expect(useStore.getState().organizationError).toBe(true);
+            });
         });
 
         it('shows the error screen when the person manages no association either', async () => {
