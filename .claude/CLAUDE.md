@@ -62,7 +62,7 @@ Hopps ist eine cloud-basierte Open-Source Buchhaltungssoftware mit KI für gemei
 - `/upload-links/{bommelId}` - Upload-Link eines Bommels verwalten (erzeugen/neu erzeugen, widerrufen)
 - `/public/upload-links/{token}` - öffentlich (ohne Login): Upload-Seite-Infos und Beleg einreichen; rate-limitiert
 - `/verbaende` - Verbände (Übersicht, Organisationen und Unterverbände anlegen, Manager:innen)
-- `/verbaende/{slug}/category-groups` - Kategorien-Vorgaben eines Verbands (Vorlagen, als Kopie in jede Organisation darunter synchronisiert, `VerbandPresetService`)
+- `/verbaende/{slug}/category-groups` - Kategorien-Vorgaben eines Verbands (Vorlagen, als Kopie in jede Organisation darunter synchronisiert, `VerbandPresetService`); `POST .../import` übernimmt eine Exportdatei als neue Vorgabe oder ergänzt die Vorgabe gleicher Herkunft (`sourceKey`)
 - `/admin/verbaende` - Verbände verwalten (Betreiber; anlegen, verschieben/umbenennen per PUT, Manager:innen, Organisationen zuordnen/lösen)
 - `/organization/my/verband-access` - Verband und Manager:innen der aktuellen Organisation
 - `/health` - Health-Check

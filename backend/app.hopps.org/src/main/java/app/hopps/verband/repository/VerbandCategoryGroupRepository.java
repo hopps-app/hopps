@@ -6,6 +6,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 @ApplicationScoped
 public class VerbandCategoryGroupRepository implements PanacheRepository<VerbandCategoryGroup> {
@@ -17,5 +18,10 @@ public class VerbandCategoryGroupRepository implements PanacheRepository<Verband
         }
         return find("select g from VerbandCategoryGroup g join fetch g.verband where g.verband.id in ?1 order by g.id",
                 verbandIds).list();
+    }
+
+    /** The preset with the given source key, if any. */
+    public Optional<VerbandCategoryGroup> findBySourceKey(String sourceKey) {
+        return find("sourceKey", sourceKey).firstResultOptional();
     }
 }

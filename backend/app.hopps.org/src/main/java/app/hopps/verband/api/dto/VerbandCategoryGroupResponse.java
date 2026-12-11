@@ -14,5 +14,6 @@ public record VerbandCategoryGroupResponse(
         @Schema(description = "For a group from above: the rule this association's own additions follow, and the loosest it may set. Null for its own group.") ExtensionRule inheritedExtensionRule,
         @Schema(description = "Whether the group comes from an association above: then only categories within the rule and a stricter rule can be added here") boolean inherited,
         @Schema(description = "The association the group belongs to") VerbandRef verband,
+        @Schema(description = "Stable id of the preset, the same as in the organizations' copies and their export files. Importing a file with this key extends the preset.") String sourceKey,
         @Schema(description = "The categories that apply below this association, in tree order") List<VerbandCategoryValueResponse> values) {
 }

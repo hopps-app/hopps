@@ -8450,6 +8450,72 @@ export class Client {
     }
 
     /**
+     * Import a category group as a preset
+     * @param slug Unique short name of the association
+     * @return Import done
+     */
+    importVerbandCategoryGroup(slug: string, body: VerbandCategoryGroupImportRequest): Promise<VerbandCategoryGroupImportResponse> {
+        let url_ = this.baseUrl + "/verbaende/{slug}/category-groups/import";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processImportVerbandCategoryGroup(_response);
+        });
+    }
+
+    protected processImportVerbandCategoryGroup(response: Response): Promise<VerbandCategoryGroupImportResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = VerbandCategoryGroupImportResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Invalid or unsupported file, or the categories are nested deeper than two levels", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("No hopps account is linked to the login (code NO_ORGANIZATION_ACCESS)", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug that the current user manages, or no such preset or category that applies there", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("A preset of that name applies above or below already (code PRESET_NAME_TAKEN), the rule from above does not allow the new categories (code EXTENSION_NOT_ALLOWED), a category exists already in this preset for another association (code PRESET_VALUE_TAKEN), or confirmed transactions would be reset to draft (code REOPEN_CONFIRMATION_REQUIRED, with affectedCount and organizationCount)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandCategoryGroupImportResponse>(null as any);
+    }
+
+    /**
      * Withdraw a category preset
      * @param id Id of the preset
      * @param slug Unique short name of the association
@@ -18689,6 +18755,149 @@ export interface IVerbandCategoryGroupCreateRequest {
     [key: string]: any;
 }
 
+/** An export file of a category group to bring into an association as a preset */
+export class VerbandCategoryGroupImportRequest implements IVerbandCategoryGroupImportRequest {
+    /** The content of the export file */
+    file!: CategoryGroupExport;
+    /** What the organizations and sub-associations below may add to a new preset; FREE when left out. Ignored when the file extends an existing preset. */
+    extensionRule?: ExtensionRule;
+    /** Confirms that the confirmed transactions a new mandatory preset affects in the organizations below are reset to draft; without it, such an import answers 409 REOPEN_CONFIRMATION_REQUIRED */
+    confirmReopen?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryGroupImportRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.file = new CategoryGroupExport();
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.file = _data["file"] ? CategoryGroupExport.fromJS(_data["file"]) : new CategoryGroupExport();
+            this.extensionRule = _data["extensionRule"];
+            this.confirmReopen = _data["confirmReopen"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryGroupImportRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryGroupImportRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["file"] = this.file ? this.file.toJSON() : undefined as any;
+        data["extensionRule"] = this.extensionRule;
+        data["confirmReopen"] = this.confirmReopen;
+        return data;
+    }
+
+    clone(): VerbandCategoryGroupImportRequest {
+        const json = this.toJSON();
+        let result = new VerbandCategoryGroupImportRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An export file of a category group to bring into an association as a preset */
+export interface IVerbandCategoryGroupImportRequest {
+    /** The content of the export file */
+    file: CategoryGroupExport;
+    /** What the organizations and sub-associations below may add to a new preset; FREE when left out. Ignored when the file extends an existing preset. */
+    extensionRule?: ExtensionRule;
+    /** Confirms that the confirmed transactions a new mandatory preset affects in the organizations below are reset to draft; without it, such an import answers 409 REOPEN_CONFIRMATION_REQUIRED */
+    confirmReopen?: boolean;
+
+    [key: string]: any;
+}
+
+/** The outcome of importing a file into an association */
+export class VerbandCategoryGroupImportResponse implements IVerbandCategoryGroupImportResponse {
+    group?: VerbandCategoryGroupResponse;
+    /** True when a new preset was created, false when the file extended an existing one */
+    created?: boolean;
+    /** Number of categories added */
+    addedValues?: number;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandCategoryGroupImportResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.group = _data["group"] ? VerbandCategoryGroupResponse.fromJS(_data["group"]) : undefined as any;
+            this.created = _data["created"];
+            this.addedValues = _data["addedValues"];
+        }
+    }
+
+    static fromJS(data: any): VerbandCategoryGroupImportResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandCategoryGroupImportResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["group"] = this.group ? this.group.toJSON() : undefined as any;
+        data["created"] = this.created;
+        data["addedValues"] = this.addedValues;
+        return data;
+    }
+
+    clone(): VerbandCategoryGroupImportResponse {
+        const json = this.toJSON();
+        let result = new VerbandCategoryGroupImportResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The outcome of importing a file into an association */
+export interface IVerbandCategoryGroupImportResponse {
+    group?: VerbandCategoryGroupResponse;
+    /** True when a new preset was created, false when the file extended an existing one */
+    created?: boolean;
+    /** Number of categories added */
+    addedValues?: number;
+
+    [key: string]: any;
+}
+
 /** A category group an association presets, as seen from one association: its own or one from an association above */
 export class VerbandCategoryGroupResponse implements IVerbandCategoryGroupResponse {
     id?: number;
@@ -18702,6 +18911,8 @@ export class VerbandCategoryGroupResponse implements IVerbandCategoryGroupRespon
     inherited?: boolean;
     /** The association the group belongs to */
     verband?: VerbandRef;
+    /** Stable id of the preset, the same as in the organizations' copies and their export files. Importing a file with this key extends the preset. */
+    sourceKey?: string;
     /** The categories that apply below this association, in tree order */
     values?: VerbandCategoryValueResponse[];
 
@@ -18729,6 +18940,7 @@ export class VerbandCategoryGroupResponse implements IVerbandCategoryGroupRespon
             this.inheritedExtensionRule = _data["inheritedExtensionRule"];
             this.inherited = _data["inherited"];
             this.verband = _data["verband"] ? VerbandRef.fromJS(_data["verband"]) : undefined as any;
+            this.sourceKey = _data["sourceKey"];
             if (Array.isArray(_data["values"])) {
                 this.values = [] as any;
                 for (let item of _data["values"])
@@ -18757,6 +18969,7 @@ export class VerbandCategoryGroupResponse implements IVerbandCategoryGroupRespon
         data["inheritedExtensionRule"] = this.inheritedExtensionRule;
         data["inherited"] = this.inherited;
         data["verband"] = this.verband ? this.verband.toJSON() : undefined as any;
+        data["sourceKey"] = this.sourceKey;
         if (Array.isArray(this.values)) {
             data["values"] = [];
             for (let item of this.values)
@@ -18786,6 +18999,8 @@ export interface IVerbandCategoryGroupResponse {
     inherited?: boolean;
     /** The association the group belongs to */
     verband?: VerbandRef;
+    /** Stable id of the preset, the same as in the organizations' copies and their export files. Importing a file with this key extends the preset. */
+    sourceKey?: string;
     /** The categories that apply below this association, in tree order */
     values?: VerbandCategoryValueResponse[];
 

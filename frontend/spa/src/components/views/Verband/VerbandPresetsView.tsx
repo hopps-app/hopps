@@ -1,9 +1,10 @@
 import type { VerbandCategoryGroupResponse } from '@hopps/api-client';
-import { ArrowLeft, Pencil, Plus, Tag, Trash2 } from 'lucide-react';
+import { ArrowLeft, FileUp, Pencil, Plus, Tag, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
+import { VerbandPresetImportDialog } from './VerbandPresetImportDialog';
 import { VerbandPresetModal } from './VerbandPresetModal';
 
 import { RequiredBadge } from '@/components/CategoryGroups/CategoryGroupSetup';
@@ -161,6 +162,7 @@ export function VerbandPresetsView() {
     /** The editor and the preset in it (none for a new one); the id stays while the dialog closes, so it keeps its title. */
     const [editor, setEditor] = useState<{ open: boolean; id?: number }>({ open: false });
     const [withdrawing, setWithdrawing] = useState<VerbandCategoryGroupResponse | null>(null);
+    const [importOpen, setImportOpen] = useState(false);
     usePageTitle(t('verband.presets.title'));
 
     if (verbandLoading || isLoading) {
@@ -211,10 +213,16 @@ export function VerbandPresetsView() {
                         {t(SUB_ASSOCIATIONS_ENABLED ? 'verband.presets.description' : 'verband.presets.descriptionFlat')}
                     </p>
                 </div>
-                <button type="button" className={HEADER_BUTTON} onClick={() => setEditor({ open: true })}>
-                    <Plus size={15} aria-hidden="true" />
-                    {t('verband.presets.create')}
-                </button>
+                <div className="flex flex-wrap gap-2.5">
+                    <button type="button" className={HEADER_BUTTON} onClick={() => setImportOpen(true)}>
+                        <FileUp size={15} aria-hidden="true" />
+                        {t('verband.presets.import.button')}
+                    </button>
+                    <button type="button" className={HEADER_BUTTON} onClick={() => setEditor({ open: true })}>
+                        <Plus size={15} aria-hidden="true" />
+                        {t('verband.presets.create')}
+                    </button>
+                </div>
             </header>
 
             {own.length === 0 && fromAbove.length === 0 && <p className="text-[13.5px] text-[#9A9AA3] dark:text-[#7A7A86]">{t('verband.presets.empty')}</p>}
@@ -225,6 +233,8 @@ export function VerbandPresetsView() {
                     {renderCards(fromAbove, 3)}
                 </section>
             )}
+
+            <VerbandPresetImportDialog slug={slug} open={importOpen} groups={groups} onClose={() => setImportOpen(false)} />
 
             <VerbandPresetModal slug={slug} open={editor.open} group={editedGroup} onClose={() => setEditor((prev) => ({ ...prev, open: false }))} />
 
