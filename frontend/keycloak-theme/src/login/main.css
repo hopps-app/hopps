@@ -322,6 +322,46 @@ input[type="password"] {
     background-color: #552479 !important;
 }
 
+/* Secondary buttons, e.g. "Cancel" on the update password, 2FA setup and
+   update profile/email pages (Keycloak renders it as name="cancel-aia" with
+   kcButtonDefaultClass). Without this it fell back to a grey, left-aligned
+   PatternFly box glued to the primary button. Styled as the outlined
+   counterpart to the filled primary button, same size, with a gap above. */
+.pf-c-button.btn-default,
+button[name="cancel-aia"] {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid #e0cfef !important;
+    border-radius: 0.75rem;
+    background: #fff !important;
+    color: #552479 !important;
+    font-family: "Reddit Sans", sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    text-align: center;
+    cursor: pointer;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease;
+}
+.pf-c-button.btn-default::after,
+button[name="cancel-aia"]::after {
+    border: none;
+}
+.pf-c-button.btn-default:hover,
+button[name="cancel-aia"]:hover {
+    background: #f3e8ff !important;
+    border-color: #9955cc !important;
+}
+.pf-c-button.btn-default:focus-visible,
+button[name="cancel-aia"]:focus-visible {
+    outline: 2px solid #9955cc;
+    outline-offset: 2px;
+}
+
 /* Social / identity provider login ("Log in with ...") */
 .custom-social-providers {
     margin-top: 1.5rem;
