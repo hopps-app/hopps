@@ -45,7 +45,7 @@ export class AuthService {
     async loadUserInfo() {
         try {
             const userData = await this.keycloak.loadUserInfo();
-            useStore.getState().setUser(userData as User);
+            useStore.getState().setUser(userData as unknown as User);
         } catch (e) {
             console.error('Failed to load user info', e);
         }
