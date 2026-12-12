@@ -31,7 +31,7 @@ Documentation:
 - [x] T102 `FileStorage.list(prefix)` for S3 and local storage; `BankImportFileLeftoverCleanup` deletes files no import points to, older than one day
 - [x] T103 Compose, `.env.example`, Helm (chart 0.4.4)
 - [x] T104 README rows, `docs/wissensdatenbank/`, spec and plan
-- [ ] T105 Update the acceptance criteria of #972 (30 days only for failed imports)
+- [x] T105 Update the acceptance criteria of #972 (30 days only for failed imports)
 
 ## 3. #977 Invitations · `feat/977-invitation-expiry`
 
