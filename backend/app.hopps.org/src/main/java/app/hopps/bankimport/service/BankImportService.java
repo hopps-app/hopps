@@ -5,6 +5,7 @@ import app.hopps.bankimport.domain.BankAccount;
 import app.hopps.bankimport.domain.BankCsvSchema;
 import app.hopps.bankimport.domain.BankImport;
 import app.hopps.bankimport.domain.BankImportStatus;
+import app.hopps.bankimport.domain.ImportFileReleasedEvent;
 import app.hopps.bankimport.parser.Mt940Parser;
 import app.hopps.bankimport.parser.PaypalCsvParser;
 import app.hopps.bankimport.repository.BankImportRepository;
@@ -13,6 +14,7 @@ import app.hopps.shared.infrastructure.storage.StorageKeys;
 import app.hopps.shared.security.OrganizationContext;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
@@ -54,6 +56,9 @@ public class BankImportService {
 
     @Inject
     ImportFileStorageService fileStorage;
+
+    @Inject
+    Event<ImportFileReleasedEvent> importFileReleased;
 
     @Inject
     OrganizationContext organizationContext;
@@ -159,10 +164,10 @@ public class BankImportService {
     }
 
     /**
-     * Deletes all {@link app.hopps.bankimport.domain.BankTransaction}s of a finished import and removes the import
-     * record itself, so a wrong file can be taken back. Cannot be applied while the worker is still processing, nor
-     * once a movement is linked to a transaction or ignored: bookkeeping rests on those, so they have to be released
-     * one by one first, which is recorded on each of them.
+     * Deletes all {@link app.hopps.bankimport.domain.BankTransaction}s of a finished import, the import record and,
+     * after commit, the uploaded file, so a wrong file can be taken back. Cannot be applied while the worker is still
+     * processing, nor once a movement is linked to a transaction or ignored: bookkeeping rests on those, so they have
+     * to be released one by one first, which is recorded on each of them.
      */
     @Transactional
     public void rollback(Long id) {
@@ -182,7 +187,11 @@ public class BankImportService {
         importAuditor.deleted(job,
                 transactionRepository.countStatusesByImports(List.of(job.getId())).getOrDefault(job.getId(), Map.of()));
         long deleted = transactionRepository.deleteByImport(job.getId());
+        String fileKey = job.getS3FileKey();
         importRepository.delete(job);
+        if (fileKey != null) {
+            importFileReleased.fire(new ImportFileReleasedEvent(fileKey));
+        }
         LOG.info("Bank import {} rolled back, removed {} transactions", id, deleted);
     }
 
