@@ -3,7 +3,7 @@
 hopps deletes personal data once it is no longer needed. Every retention period is a setting in one place, and an
 operator can change it without a new release.
 
-Status: **planned**. Epic [#657](https://github.com/hopps-app/hopps/issues/657) (DSGVO). Issues:
+Status: **phase 1 done** (#974), phases 2 to 4 planned. Epic [#657](https://github.com/hopps-app/hopps/issues/657) (DSGVO). Issues:
 [#974](https://github.com/hopps-app/hopps/issues/974) (activity and admin access logs, builds the mechanism),
 [#972](https://github.com/hopps-app/hopps/issues/972) (bank import files),
 [#977](https://github.com/hopps-app/hopps/issues/977) (invitations and sign-in accounts),
@@ -31,9 +31,10 @@ service (Hoppler transcripts, question log, reports) is planned on the `hoppler`
 
 1. **One place.** All periods of the org service are in one configuration group and in one table in the operator
    README. Nobody has to search the code to find out how long something is kept.
-2. **Change without release.** Each period is an environment variable with a default. Changing it needs a restart,
+2. **Change without release.** Each period is an environment variable. Changing it needs a restart,
    not a build.
-3. **Safe defaults.** A self-hosted installation that sets nothing gets the periods above.
+3. **Recommended periods ready to use.** `.env.example` and the Helm `values.yaml` set the periods above. A period
+   that is not set or empty switches its deletion off; the startup log says so.
 4. **Deletion is provable.** Each job logs how many rows it deleted and up to which date, without personal data.
 
 ## Constraints
@@ -42,7 +43,7 @@ service (Hoppler transcripts, question log, reports) is planned on the `hoppler`
   are not a duration unit, so 12 months is written as `365d`.
 - Flyway migrations are never edited, also not their comments: the checksum would change. The comments in
   `V1.0.27__impersonation_audit.sql` and `V1.0.55__support_access.sql` ("never pruned") are superseded by
-  [ADR 0001](../../architecture/retention/adr/0001-admin-access-logs-deleted-after-12-months.md).
+  [ADR 0001](../../architecture/hopps/adr/0001-admin-access-logs-deleted-after-12-months.md).
 - Configuration reaches the container through Docker Compose (`infrastructure/hopps-app`) and the Helm chart
   (`charts/hopps`), which list the variables explicitly.
 
@@ -55,16 +56,22 @@ service (Hoppler transcripts, question log, reports) is planned on the `hoppler`
 
 | # | Decision | Status |
 | --- | --- | --- |
-| [0001](../../architecture/retention/adr/0001-admin-access-logs-deleted-after-12-months.md) | Admin access logs are deleted after 12 months | proposed |
+| [0001](../../architecture/hopps/adr/0001-admin-access-logs-deleted-after-12-months.md) | Admin access logs are deleted after 12 months | proposed |
 
 ## Open questions
 
+- **ADR 0001** is proposed and still has to be accepted in the team (T001) before the release.
 - **Change log (`audit_log`).** It records who changed or deleted which bookkeeping record. GoBD Rz. 59 requires
   changes and deletions of electronic bookings to be logged, Rz. 111 says the change history must not be changeable
   afterwards, and Rz. 146 requires bookings to stay checkable for the whole retention period (§ 147 AO). So it
   probably has to be kept as long as the records it documents, not 12 months. Still to check: which entries are
   GoBD relevant (confirmed bookings vs. drafts), and the exact § 147 AO periods. Until then it is kept. Proposal:
   own issue under #657.
-- **Existing data on upgrade.** The first run after the upgrade deletes activity rows between 90 and 400 days old
-  and admin access logs older than 12 months, on hopps.cloud and on every self-hosted installation. Proposal: say so
-  in the upgrade notes of the release PR.
+- **Existing data on upgrade.** What happens depends on the deployment:
+  - Helm (hopps.cloud and self-hosted): `values.yaml` sets `90d` and `365d`, so the first run after the upgrade
+    deletes activity rows between 90 and 400 days old and admin access logs older than 12 months. Whoever needs the
+    admin access history has to export it before the upgrade.
+  - Compose: an existing `.env` lacks the variables, so nothing is deleted, and activity is kept forever instead of
+    400 days. Deletion starts once the operator adds both variables from `.env.example`.
+
+  Decided: both go into the upgrade notes of the release PR.

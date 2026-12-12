@@ -69,6 +69,15 @@ Hetzner/DigitalOcean-Infrastruktur nicht Richtung Azure.
   keine Aufbewahrungsfristen. Organisationen haben lediglich ein Soft-Delete-Datum.
 - Empfehlung in Antworten: Export/Archiv ausserhalb von Hopps bis zur Umsetzung; Umsetzung
   (Soft-Delete + Sperre nach Abschluss + Object-Lock) ist auf der Roadmap (GoBD-Block).
+- **Löschfristen für personenbezogene Daten (Stand 2026-12-12, #974):** ein nächtlicher Job löscht
+  - die tägliche Nutzungszeit pro Person (Aktivitätsdiagramm im Admin-Bereich) nach **90 Tagen**,
+  - das Protokoll der Betreiber-Zugriffe (Impersonation, Support-Zugriff) nach **12 Monaten**.
+
+  Der Helm-Chart, mit dem hopps.cloud läuft, setzt beide Fristen; beim Self-Hosting sind sie einstellbar
+  (`HOPPS_RETENTION_MEMBER_ACTIVITY`, `HOPPS_RETENTION_ADMIN_ACCESS_LOG`; Vorschlag in `.env.example` und im
+  Helm-Chart). Ist eine Frist leer, wird nichts gelöscht. Belege, Buchungen und der Änderungsverlauf
+  (`audit_log`) sind davon nicht betroffen. Geplant: Bank-Importdateien (#972), nicht angenommene Einladungen
+  (#977), gelöschte Organisationen (#976).
 
 ## Verfügbarkeit & Support
 
