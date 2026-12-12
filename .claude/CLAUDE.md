@@ -348,7 +348,7 @@ Der Login läuft über **Keycloak** (via Quarkus Keycloak Dev Services), und Key
 - Konfiguration: `release-please-config.json`, `.release-please-manifest.json`.
 
 ### Kubernetes/Helm
-**Chart:** `/charts/hopps` (Version 0.4.1)
+**Chart:** `/charts/hopps` (Version 0.4.3)
 **Dependencies:** KeycloakX (codecentric, v7.0.1), PostgreSQL (bitnami, v16.4.5)
 
 #### WICHTIG: Chart-Änderungen für das `hopps.cloud`-Repo verfügbar machen
@@ -428,7 +428,7 @@ größeren Slices (organization, document, bankimport, statistics). `shared/` en
 ## Dokumentation
 - **Main README:** Projekt-Übersicht, Setup
 - **Service READMEs:** Spezifische Setup-Anleitungen
-- **Architektur:** `/architecture/architecture.drawio`
+- **Architektur:** `/architecture/hopps/architecture.drawio`, ADRs unter `/architecture/hopps/adr/`
 - **Frontend:** `frontend/FRONTEND_REFACTORING_PLAN.md`
 - **Wissensdatenbank (Produkt/Vertrieb):** `docs/wissensdatenbank/` – siehe nächster Abschnitt
 
