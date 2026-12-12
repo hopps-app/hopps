@@ -348,7 +348,7 @@ Der Login läuft über **Keycloak** (via Quarkus Keycloak Dev Services), und Key
 - Konfiguration: `release-please-config.json`, `.release-please-manifest.json`.
 
 ### Kubernetes/Helm
-**Chart:** `/charts/hopps` (Version 0.4.3)
+**Chart:** `/charts/hopps` (Version 0.4.4)
 **Dependencies:** KeycloakX (codecentric, v7.0.1), PostgreSQL (bitnami, v16.4.5)
 
 #### WICHTIG: Chart-Änderungen für das `hopps.cloud`-Repo verfügbar machen

@@ -63,6 +63,10 @@ spec:
             - name: HOPPS_RETENTION_ADMIN_ACCESS_LOG
               value: {{ .adminAccessLog | quote }}
             {{- end }}
+            {{- if .failedBankImportFiles }}
+            - name: HOPPS_RETENTION_FAILED_BANK_IMPORT_FILES
+              value: {{ .failedBankImportFiles | quote }}
+            {{- end }}
             {{- end }}
             # az-document-ai
             - name: HOPPS_DOCUMENT_AI_SERVICE_URL

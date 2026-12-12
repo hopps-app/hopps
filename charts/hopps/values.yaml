@@ -171,6 +171,10 @@ org:
     # Log of hopps admins who signed in as a member or opened an organization
     # through support access. Sets HOPPS_RETENTION_ADMIN_ACCESS_LOG.
     adminAccessLog: 365d
+    # Uploaded file of a bank import that failed, kept to look into the failure.
+    # Files of successful imports are kept. Sets
+    # HOPPS_RETENTION_FAILED_BANK_IMPORT_FILES.
+    failedBankImportFiles: 30d
 
   # Where uploaded files (receipts, organization logos, bank import files) are stored.
   storage:
