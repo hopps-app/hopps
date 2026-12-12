@@ -13,8 +13,8 @@ The e-mail addresses are personal data of admins and members. Under the DSGVO th
 serve their purpose (Art. 5(1)(e)). #974 sets 12 months.
 
 ## Decision
-- Rows of both logs older than a configurable period are deleted once a day. Default: 12 months
-  (`HOPPS_RETENTION_ADMIN_ACCESS_LOG=365d`).
+- Rows of both logs older than a configurable period are deleted once a day. Recommended and set in `.env.example`
+  and the Helm chart: 12 months (`HOPPS_RETENTION_ADMIN_ACCESS_LOG=365d`). Not set or empty: the logs are kept.
 - Both logs share one period.
 - The deletion is not silent: the period is documented in the operator README, and each run logs how many rows it
   deleted.

@@ -153,6 +153,7 @@ Status-Skala siehe [README.md](README.md). Pfade relativ zu
 | Funktion | Status | Details | Beleg |
 |---|---|---|---|
 | Aufbewahrung 10 Jahre / Löschschutz | ❌ | Hartes Löschen, kein Soft-Delete, kein S3-Object-Lock | `DocumentResource.deleteDocument` |
+| Löschfristen für personenbezogene Daten | 🟡 | Ein nächtlicher Job löscht die tägliche Nutzungszeit pro Person nach 90 Tagen und das Protokoll der Betreiber-Zugriffe (Impersonation, Support-Zugriff) nach 12 Monaten. Fristen per Umgebungsvariable einstellbar, leer = keine Löschung (Vorschlag in `.env.example` und Helm-Chart). Noch offen: Bank-Importdateien (#972), Einladungen (#977), gelöschte Organisationen (#976) (Stand 2026-12-12) | BE `shared/retention/RetentionJob`, `RetentionConfig`, `member/service/MemberActivityRetention`, `AdminAccessLogRetention`; ADR `architecture/hopps/adr/0001` |
 | GoBD-Festschreibung / Änderungshistorie | ❌ | Nur Audit-Felder (`uploadedBy`, `reviewedBy`) | – |
 | Mandantentrennung | ✅ | Jede Anfrage auf Organisation des Mitglieds beschränkt. Darüber hinaus erreichen nur das Verbandsmanagement die Organisationen seines Verbands und Betreiber über den protokollierten Support-Zugriff jede Organisation (siehe Abschnitt 7) | BE `shared/security`, `OrganizationContext` |
 | Datenhaltung & Sub-Dienstleister | → | Siehe [03-technik-hosting-datenschutz.md](03-technik-hosting-datenschutz.md) | – |
