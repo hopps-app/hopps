@@ -13,6 +13,9 @@ import java.time.Instant;
  * <p>
  * Like {@link ImpersonationAudit}, every field is a copy taken at the moment of the action rather than a relation, so
  * the record still says who opened what once the account or the organization is gone.
+ * <p>
+ * {@code AdminAccessLogRetention} deletes rows older than {@code hopps.retention.admin-access-log} (recommended 12
+ * months), see ADR 0001 in {@code architecture/hopps/adr}.
  */
 @Entity
 @Table(name = "support_access_audit")
