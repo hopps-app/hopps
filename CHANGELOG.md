@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.3.0](https://github.com/hopps-app/hopps/compare/v3.2.0...v3.3.0) (2026-12-12)
+
+
+### Features
+
+* **admin:** Verbände als Plattform-Admin öffnen und verwalten ([#1020](https://github.com/hopps-app/hopps/issues/1020)) ([26e188a](https://github.com/hopps-app/hopps/commit/26e188a950857227717be6930f7db938ef143305))
+
+
+### Bug Fixes
+
+* **keycloak-theme:** polish password update and 2FA setup pages ([#1021](https://github.com/hopps-app/hopps/issues/1021)) ([151e563](https://github.com/hopps-app/hopps/commit/151e563569b717c7fd8bc261da80af728dfa8a5e))
+
 ## [3.2.0](https://github.com/hopps-app/hopps/compare/v3.1.0...v3.2.0) (2026-12-11)
 
 
