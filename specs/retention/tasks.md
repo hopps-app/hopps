@@ -26,7 +26,12 @@ Documentation:
 
 ## 2. #972 Bank import files · `feat/972-bank-import-file-retention`
 
-- [ ] T100 `hopps.retention.bank-import-files` (`30d`) in `RetentionConfig`, task in `bankimport`, README row, deployment entries
+- [x] T100 Undoing an import deletes its file after commit (`ImportFileReleasedEvent`)
+- [x] T101 `hopps.retention.failed-bank-import-files` (`30d`) in `RetentionConfig`, `FailedBankImportFileRetention`; files of successful and partial imports are kept
+- [x] T102 `FileStorage.list(prefix)` for S3 and local storage; `BankImportFileLeftoverCleanup` deletes files no import points to, older than one day
+- [x] T103 Compose, `.env.example`, Helm (chart 0.4.4)
+- [x] T104 README rows, `docs/wissensdatenbank/`, spec and plan
+- [x] T105 Update the acceptance criteria of #972 (30 days only for failed imports)
 
 ## 3. #977 Invitations · `feat/977-invitation-expiry`
 

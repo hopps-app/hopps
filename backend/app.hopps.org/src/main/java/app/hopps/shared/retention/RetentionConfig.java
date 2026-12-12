@@ -12,6 +12,7 @@ import java.util.Optional;
  * <pre>
  * HOPPS_RETENTION_MEMBER_ACTIVITY  = 90d
  * HOPPS_RETENTION_ADMIN_ACCESS_LOG = 365d
+ * HOPPS_RETENTION_FAILED_BANK_IMPORT_FILES = 30d
  * </pre>
  *
  * A period that is not set or empty switches its deletion off: the data is kept. The recommended values are in
@@ -33,4 +34,10 @@ public interface RetentionConfig {
      *         them
      */
     Optional<Duration> adminAccessLog();
+
+    /**
+     * @return how long the uploaded file of a failed bank import is kept after the import finished; empty to keep it.
+     *         The import record stays.
+     */
+    Optional<Duration> failedBankImportFiles();
 }

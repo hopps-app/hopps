@@ -37,7 +37,7 @@ public class RetentionJob {
             try {
                 task.prune(now)
                         .ifPresentOrElse(
-                                result -> LOG.info("Retention {}: deleted {} rows created before {}", task.name(),
+                                result -> LOG.info("Retention {}: deleted {} entries older than {}", task.name(),
                                         result.deleted(), result.cutoff()),
                                 () -> LOG.debug("Retention {}: period not set, nothing deleted", task.name()));
             } catch (RuntimeException e) {

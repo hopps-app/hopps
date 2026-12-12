@@ -340,12 +340,14 @@ Back up both together; a receipt row without its file is not recoverable.
 
 The org service deletes some personal data once it is no longer needed. A job
 runs every night at 03:15 (container time) and logs per kind of data how many
-rows it deleted and up to which point in time.
+entries it deleted and up to which point in time.
 
 | What is deleted | Variable | `.env.example` |
 |---|---|---|
 | Daily time in the app per member, behind the admin activity chart | `HOPPS_RETENTION_MEMBER_ACTIVITY` | `90d` |
 | Log of hopps admins who signed in as a member or opened an organization through support access | `HOPPS_RETENTION_ADMIN_ACCESS_LOG` | `365d` |
+| Uploaded file of a bank import that failed; the import itself stays in the list | `HOPPS_RETENTION_FAILED_BANK_IMPORT_FILES` | `30d` |
+| Bank import files no import points to, older than one day | none, always | |
 
 - Periods are durations with unit: `90d` is 90 days. A number without unit
   means seconds; the org service refuses to start with a period shorter than
@@ -357,6 +359,8 @@ rows it deleted and up to which point in time.
   run deletes with the new period.
 - The admin access log is only written in multi-tenant mode; in single-tenant
   mode there is no admin app to act through.
+- Undoing a bank import deletes its uploaded file right away. Files of
+  successful and partially successful imports are kept.
 - Backups keep deleted data until the backups themselves are removed.
 
 ## Other files
