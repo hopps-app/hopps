@@ -1,6 +1,7 @@
 package app.hopps.shared.infrastructure.storage;
 
 import java.io.IOException;
+import java.util.List;
 
 /**
  * Backend-agnostic access to stored binary files (receipts, organization logos, bank import files).
@@ -78,6 +79,19 @@ public interface FileStorage {
      * @return whether a file is stored under that key
      */
     boolean exists(String key);
+
+    /**
+     * Lists all files stored below {@code prefix}, i.e. whose key starts with {@code prefix + "/"}.
+     *
+     * @param prefix
+     *            the leading path segments, e.g. {@code bank-imports}
+     *
+     * @return the files, in no particular order; empty if there are none
+     *
+     * @throws StorageException
+     *             if the files could not be listed
+     */
+    List<StorageEntry> list(String prefix);
 
     /**
      * Prepares the backend for use (creating the bucket or the root directory). Called once at application startup so
