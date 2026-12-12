@@ -3,7 +3,7 @@
 hopps deletes personal data once it is no longer needed. Every retention period is a setting in one place, and an
 operator can change it without a new release.
 
-Status: **phase 1 done** (#974), phases 2 to 4 planned. Epic [#657](https://github.com/hopps-app/hopps/issues/657) (DSGVO). Issues:
+Status: **phases 1 and 2 done** (#974, #972), phases 3 and 4 planned. Epic [#657](https://github.com/hopps-app/hopps/issues/657) (DSGVO). Issues:
 [#974](https://github.com/hopps-app/hopps/issues/974) (activity and admin access logs, builds the mechanism),
 [#972](https://github.com/hopps-app/hopps/issues/972) (bank import files),
 [#977](https://github.com/hopps-app/hopps/issues/977) (invitations and sign-in accounts),
@@ -16,7 +16,7 @@ Status: **phase 1 done** (#974), phases 2 to 4 planned. Epic [#657](https://gith
 | 1 | Daily activity of members (admin activity chart) | 90 days | #974 |
 | 1 | Impersonation log (`impersonation_audit`) | 12 months | #974 |
 | 1 | Support access log (`support_access_audit`) | 12 months | #974 |
-| 2 | Uploaded bank import files, after the import finished | 30 days | #972 |
+| 2 | Uploaded file of a failed bank import; on undo the file goes at once, files no import points to after one day | 30 days | #972 |
 | 3 | Invitations that were never accepted, with the invited account | 30 days | #977 |
 | 4 | Organizations marked as deleted, with all their data | 90 days | #976 |
 
@@ -60,6 +60,10 @@ service (Hoppler transcripts, question log, reports) is planned on the `hoppler`
 
 ## Open questions
 
+- **Bank statement files of successful imports.** They are kept. The Bavarian state tax office (AO-Kartei § 147,
+  Karte 3, 2014) says bank statements received electronically, also as csv, must be kept in that form for the
+  retention period of § 147 Abs. 3 AO (8 years for Buchungsbelege since the BEG IV). Still to check: whether this
+  applies to associations, and deleting the files at the end of the period. Proposal: own issue under #657.
 - **ADR 0001** is proposed and still has to be accepted in the team (T001) before the release.
 - **Change log (`audit_log`).** It records who changed or deleted which bookkeeping record. GoBD Rz. 59 requires
   changes and deletions of electronic bookings to be logged, Rz. 111 says the change history must not be changeable

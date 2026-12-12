@@ -43,7 +43,7 @@ public interface RetentionConfig {
     /** Impersonation and support access logs, see ADR 0001; empty to keep them. */
     Optional<Duration> adminAccessLog();
 
-    // later: bankImportFiles (#972), invitations (#977), deletedOrganizations (#976)
+    // later: failedBankImportFiles (#972), invitations (#977), deletedOrganizations (#976)
 }
 ```
 
@@ -119,7 +119,7 @@ entries, and its own `RetentionTask` and tests in its slice.
 
 | Issue | Property | Default | Task in slice |
 |---|---|---|---|
-| #972 | `hopps.retention.bank-import-files` | `30d` | `bankimport` |
+| #972 | `hopps.retention.failed-bank-import-files` | `30d` | `bankimport` (`FailedBankImportFileRetention`; also `BankImportFileLeftoverCleanup` without a period, and deletion on undo) |
 | #977 | `hopps.retention.invitations` | `30d` | `member` |
 | #976 | `hopps.retention.deleted-organizations` | `90d` | `organization` |
 
