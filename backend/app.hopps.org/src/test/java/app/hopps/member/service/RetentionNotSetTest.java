@@ -25,6 +25,11 @@ class RetentionNotSetTest {
         public Optional<Duration> adminAccessLog() {
             return Optional.empty();
         }
+
+        @Override
+        public Optional<Duration> failedBankImportFiles() {
+            return Optional.empty();
+        }
     };
 
     @Test
