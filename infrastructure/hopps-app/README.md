@@ -336,6 +336,29 @@ Two volumes hold all state:
 
 Back up both together; a receipt row without its file is not recoverable.
 
+## Data retention
+
+The org service deletes some personal data once it is no longer needed. A job
+runs every night at 03:15 (container time) and logs per kind of data how many
+rows it deleted and up to which point in time.
+
+| What is deleted | Variable | `.env.example` |
+|---|---|---|
+| Daily time in the app per member, behind the admin activity chart | `HOPPS_RETENTION_MEMBER_ACTIVITY` | `90d` |
+| Log of hopps admins who signed in as a member or opened an organization through support access | `HOPPS_RETENTION_ADMIN_ACCESS_LOG` | `365d` |
+
+- Periods are durations with unit: `90d` is 90 days. A number without unit
+  means seconds; the org service refuses to start with a period shorter than
+  one day, and with a member activity period shorter than `7d`, the window of
+  the chart.
+- An empty or missing variable switches that deletion off: the data is kept.
+  The startup log names each period or says that the data is kept forever.
+- Changing a period needs a restart of `org`, no new release. The next nightly
+  run deletes with the new period.
+- The admin access log is only written in multi-tenant mode; in single-tenant
+  mode there is no admin app to act through.
+- Backups keep deleted data until the backups themselves are removed.
+
 ## Other files
 
 - `docker-compose.keycloak.yaml` — overlay adding Keycloak and mailpit, see

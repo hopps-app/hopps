@@ -13,6 +13,9 @@ import java.time.Instant;
  * Every field is a denormalised copy taken at the moment of the action rather than a relation. Storing the e-mail
  * addresses alongside the ids means the log still says who was involved even once those accounts no longer exist to be
  * joined against.
+ * <p>
+ * {@code AdminAccessLogRetention} deletes rows older than {@code hopps.retention.admin-access-log} (recommended 12
+ * months), see ADR 0001 in {@code architecture/hopps/adr}.
  */
 @Entity
 @Table(name = "impersonation_audit")
