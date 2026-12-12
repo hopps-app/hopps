@@ -35,8 +35,9 @@ public class RetentionStartupValidator {
 
     void onStart(@Observes StartupEvent event) {
         validate(config);
-        LOG.info("Retention: member activity {}, admin access log {}", describe(config.memberActivity()),
-                describe(config.adminAccessLog()));
+        LOG.info("Retention: member activity {}, admin access log {}, failed bank import files {}",
+                describe(config.memberActivity()), describe(config.adminAccessLog()),
+                describe(config.failedBankImportFiles()));
     }
 
     /**
@@ -54,6 +55,8 @@ public class RetentionStartupValidator {
             }
         });
         config.adminAccessLog().ifPresent(period -> requireAtLeastOneDay("HOPPS_RETENTION_ADMIN_ACCESS_LOG", period));
+        config.failedBankImportFiles()
+                .ifPresent(period -> requireAtLeastOneDay("HOPPS_RETENTION_FAILED_BANK_IMPORT_FILES", period));
     }
 
     private static void requireAtLeastOneDay(String variable, Duration period) {
