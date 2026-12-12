@@ -994,18 +994,21 @@ class DocumentResourceTest {
     @Test
     void shouldKeepAPrivateShareSplitConfirmedUntilThePartsExceedTheReceipt() {
         long documentId = uploadReceiptWithTotal("700.00");
+        // Picked by name, not by position: parts come back ordered by id, and ids are not always ascending in creation
+        // order once the database is reset between tests.
         Integer partId = given()
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
                         { "confirmDocument": true, "parts": [
-                            { "amount": 500.00, "bommelId": 24 }, { "amount": 100.00, "bommelId": 24 } ] }
+                            { "name": "Bier", "amount": 500.00, "bommelId": 24 },
+                            { "name": "Pfand", "amount": 100.00, "bommelId": 24 } ] }
                         """)
                 .when()
                 .put("/{id}/transactions", documentId)
                 .then()
                 .statusCode(Response.Status.OK.getStatusCode())
                 .extract()
-                .path("[1].id");
+                .path("find { it.name == 'Pfand' }.id");
 
         // 650 of 700: still a private share, as before.
         patchTransaction(partId, "{ \"total\": -150.00 }");
