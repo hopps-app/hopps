@@ -1851,6 +1851,7 @@
     "supportAccess": {
         "title": "Accès support en tant qu’admin de la plateforme",
         "description": "Ce compte travaille dans « {{organization}} » avec tous les droits, sans en être membre. Les modifications sont marquées comme support hopps.",
-        "backToPortal": "Vers le portail d’administration"
+        "backToPortal": "Vers le portail d’administration",
+        "verbandDescription": "Ce compte gère la fédération « {{verband}} » avec tous les droits, sans en être gestionnaire."
     }
 }

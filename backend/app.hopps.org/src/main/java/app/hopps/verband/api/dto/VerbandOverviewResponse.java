@@ -12,5 +12,6 @@ public record VerbandOverviewResponse(
         @Schema(description = "The association above it, or null for a top-level association", nullable = true) VerbandRef parent,
         @Schema(description = "The sub-associations directly below it, sorted by name") List<VerbandRef> unterverbaende,
         @Schema(description = "The organizations that belong to it directly, sorted by name; those of sub-associations are listed there") List<VerbandVereinResponse> vereine,
-        @Schema(description = "Whether the current user may manage the association: create organizations and sub-associations, appoint and remove managers. Always true for now, as only managers see an association.", examples = "true") boolean canManage) {
+        @Schema(description = "Whether the current user may manage the association: create organizations and sub-associations, appoint and remove managers. Always true for now, as only managers and platform admins see an association.", examples = "true") boolean canManage,
+        @Schema(description = "Whether the current user sees the association through support access: as a platform admin (realm role admin) who does not manage it themselves. The member app shows this as a banner.", examples = "false") boolean supportAccess) {
 }

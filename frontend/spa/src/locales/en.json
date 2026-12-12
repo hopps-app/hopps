@@ -641,7 +641,8 @@
     "supportAccess": {
         "title": "Support access as platform admin",
         "description": "This account works in “{{organization}}” with all rights, without being a member there. Changes are marked as hopps support.",
-        "backToPortal": "To the admin portal"
+        "backToPortal": "To the admin portal",
+        "verbandDescription": "This account manages the association “{{verband}}” with all rights, without being one of its managers."
     },
     "menu": {
         "badge": {

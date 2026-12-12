@@ -12,6 +12,7 @@ import app.hopps.organization.model.OrganizationInput;
 import app.hopps.organization.repository.AdminOrganizationRepository;
 import app.hopps.organization.repository.OrganizationRepository;
 import app.hopps.organization.service.CreationValidationDelegate;
+import app.hopps.shared.security.PlatformAdminAccess;
 import app.hopps.shared.validation.NonUniqueConstraintViolation;
 import app.hopps.verband.api.dto.MyVerbandResponse;
 import app.hopps.verband.api.dto.NewVerbandInput;
@@ -48,8 +49,9 @@ import java.util.stream.Collectors;
 
 /**
  * What association managers see and do in their associations: the overview, organizations and sub-associations they
- * create. An association is visible only to the people who manage it, directly or through an association above it; to
- * everyone else it looks like one that does not exist (404).
+ * create. An association is visible only to the people who manage it, directly or through an association above it, and
+ * to the platform admin behind the request (support access, {@link PlatformAdminAccess}); to everyone else it looks
+ * like one that does not exist (404).
  */
 @ApplicationScoped
 public class VerbandService {
@@ -86,18 +88,42 @@ public class VerbandService {
     @Inject
     VerbandPresetService verbandPresetService;
 
+    @Inject
+    PlatformAdminAccess platformAdminAccess;
+
     /**
-     * The association with the slug, if the member manages it, directly or through an association above it.
+     * The association with the slug, if the member manages it, directly or through an association above it, or is the
+     * platform admin behind the current request (support access).
      *
      * @throws NotFoundException
      *             if the association does not exist, is deleted, or the member does not manage it: all look the same
      */
     public Verband requireManaged(Member member, String slug) {
         Verband verband = verbandRepository.findActiveBySlug(slug);
-        if (verband == null || !verbandAccess.managesVerband(member, verband)) {
+        if (verband == null || !mayManage(member, verband)) {
             throw new NotFoundException("No association " + slug);
         }
         return verband;
+    }
+
+    /**
+     * Whether the member acts in the association through support access: they are the platform admin behind the current
+     * request and do not manage it themselves (directly or through an association above it). The one answer behind the
+     * support banner of the association overview.
+     */
+    public boolean actsAsPlatformAdmin(Member member, Verband verband) {
+        return verband != null && platformAdminAccess.isPlatformAdmin(member)
+                && !verbandAccess.managesVerband(member, verband);
+    }
+
+    /**
+     * Whether the member may manage the association: as one of its managers, directly or through an association above
+     * it, or as the platform admin behind the current request. Like {@link #mine}, the list of a platform admin's
+     * associations does not grow by this: support access is decided for one association at a time.
+     */
+    private boolean mayManage(Member member, Verband verband) {
+        return verband != null
+                && (verbandAccess.managesVerband(member, verband) || platformAdminAccess.isPlatformAdmin(member));
     }
 
     /** Every association the member manages, directly or through one above it, sorted by name. */
@@ -148,7 +174,8 @@ public class VerbandService {
                 .toList();
 
         return new VerbandOverviewResponse(verband.getSlug(), verband.getName(),
-                parent == null ? null : VerbandRef.of(parent), subAssociations, vereine, true);
+                parent == null ? null : VerbandRef.of(parent), subAssociations, vereine, true,
+                actsAsPlatformAdmin(member, verband));
     }
 
     /**
@@ -305,12 +332,12 @@ public class VerbandService {
 
     /** The association above, unless there is none or it is deleted. */
     /**
-     * The parent, only if it is not deleted and the member manages it too; a manager of a sub-association gets no link
-     * up.
+     * The parent, only if it is not deleted and the member may manage it too; a manager of a sub-association gets no
+     * link up, the platform admin always does.
      */
     private Verband visibleParent(Member member, Verband verband) {
         Verband parent = activeParent(verband);
-        return verbandAccess.managesVerband(member, parent) ? parent : null;
+        return mayManage(member, parent) ? parent : null;
     }
 
     static Verband activeParent(Verband verband) {
