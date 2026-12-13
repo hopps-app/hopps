@@ -173,18 +173,21 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
      * Deletes the Authentik user unless it has ever logged in.
      */
     @Override
-    public boolean deleteUnusedUser(String identityId) {
+    public AccountDeletion deleteIfUnused(String identityId) {
         try {
             AuthentikUser found = findByUuid(identityId);
-            if (found == null || found.lastLogin() != null) {
-                LOG.info("Keeping Authentik user {}: not found or it has logged in before", identityId);
-                return false;
+            if (found == null) {
+                return AccountDeletion.DELETED;
+            }
+            if (found.lastLogin() != null) {
+                LOG.info("Keeping Authentik user {}: it has logged in before", identityId);
+                return AccountDeletion.IN_USE;
             }
             api.deleteUser(found.pk());
-            return true;
+            return AccountDeletion.DELETED;
         } catch (Exception e) {
             LOG.warn("Could not remove unused Authentik user {}", identityId, e);
-            return false;
+            return AccountDeletion.FAILED;
         }
     }
 

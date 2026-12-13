@@ -423,11 +423,11 @@ public class OrganizationMemberService {
     }
 
     /**
-     * Takes a person out of an organization in hopps, or an expired invitation off its member list. Their roles within
-     * the organization go with them, they are no longer the responsible person of any of its bommels (also when they
-     * stay in another organization), and a member without any organization left is deleted entirely, unless they manage
-     * an association. A deleted member's account at the identity provider (Keycloak or Authentik) is deleted too if
-     * hopps created it; an account that existed before stays.
+     * Takes a person out of an organization in hopps. Their roles within the organization go with them, they are no
+     * longer the responsible person of any of its bommels (also when they stay in another organization), and a member
+     * without any organization left is deleted entirely, unless they manage an association. A deleted member's account
+     * at the identity provider (Keycloak or Authentik) is deleted too if hopps created it; an account that existed
+     * before stays.
      *
      * @param organization
      *            the current user's organization
@@ -451,7 +451,7 @@ public class OrganizationMemberService {
         accessService.require(currentUser, Permission.MANAGE_MEMBERS, organization);
 
         Member member = memberRepository.findById(memberId);
-        if (member == null || member.listedIn(organization).isEmpty()) {
+        if (member == null || member.getRole(organization).isEmpty()) {
             throw new NotFoundException("No member " + memberId + " in organization " + organization.getSlug());
         }
         if (Objects.equals(member.id, currentUser.id)) {

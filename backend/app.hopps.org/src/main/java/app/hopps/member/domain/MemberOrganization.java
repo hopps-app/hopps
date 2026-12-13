@@ -142,9 +142,4 @@ public class MemberOrganization extends PanacheEntity {
     public void setInvitedAt(Instant invitedAt) {
         this.invitedAt = invitedAt;
     }
-
-    /** Whether the invitation behind this membership expired ({@link MemberStatus#EXPIRED}). */
-    public boolean isExpired() {
-        return status == MemberStatus.EXPIRED;
-    }
 }

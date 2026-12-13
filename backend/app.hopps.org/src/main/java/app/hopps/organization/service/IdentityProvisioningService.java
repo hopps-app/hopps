@@ -55,13 +55,36 @@ public interface IdentityProvisioningService {
 
     /**
      * Deletes an account that was provisioned for an invitation, as long as it was never used: no password set and no
-     * linked login at another provider. Used when persisting an invitation fails, and when an invitation expired
-     * ({@code InvitationRetention}). Failures are logged, not thrown.
+     * linked login at another provider. Used when persisting an invitation fails, and when a person who never worked in
+     * hopps is deleted ({@link IdentityAccountCleanup}). Failures are logged, not thrown.
      *
      * @param identityId
      *            the identity provider's user id
      *
      * @return whether the account was deleted
      */
-    boolean deleteUnusedUser(String identityId);
+    default boolean deleteUnusedUser(String identityId) {
+        return deleteIfUnused(identityId) == AccountDeletion.DELETED;
+    }
+
+    /**
+     * Like {@link #deleteUnusedUser}, but tells a used account apart from a failure, so a caller can try again later
+     * ({@code InvitationRetention}). An account that no longer exists counts as deleted.
+     *
+     * @param identityId
+     *            the identity provider's user id
+     *
+     * @return what became of the account
+     */
+    AccountDeletion deleteIfUnused(String identityId);
+
+    /** What became of an account hopps tried to delete as unused ({@link #deleteIfUnused}). */
+    enum AccountDeletion {
+        /** The account is gone, also when it was gone already. */
+        DELETED,
+        /** The account was used, so it stays. */
+        IN_USE,
+        /** The identity provider could not be asked or refused the deletion; the account may still exist. */
+        FAILED
+    }
 }

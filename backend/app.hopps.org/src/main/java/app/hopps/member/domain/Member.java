@@ -25,6 +25,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -128,21 +129,15 @@ public class Member extends PanacheEntity {
 
     @JsonIgnore
     public Collection<Organization> getOrganizations() {
-        return getMemberships().stream()
+        return organizationMemberships.stream()
                 .map(MemberOrganization::getOrganization)
                 .toList();
     }
 
-    /**
-     * This member's memberships, each with the organization and the role held there; read-only. An expired invitation
-     * ({@link MemberStatus#EXPIRED}) is no membership and gives no access, so it is not among them, see
-     * {@link #listedIn(Organization)}.
-     */
+    /** This member's memberships, each with the organization and the role held there; read-only. */
     @JsonIgnore
     public List<MemberOrganization> getMemberships() {
-        return organizationMemberships.stream()
-                .filter(membership -> !membership.isExpired())
-                .toList();
+        return Collections.unmodifiableList(organizationMemberships);
     }
 
     /** The role this member holds in the given organization, if they belong to it. */
@@ -156,14 +151,6 @@ public class Member extends PanacheEntity {
      * belong to it.
      */
     public Optional<MemberOrganization> membershipIn(Organization organization) {
-        return listedIn(organization).filter(membership -> !membership.isExpired());
-    }
-
-    /**
-     * This member's entry in the member list of the given organization: their membership, or their expired invitation
-     * ({@link MemberStatus#EXPIRED}), which is listed but gives no access.
-     */
-    public Optional<MemberOrganization> listedIn(Organization organization) {
         return organizationMemberships.stream()
                 .filter(link -> Objects.equals(link.getOrganization().getId(), organization.getId()))
                 .findFirst();
@@ -186,10 +173,7 @@ public class Member extends PanacheEntity {
         membershipIn(organization).ifPresent(membership -> membership.setRole(newRole));
     }
 
-    /**
-     * Ends this member's membership (and role) in the given organization, or takes their expired invitation off its
-     * member list; deleted via {@code orphanRemoval}.
-     */
+    /** Ends this member's membership (and role) in the given organization, deleted via {@code orphanRemoval}. */
     public void removeOrganization(Organization organization) {
         organizationMemberships.removeIf(link -> Objects.equals(link.getOrganization().getId(), organization.getId()));
     }

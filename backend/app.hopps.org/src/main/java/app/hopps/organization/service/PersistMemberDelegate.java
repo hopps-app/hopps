@@ -9,6 +9,7 @@ import app.hopps.member.domain.Role;
 import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.OrganizationRepository;
+import app.hopps.organization.service.IdentityProvisioningService.AccountDeletion;
 import app.hopps.shared.tenancy.TenancyService;
 import app.hopps.verband.repository.VerbandManagerRepository;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -43,6 +44,9 @@ public class PersistMemberDelegate {
 
     @Inject
     Event<IdentityAccountReleasedEvent> accountReleased;
+
+    @Inject
+    IdentityProvisioningService identityProvisioningService;
 
     /**
      * Links an invited member to their organization and persists them. {@code Member} owns the {@code member_verein}
@@ -92,9 +96,6 @@ public class PersistMemberDelegate {
      * of the transaction, so a correction of their own invitation elsewhere cannot run at the same time, and they must
      * still have the address they were invited at: if a correction moved them to another address meanwhile, they are no
      * longer the invited person.
-     * <p>
-     * A person whose invitation into the organization expired ({@link MemberStatus#EXPIRED}) is invited again: the
-     * expired membership becomes the new invitation, with the given role, name and status.
      *
      * @param memberId
      *            the person with the existing account
@@ -140,12 +141,7 @@ public class PersistMemberDelegate {
         }
         boolean tookOver = takeOverInvitedAccount(stored, status, newIdentityId, newAccountCreated);
 
-        MemberOrganization membership = stored.listedIn(attached).orElse(null);
-        if (membership == null) {
-            membership = stored.addOrganization(attached, role);
-        } else {
-            membership.setRole(role);
-        }
+        MemberOrganization membership = stored.addOrganization(attached, role);
         membership.setStatus(status);
         membership.setInvitedFirstName(invitedFirstName);
         membership.setInvitedLastName(invitedLastName);
@@ -207,16 +203,9 @@ public class PersistMemberDelegate {
      *            whether the invitation created that account, rather than linking one that existed already
      *
      * @return whether the person was linked to the new account
-     *
-     * @throws InvitationChangedException
-     *             if the invitation went to the account the person had, and that account was deleted meanwhile (their
-     *             invitation expired, {@code InvitationRetention}): the invitation's link no longer works
      */
     public static boolean takeOverInvitedAccount(Member stored, MemberStatus status, String newIdentityId,
             boolean accountCreated) {
-        if (newIdentityId == null && stored.getKeycloakId() == null && stored.getStatus() != MemberStatus.ACTIVE) {
-            throw new InvitationChangedException("The account of member " + stored.id + " was deleted meanwhile");
-        }
         if (newIdentityId == null || stored.getStatus() == MemberStatus.ACTIVE) {
             return false;
         }
@@ -227,10 +216,10 @@ public class PersistMemberDelegate {
     }
 
     /**
-     * Deletes a person who has neither a membership (nor an expired invitation) nor an appointment as association
-     * manager left, as stored, and clears them as the responsible person of any bommel first. Their identity provider
-     * account goes with them if hopps created it ({@link #deletePerson}). Call it with the person's row locked, after
-     * their last access was removed.
+     * Deletes a person who has neither a membership nor an appointment as association manager left, as stored, and
+     * clears them as the responsible person of any bommel first. Their identity provider account goes with them if
+     * hopps created it ({@link #deletePerson}). Call it with the person's row locked, after their last access was
+     * removed.
      *
      * @return whether the person was deleted
      */
@@ -385,19 +374,7 @@ public class PersistMemberDelegate {
         if (stored == null) {
             return;
         }
-        // Read before the person's memberships are, so it comes from the database as it is under the lock.
-        MemberOrganization membership = memberRepository.getEntityManager()
-                .createQuery("select mo from MemberOrganization mo"
-                        + " where mo.member.id = :memberId and mo.organization.id = :organizationId",
-                        MemberOrganization.class)
-                .setParameter("memberId", memberId)
-                .setParameter("organizationId", organization.getId())
-                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
-                .setMaxResults(1)
-                .getResultList()
-                .stream()
-                .findFirst()
-                .orElse(null);
+        MemberOrganization membership = lockMembership(memberId, organization.getId());
         if (membership == null) {
             return;
         }
@@ -411,8 +388,7 @@ public class PersistMemberDelegate {
      * Takes a person out of an organization: the membership and the role on it go, they are no longer the responsible
      * person of any of its bommels (also when they stay in another organization), and a person without any membership
      * left is deleted, unless they manage an association and so still work in hopps. A deleted person's identity
-     * provider account is deleted too if hopps created it ({@link #deletePerson}). An expired invitation counts as a
-     * membership here: it keeps the person in the member list of its organization.
+     * provider account is deleted too if hopps created it ({@link #deletePerson}).
      */
     @Transactional
     public void removeMembership(Long memberId, Organization organization) {
@@ -428,17 +404,77 @@ public class PersistMemberDelegate {
         // Role lives on the same membership row, so removing it takes the role with it.
         member.removeOrganization(attached);
 
-        // Counted in the database rather than taken from the memberships loaded before the lock.
-        long otherMemberships = memberRepository.getEntityManager()
-                .createQuery("select count(mo) from MemberOrganization mo"
-                        + " where mo.member.id = :memberId and mo.organization.id <> :organizationId", Long.class)
-                .setParameter("memberId", member.id)
-                .setParameter("organizationId", attached.getId())
-                .getSingleResult();
         // An association manager needs no membership: they stay, and keep their access through the association.
-        if (otherMemberships == 0 && !verbandManagerRepository.isManagerAnywhere(member.id)) {
+        if (countOtherMemberships(member.id, attached.getId()) == 0
+                && !verbandManagerRepository.isManagerAnywhere(member.id)) {
             // Also clears bommels outside their organizations (stored before body ids were checked).
             deletePerson(member);
         }
+    }
+
+    /**
+     * Deletes an invitation into an organization that was not taken up in time: still pending and sent before the
+     * cutoff ({@code InvitationRetention}). The person goes with it if it was all they had in hopps (no other
+     * membership, no appointment as association manager), and so does the identity provider account hopps created for
+     * them, but only if it was never used. That account is deleted first, under the lock on the person: if the identity
+     * provider fails, nothing changes and the next run tries again.
+     *
+     * @return whether the invitation was deleted; false if it was taken up, sent again or deleted meanwhile
+     *
+     * @throws IllegalStateException
+     *             if the identity provider could not delete the account
+     */
+    @Transactional
+    public boolean removeExpiredInvitation(Long memberId, Long organizationId, Instant cutoff) {
+        Member member = memberRepository.findById(memberId, LockModeType.PESSIMISTIC_WRITE);
+        if (member == null) {
+            return false;
+        }
+        MemberOrganization membership = lockMembership(memberId, organizationId);
+        if (membership == null || membership.getStatus() == MemberStatus.ACTIVE || membership.getInvitedAt() == null
+                || !membership.getInvitedAt().isBefore(cutoff)) {
+            return false;
+        }
+        boolean personGoes = countOtherMemberships(memberId, organizationId) == 0
+                && !verbandManagerRepository.isManagerAnywhere(memberId);
+        if (personGoes && member.isAccountCreatedByHopps() && member.getKeycloakId() != null) {
+            AccountDeletion deletion = identityProvisioningService.deleteIfUnused(member.getKeycloakId());
+            if (deletion == AccountDeletion.FAILED) {
+                throw new IllegalStateException("Could not delete the identity provider account of member " + memberId);
+            }
+            // Deleted, or kept because it was used: either way it is not to be deleted again with the person.
+            member.setAccountCreatedByHopps(false);
+        }
+        removeMembership(memberId, membership.getOrganization());
+        return true;
+    }
+
+    /** The person's membership in the organization, read from the database and locked; null if there is none. */
+    private MemberOrganization lockMembership(Long memberId, Long organizationId) {
+        return memberRepository.getEntityManager()
+                .createQuery("select mo from MemberOrganization mo"
+                        + " where mo.member.id = :memberId and mo.organization.id = :organizationId",
+                        MemberOrganization.class)
+                .setParameter("memberId", memberId)
+                .setParameter("organizationId", organizationId)
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                .setMaxResults(1)
+                .getResultList()
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * How many memberships the person has besides the one in the given organization, counted in the database rather
+     * than taken from the memberships loaded before a lock.
+     */
+    private long countOtherMemberships(Long memberId, Long organizationId) {
+        return memberRepository.getEntityManager()
+                .createQuery("select count(mo) from MemberOrganization mo"
+                        + " where mo.member.id = :memberId and mo.organization.id <> :organizationId", Long.class)
+                .setParameter("memberId", memberId)
+                .setParameter("organizationId", organizationId)
+                .getSingleResult();
     }
 }

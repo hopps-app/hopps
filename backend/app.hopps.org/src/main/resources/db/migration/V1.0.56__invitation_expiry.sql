@@ -1,5 +1,4 @@
--- Invitations expire after the retention period hopps.retention.invitations, counted from invited_at. An expired
--- membership has the status EXPIRED: it stays in the member list, gives no access, and can be invited again.
+-- Invitations are deleted after the retention period hopps.retention.invitations, counted from invited_at.
 --
 -- Pending invitations from before have no send date: they count from today, so none expires right away.
 alter table member_verein

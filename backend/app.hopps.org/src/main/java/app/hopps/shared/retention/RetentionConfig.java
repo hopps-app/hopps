@@ -44,8 +44,8 @@ public interface RetentionConfig {
 
     /**
      * @return how long an invitation into an organization stays pending after it was sent; empty to keep invitations
-     *         pending. An older one expires, and the identity provider account hopps created for it is deleted if it
-     *         was never used and the person has no other access.
+     *         pending. An older one is deleted, with the person if it was all they had in hopps, and with the identity
+     *         provider account hopps created for them if it was never used.
      */
     Optional<Duration> invitations();
 }

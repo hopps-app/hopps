@@ -30,12 +30,5 @@ public enum MemberStatus {
      * Has logged in: either the founder, who chose a password while registering, or an invited person who has since
      * shown up with a valid token.
      */
-    ACTIVE,
-
-    /**
-     * Only on a membership, never on the person: the invitation was not taken up within the retention period
-     * {@code hopps.retention.invitations}. The membership stays in the member list, gives no access, and inviting the
-     * person again turns it back into an invitation.
-     */
-    EXPIRED
+    ACTIVE
 }

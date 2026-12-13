@@ -5,6 +5,7 @@ import app.hopps.member.domain.MemberStatus;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Typed;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -175,18 +176,24 @@ public class KeycloakIdentityProvisioningService implements IdentityProvisioning
      * Deletes the Keycloak user unless someone has set a password for it or logged in through a brokered provider.
      */
     @Override
-    public boolean deleteUnusedUser(String keycloakId) {
+    public AccountDeletion deleteIfUnused(String keycloakId) {
         try {
             if (isUsed(keycloak.realm(realmName).users(), keycloakId)) {
                 LOG.info("Keeping Keycloak user {}: it has a password or a linked login", keycloakId);
-                return false;
+                return AccountDeletion.IN_USE;
             }
             try (Response response = keycloak.realm(realmName).users().delete(keycloakId)) {
-                return response.getStatusInfo().getFamily() == Response.Status.Family.SUCCESSFUL;
+                if (response.getStatusInfo().getFamily() == Response.Status.Family.SUCCESSFUL) {
+                    return AccountDeletion.DELETED;
+                }
+                LOG.warn("Could not remove unused Keycloak user {}, status {}", keycloakId, response.getStatus());
+                return AccountDeletion.FAILED;
             }
+        } catch (NotFoundException e) {
+            return AccountDeletion.DELETED;
         } catch (Exception e) {
             LOG.warn("Could not remove unused Keycloak user {}", keycloakId, e);
-            return false;
+            return AccountDeletion.FAILED;
         }
     }
 
