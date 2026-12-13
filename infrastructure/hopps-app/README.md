@@ -348,6 +348,7 @@ entries it deleted and up to which point in time.
 | Log of hopps admins who signed in as a member or opened an organization through support access | `HOPPS_RETENTION_ADMIN_ACCESS_LOG` | `365d` |
 | Uploaded file of a bank import that failed; the import itself stays in the list | `HOPPS_RETENTION_FAILED_BANK_IMPORT_FILES` | `30d` |
 | Bank import files no import points to, older than one day | none, always | |
+| Invitation into an organization that was not taken up, with the person if it was all they had in hopps, and the account hopps created for them if it was never used (storage limitation, Art. 5(1)(e) GDPR) | `HOPPS_RETENTION_INVITATIONS` | `30d` |
 
 - Periods are durations with unit: `90d` is 90 days. A number without unit
   means seconds; the org service refuses to start with a period shorter than
@@ -361,6 +362,15 @@ entries it deleted and up to which point in time.
   mode there is no admin app to act through.
 - Undoing a bank import deletes its uploaded file right away. Files of
   successful and partially successful imports are kept.
+- Invitations sent before the upgrade count from the day of the upgrade.
+  An admin who wants to try again after an invitation was deleted invites the
+  person again.
+- Removing a person from their last organization (or the person leaving it)
+  deletes them, and their account at the identity provider if hopps created
+  it (for someone who never worked in hopps, only if the account was never
+  used). Accounts that existed before, for example in an Authentik used for
+  single sign-on, are never deleted. Founders' accounts from before this
+  release count as not created by hopps.
 - Backups keep deleted data until the backups themselves are removed.
 
 ## Other files
