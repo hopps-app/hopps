@@ -45,8 +45,8 @@ public interface IdentityProvisioningService {
     InvitationResult inviteMember(Member member, String roleName);
 
     /**
-     * Deletes a previously provisioned user again. Used to undo an invitation when persisting the member afterwards
-     * fails, so a failed request does not leave a stray account behind.
+     * Deletes a user hopps provisioned: to undo a registration that failed after the account was created, and when the
+     * person behind it is deleted ({@link IdentityAccountCleanup}). Failures are logged, not thrown.
      *
      * @param identityId
      *            the identity provider's user id, as set on the member by {@link #createOwner} or {@link #inviteMember}
@@ -55,11 +55,11 @@ public interface IdentityProvisioningService {
 
     /**
      * Deletes an account that was provisioned for an invitation, as long as it was never used: no password set and no
-     * linked login at another provider. Used after an invitation moved to a corrected email address, so the account for
-     * the wrong address does not stay behind. Failures are logged, not thrown.
+     * linked login at another provider. Used when persisting an invitation fails, and when an invitation expired
+     * ({@code InvitationRetention}). Failures are logged, not thrown.
      *
      * @param identityId
-     *            the identity provider's user id of the account for the old address
+     *            the identity provider's user id
      *
      * @return whether the account was deleted
      */

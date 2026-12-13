@@ -29,7 +29,7 @@ public record OrganizationMemberResponse(
         @Schema(description = "Email address; in lowercase while the invitation is pending", examples = "kim.rakete@example.com") String email,
         @Schema(description = "Free-text office from older invitations; no longer asked for. Not shown while the invitation is pending", examples = "Kassenwart") String position,
         @Schema(description = "Phone number the member entered on their profile. Not shown while the invitation is pending", examples = "+49 170 1234567") String phoneNumber,
-        @Schema(description = "How far the invitation to this organization got, ACTIVE once the member has worked in it", examples = "INVITED") MemberStatus status,
+        @Schema(description = "How far the invitation to this organization got, ACTIVE once the member has worked in it, EXPIRED if it was not taken up in time (listed without access until the person is invited again or removed)", examples = "INVITED") MemberStatus status,
         @Schema(description = "The member's role in the organization", examples = "ADMIN") Role role,
         @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(description = "One-time link in which the invited person sets their password, to be passed on by the "
                 + "inviting admin. Only present right after inviting a new account whose invitation email could not "
@@ -47,7 +47,8 @@ public record OrganizationMemberResponse(
             .thenComparing(OrganizationMemberResponse::firstName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
 
     public static OrganizationMemberResponse of(Member member, Organization organization) {
-        Optional<MemberOrganization> membership = member.membershipIn(organization);
+        // An expired invitation is listed like a pending one, under the name it went out under.
+        Optional<MemberOrganization> membership = member.listedIn(organization);
         MemberStatus status = membership.map(MemberOrganization::getStatus).orElse(member.getStatus());
         Optional<MemberOrganization> pending = membership.filter(m -> m.getStatus() != MemberStatus.ACTIVE);
         return new OrganizationMemberResponse(

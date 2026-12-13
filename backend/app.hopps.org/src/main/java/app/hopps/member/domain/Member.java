@@ -25,7 +25,6 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -105,6 +104,14 @@ public class Member extends PanacheEntity {
     private Instant lastSeenAt;
 
     /**
+     * Whether hopps created this person's identity provider account (an invitation, or the founder's registration),
+     * rather than linking one that existed already. Only such an account is ever deleted by hopps.
+     */
+    @JsonIgnore
+    @Column(name = "account_created_by_hopps", nullable = false)
+    private boolean accountCreatedByHopps;
+
+    /**
      * One-time link in which an invited person sets their own password, for the inviting admin to pass on. Only set in
      * the response to inviting a new account, only when the identity provider could not email the invitation itself
      * (Authentik without a mail server), and only on an installation with a single organization: with several, the link
@@ -121,15 +128,21 @@ public class Member extends PanacheEntity {
 
     @JsonIgnore
     public Collection<Organization> getOrganizations() {
-        return organizationMemberships.stream()
+        return getMemberships().stream()
                 .map(MemberOrganization::getOrganization)
                 .toList();
     }
 
-    /** This member's memberships, each with the organization and the role held there; read-only. */
+    /**
+     * This member's memberships, each with the organization and the role held there; read-only. An expired invitation
+     * ({@link MemberStatus#EXPIRED}) is no membership and gives no access, so it is not among them, see
+     * {@link #listedIn(Organization)}.
+     */
     @JsonIgnore
     public List<MemberOrganization> getMemberships() {
-        return Collections.unmodifiableList(organizationMemberships);
+        return organizationMemberships.stream()
+                .filter(membership -> !membership.isExpired())
+                .toList();
     }
 
     /** The role this member holds in the given organization, if they belong to it. */
@@ -143,6 +156,14 @@ public class Member extends PanacheEntity {
      * belong to it.
      */
     public Optional<MemberOrganization> membershipIn(Organization organization) {
+        return listedIn(organization).filter(membership -> !membership.isExpired());
+    }
+
+    /**
+     * This member's entry in the member list of the given organization: their membership, or their expired invitation
+     * ({@link MemberStatus#EXPIRED}), which is listed but gives no access.
+     */
+    public Optional<MemberOrganization> listedIn(Organization organization) {
         return organizationMemberships.stream()
                 .filter(link -> Objects.equals(link.getOrganization().getId(), organization.getId()))
                 .findFirst();
@@ -165,7 +186,10 @@ public class Member extends PanacheEntity {
         membershipIn(organization).ifPresent(membership -> membership.setRole(newRole));
     }
 
-    /** Ends this member's membership (and role) in the given organization, deleted via {@code orphanRemoval}. */
+    /**
+     * Ends this member's membership (and role) in the given organization, or takes their expired invitation off its
+     * member list; deleted via {@code orphanRemoval}.
+     */
     public void removeOrganization(Organization organization) {
         organizationMemberships.removeIf(link -> Objects.equals(link.getOrganization().getId(), organization.getId()));
     }
@@ -224,6 +248,14 @@ public class Member extends PanacheEntity {
 
     public void setLastOrganization(Organization lastOrganization) {
         this.lastOrganization = lastOrganization;
+    }
+
+    public boolean isAccountCreatedByHopps() {
+        return accountCreatedByHopps;
+    }
+
+    public void setAccountCreatedByHopps(boolean accountCreatedByHopps) {
+        this.accountCreatedByHopps = accountCreatedByHopps;
     }
 
     public Instant getLastSeenAt() {

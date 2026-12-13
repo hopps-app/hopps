@@ -30,6 +30,11 @@ class RetentionNotSetTest {
         public Optional<Duration> failedBankImportFiles() {
             return Optional.empty();
         }
+
+        @Override
+        public Optional<Duration> invitations() {
+            return Optional.empty();
+        }
     };
 
     @Test

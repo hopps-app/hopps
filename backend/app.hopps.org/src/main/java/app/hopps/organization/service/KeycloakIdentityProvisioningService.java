@@ -157,19 +157,17 @@ public class KeycloakIdentityProvisioningService implements IdentityProvisioning
     }
 
     /**
-     * Deletes a Keycloak user again. Used to undo an invitation when persisting the member afterwards fails, so a
-     * failed request does not leave a stray account behind. Failures are logged, not thrown: the caller is already
-     * handling an error and the original one is the interesting one.
+     * Deletes a Keycloak user. Failures are logged, not thrown: when undoing a failed request the original error is the
+     * interesting one, and a deleted person is gone from hopps either way.
      */
     @Override
     public void deleteUser(String keycloakId) {
         try (Response response = keycloak.realm(realmName).users().delete(keycloakId)) {
             if (response.getStatusInfo().getFamily() != Response.Status.Family.SUCCESSFUL) {
-                LOG.warn("Could not remove Keycloak user {} after a failed invitation, status {}", keycloakId,
-                        response.getStatus());
+                LOG.warn("Could not remove Keycloak user {}, status {}", keycloakId, response.getStatus());
             }
         } catch (Exception e) {
-            LOG.warn("Could not remove Keycloak user {} after a failed invitation", keycloakId, e);
+            LOG.warn("Could not remove Keycloak user {}", keycloakId, e);
         }
     }
 

@@ -90,6 +90,7 @@ public class AccountInvitations {
         InvitationResult result = identityProvisioningService.inviteMember(invitation, memberRoleName);
         withholdSetupLink(invitation, target);
 
+        invitation.setAccountCreatedByHopps(result.accountCreated());
         try {
             target.persistNewPerson(invitation, result.accountCreated());
         } catch (RuntimeException e) {
@@ -126,7 +127,7 @@ public class AccountInvitations {
         }
 
         Member added = target.addToExistingPerson(existing.id, existing.getEmail(), invitation.getFirstName(),
-                invitation.getLastName(), MemberStatus.INVITED, null);
+                invitation.getLastName(), MemberStatus.INVITED, null, false);
         notifyOrMarkFailed(added, target, invitedBy);
 
         LOG.info("Added existing member {} to {}", added.id, target.describe());
@@ -180,7 +181,7 @@ public class AccountInvitations {
         Member added;
         try {
             added = target.addToExistingPerson(existing.id, existing.getEmail(), invitation.getFirstName(),
-                    invitation.getLastName(), status, newIdentityId);
+                    invitation.getLastName(), status, newIdentityId, userCreated);
         } catch (RuntimeException e) {
             if (userCreated) {
                 LOG.warn("Persisting the invitation of member {} failed, removing the identity provider account again",

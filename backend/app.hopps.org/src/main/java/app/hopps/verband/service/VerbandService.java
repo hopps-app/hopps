@@ -286,7 +286,8 @@ public class VerbandService {
         }
         List<MemberOrganization> memberships = MemberOrganization
                 .<MemberOrganization> find("select mo from MemberOrganization mo join fetch mo.member"
-                        + " where mo.organization.id in ?1 and mo.role in ?2", organizationIds, ADMIN_ROLES)
+                        + " where mo.organization.id in ?1 and mo.role in ?2 and mo.status <> ?3", organizationIds,
+                        ADMIN_ROLES, MemberStatus.EXPIRED)
                 .list();
         return memberships.stream()
                 .collect(Collectors.groupingBy(membership -> membership.getOrganization().getId(),

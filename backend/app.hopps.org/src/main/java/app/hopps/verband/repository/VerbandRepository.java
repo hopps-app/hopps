@@ -279,13 +279,15 @@ public class VerbandRepository implements PanacheRepository<Verband> {
         return ids.isEmpty() || ids.get(0) == null ? null : ids.get(0).longValue();
     }
 
-    /** Whether the member has a membership in the organization, as stored. */
+    /** Whether the member has a membership in the organization, as stored; an expired invitation is none. */
     public boolean isMember(long memberId, long organizationId) {
         return getEntityManager()
                 .createQuery("select count(mo) from MemberOrganization mo"
-                        + " where mo.member.id = :memberId and mo.organization.id = :organizationId", Long.class)
+                        + " where mo.member.id = :memberId and mo.organization.id = :organizationId"
+                        + " and mo.status <> :expired", Long.class)
                 .setParameter("memberId", memberId)
                 .setParameter("organizationId", organizationId)
+                .setParameter("expired", MemberStatus.EXPIRED)
                 .getSingleResult() > 0;
     }
 

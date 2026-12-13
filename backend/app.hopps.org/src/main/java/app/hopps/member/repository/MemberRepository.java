@@ -11,6 +11,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 
 @ApplicationScoped
@@ -33,7 +34,7 @@ public class MemberRepository implements PanacheRepository<Member> {
     /**
      * Flips the member's membership in the given organization to {@link MemberStatus#ACTIVE}: they have started working
      * there. A bulk update for the same reasons as {@link #markActive(Long)}; a no-op for a membership that already is
-     * active, and for one that does not exist.
+     * active, for an expired invitation, and for one that does not exist.
      *
      * @return whether this call changed the row
      */
@@ -41,8 +42,9 @@ public class MemberRepository implements PanacheRepository<Member> {
         return getEntityManager()
                 .createQuery("update MemberOrganization mo set mo.status = :active"
                         + " where mo.member.id = :memberId and mo.organization.id = :organizationId"
-                        + " and mo.status <> :active")
+                        + " and mo.status in :pending")
                 .setParameter("active", MemberStatus.ACTIVE)
+                .setParameter("pending", List.of(MemberStatus.INVITED, MemberStatus.INVITATION_FAILED))
                 .setParameter("memberId", memberId)
                 .setParameter("organizationId", organizationId)
                 .executeUpdate() > 0;

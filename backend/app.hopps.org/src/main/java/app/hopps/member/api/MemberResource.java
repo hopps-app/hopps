@@ -134,7 +134,7 @@ public class MemberResource {
 
     @DELETE
     @Path("me/organizations/{slug}")
-    @Operation(operationId = "leaveMyOrganization", summary = "Leave an organization", description = "Ends the current user's membership in the organization. Their role there and their responsibility for its bommels go with it. Someone who leaves their last organization is removed from hopps entirely, unless they manage an association; their login account at the identity provider stays. The last owner cannot leave, except in an organization of an association, whose managers act as its owners.")
+    @Operation(operationId = "leaveMyOrganization", summary = "Leave an organization", description = "Ends the current user's membership in the organization. Their role there and their responsibility for its bommels go with it. Someone who leaves their last organization is removed from hopps entirely, unless they manage an association, and so is their login account at the identity provider if hopps created it. The last owner cannot leave, except in an organization of an association, whose managers act as its owners.")
     @APIResponse(responseCode = "204", description = "Membership ended")
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "No member is linked to this account (code NO_ORGANIZATION_ACCESS)")

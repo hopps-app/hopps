@@ -122,7 +122,7 @@ public class AdminVerbandResource {
 
     @DELETE
     @Path("/{slug}/managers/{memberId}")
-    @Operation(operationId = "removeAdminVerbandManager", summary = "Remove a manager", description = "Ends a person's appointment as a manager of the association, also that of its last manager. A person left without any membership or appointment is removed from hopps; their account at the identity provider stays.")
+    @Operation(operationId = "removeAdminVerbandManager", summary = "Remove a manager", description = "Ends a person's appointment as a manager of the association, also that of its last manager. A person left without any membership or appointment is removed from hopps, and so is their account at the identity provider if hopps created it.")
     @APIResponse(responseCode = "204", description = "Manager removed")
     @APIResponse(responseCode = "401", description = NOT_LOGGED_IN)
     @APIResponse(responseCode = "403", description = NOT_ADMIN)

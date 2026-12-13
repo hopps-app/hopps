@@ -2,6 +2,7 @@ package app.hopps.organization.repository;
 
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.MemberOrganization;
+import app.hopps.member.domain.MemberStatus;
 import app.hopps.member.domain.Role;
 import app.hopps.organization.domain.Organization;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
@@ -28,11 +29,12 @@ public class OrganizationRepository implements PanacheRepository<Organization> {
 
     /**
      * How many owners the organization has besides the given member, as stored: committed changes of other transactions
-     * count, the current one's not yet flushed ones do not. Call it after {@link #lockForOwnerChange}.
+     * count, the current one's not yet flushed ones do not. An expired invitation is no owner. Call it after
+     * {@link #lockForOwnerChange}.
      */
     public long countOwnersExcept(Organization organization, Member member) {
-        return MemberOrganization.count("organization.id = ?1 and role = ?2 and member.id <> ?3",
-                organization.getId(), Role.OWNER, member.id);
+        return MemberOrganization.count("organization.id = ?1 and role = ?2 and member.id <> ?3 and status <> ?4",
+                organization.getId(), Role.OWNER, member.id, MemberStatus.EXPIRED);
     }
 
     /**
