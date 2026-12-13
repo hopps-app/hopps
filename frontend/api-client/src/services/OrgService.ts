@@ -15334,7 +15334,7 @@ export interface IMemberRoleInput {
     [key: string]: any;
 }
 
-export type MemberStatus = "NO_ACCESS" | "INVITED" | "INVITATION_FAILED" | "ACTIVE";
+export type MemberStatus = "NO_ACCESS" | "INVITED" | "INVITATION_FAILED" | "ACTIVE" | "EXPIRED";
 
 export class MemberUpdateInput implements IMemberUpdateInput {
     firstName?: string;
@@ -16439,7 +16439,7 @@ export class OrganizationMemberResponse implements IOrganizationMemberResponse {
     position?: string;
     /** Phone number the member entered on their profile. Not shown while the invitation is pending */
     phoneNumber?: string;
-    /** How far the invitation to this organization got, ACTIVE once the member has worked in it */
+    /** How far the invitation to this organization got, ACTIVE once the member has worked in it, EXPIRED if it was not taken up in time (listed without access until the person is invited again or removed) */
     status?: MemberStatus;
     /** The member's role in the organization */
     role?: Role;
@@ -16522,7 +16522,7 @@ export interface IOrganizationMemberResponse {
     position?: string;
     /** Phone number the member entered on their profile. Not shown while the invitation is pending */
     phoneNumber?: string;
-    /** How far the invitation to this organization got, ACTIVE once the member has worked in it */
+    /** How far the invitation to this organization got, ACTIVE once the member has worked in it, EXPIRED if it was not taken up in time (listed without access until the person is invited again or removed) */
     status?: MemberStatus;
     /** The member's role in the organization */
     role?: Role;
