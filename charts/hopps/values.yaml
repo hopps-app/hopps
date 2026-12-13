@@ -175,6 +175,10 @@ org:
     # Files of successful imports are kept. Sets
     # HOPPS_RETENTION_FAILED_BANK_IMPORT_FILES.
     failedBankImportFiles: 30d
+    # Invitation into an organization that was not taken up. It then shows as
+    # expired, and the unused account hopps created for it is deleted. Sets
+    # HOPPS_RETENTION_INVITATIONS.
+    invitations: 30d
 
   # Where uploaded files (receipts, organization logos, bank import files) are stored.
   storage:
