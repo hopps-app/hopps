@@ -420,7 +420,6 @@
                     "NO_ACCESS": "Kein Zugang",
                     "INVITED": "Eingeladen",
                     "INVITATION_FAILED": "Einladung fehlgeschlagen",
-                    "EXPIRED": "Abgelaufen",
                     "ACTIVE": "Aktiv"
                 },
                 "add": {
@@ -449,9 +448,6 @@
                     "copy": "Link kopieren",
                     "copied": "Link kopiert",
                     "copyFailed": "Link konnte nicht kopiert werden"
-                },
-                "inviteAgain": {
-                    "button": "{{name}} erneut einladen"
                 },
                 "remove": {
                     "button": "{{name}} entfernen",

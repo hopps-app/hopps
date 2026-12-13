@@ -421,7 +421,6 @@
                     "NO_ACCESS": "No access",
                     "INVITED": "Invited",
                     "INVITATION_FAILED": "Invitation failed",
-                    "EXPIRED": "Expired",
                     "ACTIVE": "Active"
                 },
                 "add": {
@@ -450,9 +449,6 @@
                     "copy": "Copy link",
                     "copied": "Link copied",
                     "copyFailed": "Could not copy the link"
-                },
-                "inviteAgain": {
-                    "button": "Invite {{name}} again"
                 },
                 "remove": {
                     "button": "Remove {{name}}",
