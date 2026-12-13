@@ -17,7 +17,7 @@ Status: **phases 1 to 3 done** (#974, #972, #977), phase 4 planned. Epic [#657](
 | 1 | Impersonation log (`impersonation_audit`) | 12 months | #974 |
 | 1 | Support access log (`support_access_audit`) | 12 months | #974 |
 | 2 | Uploaded file of a failed bank import; on undo the file goes at once, files no import points to after one day | 30 days | #972 |
-| 3 | Invitations that were never accepted expire; the unused account hopps created for them is deleted. On removal from the last organization, the account hopps created goes at once | 30 days | #977 |
+| 3 | Invitations that were never accepted are deleted (Art. 5(1)(e) GDPR), with the person if it was all they had and the unused account hopps created for them. On removal from the last organization, the account hopps created goes at once | 30 days | #977 |
 | 4 | Organizations marked as deleted, with all their data | 90 days | #976 |
 
 Phase 1 also builds the shared parts: the configuration group, the operator documentation and the test pattern. The

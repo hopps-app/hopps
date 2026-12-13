@@ -73,8 +73,9 @@ Hetzner/DigitalOcean-Infrastruktur nicht Richtung Azure.
   - die tägliche Nutzungszeit pro Person (Aktivitätsdiagramm im Admin-Bereich) nach **90 Tagen**,
   - das Protokoll der Betreiber-Zugriffe (Impersonation, Support-Zugriff) nach **12 Monaten**,
   - die hochgeladene Datei eines fehlgeschlagenen Bank-Imports nach **30 Tagen** (#972),
-  - nicht angenommene Einladungen nach **30 Tagen**: Sie stehen dann als „Abgelaufen“ in der Mitgliederliste, und
-    das Konto beim Anmeldedienst wird gelöscht, wenn hopps es angelegt hat und es nie genutzt wurde (#977).
+  - nicht angenommene Einladungen nach **30 Tagen** (Speicherbegrenzung, Art. 5 Abs. 1 lit. e DSGVO): Die Einladung
+    verschwindet aus der Mitgliederliste, die Person mit ihr, wenn sie sonst nichts in hopps hat, und das Konto beim
+    Anmeldedienst, wenn hopps es angelegt hat und es nie genutzt wurde (#977).
 
   Der Helm-Chart, mit dem hopps.cloud läuft, setzt diese Fristen; beim Self-Hosting sind sie einstellbar
   (`HOPPS_RETENTION_MEMBER_ACTIVITY`, `HOPPS_RETENTION_ADMIN_ACCESS_LOG`,
