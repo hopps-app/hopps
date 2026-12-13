@@ -13,7 +13,7 @@ import {
     Role,
 } from '@hopps/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Check, Coins, Globe, ImageIcon, Info, Landmark, Lock, Pencil, Trash2, Undo2, Upload, UserPlus, Users } from 'lucide-react';
+import { Building2, Check, Coins, Globe, ImageIcon, Info, Landmark, Lock, Pencil, RotateCw, Trash2, Undo2, Upload, UserPlus, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -125,12 +125,16 @@ function displayName(member: OrganizationMemberResponse): string {
     return [member.firstName, member.lastName].filter(Boolean).join(' ') || member.email || '';
 }
 
-/** One tone per {@link MemberStatus}: gold while the invitation is pending, red once it could not be delivered. */
+/**
+ * One tone per {@link MemberStatus}: gold while the invitation is pending, red once it could not be delivered, grey once
+ * it expired.
+ */
 const STATUS_TONES: Record<MemberStatus, string> = {
     ACTIVE: 'bg-[#E7F4EC] text-[#1F7A50] dark:bg-[#16301F] dark:text-[#7FD3A0]',
     INVITED: 'bg-[#FBF1DD] text-[#B47C18] dark:bg-[#33280F] dark:text-[#E4B75B]',
     INVITATION_FAILED: 'bg-[#FBE9E7] text-[#B4342A] dark:bg-[#3A1D19] dark:text-[#F0958A]',
     NO_ACCESS: 'bg-[#F1F1F4] text-[#6B6B76] dark:bg-[var(--surface-track)] dark:text-[#A0A0AC]',
+    EXPIRED: 'bg-[#F1F1F4] text-[#6B6B76] dark:bg-[var(--surface-track)] dark:text-[#A0A0AC]',
 };
 
 function StatusPill({ status }: { status: MemberStatus }) {
@@ -395,6 +399,28 @@ function OrganizationDetailsSettingsView() {
             }
         },
         [organization?.slug, queryClient, t, toast]
+    );
+
+    // An expired invitation is sent again under the same name, address and role.
+    const [reinvitingId, setReinvitingId] = useState<number | null>(null);
+    const handleInviteAgain = useCallback(
+        async (member: OrganizationMemberResponse) => {
+            if (member.id === undefined || !member.role) return;
+            setReinvitingId(member.id);
+            try {
+                await handleAddUser({
+                    firstName: member.firstName ?? '',
+                    lastName: member.lastName ?? '',
+                    email: member.email ?? '',
+                    role: member.role as NewUserValues['role'],
+                });
+            } catch {
+                // handleAddUser has told the user already.
+            } finally {
+                setReinvitingId(null);
+            }
+        },
+        [handleAddUser]
     );
 
     const hasChanges = isDirty || pendingLogo !== null;
@@ -974,7 +1000,8 @@ function OrganizationDetailsSettingsView() {
                                             // Nobody can remove themselves (the backend refuses too).
                                             const isCurrentUser = !!currentUserEmail && user.email?.toLowerCase() === currentUserEmail;
                                             // Nobody changes their own role, and only owners change an owner's (the backend refuses too).
-                                            const canChangeRole = canManageRoles && !isCurrentUser && (user.role !== 'OWNER' || canManageOwners);
+                                            const expired = user.status === 'EXPIRED';
+                                            const canChangeRole = canManageRoles && !isCurrentUser && !expired && (user.role !== 'OWNER' || canManageOwners);
                                             return (
                                                 <div
                                                     key={user.id ?? user.email}
@@ -1017,7 +1044,21 @@ function OrganizationDetailsSettingsView() {
                                                     <StatusPill status={user.status ?? 'NO_ACCESS'} />
                                                     {canManageMembers && (
                                                         <span className="flex justify-end gap-1">
-                                                            {(user.status !== 'ACTIVE' || isSingleOrganization) && (
+                                                            {expired && (user.role !== 'OWNER' || canManageOwners) && (
+                                                                <BaseButton
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    onClick={() => handleInviteAgain(user)}
+                                                                    disabled={reinvitingId === user.id}
+                                                                    aria-label={t('organization.details.users.inviteAgain.button', { name })}
+                                                                    title={t('organization.details.users.inviteAgain.button', { name })}
+                                                                    className="h-8 w-8 text-[#9A9AA3] dark:text-[#7A7A86]"
+                                                                >
+                                                                    <RotateCw size={16} aria-hidden="true" />
+                                                                </BaseButton>
+                                                            )}
+                                                            {!expired && (user.status !== 'ACTIVE' || isSingleOrganization) && (
                                                                 <BaseButton
                                                                     type="button"
                                                                     variant="ghost"
@@ -1090,7 +1131,7 @@ function OrganizationDetailsSettingsView() {
                 onClose={() => setAddUserOpen(false)}
                 onSubmit={handleAddUser}
             />
-            <EditUserDialog member={memberToEdit} onClose={() => setMemberToEdit(null)} onSubmit={handleEditMember} />
+            <EditUserDialog member={memberToEdit} currentUserEmail={currentUserEmail} onClose={() => setMemberToEdit(null)} onSubmit={handleEditMember} />
             <SetupLinkDialog link={setupLink?.link ?? null} name={setupLink?.name ?? ''} onClose={() => setSetupLink(null)} />
             <ConfirmDialog
                 open={memberToRemove !== null}

@@ -338,6 +338,7 @@
                     "NO_ACCESS": "Nessun accesso",
                     "INVITED": "Invitato",
                     "INVITATION_FAILED": "Invito non riuscito",
+                    "EXPIRED": "Scaduto",
                     "ACTIVE": "Attivo"
                 },
                 "add": {

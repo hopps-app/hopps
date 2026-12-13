@@ -421,6 +421,7 @@
                     "NO_ACCESS": "No access",
                     "INVITED": "Invited",
                     "INVITATION_FAILED": "Invitation failed",
+                    "EXPIRED": "Expired",
                     "ACTIVE": "Active"
                 },
                 "add": {
@@ -449,6 +450,9 @@
                     "copy": "Copy link",
                     "copied": "Link copied",
                     "copyFailed": "Could not copy the link"
+                },
+                "inviteAgain": {
+                    "button": "Invite {{name}} again"
                 },
                 "remove": {
                     "button": "Remove {{name}}",
@@ -498,6 +502,7 @@
                     "subtitle": "Correct the name and, while the invitation is pending, the email address.",
                     "emailHint": "A changed address gets the invitation again.",
                     "emailLocked": "After their first login, the person changes their email address themselves.",
+                    "emailOwn": "You change your own email address in your profile at the sign-in service.",
                     "submit": "Save",
                     "success": "Changes saved",
                     "alreadyMember": "This person is already a member of the organization.",
