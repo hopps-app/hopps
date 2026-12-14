@@ -35,7 +35,7 @@ Status-Skala siehe [README.md](README.md). Pfade relativ zu
 | Beleg löschen | ✅ | **Hartes Löschen** inkl. Datei – kein Papierkorb; nur Besitzer, Admin und Kassier:in (Stand 2026-11-24) | `DELETE /documents/{id}` |
 | Beleg-Detailansicht mit Vorschau | ✅ | Nach dem Buchen führt „Weiter zum nächsten Beleg“ zum nächsten ungeprüften Beleg, beim letzten schließt „Abschließen“ die Prüfung (Stand 2026-11-01) | SPA `BelegeView` ReviewDrawer, `GET /documents/{id}/file` |
 | „Privat bezahlt" (Auslage) markieren | ✅ | Boolean `privatelyPaid`, filterbar | BE `document/domain/Document`, `GET /transactions?privatelyPaid=true` |
-| Auslagen-Erstattung (Empfänger, IBAN, Auszahlungsstatus) | ❌ / 💡 | Nur das Flag oben; keine Person/IBAN/Status/Summe pro Person | – |
+| Auslagen-Erstattung (Empfänger, IBAN, Auszahlungsstatus) | 🟡 | Ein als privat bezahlt markierter Beleg wird zur Auslage mit Status `OPEN → REIMBURSED` (mit Datum) / `REJECTED` (mit Begründung), zurücknehmbar. Auf der Upload-Link-Seite Pflicht-IBAN (Prüfziffer geprüft) und optional E-Mail; in der App tragen die Zuständigen Empfänger:in/IBAN nach. Entscheiden dürfen Bommelwart (des Bommels oder eines übergeordneten) und alle mit Buchhaltungsrecht; nur sie sehen IBAN/E-Mail. Mail an den nächsten Bommelwart (sonst Besitzer/Vorstand) bei neuer Auslage, Mail an Einreichende bei Entscheidung. SPA-Ansicht „Auslagen“ mit Badge. Fehlt noch: SEPA-/Sammelüberweisung, Abgleich mit Bankumsatz, Summe pro Person (Stand 2026-12-14) | BE `reimbursement/`, `GET /reimbursements`, `POST /reimbursements/{documentId}/reimburse`, SPA `/reimbursements` |
 | Beleg auf mehrere Kategorien/Beträge aufteilen | ✅ | Beleg wird in mehrere Transaktionen geteilt (je Teil Betrag, Bommel, Kategoriewerte); Entwurf oder direkt erstellen, Teilsumme darf unter dem Belegbetrag liegen (Privatanteil); Bankabgleich je Teil; zahlt ein Umsatz den ganzen Beleg, werden alle Teile mit ihm verknüpft, auch wenn der Beleg erst danach geteilt wird (Stand 2026-10-31) | BE `PUT /documents/{id}/transactions`, SPA `Receipts/Split/SplitDrawer` |
 | Upload ohne Konto (Gast, z. B. per Link) | ✅ | Pro Bommel ein Upload-Link (zufälliges Token, kopieren, QR-Code, optional Ablaufdatum, neu erzeugen/widerrufen). Die Upload-Seite braucht kein Konto: Foto oder Datei (PNG/JPEG/PDF, mehrere; am Desktop auch per Drag & Drop), Pflichtfeld Name, optional Kommentar und „privat bezahlt“. Beleg landet beim Bommel, läuft durch die normale KI-Analyse, `uploadedBy` = Name, in der Belegliste als Link-Upload markiert. Dateityp serverseitig geprüft, Rate-Limit pro Link und Client (Stand 2026-11-04) | BE `uploadlink/`, `POST /upload-links/{bommelId}`, `POST /public/upload-links/{token}`, SPA `/upload/:token`, `views/Bommel/components/UploadLinkSection` |
 | „Meine Belege"-Ansicht für Einreichende | ❌ | Belege werden organisationsweit gelistet | BE `document/repository/DocumentRepository` |
@@ -79,7 +79,7 @@ Status-Skala siehe [README.md](README.md). Pfade relativ zu
 | Funktion | Status | Details | Beleg |
 |---|---|---|---|
 | Budget / Haushaltsplan pro Bommel oder Kategorie | ❌ / 💡 | Kein Budget-Modell; Soll/Ist-Vergleich fehlt | – |
-| Freigabe-Workflows (4-Augen, Budget-/Auslagen-Bewilligung) | ❌ | Nur Audit-Felder `uploadedBy`/`reviewedBy` | BE `document/domain/Document` |
+| Freigabe-Workflows (4-Augen, Budget-/Auslagen-Bewilligung) | 🟡 | Auslagen: Erstatten/Ablehnen durch Bommelwart oder Buchhaltung (siehe Belege → Auslagen-Erstattung); kein 4-Augen-Prinzip, keine Budget-Freigabe (Stand 2026-12-14) | BE `reimbursement/` |
 
 ## 6. Auswertungen & Export
 
@@ -165,6 +165,6 @@ Viele Einzelanforderungen hängen an wenigen fehlenden Grundbausteinen. Bei Antw
 
 1. **Rollen & Rechte** (Organisation + pro Bommel) → betrifft Kassier-Rollen, Einladungen pro Anlass, Bearbeiten/Löschen nur durch Berechtigte, Freigaben.
 2. **Bommel als Anlass** (Beschreibung, Zeitraum, Status offen/abgeschlossen) → Anlässe/Lager, Abschluss, Aufbewahrung.
-3. **Auslagen-/Erstattungsmodell** (Empfänger:in, IBAN, Status, Gast-Einreichung) → Spesen, Auszahlungslisten, Status für Einreichende.
+3. **Auslagen-/Erstattungsmodell** (Empfänger:in, IBAN, Status, Gast-Einreichung) → Spesen, Auszahlungslisten, Status für Einreichende. *Teilweise umgesetzt (Stand 2026-12-14): Status, IBAN, Mails; Auszahlungslisten fehlen.*
 4. **Öffentlicher Upload-Link pro Bommel** (Token) → Einreichen ohne Konto.
 5. **Exporte** (Belegliste + ZIP, DATEV) und **Budget/Soll-Ist**.
