@@ -578,7 +578,7 @@
     },
     "reports": {
         "title": "Berichte",
-        "subtitle": "Einnahmen und Ausgaben eines Zeitraums nach Kategoriegruppe auswerten.",
+        "subtitle": "Einnahmen und Ausgaben eines Zeitraums nach Kategoriegruppe oder entlang der Bommel-Struktur auswerten.",
         "group": "Kategoriegruppe",
         "selectGroup": "Kategoriegruppe wählen …",
         "from": "Von (Transaktionsdatum)",
@@ -627,7 +627,36 @@
         "exportCsv": "CSV exportieren",
         "periodHint": "Maßgeblich ist das Datum der Transaktion, also die Spalte „Datum“ unter Transaktionen. Nicht das Upload- oder Buchungsdatum der Bank.",
         "bookings_one": "{{count}} Transaktion",
-        "bookings_other": "{{count}} Transaktionen"
+        "bookings_other": "{{count}} Transaktionen",
+        "kind": {
+            "label": "Art des Berichts",
+            "groups": "Nach Kategoriegruppe",
+            "bommels": "Nach Bommel"
+        },
+        "bommelView": {
+            "metric": "Betrag",
+            "periodInfo": "Maßgeblich ist das Datum der Transaktion. Jeder Bommel zählt seine eigenen Beträge plus die aller Bommel darunter.",
+            "chartLabel": "Sunburst-Diagramm der Beträge unter {{name}}",
+            "breadcrumb": "Position in der Bommel-Struktur",
+            "hint": "Auf einen Bereich klicken, um hineinzuzoomen. Ein Klick auf die Mitte führt eine Ebene zurück.",
+            "back": "zurück",
+            "zoomOut": "Zurück zu {{name}}",
+            "direct": "direkt",
+            "directOn": "Direkt auf {{name}} gebucht",
+            "shareOf": "{{percent}} von {{name}}",
+            "shareOfTotal": "{{percent}} vom Gesamtbetrag",
+            "clickToZoom": "Klicken zum Hineinzoomen",
+            "clickForTransactions": "Klicken, um die Transaktionen anzuzeigen",
+            "expensesOf": "Ausgaben · {{name}}",
+            "incomeOf": "Einnahmen · {{name}}",
+            "transactionsOf": "Transaktionen von {{name}}",
+            "noSubBommels": "Noch keine Unter-Bommel. Mit Bommeln für Abteilungen, Teams oder Veranstaltungen zeigt das Diagramm, wohin das Geld fließt.",
+            "empty": {
+                "expensesTitle": "Keine Ausgaben in diesem Zeitraum",
+                "incomeTitle": "Keine Einnahmen in diesem Zeitraum",
+                "description": "Einen anderen Zeitraum wählen oder Entwürfe einbeziehen."
+            }
+        }
     },
     "organizationSwitcher": {
         "label": "Verein wechseln",

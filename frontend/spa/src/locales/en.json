@@ -579,7 +579,7 @@
     },
     "reports": {
         "title": "Reports",
-        "subtitle": "Analyze income and expenses for a period by category group.",
+        "subtitle": "Evaluate income and expenses of a period by category group or along the bommel structure.",
         "group": "Category group",
         "selectGroup": "Select a category group …",
         "from": "From (transaction date)",
@@ -628,7 +628,36 @@
         "exportCsv": "Export CSV",
         "periodHint": "This uses the transaction date, the \"Date\" column under Transactions. Not the upload date or the bank booking date.",
         "bookings_one": "{{count}} transaction",
-        "bookings_other": "{{count}} transactions"
+        "bookings_other": "{{count}} transactions",
+        "kind": {
+            "label": "Kind of report",
+            "groups": "By category group",
+            "bommels": "By bommel"
+        },
+        "bommelView": {
+            "metric": "Amount",
+            "periodInfo": "Based on the transaction date. Each bommel counts its own amounts plus those of all bommels below it.",
+            "chartLabel": "Sunburst chart of the amounts under {{name}}",
+            "breadcrumb": "Position in the bommel structure",
+            "hint": "Click a segment to zoom in. Click the center to go up one level.",
+            "back": "back",
+            "zoomOut": "Back to {{name}}",
+            "direct": "direct",
+            "directOn": "Booked directly on {{name}}",
+            "shareOf": "{{percent}} of {{name}}",
+            "shareOfTotal": "{{percent}} of the total",
+            "clickToZoom": "Click to zoom in",
+            "clickForTransactions": "Click to show the transactions",
+            "expensesOf": "Expenses · {{name}}",
+            "incomeOf": "Income · {{name}}",
+            "transactionsOf": "Transactions of {{name}}",
+            "noSubBommels": "No sub-bommels yet. With bommels for departments, teams or events, the chart shows where the money goes.",
+            "empty": {
+                "expensesTitle": "No expenses in this period",
+                "incomeTitle": "No income in this period",
+                "description": "Choose another period or include drafts."
+            }
+        }
     },
     "organizationSwitcher": {
         "label": "Switch organization",
