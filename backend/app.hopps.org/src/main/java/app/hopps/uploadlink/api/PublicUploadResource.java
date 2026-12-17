@@ -6,6 +6,7 @@ import app.hopps.document.domain.DocumentDirection;
 import app.hopps.document.domain.UploadChannel;
 import app.hopps.document.service.DocumentUploadService;
 import app.hopps.organization.domain.Organization;
+import app.hopps.reimbursement.service.ReimbursementService;
 import app.hopps.uploadlink.api.dto.PublicReceiptForm;
 import app.hopps.uploadlink.api.dto.PublicUploadLinkInfo;
 import app.hopps.uploadlink.api.dto.PublicUploadResponse;
@@ -62,6 +63,9 @@ public class PublicUploadResource {
     @Inject
     DocumentUploadService documentUploadService;
 
+    @Inject
+    ReimbursementService reimbursementService;
+
     @Context
     HttpServerRequest httpRequest;
 
@@ -88,7 +92,7 @@ public class PublicUploadResource {
     @Operation(operationId = "submitPublicReceipt", summary = "Submit a receipt through an upload link", description = "Uploads one receipt file (PNG, JPEG or PDF) for the link's bommel and starts its analysis. Public; no authentication required. Rate-limited per link and client.")
     @RequestBody(required = true, content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA, schema = @Schema(ref = "PublicReceiptForm")))
     @APIResponse(responseCode = "201", description = "Receipt submitted", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = PublicUploadResponse.class)))
-    @APIResponse(responseCode = "400", description = "Missing file or name, or a field is too long")
+    @APIResponse(responseCode = "400", description = "Missing file or name, a field is too long, or paid privately without a valid IBAN or with an invalid e-mail address")
     @APIResponse(responseCode = "404", description = "Unknown or revoked upload link")
     @APIResponse(responseCode = "409", description = "This receipt has already been uploaded")
     @APIResponse(responseCode = "410", description = "Upload link has expired")
@@ -115,6 +119,9 @@ public class PublicUploadResource {
         if (note != null && note.length() > MAX_COMMENT_LENGTH) {
             throw new BadRequestException("Comment is too long");
         }
+        if (privatelyPaid && (form.iban() == null || form.iban().isBlank())) {
+            throw new BadRequestException("IBAN is required for a privately paid receipt");
+        }
         DocumentUploadService.validateFileContent(file);
 
         Bommel bommel = link.getBommel();
@@ -124,7 +131,11 @@ public class PublicUploadResource {
                 document.setBommel(bommel);
                 document.setUploadChannel(UploadChannel.UPLOAD_LINK);
                 document.setUploaderComment(note);
-                document.setPrivatelyPaid(privatelyPaid);
+                if (privatelyPaid) {
+                    // The submitter is the payee: the money goes back to whoever typed their name and IBAN.
+                    reimbursementService.open(document,
+                            new ReimbursementService.Payee(submitter, form.iban(), form.email()), null);
+                }
             });
         } catch (ClientErrorException e) {
             if (e.getResponse().getStatus() == Response.Status.CONFLICT.getStatusCode()) {

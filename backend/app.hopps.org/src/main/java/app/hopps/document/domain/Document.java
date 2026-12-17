@@ -2,6 +2,7 @@ package app.hopps.document.domain;
 
 import app.hopps.bommel.domain.Bommel;
 import app.hopps.organization.domain.Organization;
+import app.hopps.reimbursement.domain.Reimbursement;
 import app.hopps.transaction.domain.Transaction;
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
 import jakarta.persistence.*;
@@ -48,6 +49,12 @@ public class Document extends PanacheEntity {
     private List<DocumentTag> documentTags = new ArrayList<>();
 
     private boolean privatelyPaid;
+
+    // The reimbursement workflow of a privately paid receipt (Auslage); its status is null when there is none.
+    // Hibernate
+    // loads an embeddable whose columns are all null as null, hence the getter that creates an empty one.
+    @Embedded
+    private Reimbursement reimbursement;
 
     // Tax field for Verein bookkeeping
     private BigDecimal totalTax;
@@ -235,6 +242,14 @@ public class Document extends PanacheEntity {
 
     public void setPrivatelyPaid(boolean privatelyPaid) {
         this.privatelyPaid = privatelyPaid;
+    }
+
+    /** Never null; an empty reimbursement (no status) when the document has none. */
+    public Reimbursement getReimbursement() {
+        if (reimbursement == null) {
+            reimbursement = new Reimbursement();
+        }
+        return reimbursement;
     }
 
     /**

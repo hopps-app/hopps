@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { caretAfterChars, formatIban, normalizeIban } from '../iban';
+import { caretAfterChars, formatIban, isValidIban, normalizeIban } from '../iban';
 
 describe('formatIban', () => {
     it('groups a pasted IBAN in fours', () => {
@@ -33,5 +33,20 @@ describe('caretAfterChars', () => {
         expect(caretAfterChars(formatted, 5)).toBe(6);
         expect(caretAfterChars(formatted, 12)).toBe(14);
         expect(caretAfterChars(formatted, 99)).toBe(14);
+    });
+});
+
+describe('isValidIban', () => {
+    it('accepts valid IBANs in any spacing and case', () => {
+        expect(isValidIban('DE89370400440532013000')).toBe(true);
+        expect(isValidIban('de89 3704 0044 0532 0130 00')).toBe(true);
+        expect(isValidIban('CH93 0076 2011 6238 5295 7')).toBe(true);
+    });
+
+    it('rejects typos and garbage', () => {
+        expect(isValidIban('DE89370400440532013001')).toBe(false);
+        expect(isValidIban('DE89')).toBe(false);
+        expect(isValidIban('')).toBe(false);
+        expect(isValidIban('not an iban')).toBe(false);
     });
 });

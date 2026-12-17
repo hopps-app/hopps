@@ -7222,10 +7222,12 @@ export class Client {
      * @param file (optional) The receipt (PNG, JPEG or PDF)
      * @param name (optional) Name of the submitter
      * @param comment (optional) Optional note for the treasurer
-     * @param privatelyPaid (optional) Whether the submitter paid privately
+     * @param privatelyPaid (optional) Whether the submitter paid privately; starts the reimbursement
+     * @param iban (optional) IBAN the money is paid back to; required when paid privately
+     * @param email (optional) Optional e-mail address the submitter is told about the reimbursement at
      * @return Receipt submitted
      */
-    submitPublicReceipt(token: string, file: FileParameter | undefined, name: string | undefined, comment: string | null | undefined, privatelyPaid: boolean | null | undefined): Promise<PublicUploadResponse> {
+    submitPublicReceipt(token: string, file: FileParameter | undefined, name: string | undefined, comment: string | null | undefined, privatelyPaid: boolean | null | undefined, iban: string | null | undefined, email: string | null | undefined): Promise<PublicUploadResponse> {
         let url_ = this.baseUrl + "/public/upload-links/{token}";
         if (token === undefined || token === null)
             throw new globalThis.Error("The parameter 'token' must be defined.");
@@ -7245,6 +7247,10 @@ export class Client {
             content_.append("comment", comment.toString());
         if (privatelyPaid !== null && privatelyPaid !== undefined)
             content_.append("privatelyPaid", privatelyPaid.toString());
+        if (iban !== null && iban !== undefined)
+            content_.append("iban", iban.toString());
+        if (email !== null && email !== undefined)
+            content_.append("email", email.toString());
 
         let options_: RequestInit = {
             body: content_,
@@ -7271,7 +7277,7 @@ export class Client {
             });
         } else if (status === 400) {
             return response.text().then((_responseText) => {
-            return throwException("Missing file or name, or a field is too long", status, _responseText, _headers);
+            return throwException("Missing file or name, a field is too long, or paid privately without a valid IBAN or with an invalid e-mail address", status, _responseText, _headers);
             });
         } else if (status === 404) {
             return response.text().then((_responseText) => {
@@ -7349,6 +7355,316 @@ export class Client {
             });
         }
         return Promise.resolve<PublicUploadLinkInfo>(null as any);
+    }
+
+    /**
+     * List reimbursements
+     * @param status (optional) Only reimbursements with this status
+     * @return Reimbursements
+     */
+    listReimbursements(status: ReimbursementStatus | undefined): Promise<ReimbursementResponse[]> {
+        let url_ = this.baseUrl + "/reimbursements?";
+        if (status === null)
+            throw new globalThis.Error("The parameter 'status' cannot be null.");
+        else if (status !== undefined)
+            url_ += "status=" + encodeURIComponent("" + status) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processListReimbursements(_response);
+        });
+    }
+
+    protected processListReimbursements(response: Response): Promise<ReimbursementResponse[]> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(ReimbursementResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("Not authenticated", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Not a member of the organization", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<ReimbursementResponse[]>(null as any);
+    }
+
+    /**
+     * Change the payee of a reimbursement
+     * @param documentId The receipt (document) ID
+     * @return Payee changed
+     */
+    updateReimbursementPayee(documentId: number, body: ReimbursementPayeeRequest): Promise<ReimbursementResponse> {
+        let url_ = this.baseUrl + "/reimbursements/{documentId}/payee";
+        if (documentId === undefined || documentId === null)
+            throw new globalThis.Error("The parameter 'documentId' must be defined.");
+        url_ = url_.replace("{documentId}", encodeURIComponent("" + documentId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateReimbursementPayee(_response);
+        });
+    }
+
+    protected processUpdateReimbursementPayee(response: Response): Promise<ReimbursementResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = ReimbursementResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Invalid IBAN or e-mail address, or a field is too long", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("Not authenticated", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Neither keeps the books nor is responsible for the receipt\'s bommel", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No reimbursement for this receipt", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The reimbursement is not open", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<ReimbursementResponse>(null as any);
+    }
+
+    /**
+     * Mark a reimbursement as paid back
+     * @param documentId The receipt (document) ID
+     * @return Reimbursed
+     */
+    reimburse(documentId: number, body: ReimburseRequest): Promise<ReimbursementResponse> {
+        let url_ = this.baseUrl + "/reimbursements/{documentId}/reimburse";
+        if (documentId === undefined || documentId === null)
+            throw new globalThis.Error("The parameter 'documentId' must be defined.");
+        url_ = url_.replace("{documentId}", encodeURIComponent("" + documentId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processReimburse(_response);
+        });
+    }
+
+    protected processReimburse(response: Response): Promise<ReimbursementResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = ReimbursementResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The day is in the future", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("Not authenticated", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Neither keeps the books nor is responsible for the receipt\'s bommel", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No reimbursement for this receipt", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The reimbursement is not open", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<ReimbursementResponse>(null as any);
+    }
+
+    /**
+     * Reject a reimbursement
+     * @param documentId The receipt (document) ID
+     * @return Rejected
+     */
+    rejectReimbursement(documentId: number, body: RejectReimbursementRequest): Promise<ReimbursementResponse> {
+        let url_ = this.baseUrl + "/reimbursements/{documentId}/reject";
+        if (documentId === undefined || documentId === null)
+            throw new globalThis.Error("The parameter 'documentId' must be defined.");
+        url_ = url_.replace("{documentId}", encodeURIComponent("" + documentId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processRejectReimbursement(_response);
+        });
+    }
+
+    protected processRejectReimbursement(response: Response): Promise<ReimbursementResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = ReimbursementResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Reason missing or too long", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("Not authenticated", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Neither keeps the books nor is responsible for the receipt\'s bommel", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No reimbursement for this receipt", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The reimbursement is not open", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<ReimbursementResponse>(null as any);
+    }
+
+    /**
+     * Reopen a reimbursement
+     * @param documentId The receipt (document) ID
+     * @return Open again
+     */
+    reopenReimbursement(documentId: number): Promise<ReimbursementResponse> {
+        let url_ = this.baseUrl + "/reimbursements/{documentId}/reopen";
+        if (documentId === undefined || documentId === null)
+            throw new globalThis.Error("The parameter 'documentId' must be defined.");
+        url_ = url_.replace("{documentId}", encodeURIComponent("" + documentId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "POST",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processReopenReimbursement(_response);
+        });
+    }
+
+    protected processReopenReimbursement(response: Response): Promise<ReimbursementResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = ReimbursementResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("Not authenticated", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Neither keeps the books nor is responsible for the receipt\'s bommel", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No reimbursement for this receipt", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<ReimbursementResponse>(null as any);
     }
 
     /**
@@ -14244,6 +14560,7 @@ export class DocumentResponse implements IDocumentResponse {
     fileSize?: number;
     bommelId?: number;
     privatelyPaid?: boolean;
+    reimbursementStatus?: ReimbursementStatus;
     documentStatus?: DocumentStatus;
     direction?: DocumentDirection;
     analysisStatus?: AnalysisStatus;
@@ -14296,6 +14613,7 @@ export class DocumentResponse implements IDocumentResponse {
             this.fileSize = _data["fileSize"];
             this.bommelId = _data["bommelId"];
             this.privatelyPaid = _data["privatelyPaid"];
+            this.reimbursementStatus = _data["reimbursementStatus"];
             this.documentStatus = _data["documentStatus"];
             this.direction = _data["direction"];
             this.analysisStatus = _data["analysisStatus"];
@@ -14350,6 +14668,7 @@ export class DocumentResponse implements IDocumentResponse {
         data["fileSize"] = this.fileSize;
         data["bommelId"] = this.bommelId;
         data["privatelyPaid"] = this.privatelyPaid;
+        data["reimbursementStatus"] = this.reimbursementStatus;
         data["documentStatus"] = this.documentStatus;
         data["direction"] = this.direction;
         data["analysisStatus"] = this.analysisStatus;
@@ -14396,6 +14715,7 @@ export interface IDocumentResponse {
     fileSize?: number;
     bommelId?: number;
     privatelyPaid?: boolean;
+    reimbursementStatus?: ReimbursementStatus;
     documentStatus?: DocumentStatus;
     direction?: DocumentDirection;
     analysisStatus?: AnalysisStatus;
@@ -17168,8 +17488,12 @@ export class PublicReceiptForm implements IPublicReceiptForm {
     name!: string;
     /** Optional note for the treasurer */
     comment?: string | undefined;
-    /** Whether the submitter paid privately */
+    /** Whether the submitter paid privately; starts the reimbursement */
     privatelyPaid?: boolean | undefined;
+    /** IBAN the money is paid back to; required when paid privately */
+    iban?: string | undefined;
+    /** Optional e-mail address the submitter is told about the reimbursement at */
+    email?: string | undefined;
 
     [key: string]: any;
 
@@ -17195,6 +17519,8 @@ export class PublicReceiptForm implements IPublicReceiptForm {
             this.name = _data["name"];
             this.comment = _data["comment"];
             this.privatelyPaid = _data["privatelyPaid"] !== undefined ? _data["privatelyPaid"] : false;
+            this.iban = _data["iban"];
+            this.email = _data["email"];
         }
     }
 
@@ -17215,6 +17541,8 @@ export class PublicReceiptForm implements IPublicReceiptForm {
         data["name"] = this.name;
         data["comment"] = this.comment;
         data["privatelyPaid"] = this.privatelyPaid;
+        data["iban"] = this.iban;
+        data["email"] = this.email;
         return data;
     }
 
@@ -17233,8 +17561,12 @@ export interface IPublicReceiptForm {
     name: string;
     /** Optional note for the treasurer */
     comment?: string | undefined;
-    /** Whether the submitter paid privately */
+    /** Whether the submitter paid privately; starts the reimbursement */
     privatelyPaid?: boolean | undefined;
+    /** IBAN the money is paid back to; required when paid privately */
+    iban?: string | undefined;
+    /** Optional e-mail address the submitter is told about the reimbursement at */
+    email?: string | undefined;
 
     [key: string]: any;
 }
@@ -17357,6 +17689,354 @@ export class PublicUploadResponse implements IPublicUploadResponse {
 
 export interface IPublicUploadResponse {
     fileName?: string;
+
+    [key: string]: any;
+}
+
+export class ReimburseRequest implements IReimburseRequest {
+    /** Day the money was paid back; today when missing */
+    reimbursedOn?: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IReimburseRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.reimbursedOn = _data["reimbursedOn"];
+        }
+    }
+
+    static fromJS(data: any): ReimburseRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new ReimburseRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["reimbursedOn"] = this.reimbursedOn;
+        return data;
+    }
+
+    clone(): ReimburseRequest {
+        const json = this.toJSON();
+        let result = new ReimburseRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IReimburseRequest {
+    /** Day the money was paid back; today when missing */
+    reimbursedOn?: string | undefined;
+
+    [key: string]: any;
+}
+
+export class ReimbursementPayeeRequest implements IReimbursementPayeeRequest {
+    /** Who gets the money back */
+    payeeName?: string | undefined;
+    /** IBAN of the payee, in any spacing */
+    iban?: string | undefined;
+    /** E-mail address the payee is told about the decision at */
+    email?: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IReimbursementPayeeRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.payeeName = _data["payeeName"];
+            this.iban = _data["iban"];
+            this.email = _data["email"];
+        }
+    }
+
+    static fromJS(data: any): ReimbursementPayeeRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new ReimbursementPayeeRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["payeeName"] = this.payeeName;
+        data["iban"] = this.iban;
+        data["email"] = this.email;
+        return data;
+    }
+
+    clone(): ReimbursementPayeeRequest {
+        const json = this.toJSON();
+        let result = new ReimbursementPayeeRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IReimbursementPayeeRequest {
+    /** Who gets the money back */
+    payeeName?: string | undefined;
+    /** IBAN of the payee, in any spacing */
+    iban?: string | undefined;
+    /** E-mail address the payee is told about the decision at */
+    email?: string | undefined;
+
+    [key: string]: any;
+}
+
+export class ReimbursementResponse implements IReimbursementResponse {
+    /** The receipt (document) the reimbursement belongs to */
+    documentId?: number;
+    /** Name of the receipt, as analyzed or entered */
+    documentName?: string | undefined;
+    /** File name of the receipt */
+    fileName?: string | undefined;
+    /** Total of the receipt; null while the analysis has not run */
+    total?: number | undefined;
+    currencyCode?: string | undefined;
+    /** When the purchase took place */
+    transactionTime?: string | undefined;
+    bommelId?: number | undefined;
+    bommelName?: string | undefined;
+    bommelEmoji?: string | undefined;
+    /** Who submitted the receipt: the name typed on the upload page, or the uploading account */
+    submittedBy?: string;
+    uploadChannel?: UploadChannel;
+    uploaderComment?: string | undefined;
+    submittedAt?: Date;
+    status?: ReimbursementStatus;
+    /** Who gets the money back */
+    payeeName?: string | undefined;
+    /** IBAN of the payee; only for those who may decide */
+    iban?: string | undefined;
+    /** E-mail address of the payee; only for those who may decide */
+    email?: string | undefined;
+    /** Day the money was paid back */
+    reimbursedOn?: string | undefined;
+    decidedAt?: string | undefined;
+    /** Who reimbursed or rejected it */
+    decidedBy?: string | undefined;
+    rejectReason?: string | undefined;
+    /** Whether the current member may reimburse, reject or reopen it and change the payee */
+    canDecide?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IReimbursementResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.documentId = _data["documentId"];
+            this.documentName = _data["documentName"];
+            this.fileName = _data["fileName"];
+            this.total = _data["total"];
+            this.currencyCode = _data["currencyCode"];
+            this.transactionTime = _data["transactionTime"];
+            this.bommelId = _data["bommelId"];
+            this.bommelName = _data["bommelName"];
+            this.bommelEmoji = _data["bommelEmoji"];
+            this.submittedBy = _data["submittedBy"];
+            this.uploadChannel = _data["uploadChannel"];
+            this.uploaderComment = _data["uploaderComment"];
+            this.submittedAt = _data["submittedAt"] ? new Date(_data["submittedAt"].toString()) : undefined as any;
+            this.status = _data["status"];
+            this.payeeName = _data["payeeName"];
+            this.iban = _data["iban"];
+            this.email = _data["email"];
+            this.reimbursedOn = _data["reimbursedOn"];
+            this.decidedAt = _data["decidedAt"];
+            this.decidedBy = _data["decidedBy"];
+            this.rejectReason = _data["rejectReason"];
+            this.canDecide = _data["canDecide"];
+        }
+    }
+
+    static fromJS(data: any): ReimbursementResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new ReimbursementResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["documentId"] = this.documentId;
+        data["documentName"] = this.documentName;
+        data["fileName"] = this.fileName;
+        data["total"] = this.total;
+        data["currencyCode"] = this.currencyCode;
+        data["transactionTime"] = this.transactionTime;
+        data["bommelId"] = this.bommelId;
+        data["bommelName"] = this.bommelName;
+        data["bommelEmoji"] = this.bommelEmoji;
+        data["submittedBy"] = this.submittedBy;
+        data["uploadChannel"] = this.uploadChannel;
+        data["uploaderComment"] = this.uploaderComment;
+        data["submittedAt"] = this.submittedAt ? this.submittedAt.toISOString() : undefined as any;
+        data["status"] = this.status;
+        data["payeeName"] = this.payeeName;
+        data["iban"] = this.iban;
+        data["email"] = this.email;
+        data["reimbursedOn"] = this.reimbursedOn;
+        data["decidedAt"] = this.decidedAt;
+        data["decidedBy"] = this.decidedBy;
+        data["rejectReason"] = this.rejectReason;
+        data["canDecide"] = this.canDecide;
+        return data;
+    }
+
+    clone(): ReimbursementResponse {
+        const json = this.toJSON();
+        let result = new ReimbursementResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IReimbursementResponse {
+    /** The receipt (document) the reimbursement belongs to */
+    documentId?: number;
+    /** Name of the receipt, as analyzed or entered */
+    documentName?: string | undefined;
+    /** File name of the receipt */
+    fileName?: string | undefined;
+    /** Total of the receipt; null while the analysis has not run */
+    total?: number | undefined;
+    currencyCode?: string | undefined;
+    /** When the purchase took place */
+    transactionTime?: string | undefined;
+    bommelId?: number | undefined;
+    bommelName?: string | undefined;
+    bommelEmoji?: string | undefined;
+    /** Who submitted the receipt: the name typed on the upload page, or the uploading account */
+    submittedBy?: string;
+    uploadChannel?: UploadChannel;
+    uploaderComment?: string | undefined;
+    submittedAt?: Date;
+    status?: ReimbursementStatus;
+    /** Who gets the money back */
+    payeeName?: string | undefined;
+    /** IBAN of the payee; only for those who may decide */
+    iban?: string | undefined;
+    /** E-mail address of the payee; only for those who may decide */
+    email?: string | undefined;
+    /** Day the money was paid back */
+    reimbursedOn?: string | undefined;
+    decidedAt?: string | undefined;
+    /** Who reimbursed or rejected it */
+    decidedBy?: string | undefined;
+    rejectReason?: string | undefined;
+    /** Whether the current member may reimburse, reject or reopen it and change the payee */
+    canDecide?: boolean;
+
+    [key: string]: any;
+}
+
+export type ReimbursementStatus = "OPEN" | "REIMBURSED" | "REJECTED";
+
+export class RejectReimbursementRequest implements IRejectReimbursementRequest {
+    /** Why it is not paid back; sent to the payee */
+    reason!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IRejectReimbursementRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.reason = _data["reason"];
+        }
+    }
+
+    static fromJS(data: any): RejectReimbursementRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new RejectReimbursementRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["reason"] = this.reason;
+        return data;
+    }
+
+    clone(): RejectReimbursementRequest {
+        const json = this.toJSON();
+        let result = new RejectReimbursementRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IRejectReimbursementRequest {
+    /** Why it is not paid back; sent to the payee */
+    reason: string;
 
     [key: string]: any;
 }

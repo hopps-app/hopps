@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/Label';
 import { BaseTextarea } from '@/components/ui/shadecn/BaseTextarea';
 import Switch from '@/components/ui/Switch';
 import TextField from '@/components/ui/TextField';
+import { isValidIban, normalizeIban } from '@/lib/iban';
 import apiService from '@/services/ApiService';
 
 const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'application/pdf'];
@@ -87,6 +88,10 @@ export function PublicUploadView() {
     const [name, setName] = useState(storedName);
     const [comment, setComment] = useState('');
     const [privatelyPaid, setPrivatelyPaid] = useState(false);
+    const [iban, setIban] = useState('');
+    const [email, setEmail] = useState('');
+    const [ibanError, setIbanError] = useState(false);
+    const [emailError, setEmailError] = useState(false);
     const [files, setFiles] = useState<QueuedFile[]>([]);
     const [submitting, setSubmitting] = useState(false);
     const [submitted, setSubmitted] = useState(false);
@@ -128,8 +133,12 @@ export function PublicUploadView() {
 
     const submit = async () => {
         const submitter = name.trim();
-        if (!submitter) {
-            setNameError(true);
+        const ibanInvalid = privatelyPaid && !isValidIban(iban);
+        const emailInvalid = privatelyPaid && email.trim() !== '' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+        setNameError(!submitter);
+        setIbanError(ibanInvalid);
+        setEmailError(emailInvalid);
+        if (!submitter || ibanInvalid || emailInvalid) {
             return;
         }
         rememberName(submitter);
@@ -148,7 +157,9 @@ export function PublicUploadView() {
                     { data: queued.file, fileName: queued.file.name },
                     submitter,
                     comment.trim() || undefined,
-                    privatelyPaid
+                    privatelyPaid,
+                    privatelyPaid ? normalizeIban(iban) : undefined,
+                    privatelyPaid ? email.trim() || undefined : undefined
                 );
                 setStatus(queued.id, 'done');
             } catch (error) {
@@ -165,6 +176,8 @@ export function PublicUploadView() {
         setFiles([]);
         setComment('');
         setPrivatelyPaid(false);
+        setIban('');
+        setEmail('');
         setSubmitted(false);
     };
 
@@ -317,6 +330,36 @@ export function PublicUploadView() {
                                 />
                             </div>
                             <Switch label={t('publicUpload.privatelyPaid')} checked={privatelyPaid} onCheckedChange={setPrivatelyPaid} />
+                            {privatelyPaid && (
+                                <div className="space-y-4 rounded-xl border border-[var(--border-soft)] p-4">
+                                    <p className="text-sm text-muted-foreground">{t('publicUpload.reimbursement.intro')}</p>
+                                    <TextField
+                                        label={t('publicUpload.reimbursement.iban')}
+                                        placeholder="DE00 0000 0000 0000 0000 00"
+                                        required
+                                        value={iban}
+                                        maxLength={42}
+                                        autoComplete="off"
+                                        error={ibanError ? t('publicUpload.reimbursement.ibanInvalid') : undefined}
+                                        onValueChange={(value) => {
+                                            setIban(value);
+                                            if (isValidIban(value)) setIbanError(false);
+                                        }}
+                                    />
+                                    <TextField
+                                        label={t('publicUpload.reimbursement.email')}
+                                        placeholder={t('publicUpload.reimbursement.emailPlaceholder')}
+                                        value={email}
+                                        maxLength={255}
+                                        autoComplete="email"
+                                        error={emailError ? t('publicUpload.reimbursement.emailInvalid') : undefined}
+                                        onValueChange={(value) => {
+                                            setEmail(value);
+                                            setEmailError(false);
+                                        }}
+                                    />
+                                </div>
+                            )}
                         </div>
 
                         {failedCount > 0 && !submitting && (

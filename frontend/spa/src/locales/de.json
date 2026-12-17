@@ -650,7 +650,9 @@
             "transactions_one": "{{count}} unbestätigte Transaktion",
             "transactions_other": "{{count}} unbestätigte Transaktionen",
             "bankAccounts_one": "{{count}} offener Bankumsatz",
-            "bankAccounts_other": "{{count}} offene Bankumsätze"
+            "bankAccounts_other": "{{count}} offene Bankumsätze",
+            "reimbursements_one": "{{count}} Auslage zu erstatten",
+            "reimbursements_other": "{{count}} Auslagen zu erstatten"
         },
         "dashboard": "Dashboard",
         "receipts": "Belege",
@@ -669,7 +671,8 @@
         "openMenu": "Menü öffnen",
         "navigation": "Navigation",
         "setup": "Erste Schritte",
-        "setupCount": "{{done}}/{{total}}"
+        "setupCount": "{{done}}/{{total}}",
+        "reimbursements": "Auslagen"
     },
     "transactions": {
         "title": "Transaktionen",
@@ -2040,6 +2043,14 @@
             "server": "Auf dem Server ist ein Fehler aufgetreten. Bitte in ein paar Minuten erneut versuchen.",
             "summary_one": "{{count}} Beleg konnte nicht hochgeladen werden. Über die Schaltfläche unten erneut versuchen.",
             "summary_other": "{{count}} Belege konnten nicht hochgeladen werden. Über die Schaltfläche unten erneut versuchen."
+        },
+        "reimbursement": {
+            "intro": "Der Betrag wird auf dieses Konto zurücküberwiesen, sobald die Auslage geprüft ist.",
+            "iban": "IBAN für die Erstattung",
+            "ibanInvalid": "Bitte eine gültige IBAN angeben",
+            "email": "E-Mail für die Rückmeldung (optional)",
+            "emailPlaceholder": "name@beispiel.de",
+            "emailInvalid": "Bitte eine gültige E-Mail-Adresse angeben"
         }
     },
     "myProfile": {
@@ -2286,6 +2297,51 @@
             "TOO_LARGE_other": "Zu groß: {{files}}",
             "UNREADABLE_one": "Nicht lesbar: {{files}}",
             "UNREADABLE_other": "Nicht lesbar: {{files}}"
+        }
+    },
+    "reimbursements": {
+        "title": "Auslagen",
+        "subtitle": "Privat vorgestreckte Belege, die erstattet werden müssen.",
+        "filter": "Nach Status filtern",
+        "status": {
+            "OPEN": "Offen",
+            "REIMBURSED": "Erstattet",
+            "REJECTED": "Abgelehnt"
+        },
+        "unnamed": "Beleg ohne Namen",
+        "submittedBy": "Eingereicht von {{name}} am {{date}}",
+        "payee": "Erstatten an",
+        "payeeMissing": "Noch nicht angegeben",
+        "iban": "IBAN",
+        "email": "E-Mail",
+        "comment": "Kommentar",
+        "reimbursedOn": "Erstattet am",
+        "rejectReason": "Begründung",
+        "decidedOnBy": "{{date}} von {{name}}",
+        "actions": {
+            "reimburse": "Als erstattet markieren",
+            "reject": "Ablehnen",
+            "reopen": "Wieder öffnen",
+            "editPayee": "Empfänger:in bearbeiten",
+            "viewReceipt": "Beleg ansehen"
+        },
+        "reimburseDialog": {
+            "title": "Auslage erstatten",
+            "description": "Den Betrag an {{name}} überweisen und hier das Datum der Überweisung eintragen. Wer eine E-Mail-Adresse angegeben hat, wird benachrichtigt."
+        },
+        "rejectDialog": {
+            "title": "Auslage ablehnen",
+            "description": "Die Begründung wird der einreichenden Person per E-Mail mitgeteilt, falls eine Adresse angegeben wurde."
+        },
+        "payeeDialog": {
+            "title": "Empfänger:in bearbeiten"
+        },
+        "empty": {
+            "title": "Keine Auslagen",
+            "description": "Wird ein Beleg als privat bezahlt eingereicht, erscheint er hier zur Erstattung."
+        },
+        "errors": {
+            "generic": "Die Auslage konnte nicht geändert werden. Bitte erneut versuchen."
         }
     }
 }

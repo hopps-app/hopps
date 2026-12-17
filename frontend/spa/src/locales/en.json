@@ -651,7 +651,9 @@
             "transactions_one": "{{count}} unconfirmed transaction",
             "transactions_other": "{{count}} unconfirmed transactions",
             "bankAccounts_one": "{{count}} open bank transaction",
-            "bankAccounts_other": "{{count}} open bank transactions"
+            "bankAccounts_other": "{{count}} open bank transactions",
+            "reimbursements_one": "{{count}} expense to reimburse",
+            "reimbursements_other": "{{count}} expenses to reimburse"
         },
         "dashboard": "Dashboard",
         "receipts": "Receipts",
@@ -670,7 +672,8 @@
         "openMenu": "Open menu",
         "navigation": "Navigation",
         "setup": "Getting started",
-        "setupCount": "{{done}}/{{total}}"
+        "setupCount": "{{done}}/{{total}}",
+        "reimbursements": "Expenses"
     },
     "transactions": {
         "title": "Transactions",
@@ -2040,6 +2043,14 @@
             "server": "Something went wrong on our side. Please try again in a few minutes.",
             "summary_one": "{{count}} receipt could not be uploaded. Use the button below to try again.",
             "summary_other": "{{count}} receipts could not be uploaded. Use the button below to try again."
+        },
+        "reimbursement": {
+            "intro": "The amount is paid back to this account once the expense has been checked.",
+            "iban": "IBAN for the reimbursement",
+            "ibanInvalid": "Please enter a valid IBAN",
+            "email": "Email for updates (optional)",
+            "emailPlaceholder": "name@example.com",
+            "emailInvalid": "Please enter a valid email address"
         }
     },
     "myProfile": {
@@ -2286,6 +2297,51 @@
             "TOO_LARGE_other": "Too large: {{files}}",
             "UNREADABLE_one": "Unreadable: {{files}}",
             "UNREADABLE_other": "Unreadable: {{files}}"
+        }
+    },
+    "reimbursements": {
+        "title": "Expenses",
+        "subtitle": "Receipts paid out of pocket that need to be reimbursed.",
+        "filter": "Filter by status",
+        "status": {
+            "OPEN": "Open",
+            "REIMBURSED": "Reimbursed",
+            "REJECTED": "Rejected"
+        },
+        "unnamed": "Unnamed receipt",
+        "submittedBy": "Submitted by {{name}} on {{date}}",
+        "payee": "Reimburse to",
+        "payeeMissing": "Not given yet",
+        "iban": "IBAN",
+        "email": "Email",
+        "comment": "Comment",
+        "reimbursedOn": "Reimbursed on",
+        "rejectReason": "Reason",
+        "decidedOnBy": "{{date}} by {{name}}",
+        "actions": {
+            "reimburse": "Mark as reimbursed",
+            "reject": "Reject",
+            "reopen": "Reopen",
+            "editPayee": "Edit payee",
+            "viewReceipt": "View receipt"
+        },
+        "reimburseDialog": {
+            "title": "Reimburse expense",
+            "description": "Transfer the amount to {{name}} and enter the transfer date here. If an email address was given, they are notified."
+        },
+        "rejectDialog": {
+            "title": "Reject expense",
+            "description": "The reason is sent to the submitter by email if they gave an address."
+        },
+        "payeeDialog": {
+            "title": "Edit payee"
+        },
+        "empty": {
+            "title": "No expenses",
+            "description": "Receipts submitted as paid privately show up here to be reimbursed."
+        },
+        "errors": {
+            "generic": "The expense could not be changed. Please try again."
         }
     }
 }
