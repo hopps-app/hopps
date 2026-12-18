@@ -46,11 +46,11 @@ export function ReportResultSkeleton() {
     );
 }
 
-/** Whole-page placeholder: title, filter card and the result. */
-export function ReportsSkeleton() {
+/** Whole-page placeholder: title, filter card and the result; without the title inside the page's tabs. */
+export function ReportsSkeleton({ withTitle = true }: { withTitle?: boolean }) {
     return (
         <div className="flex flex-col gap-4">
-            <Skeleton className="mb-1 h-8 w-36" />
+            {withTitle && <Skeleton className="mb-1 h-8 w-36" />}
             <div className={`${card} flex flex-col gap-[18px] px-[22px] py-5`}>
                 <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(230px,1fr))]">
                     {Array.from({ length: 2 }).map((_, i) => (
