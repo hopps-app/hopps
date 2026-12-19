@@ -7,19 +7,19 @@ Branch names cannot start with `hoppler/` while the branch `hoppler` exists; use
 
 ## 0. Check RegioAI · `spike/hoppler-regioai`
 
-- [ ] T001 Get a RegioAI key for dev and choose the fixed model (ADR 0002)
-- [ ] T002 One call each: plain chat, streaming, `response_format` with a JSON schema; note results in [spec.md](spec.md#open-questions)
-- [ ] T003 Decide router and report writer output: structured output or JSON in the prompt with validation
+- [x] T001 Get a RegioAI key for dev and choose the fixed model (ADR 0002)
+- [x] T002 One call each: plain chat, streaming, `response_format` with a JSON schema; note results in [spec.md](spec.md#open-questions)
+- [x] T003 Decide router and report writer output: structured output or JSON in the prompt with validation (JSON in the prompt plus validation)
 
 ## 1. Foundation · `feat/hoppler-foundation`
 
 Backend (`backend/app.hopps.chatbot`):
-- [ ] T010 Switch the LLM to RegioAI (`quarkus-langchain4j-openai` with base URL, `HOPPS_LLM_*`), remove the Azure extension and the `%prod` pin; WhatsApp assistant keeps working
-- [ ] T011 Datasource `chatbot`, Flyway, `V1.0.0__conversation_and_messages.sql`
-- [ ] T012 `quarkus-oidc` (service mode, dev Keycloak of org), `proactive=false`; webhook, `/internal/*` and debug chat unaffected
-- [ ] T013 Package `app.hopps.chatbot.hoppler`, `CallerIdentity`, `ConversationTokens` (sign, verify)
-- [ ] T014 `OrgUserClient` for `GET /organization/my` with the caller's token
-- [ ] T015 `POST /chat/conversations`, `GET /chat/context` with OpenAPI annotations
+- [x] T010 Add RegioAI as the named model `hoppler` (`quarkus-langchain4j-openai` with base URL, `HOPPS_LLM_*`); Azure and the WhatsApp assistant stay untouched
+- [x] T011 Datasource `chatbot`, Flyway, `V1.0.0__conversation_and_messages.sql`
+- [x] T012 `quarkus-oidc` (service mode, dev Keycloak of org), `proactive=false`; webhook, `/internal/*` and debug chat unaffected
+- [x] T013 Package `app.hopps.chatbot.hoppler`, `CallerIdentity`, `ConversationTokens` (sign, verify)
+- [x] T014 `OrgUserClient` for `GET /organization/my` with the caller's token
+- [x] T015 `POST /chat/conversations`, `GET /chat/context` with OpenAPI annotations
 - [ ] T016 [P] Rate limiter and token budget (`TokenUsageListener`, `token_usage_daily`)
 - [ ] T017 [P] `FileStorage` (s3|local) copied from org
 - [ ] T018 [P] `RetentionJob`, `UnboundAttachmentCleanup` (empty tables are fine for now)

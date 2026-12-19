@@ -1,6 +1,6 @@
 # Hoppler architecture
 
-Hoppler is the help chat in the hopps app and on the website (hopps.app). It answers questions about hopps, takes
+Hoppler is the AI assistant in the hopps app and on the website (hopps.app). It answers questions about hopps, takes
 feature requests, bug reports, complaints and open questions, and hands them to the hopps team, who work with them in
 the admin app. Goals, phases and open questions: [spec](../../specs/hoppler/spec.md). Decisions: [adr/](adr/).
 
@@ -21,7 +21,7 @@ flowchart LR
         admin["Admin app<br/>React · page Meldungen"]
     end
     subgraph hopps["hopps"]
-        chatbot["chatbot service<br/>Quarkus · Hoppler, WhatsApp"]
+        chatbot["chatbot service<br/>Hoppler, WhatsApp"]
         org["org service<br/>Quarkus · Vereine, roles"]
         db[("Postgres<br/>conversations, reports")]
         files[("S3 or local volume<br/>screenshots")]

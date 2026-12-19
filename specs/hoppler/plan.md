@@ -46,7 +46,7 @@ Open points are in [spec.md](spec.md#open-questions).
 | Dev port | `8104` | unchanged |
 | Database | none | own database `chatbot` in the same PostgreSQL cluster as `org`, Flyway |
 | Login | none (webhook signature, shared secret on `/internal/*`) | additionally `quarkus-oidc` for `/chat/*` and `/admin/*` |
-| LLM | Azure OpenAI pinned in `%prod`, OpenAI Platform optional in dev | RegioAI through `quarkus-langchain4j-openai` with base URL; Azure extension and `%prod` pin removed |
+| LLM | Azure OpenAI pinned in `%prod`, OpenAI Platform optional in dev | RegioAI as the named model `hoppler` through `quarkus-langchain4j-openai` with base URL; the WhatsApp assistant keeps Azure and its `%prod` pin |
 | org calls | `OrgInternalClient` with `X-Hopps-Internal-Token` | additionally `OrgUserClient` for `GET /organization/my` with the caller's token |
 
 New extensions:
@@ -137,15 +137,15 @@ quarkus.oidc.roles.role-claim-path=realm_access/roles
 # org with the caller's token (same URL as the internal client)
 quarkus.rest-client.org-user.url=${HOPPS_ORG_SERVICE_URL:http://localhost:8101}
 
-# RegioAI (ADR 0002): any OpenAI-compatible endpoint works
-quarkus.langchain4j.chat-model.provider=openai
-quarkus.langchain4j.openai.base-url=${HOPPS_LLM_BASE_URL}
-quarkus.langchain4j.openai.api-key=${HOPPS_LLM_API_KEY}
-quarkus.langchain4j.openai.chat-model.model-name=${HOPPS_LLM_MODEL}
-quarkus.langchain4j.openai.chat-model.temperature=0.3
-quarkus.langchain4j.openai.chat-model.max-tokens=800
-quarkus.langchain4j.openai.timeout=30s
-quarkus.langchain4j.openai.log-requests=false
+# RegioAI (ADR 0002) as the named model "hoppler": any OpenAI-compatible endpoint works
+quarkus.langchain4j.hoppler.chat-model.provider=openai
+quarkus.langchain4j.openai.hoppler.base-url=${HOPPS_LLM_BASE_URL}
+quarkus.langchain4j.openai.hoppler.api-key=${HOPPS_LLM_API_KEY}
+quarkus.langchain4j.openai.hoppler.chat-model.model-name=${HOPPS_LLM_MODEL}
+quarkus.langchain4j.openai.hoppler.chat-model.temperature=0.3
+quarkus.langchain4j.openai.hoppler.chat-model.max-tokens=800
+quarkus.langchain4j.openai.hoppler.timeout=30s
+quarkus.langchain4j.openai.hoppler.log-requests=false
 
 # Mail (#940)
 quarkus.mailer.from=${HOPPLER_MAIL_FROM}
@@ -396,8 +396,8 @@ Rough input per question (main driver for cost):
 
 | Method | Path | Request | Response |
 |---|---|---|---|
-| GET | `/chat/context` | | `ChatContext { anonymous, displayName?, organizationName? }` for the greeting |
-| POST | `/chat/conversations` | `StartConversation { channel, lang }` | `ConversationCreated { id, conversationToken? }` |
+| GET | `/chat/context` | | `ChatContextResponse { anonymous, displayName?, organizationName? }` for the greeting |
+| POST | `/chat/conversations` | `StartConversationRequest { channel, lang }` | `ConversationResponse { id, conversationToken? }` |
 | POST | `/chat/conversations/{id}/messages` | `SendMessage { text, mode? }`, `mode` = `CHAT`, `EXPLAIN`, `FEATURE`, `BUG`, `COMPLAINT` | `text/event-stream`: text chunks, final `done { kind, faqId? }` |
 
 - Streaming with `Multi<String>`, `@Produces(MediaType.SERVER_SENT_EVENTS)`, `@RestStreamElementType(MediaType.TEXT_PLAIN)`.

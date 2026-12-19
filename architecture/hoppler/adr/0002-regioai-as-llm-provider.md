@@ -18,10 +18,12 @@ It also offers its own `memory` and `server_tools` options, which belong to the 
 - Support for our own `tools` parameter is assumed and verified with the first API call.
 
 ## Consequences
-- Switching is configuration, not code. The `%prod` pin to Azure in the chatbot's configuration is removed.
+- Hoppler gets its own named model `hoppler`; the WhatsApp assistant keeps the default model on Azure OpenAI and its
+  `%prod` pin. The two stay independent until they are merged later.
 - Anything that needs embeddings (e.g. search over the knowledge base, Hindsight) needs a local embedding model.
 - The sub-processor list in `docs/wissensdatenbank/03-technik-hosting-datenschutz.md` has to name RegioAI.
 
 ## Alternatives considered
-- **Stay on Azure OpenAI:** works today, but is not the provider hopps wants to use.
+- **Stay on Azure OpenAI for Hoppler too:** works today, but is not the provider hopps wants to use for it.
+- **Replace Azure in the chatbot service:** would change the WhatsApp assistant, which is not part of Hoppler.
 - **RegioAI with `memory` and `server_tools`:** less code, but no per-user separation and no control over sources.

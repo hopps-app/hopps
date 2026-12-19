@@ -1,6 +1,6 @@
 # Hoppler spec
 
-Hoppler is the help chat in the hopps app and on the website. It answers questions about hopps and takes reports to
+Hoppler is the AI assistant in the hopps app and on the website. It answers questions about hopps and takes reports to
 the hopps team.
 
 Status: **planned**. The chatbot service it builds on is in draft PR
@@ -64,8 +64,10 @@ flows until that is decided.
 
 ## Open questions
 
-- Whether RegioAI supports structured output (`response_format` JSON schema) for router and report writer. Verified with
-  the first API call; otherwise JSON in the prompt plus validation.
+- Structured output for router and report writer. Spike (`dev/regioai_spike.py`, model `deepseek-v41-flash`): plain
+  chat, streaming and the `tools` parameter work. `response_format` with a JSON schema returns HTTP 200 but the schema
+  is not enforced (`{"route":"faq","id":"f1"}` instead of the requested fields), so use JSON in the prompt plus
+  validation (T003). A one-line prompt reports about 1000 prompt tokens, so check what RegioAI adds to requests.
 - Retention. Proposal: transcripts 30 days, question log 12 months, reports 12 months after "erledigt", screenshots
   with their report.
 - Mail sender for answers: SMTP provider and address. Proposal: the provider Keycloak uses, sender like
