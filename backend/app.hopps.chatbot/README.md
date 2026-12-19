@@ -41,6 +41,15 @@ HOPPS_LLM_PROVIDER=openai
 HOPPS_OPENAI_API_KEY=sk-...
 ```
 
+Hoppler (the AI assistant) has its own model and does not use Azure. It talks to RegioAI or any OpenAI-compatible
+endpoint, configured through the named model `hoppler`:
+
+```
+HOPPS_LLM_BASE_URL=https://...
+HOPPS_LLM_API_KEY=...
+HOPPS_LLM_MODEL=deepseek-v41-flash
+```
+
 ### With real WhatsApp (hybrid test)
 
 Needs a Meta app with the WhatsApp product and your phone added as test recipient.

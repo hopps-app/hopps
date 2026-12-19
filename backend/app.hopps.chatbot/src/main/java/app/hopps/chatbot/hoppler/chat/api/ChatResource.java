@@ -1,0 +1,100 @@
+package app.hopps.chatbot.hoppler.chat.api;
+
+import app.hopps.chatbot.hoppler.chat.api.dto.ChatContextResponse;
+import app.hopps.chatbot.hoppler.chat.api.dto.ConversationResponse;
+import app.hopps.chatbot.hoppler.chat.api.dto.StartConversationRequest;
+import app.hopps.chatbot.hoppler.chat.domain.Conversation;
+import app.hopps.chatbot.hoppler.chat.service.ConversationService;
+import app.hopps.chatbot.hoppler.chat.service.ConversationTokens;
+import app.hopps.chatbot.hoppler.shared.org.OrgUserGateway;
+import app.hopps.chatbot.hoppler.shared.org.UserOrganization;
+import app.hopps.chatbot.hoppler.shared.security.CallerIdentity;
+import io.quarkus.security.identity.SecurityIdentity;
+import jakarta.annotation.security.PermitAll;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.ResponseStatus;
+
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Chat with Hoppler, the AI assistant. Open to everyone: a logged-in caller (bearer token) is recognized by its token,
+ * an anonymous website visitor by the conversation token this API hands out.
+ */
+@Path("/chat")
+@Tag(name = "Hoppler chat")
+@PermitAll
+public class ChatResource {
+
+    static final String DEFAULT_LANG = "de";
+    static final Set<String> LANGUAGES = Set.of("de", "en", "uk");
+
+    private final SecurityIdentity identity;
+    private final OrgUserGateway org;
+    private final ConversationService conversations;
+    private final ConversationTokens tokens;
+
+    public ChatResource(SecurityIdentity identity, OrgUserGateway org, ConversationService conversations,
+            ConversationTokens tokens) {
+        this.identity = identity;
+        this.org = org;
+        this.conversations = conversations;
+        this.tokens = tokens;
+    }
+
+    @GET
+    @Path("/context")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(operationId = "getChatContext", summary = "Who is chatting", description = "Returns what Hoppler knows about the caller, for the greeting: whether the caller is logged in, their name and their organization. Without a token the caller is anonymous.")
+    @APIResponse(responseCode = "200", description = "Context of the caller", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ChatContextResponse.class)))
+    @APIResponse(responseCode = "401", description = "The bearer token is invalid or expired")
+    public ChatContextResponse getContext() {
+        CallerIdentity caller = CallerIdentity.from(identity);
+        if (!caller.isAuthenticated()) {
+            return new ChatContextResponse(true, null, null);
+        }
+        String displayName = caller.name() != null ? caller.name() : caller.email();
+        return new ChatContextResponse(false, displayName,
+                organizationOf(caller).map(UserOrganization::name).orElse(null));
+    }
+
+    @POST
+    @Path("/conversations")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @ResponseStatus(201)
+    @Operation(operationId = "startConversation", summary = "Start a conversation", description = "Starts a conversation with Hoppler. Anonymous callers get a conversationToken that has to accompany every later call as header X-Hoppler-Conversation. Logged-in callers are bound to the conversation by their token.")
+    @APIResponse(responseCode = "201", description = "Conversation started", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ConversationResponse.class)))
+    @APIResponse(responseCode = "400", description = "Channel missing or language not supported")
+    @APIResponse(responseCode = "401", description = "The bearer token is invalid or expired")
+    public ConversationResponse startConversation(StartConversationRequest request) {
+        if (request == null || request.channel() == null) {
+            throw new BadRequestException("channel is required");
+        }
+        String lang = request.lang() == null || request.lang().isBlank() ? DEFAULT_LANG : request.lang();
+        if (!LANGUAGES.contains(lang)) {
+            throw new BadRequestException(
+                    "lang must be one of " + String.join(", ", new java.util.TreeSet<>(LANGUAGES)));
+        }
+
+        CallerIdentity caller = CallerIdentity.from(identity);
+        Conversation conversation = conversations.start(request.channel(), lang, caller, organizationOf(caller));
+        String token = caller.isAuthenticated() ? null : tokens.sign(conversation.getId());
+        return new ConversationResponse(conversation.getId(), token);
+    }
+
+    private Optional<UserOrganization> organizationOf(CallerIdentity caller) {
+        return caller.isAuthenticated() ? org.findMyOrganization() : Optional.empty();
+    }
+}
