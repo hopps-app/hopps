@@ -462,7 +462,7 @@ Vereins/Verbands/Interessenten übergeben werden** (typisch: PDF/Word aus OneDri
 1. Folge dem etablierten Vertical Slice Architecture Pattern (siehe "Backend Code-Organisation")
 2. Verwende konsistente Package-Benennung (`api/` statt `endpoint/`)
 3. Vermeide Code-Duplikation - extrahiere zu common package
-4. DTOs als Records (nicht Classes)
+4. DTOs als Records (nicht Classes), in `api/dto/`, benannt nach ihrer Rolle: `…Request` (Eingabe, z. B. `StartConversationRequest`), `…Response` (Ausgabe, z. B. `BankAccountResponse`), im Slice-`model/` `…Input`. Kein `Dto`-Suffix, kein Name ohne Rollenendung
 5. Alle DB-Änderungen als Flyway Migrations
 6. Tests in entsprechender Struktur anlegen
 
