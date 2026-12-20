@@ -1,0 +1,54 @@
+{
+    "name": "@hopps/hoppler-widget",
+    "description": "Hoppler, the AI assistant of hopps, as a web component",
+    "private": true,
+    "version": "0.0.1",
+    "type": "module",
+    "main": "dist/index.js",
+    "module": "dist/index.js",
+    "types": "dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js",
+            "default": "./dist/index.js"
+        }
+    },
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "dev": "vite --config vite.playground.config.ts",
+        "build": "vite build && vite build --config vite.standalone.config.ts && tsc -p tsconfig.build.json",
+        "build:lib": "vite build",
+        "build:standalone": "vite build --config vite.standalone.config.ts",
+        "test": "vitest run",
+        "test:dev": "vitest",
+        "typecheck": "tsc -p tsconfig.json --noEmit"
+    },
+    "dependencies": {
+        "i18next": "^26.3.6",
+        "lucide-react": "^1.25.0",
+        "react": "^19.2.7",
+        "react-dom": "^19.2.7",
+        "react-i18next": "^17.0.10",
+        "zustand": "^5.0.14"
+    },
+    "devDependencies": {
+        "@hopps/api-client": "workspace:*",
+        "@tailwindcss/postcss": "^4.3.3",
+        "@testing-library/jest-dom": "^7.0.0",
+        "@testing-library/react": "^16.3.2",
+        "@testing-library/user-event": "^14.5.2",
+        "@types/node": "^26.1.1",
+        "@types/react": "^19.2.17",
+        "@types/react-dom": "^19.1.0",
+        "@vitejs/plugin-react": "^6.0.3",
+        "jsdom": "^29.1.1",
+        "postcss": "^8.5.21",
+        "tailwindcss": "^4.3.3",
+        "typescript": "~6.0.3",
+        "vite": "^8.1.5",
+        "vitest": "^5.0.3"
+    }
+}

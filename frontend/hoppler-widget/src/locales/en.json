@@ -1,0 +1,11 @@
+{
+    "launcher.label": "Open Hoppler",
+    "panel.title": "Hoppler",
+    "panel.subtitle": "AI assistant of hopps",
+    "panel.close": "Close",
+    "panel.placeholder": "Answers to questions about hopps will appear here soon.",
+    "messages.label": "Messages",
+    "mode.FEATURE": "Feature request",
+    "mode.BUG": "Report a bug",
+    "mode.COMPLAINT": "Complaint"
+}

@@ -1,0 +1,11 @@
+{
+    "launcher.label": "Hoppler öffnen",
+    "panel.title": "Hoppler",
+    "panel.subtitle": "KI-Assistent von hopps",
+    "panel.close": "Schließen",
+    "panel.placeholder": "Hier erscheinen bald Antworten auf Fragen zu hopps.",
+    "messages.label": "Nachrichten",
+    "mode.FEATURE": "Funktionswunsch",
+    "mode.BUG": "Fehler melden",
+    "mode.COMPLAINT": "Beschwerde"
+}

@@ -3,6 +3,7 @@ packages:
   - 'admin'
   - 'mobile'
   - 'api-client'
+  - 'hoppler-widget'
   - 'figma_inspo'
 overrides:
   '@types/react': ^19.1.0

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Hoppler playground</title>
+        <style>
+            body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 52rem; padding: 0 1rem; color: #222; }
+            h1 { font-size: 1.4rem; }
+            fieldset { margin: 1rem 0; border: 1px solid #ccc; border-radius: 6px; }
+            label { display: inline-block; margin-right: 1rem; }
+            button { margin: 0 0.5rem 0.5rem 0; }
+            textarea { width: 100%; font-family: monospace; }
+            pre { background: #f4f4f4; padding: 0.75rem; border-radius: 6px; overflow: auto; min-height: 3rem; }
+            /* A rule that would break an unprotected widget: the shadow DOM must keep it out. */
+            button { border-radius: 0; background: #ddd; }
+        </style>
+    </head>
+    <body>
+        <h1>Hoppler playground</h1>
+        <p>
+            The widget below talks to the local chatbot service (<code>http://localhost:8104</code>, through the proxy
+            <code>/chatbot</code>). Start it with <code>./mvnw quarkus:dev</code> in <code>backend/app.hopps.chatbot</code>.
+        </p>
+
+        <fieldset>
+            <legend>Widget</legend>
+            <label>Channel
+                <select id="channel"><option>app</option><option>website</option></select>
+            </label>
+            <label>Language
+                <select id="lang"><option>de</option><option>en</option></select>
+            </label>
+            <label><input id="launcher" type="checkbox" checked /> Launcher</label>
+            <div>
+                <button id="open" type="button">Open</button>
+                <button id="open-bug" type="button">Open as bug report</button>
+                <button id="close" type="button">Close</button>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Login</legend>
+            <p>Access token of the dev Keycloak. Leave empty to chat as an anonymous visitor.</p>
+            <textarea id="token" rows="3" placeholder="eyJ..."></textarea>
+        </fieldset>
+
+        <fieldset>
+            <legend>Service</legend>
+            <button id="check" type="button">Check service</button>
+            <span>Asks <code>GET /chat/context</code> and starts a conversation with the generated API client.</span>
+            <pre id="result">Not checked yet.</pre>
+        </fieldset>
+
+        <hoppler-widget id="widget" channel="app" lang="de" api-url="/chatbot"></hoppler-widget>
+        <script type="module" src="./main.ts"></script>
+    </body>
+</html>
