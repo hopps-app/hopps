@@ -28,7 +28,9 @@
     "release": "npm publish --access=public",
     "build": "tsc --build",
     "generate": "nswag run org-service.nswag",
-    "generate-local": "nswag run org-service-local.nswag",
+    "generate-local": "nswag run org-service-local.nswag && nswag run hoppler-service-local.nswag",
+    "generate-local:hoppler": "nswag run hoppler-service-local.nswag",
+    "test:hoppler": "vitest run src/hoppler",
     "stubs": "docker run --name pact-stubs -t -p 8090:8090 -v \"$(pwd)/../../pacts/:/app/pacts\" pactfoundation/pact-stub-server -p 8090 -d pacts -o"
   },
   "devDependencies": {

@@ -25,7 +25,7 @@ Backend (`backend/app.hopps.chatbot`):
 - [x] T020 Tests: tokens, limiter, budget, boot against Postgres dev service, `/internal/*` still 401 without token
 
 Frontend:
-- [ ] T021 api-client: `hoppler-service(-local).nswag`, `generate:hoppler` scripts, `Hoppler` namespace, `streamMessage` helper
+- [x] T021 api-client: `hoppler-service(-local).nswag`, `generate:hoppler` scripts, `Hoppler` namespace, `streamMessage` helper
 - [ ] T022 `frontend/hoppler-widget`: package, two Vite builds, Shadow DOM styles, element API, store, locales, `de-address` test
 - [ ] T023 Playground page against the local chatbot service
 
