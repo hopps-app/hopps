@@ -20,9 +20,7 @@ Backend (`backend/app.hopps.chatbot`):
 - [x] T013 Package `app.hopps.chatbot.hoppler`, `CallerIdentity`, `ConversationTokens` (sign, verify)
 - [x] T014 `OrgUserClient` for `GET /organization/my` with the caller's token
 - [x] T015 `POST /chat/conversations`, `GET /chat/context` with OpenAPI annotations
-- [ ] T016 [P] Rate limiter and token budget (`TokenUsageListener`, `token_usage_daily`)
-- [ ] T017 [P] `FileStorage` (s3|local) copied from org
-- [ ] T018 [P] `RetentionJob`, `UnboundAttachmentCleanup` (empty tables are fine for now)
+- [x] T016 [P] Rate limiter and token budget (`TokenUsageListener`, `token_usage_daily`)
 - [ ] T019 Hide webhook, `/internal/*` and debug endpoints from OpenAPI
 - [ ] T020 Tests: tokens, limiter, budget, boot against Postgres dev service, `/internal/*` still 404 without token
 
@@ -57,6 +55,8 @@ Frontend:
 
 ## 4. #939 Reports · `feat/939-hoppler-reports`
 
+- [ ] T017 [P] `FileStorage` (s3|local) copied from org, plus `quarkus-amazon-s3` (screenshots only, so it waits for reports)
+- [ ] T018 [P] `RetentionJob` for transcripts and question log, `UnboundAttachmentCleanup`
 - [ ] T060 `V1.0.2__reports.sql`, domain and repositories
 - [ ] T061 `ReportWriter`, `[[report]]` marker, `ReportService` (contact from token and org or stored website contact)
 - [ ] T062 `AttachmentService` (validation, re-encoding, bound to the conversation) and `POST /chat/attachments`

@@ -178,13 +178,13 @@ prompts contain user text. The WhatsApp assistant moves to the same RegioAI conf
 
 | Limit | Default | Property |
 |---|---|---|
-| Message length | 2 000 characters | `hoppler.limits.message-max-chars` |
-| Messages per conversation | 40 | `hoppler.limits.messages-per-conversation` |
-| Messages per IP and hour (anonymous) | 30 | `hoppler.limits.anonymous-messages-per-hour` |
-| Messages per user and day | 200 | `hoppler.limits.user-messages-per-day` |
-| Reports per IP and day (anonymous) | 10 | `hoppler.limits.anonymous-reports-per-day` |
-| Uploads per IP and hour (anonymous) | 10 | `hoppler.limits.anonymous-uploads-per-hour` |
-| Daily token budget per channel | app 2 M, website 1 M | `hoppler.budget.daily-tokens.app`, `.website` |
+| Message length | 2 000 characters | `hopps.chatbot.hoppler.limits.message-max-chars` |
+| Messages per conversation | 40 | `hopps.chatbot.hoppler.limits.messages-per-conversation` |
+| Messages per IP and hour (anonymous) | 30 | `hopps.chatbot.hoppler.limits.anonymous-messages-per-hour` |
+| Messages per user and day | 200 | `hopps.chatbot.hoppler.limits.user-messages-per-day` |
+| Reports per IP and day (anonymous) | 10 | `hopps.chatbot.hoppler.limits.anonymous-reports-per-day` |
+| Uploads per IP and hour (anonymous) | 10 | `hopps.chatbot.hoppler.limits.anonymous-uploads-per-hour` |
+| Daily token budget per channel | app 2 M, website 1 M | `hopps.chatbot.hoppler.budget.daily-tokens.app`, `.website` |
 
 - Rate limiter in memory per replica (as `UploadRateLimiter`); the chart runs one replica. Client IP from
   `X-Forwarded-For` behind Traefik.
