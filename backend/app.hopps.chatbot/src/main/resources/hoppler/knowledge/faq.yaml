@@ -1,2 +1,633 @@
-# FAQ of Hoppler: prepared answers, sent word for word. See specs/hoppler/plan.md, section 4.1.
-[]
+# FAQ of Hoppler: prepared answers, sent word for word to the person (see specs/hoppler/plan.md, section 4.1).
+# Rules for the texts:
+# - German is neutral: no "Sie", no "du", instructions in the infinitive or with "man".
+# - Every answer must stand on its own: no instructions to Hoppler, no notes for the team, no dates for planned work.
+# - Planned work is called "geplant" or "in Arbeit"; the roadmap is on hopps.app/roadmap.
+# - channels is optional (APP, WEBSITE); without it the entry is offered in both.
+# - topic is one of RECEIPTS, TRANSACTIONS, BANK_ACCOUNTS, CATEGORIES, BOMMEL, MEMBERS, LOGIN, REPORTS, SETUP, OTHER.
+
+# ---------------------------------------------------------------- Allgemein
+
+- id: was-ist-hopps
+  topic: OTHER
+  question: Was ist hopps?
+  variants:
+    - Wofür ist hopps gut?
+    - Was kann hopps?
+    - Worum geht es bei hopps?
+  answer:
+    de: |-
+      hopps ist eine Open-Source-Software für die Finanzen gemeinnütziger Vereine und Verbände. Belege werden per KI ausgelesen, Kontoauszüge importiert und beides miteinander verknüpft. Die Auswertungen laufen je Abteilung, Projekt oder Veranstaltung.
+
+- id: vollstaendige-buchhaltung
+  topic: OTHER
+  question: Ist hopps eine vollständige Buchhaltung?
+  variants:
+    - Kann hopps die komplette Buchführung ersetzen?
+    - Gibt es doppelte Buchführung in hopps?
+  answer:
+    de: |-
+      Noch nicht. hopps ist auf Einnahmen und Ausgaben ausgelegt. Kontenrahmen, EÜR, DATEV-Export und doppelte Buchführung gibt es noch nicht.
+
+- id: wer-steht-hinter-hopps
+  topic: OTHER
+  question: Wer steht hinter hopps?
+  variants:
+    - Wer entwickelt hopps?
+    - Wer betreibt hopps?
+  answer:
+    de: |-
+      Der Open Project e.V. aus Pfaffenhofen a. d. Ilm, mit einem größtenteils ehrenamtlichen Team. Gefördert wurde hopps von der Deutschen Stiftung für Engagement und Ehrenamt (DSEE). hopps wird gemeinsam mit Vereinen entwickelt.
+
+- id: open-source
+  topic: OTHER
+  question: Ist hopps Open Source?
+  variants:
+    - Unter welcher Lizenz steht hopps?
+    - Wo gibt es den Quellcode?
+    - Kann ich bei hopps mitentwickeln?
+  answer:
+    de: |-
+      Ja, unter MIT-Lizenz. Der Code liegt auf github.com/hopps-app/hopps. Nutzen, Anpassen und Selbst-Hosten sind frei. Wie man mitentwickelt, steht in der CONTRIBUTING.md im Repository.
+
+- id: kosten
+  topic: OTHER
+  question: Was kostet hopps?
+  variants:
+    - Ist hopps kostenlos?
+    - Gibt es ein Preismodell?
+    - Wie teuer ist hopps?
+  answer:
+    de: |-
+      Aktuell ist hopps kostenlos. Gemeinsam mit den Vereinen entsteht gerade ein faires Preismodell. Ziel ist, dass hopps für kleine Vereine kostenlos bleibt. Konkrete Preise gibt es noch nicht, bei Fragen dazu hilft das Team unter info@hopps.app.
+
+- id: fuer-wen
+  topic: OTHER
+  question: Für wen ist hopps gedacht?
+  variants:
+    - Für welche Vereine eignet sich hopps?
+    - Ist hopps auch für große Verbände geeignet?
+  answer:
+    de: |-
+      Für gemeinnützige Organisationen mit meist ehrenamtlicher Kassenführung, vom kleinen Verein bis zum Verband mit vielen Untergliederungen. Fachlich ist hopps auf deutsche Vereine ausgerichtet.
+
+- id: schweiz
+  topic: OTHER
+  question: Kann ich hopps in der Schweiz nutzen?
+  variants:
+    - Gibt es hopps in Schweizer Franken?
+    - Kann man in CHF buchen?
+  answer:
+    de: |-
+      Ja. Die Buchhaltung lässt sich in Schweizer Franken führen, und hopps gibt es auch auf Französisch und Italienisch. Die Währung wird einmal pro Verein gewählt und ist gesperrt, sobald es Buchungen oder Konten gibt. Konten in Fremdwährung, etwa ein Euro-Konto bei einer Schweizer Bank, werden noch nicht unterstützt.
+
+- id: sprachen
+  topic: OTHER
+  question: Welche Sprachen gibt es?
+  variants:
+    - Gibt es hopps auf Englisch?
+    - In welchen Sprachen ist hopps verfügbar?
+  answer:
+    de: |-
+      Deutsch, Englisch, Französisch und Italienisch. Ukrainisch ist teilweise übersetzt.
+
+- id: team-erreichen
+  topic: OTHER
+  question: Wie erreiche ich das Team?
+  variants:
+    - Wie kann ich Kontakt aufnehmen?
+    - An wen kann ich mich bei Problemen wenden?
+  answer:
+    de: |-
+      Per Mail an info@hopps.app. Fehler und Wünsche können auch als Issue auf GitHub gemeldet werden.
+
+# ---------------------------------------------------------------- Erste Schritte
+
+- id: verein-registrieren
+  topic: SETUP
+  channels: [WEBSITE]
+  question: Wie registriere ich meinen Verein?
+  variants:
+    - Wie fange ich mit hopps an?
+    - Wie lege ich einen Verein an?
+    - Brauche ich eine Demo, um hopps zu nutzen?
+  answer:
+    de: |-
+      Auf hopps.app über „Loslegen“, das führt direkt zur Registrierung (hopps.cloud/register). Nach der Registrierung legt man den Verein an und wird durch die ersten Schritte geführt. Eine persönliche Demo ist dafür nicht nötig.
+
+- id: ausprobieren
+  topic: SETUP
+  channels: [WEBSITE]
+  question: Kann ich hopps erst mal ausprobieren?
+  variants:
+    - Gibt es eine Testversion?
+    - Kann man hopps testen?
+  answer:
+    de: |-
+      Ja, am besten einfach registrieren und mit ein paar echten Belegen und einem Kontoauszug testen. Auf hopps.app führt „Loslegen“ direkt zur Registrierung.
+
+- id: was-ist-ein-bommel
+  topic: BOMMEL
+  question: Was ist ein Bommel?
+  variants:
+    - Was bedeutet Bommel?
+    - Wie bilde ich Abteilungen und Projekte ab?
+  answer:
+    de: |-
+      Ein Bommel ist ein Teil der Vereinsstruktur, zum Beispiel eine Abteilung, ein Projekt, eine Gruppe oder eine Veranstaltung. Bommel lassen sich beliebig tief verschachteln. Jeder Bommel hat seinen eigenen Saldo aus Einnahmen und Ausgaben.
+
+- id: was-sind-kategorien
+  topic: CATEGORIES
+  question: Was sind Kategorien?
+  variants:
+    - Wofür gibt es Kategorien?
+    - Was sind Kategoriegruppen?
+  answer:
+    de: |-
+      Kategorien ordnen Buchungen inhaltlich ein, etwa Mitgliedsbeiträge, Material oder Miete. Sie sind frei definierbar, in Gruppen organisiert und können zweistufig sein (Ober- und Unterkategorie). Eine Kategoriegruppe kann Pflichtfeld sein. Kategorien gelten für einen Bommel und alle darunter.
+
+- id: kategorien-vorlagen
+  topic: CATEGORIES
+  question: Muss ich alle Kategorien selbst anlegen?
+  variants:
+    - Gibt es Kategorie-Vorlagen?
+    - Kann ich Kategorien in einen anderen Verein übernehmen?
+  answer:
+    de: |-
+      Nein. Für neue Vereine gibt es Vorlagen. Man wählt sie auf der leeren Kategorien-Seite oder später über „Aus Vorlage übernehmen“ und passt sie danach frei an. Kategoriegruppen lassen sich auch als Datei exportieren und in einem anderen Verein importieren.
+
+- id: mehrere-vereine
+  topic: MEMBERS
+  question: Kann ich mehrere Vereine verwalten?
+  variants:
+    - Kann ein Konto in mehreren Vereinen Mitglied sein?
+    - Wie wechsle ich zwischen Vereinen?
+  answer:
+    de: |-
+      Ja. Ein Konto kann Mitglied in mehreren Vereinen sein. Bei mehr als einem Verein erscheint in der Seitenleiste eine Vereinsauswahl. Die Rolle gilt jeweils pro Verein.
+
+- id: handy-app
+  topic: OTHER
+  question: Gibt es eine App fürs Handy?
+  variants:
+    - Kann ich hopps auf dem Smartphone nutzen?
+    - Gibt es hopps im App Store?
+  answer:
+    de: |-
+      hopps läuft im Browser auch auf dem Handy, Belege lassen sich dort fotografieren und hochladen. Eine eigene App in den App-Stores gibt es noch nicht.
+
+# ---------------------------------------------------------------- Belege
+
+- id: beleg-hochladen
+  topic: RECEIPTS
+  question: Wie lade ich einen Beleg hoch?
+  variants:
+    - Welche Dateiformate sind für Belege erlaubt?
+    - Kann ich Belege mit dem Handy fotografieren?
+    - Was passiert, wenn ich denselben Beleg zweimal hochlade?
+  answer:
+    de: |-
+      In der Seitenleiste unter „Belege“, im Bereich „Belege hochladen“. Dort Dateien hineinziehen oder anklicken und auswählen, als PDF, PNG oder JPEG bis 10 MB. Am Handy bietet die Dateiauswahl meist auch die Kamera an. Wird dieselbe Datei zweimal hochgeladen, erkennt hopps das und lehnt sie ab. Wer kein eigenes Konto hat, kann Belege über den Upload-Link eines Bommels einreichen.
+
+- id: ki-auslesung
+  topic: RECEIPTS
+  question: Was liest die KI aus?
+  variants:
+    - Welche Daten erkennt hopps auf einem Beleg?
+    - Muss ich die ausgelesenen Werte prüfen?
+  answer:
+    de: |-
+      Betrag, Datum, Aussteller und Steuer werden vorausgefüllt. Die Werte prüft man danach und bestätigt sie.
+
+- id: ki-abschalten
+  topic: RECEIPTS
+  question: Kann ich die KI abschalten?
+  variants:
+    - Kann ich die KI-Auslesung ausschalten?
+    - Wie verhindere ich, dass Belege an einen KI-Dienst gehen?
+  answer:
+    de: |-
+      Ja, beim Hochladen lässt sich „Beim Hochladen automatisch auslesen“ pro Upload abschalten. Dann geht der Beleg nicht an den KI-Dienst, und die Werte werden von Hand eingetragen. Eine Einstellung für den ganzen Verein gibt es noch nicht.
+
+- id: e-rechnung
+  topic: RECEIPTS
+  question: Liest hopps E-Rechnungen?
+  variants:
+    - Unterstützt hopps ZUGFeRD?
+    - Kann hopps E-Rechnungen erstellen?
+  answer:
+    de: |-
+      Ja. ZUGFeRD-Rechnungen werden beim Hochladen direkt aus den eingebetteten Daten gelesen. E-Rechnungen schreiben geht noch nicht, das ist als Nächstes geplant.
+
+- id: belegstatus
+  topic: RECEIPTS
+  question: Was bedeuten die Status bei Belegen und Buchungen?
+  variants:
+    - Was heißt Zu prüfen bei einem Beleg?
+    - Was bedeutet Verknüpft?
+    - Wann ist ein Beleg bestätigt?
+  answer:
+    de: |-
+      Bei Belegen heißt „Zu prüfen“, dass die ausgelesenen Daten noch kontrolliert werden müssen. „Bestätigt“ heißt, die Daten sind geprüft und bestätigt. Bei Buchungen heißt „Entwurf“, dass sie noch nicht bestätigt ist, „Verknüpft“, dass sie einem Kontoumsatz zugeordnet ist, und „Teilverknüpft“, dass sie nur zum Teil zugeordnet ist. Nach dem Bestätigen führt „Weiter zum nächsten Beleg“ direkt zum nächsten offenen Beleg.
+
+- id: beleg-aufteilen
+  topic: RECEIPTS
+  question: Kann ich einen Beleg aufteilen?
+  variants:
+    - Kann ein Beleg auf mehrere Bommel verteilt werden?
+    - Wie buche ich einen Einkauf für zwei Veranstaltungen?
+  answer:
+    de: |-
+      Ja. Ein Beleg lässt sich auf mehrere Bommel und Kategorien verteilen, etwa ein Einkauf für zwei Veranstaltungen. Die Teilsumme darf unter dem Belegbetrag liegen, zum Beispiel bei einem Privatanteil.
+
+- id: upload-link
+  topic: RECEIPTS
+  question: Können Mitglieder Belege ohne eigenes Konto einreichen?
+  variants:
+    - Was ist ein Upload-Link?
+    - Wie kann ich Belege per QR-Code einsammeln?
+  answer:
+    de: |-
+      Ja, per Upload-Link. Pro Bommel gibt es einen Link, auch als QR-Code, optional mit Ablaufdatum. Die einreichende Person gibt ihren Namen an, optional einen Kommentar und ob sie privat bezahlt hat. Der Beleg landet beim Bommel und wird wie jeder andere ausgelesen.
+
+- id: auslage
+  topic: RECEIPTS
+  question: Wie markiere ich eine Auslage?
+  variants:
+    - Wie erkenne ich Belege, die privat bezahlt wurden?
+    - Gibt es eine Liste für Rückerstattungen?
+  answer:
+    de: |-
+      Mit „privat bezahlt“ am Beleg. Danach lässt sich die Buchungsliste nach „Privat bezahlt“ filtern. Eine Auszahlungsliste je Person gibt es noch nicht.
+
+- id: beleg-wiederherstellen
+  topic: RECEIPTS
+  question: Kann ich einen gelöschten Beleg wiederherstellen?
+  variants:
+    - Gibt es einen Papierkorb für Belege?
+    - Wer darf Belege löschen?
+  answer:
+    de: |-
+      Nein. Gelöschte Belege sind endgültig weg, es gibt keinen Papierkorb. Löschen dürfen nur Besitzer, Admins und Kassier:innen.
+
+# ---------------------------------------------------------------- Bank und Konten
+
+- id: kontoumsaetze-importieren
+  topic: BANK_ACCOUNTS
+  question: Wie kommen meine Kontoumsätze in hopps?
+  variants:
+    - Gibt es einen automatischen Kontoabruf?
+    - Wie importiere ich einen Kontoauszug?
+  answer:
+    de: |-
+      Per Import des Kontoauszugs als Datei aus dem Onlinebanking. Einen automatischen Kontoabruf über eine Bankschnittstelle gibt es noch nicht.
+
+- id: erkannte-banken
+  topic: BANK_ACCOUNTS
+  question: Welche Banken erkennt hopps automatisch?
+  variants:
+    - Wird meine Bank unterstützt?
+    - Was mache ich, wenn meine Bank nicht dabei ist?
+    - Kann ich eigene CSV-Formate importieren?
+  answer:
+    de: |-
+      Automatisch erkannt werden:
+      - Sparkasse: MT940 und CAMT.052
+      - Volks- und Raiffeisenbanken (inklusive Deutsche Skatbank): Umsatz-CSV
+      - Commerzbank: Umsatz-CSV
+      - PayPal: Aktivitätenexport (CSV, deutsche Spalten)
+      - Pleo: Ausgaben-Export (CSV), Belege als ZIP
+      Für alle anderen Banken legt man einmal ein Schema für die CSV-Datei fest, danach läuft der Import wie bei den anderen.
+
+- id: beleg-umsatz-verknuepfen
+  topic: BANK_ACCOUNTS
+  question: Wie verknüpfe ich Belege mit Kontoumsätzen?
+  variants:
+    - Wie ordne ich einen Beleg einem Umsatz zu?
+    - Kann ein Umsatz mehrere Belege haben?
+  answer:
+    de: |-
+      Beim Öffnen eines Umsatzes schlägt hopps bis zu drei passende offene Buchungen vor, die man mit einem Klick verknüpft. Ein Beleg kann auch direkt am Umsatz hochgeladen werden. Teilbeträge und mehrere Belege pro Umsatz sind möglich.
+
+- id: auszug-doppelt-importieren
+  topic: BANK_ACCOUNTS
+  question: Was passiert, wenn ich denselben Auszug zweimal importiere?
+  variants:
+    - Können Umsätze doppelt importiert werden?
+    - Kann dieselbe IBAN zu mehreren Konten gehören?
+  answer:
+    de: |-
+      hopps lehnt eine bereits importierte identische Datei ab. Jede IBAN gehört zu genau einem Konto.
+
+- id: paypal
+  topic: BANK_ACCOUNTS
+  question: Wie funktioniert PayPal?
+  variants:
+    - Kann ich ein PayPal-Konto in hopps führen?
+    - Wie importiere ich PayPal-Umsätze?
+  answer:
+    de: |-
+      Man legt ein Konto der Art „PayPal“ an und importiert den Aktivitätenexport. Aufladungen vom und Abbuchungen auf das Bankkonto werden als Umbuchung markiert und brauchen keinen Beleg. Gebühren werden eigene Umsätze. Der englische PayPal-Export wird noch nicht unterstützt.
+
+- id: bankkonto-loeschen
+  topic: BANK_ACCOUNTS
+  question: Kann ich ein Bankkonto löschen?
+  variants:
+    - Kann ich ein Bankkonto archivieren?
+    - Was passiert mit einem Konto, das ich nicht mehr brauche?
+  answer:
+    de: |-
+      Unbenutzte Konten lassen sich löschen. Konten mit Daten, aber ohne zugeordnete Umsätze lassen sich archivieren und wiederherstellen. Konten mit zugeordneten Umsätzen bleiben bestehen.
+
+- id: barkasse
+  topic: BANK_ACCOUNTS
+  question: Kann ich eine Barkasse führen?
+  variants:
+    - Gibt es ein Kassenbuch?
+    - Wie buche ich Bareinnahmen und Barausgaben?
+  answer:
+    de: |-
+      Noch nicht. Ein Kassenbuch für Bareinnahmen und -ausgaben ist in Arbeit.
+
+# ---------------------------------------------------------------- Steuern und Auswertungen
+
+- id: steuerliche-sphaeren
+  topic: TRANSACTIONS
+  question: Kann ich Buchungen den steuerlichen Sphären zuordnen?
+  variants:
+    - Gibt es ideellen Bereich und Zweckbetrieb in hopps?
+    - Kann ich den wirtschaftlichen Geschäftsbetrieb getrennt buchen?
+  answer:
+    de: |-
+      Ja. Jede Buchung lässt sich dem ideellen Bereich, dem Zweckbetrieb, der Vermögensverwaltung oder dem wirtschaftlichen Geschäftsbetrieb zuordnen.
+
+- id: auswertungen
+  topic: REPORTS
+  question: Welche Auswertungen gibt es?
+  variants:
+    - Wie sehe ich Einnahmen und Ausgaben?
+    - Kann ich ein abweichendes Geschäftsjahr auswerten?
+    - Gibt es einen Saldo je Abteilung?
+  answer:
+    de: |-
+      Einnahmen, Ausgaben und Saldo je Verein und je Bommel, inklusive aller Unterbommel. Dazu Summen je Kategorie, filterbar nach Bommel und Zeitraum. Der Zeitraum kann ein Jahr, alle Jahre oder ein freier Zeitraum wie ein abweichendes Geschäftsjahr sein.
+
+- id: datenexport
+  topic: REPORTS
+  question: Kann ich Daten exportieren?
+  variants:
+    - Gibt es einen CSV-Export?
+    - Wie bekomme ich meine Buchungen für die Steuerberatung?
+  answer:
+    de: |-
+      Ja, als CSV: alle Buchungen (optional nach Zeitraum und Bommel) und die Auswertung nach Kategorien. Belegdateien lassen sich einzeln herunterladen. Ein Export aller Berichte samt Belegdateien für Jahresabschluss und Archiv ist in Arbeit.
+
+- id: eur
+  topic: REPORTS
+  question: Gibt es eine EÜR?
+  variants:
+    - Kann hopps eine Einnahmen-Überschuss-Rechnung erstellen?
+  answer:
+    de: |-
+      Eine formale Einnahmen-Überschuss-Rechnung gibt es noch nicht. Sie steht auf der Liste, einen Termin gibt es nicht. Heute helfen die Auswertungen nach Kategorien und der CSV-Export.
+
+- id: kontenrahmen
+  topic: REPORTS
+  question: Welchen Kontenrahmen nutzt hopps?
+  variants:
+    - Gibt es SKR 42 oder SKR 49 in hopps?
+    - Kann ich mit Kontenrahmen buchen?
+  answer:
+    de: |-
+      Noch keinen. Kategorien sind freie Bezeichnungen und kein Kontenrahmen. Ein Vereins-Kontenrahmen ist geplant.
+
+- id: datev-elster
+  topic: REPORTS
+  question: Gibt es einen DATEV-Export oder eine ELSTER-Anbindung?
+  variants:
+    - Kann ich Daten an DATEV übergeben?
+    - Kann hopps Daten ans Finanzamt senden?
+  answer:
+    de: |-
+      Noch nicht. Beides steht auf der Liste, ohne Termin. Bis dahin kann die Steuerberatung mit dem CSV-Export arbeiten.
+
+- id: umsatzsteuervoranmeldung
+  topic: REPORTS
+  question: Unterstützt hopps die Umsatzsteuervoranmeldung?
+  variants:
+    - Kann ich die Umsatzsteuer in hopps abrechnen?
+  answer:
+    de: |-
+      Nein, noch nicht.
+
+- id: bilanz-guv
+  topic: REPORTS
+  question: Gibt es Bilanz und GuV?
+  variants:
+    - Kann hopps einen Jahresabschluss mit Bilanz erstellen?
+  answer:
+    de: |-
+      Nein. hopps ist auf Einnahmen und Ausgaben ausgelegt, doppelte Buchführung ist aktuell nicht in Planung.
+
+- id: spendenquittungen
+  topic: REPORTS
+  question: Kann ich Spendenquittungen erstellen?
+  variants:
+    - Gibt es Zuwendungsbestätigungen in hopps?
+  answer:
+    de: |-
+      Noch nicht. Zuwendungsbestätigungen direkt aus hopps sind geplant.
+
+- id: gobd
+  topic: REPORTS
+  question: Ist hopps GoBD-konform?
+  variants:
+    - Gibt es eine Festschreibung von Buchungen?
+    - Kann ich Belege nach dem Buchen noch ändern?
+  answer:
+    de: |-
+      Noch nicht vollständig. Änderungen an Belegen, Buchungen und Umsätzen werden mit Person und Zeitpunkt protokolliert. Eine Festschreibung gebuchter Belege und ein Löschschutz fehlen noch. Bis dahin sollten Vereine Belege zusätzlich außerhalb von hopps archivieren.
+
+# ---------------------------------------------------------------- Rollen, Mitglieder und Verbände
+
+- id: rollen
+  topic: MEMBERS
+  question: Welche Rollen gibt es?
+  variants:
+    - Was darf ein Admin?
+    - Was darf ein Leser?
+    - Welche Rechte hat die Kassenführung?
+  answer:
+    de: |-
+      Es gibt vier Rollen:
+      - Besitzer: alles, inklusive Vereinsdaten, Kategorie-Vorgaben und weiterer Besitzer
+      - Admin (Vorstand): Buchhaltung bearbeiten, Kategorien pflegen, Mitglieder und Rollen verwalten (außer Besitzer)
+      - Kassier:in: Buchhaltung bearbeiten und bestätigen
+      - Leser: alles sehen, nichts ändern
+      Ein Verein kann mehrere Besitzer haben. Neue Einladungen haben standardmäßig die Rolle Kassier:in.
+
+- id: mitglieder-einladen
+  topic: MEMBERS
+  question: Wie lade ich Mitglieder ein?
+  variants:
+    - Wie gebe ich jemandem Zugang zu hopps?
+    - Woran sehe ich, ob eine Einladung noch offen ist?
+  answer:
+    de: |-
+      Per E-Mail mit Wahl der Rolle. Wer schon ein hopps-Konto hat, wird direkt aufgenommen. Alle anderen bekommen eine Mail zum Passwort setzen. Die Liste zeigt pro Mitglied, ob die Einladung noch offen ist.
+
+- id: rechte-pro-bommel
+  topic: MEMBERS
+  question: Kann ich Rechte auf eine Abteilung oder Veranstaltung beschränken?
+  variants:
+    - Gibt es Berechtigungen pro Bommel?
+    - Kann eine Abteilung nur ihre eigenen Belege sehen?
+  answer:
+    de: |-
+      Noch nicht, Rollen gelten für den ganzen Verein. Berechtigungen pro Bommel sind geplant.
+
+- id: vier-augen-freigabe
+  topic: MEMBERS
+  question: Gibt es eine Vier-Augen-Freigabe?
+  variants:
+    - Kann eine zweite Person Buchungen freigeben?
+  answer:
+    de: |-
+      Noch nicht. Freigaben durch eine zweite Person sind geplant und werden zusammen mit den Rollen entwickelt.
+
+- id: verein-verlassen
+  topic: MEMBERS
+  channels: [APP]
+  question: Wie verlasse ich einen Verein?
+  variants:
+    - Wie trete ich aus einem Verein in hopps aus?
+  answer:
+    de: |-
+      Im Profil unter „Meine Vereine“. Der letzte Besitzer kann nicht austreten.
+
+- id: verbaende
+  topic: MEMBERS
+  question: Kann hopps Verbände mit Untergliederungen abbilden?
+  variants:
+    - Wie funktioniert hopps für einen Dachverband?
+    - Kann ein Verband Kategorien für alle Untergliederungen vorgeben?
+  answer:
+    de: |-
+      Ja. Ein Verband fasst mehrere Vereine oder Gruppen zusammen. Das Verbandsmanagement legt Untergliederungen selbst an, hat dort Besitzer-Rechte und kann Kategorien als Vorgabe für alle festlegen. Die Untergliederungen dürfen vorgegebene Kategorien ausblenden, aber nicht löschen. Ob sie eigene ergänzen dürfen, legt der Verband fest.
+
+- id: verband-einrichten
+  topic: MEMBERS
+  question: Wie wird ein Verband eingerichtet?
+  variants:
+    - Wie bekomme ich einen Verband in hopps?
+  answer:
+    de: |-
+      Verbände legt das hopps-Team an. Interessierte Verbände schreiben an info@hopps.app.
+
+- id: support-zugriff
+  topic: MEMBERS
+  question: Kann das hopps-Team in meinen Verein schauen?
+  variants:
+    - Sieht der Support meine Daten?
+    - Wird der Zugriff des Supports protokolliert?
+  answer:
+    de: |-
+      Für den Support kann das Betreiber-Team Vereine öffnen. Jeder solche Zugriff wird protokolliert, und Änderungen werden im Verlauf als Support-Zugriff vermerkt.
+
+# ---------------------------------------------------------------- Datenschutz, Hosting und Sicherheit
+
+- id: daten-speicherort
+  topic: OTHER
+  question: Wo liegen meine Daten?
+  variants:
+    - Wo werden die Daten gespeichert?
+    - Bei welchen Anbietern läuft hopps?
+    - Wo werden die Belege gespeichert?
+  answer:
+    de: |-
+      Die Daten liegen in Deutschland und der EU:
+      - Anwendung, Datenbank, Login: Hetzner, Deutschland
+      - Belegdateien, Importe, Logos: DigitalOcean Spaces, Frankfurt (EU)
+      - KI-Auslesung (Texterkennung und Extraktion): Microsoft Azure, West Europe (EU)
+      - System-E-Mails: ALL-INKL.COM, Deutschland
+
+- id: usa-openai
+  topic: OTHER
+  question: Werden meine Belege an OpenAI oder in die USA geschickt?
+  variants:
+    - Nutzt hopps ChatGPT?
+    - Verlassen meine Daten die EU?
+  answer:
+    de: |-
+      Nein. Die KI läuft in einer eigenen Azure-Umgebung in der EU, Speicherung und Verarbeitung bleiben in der EU-Datenzone. Wer das nicht möchte, schaltet die KI-Auslesung ab.
+
+- id: avv
+  topic: OTHER
+  question: Gibt es einen Auftragsverarbeitungsvertrag (AVV)?
+  variants:
+    - Kann ich einen AV-Vertrag bekommen?
+  answer:
+    de: |-
+      Der AVV wird gerade fertiggestellt. Vereine, die ihn brauchen, schreiben an info@hopps.app.
+
+- id: dsgvo-ndsg
+  topic: OTHER
+  question: Ist hopps DSGVO-konform und für die Schweiz (nDSG) geeignet?
+  variants:
+    - Ist hopps datenschutzkonform?
+    - Darf ich hopps als Schweizer Verein nutzen?
+  answer:
+    de: |-
+      Die Daten liegen in Deutschland und der EU, die aus Schweizer Sicht als angemessen gelten. Mit den Dienstleistern bestehen Verträge zur Auftragsverarbeitung. Wer ganz sichergehen will, schaltet die KI ab oder betreibt hopps selbst. Detailfragen gehen an info@hopps.app.
+
+- id: selbst-betreiben
+  topic: SETUP
+  question: Kann ich hopps selbst betreiben?
+  variants:
+    - Gibt es Self-Hosting?
+    - Kann ich hopps auf eigenen Servern installieren?
+  answer:
+    de: |-
+      Ja. hopps lässt sich per Docker Compose oder Helm-Chart auf eigener Infrastruktur betreiben, auch nur für einen Verein. Für die KI-Auslesung braucht man dann eigene Azure-Zugänge, ohne KI geht es auch. Die Anleitung steht im GitHub-Repository.
+
+- id: sso
+  topic: LOGIN
+  question: Kann ich mich über unseren bestehenden Login anmelden (SSO)?
+  variants:
+    - Gibt es Single Sign-on?
+    - Kann ich einen externen Login-Anbieter anbinden?
+  answer:
+    de: |-
+      Beim Selbst-Hosting lässt sich ein externer Login-Anbieter per OpenID Connect anbinden. Für hopps.cloud bitte beim Team unter info@hopps.app nachfragen.
+
+- id: zwei-faktor
+  topic: LOGIN
+  question: Gibt es Zwei-Faktor-Anmeldung?
+  variants:
+    - Kann ich mein Konto mit 2FA absichern?
+  answer:
+    de: |-
+      Ja, im Profil über das Konto beim Anmeldedienst einrichtbar.
+
+- id: aufbewahrung
+  topic: OTHER
+  question: Wie lange werden Belege aufbewahrt?
+  variants:
+    - Gibt es eine automatische Aufbewahrungsfrist?
+    - Muss ich Belege zehn Jahre aufbewahren?
+  answer:
+    de: |-
+      Belege bleiben gespeichert, bis jemand sie löscht. Eine automatische Aufbewahrung über die gesetzliche Frist von 10 Jahren mit Löschschutz gibt es noch nicht. Bis dahin Belege zusätzlich außerhalb von hopps archivieren.
+
+# ---------------------------------------------------------------- Roadmap
+
+- id: was-kommt-als-naechstes
+  topic: OTHER
+  question: Was kommt als Nächstes?
+  variants:
+    - Welche Funktionen sind geplant?
+    - Gibt es eine Roadmap?
+    - Wann kommt Funktion X?
+  answer:
+    de: |-
+      Die Roadmap steht auf hopps.app/roadmap. Termine nennt hopps nicht, die Reihenfolge priorisiert das Team nach den Rückmeldungen der Vereine. Wünsche können über info@hopps.app oder als Issue auf GitHub gemeldet werden.
