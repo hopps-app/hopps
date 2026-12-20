@@ -1,15 +1,17 @@
 package app.hopps.chatbot.hoppler.knowledge;
 
+import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
+
 import java.util.stream.Collectors;
 
 /**
- * The two short lists the intent router reads: the FAQ with its questions and the articles with their summaries. The
- * router never sees an answer or an article body.
+ * The two short lists the intent router reads: the FAQ with its questions and the articles with their summaries.
  */
 public record KnowledgeIndex(String faq, String articles) {
 
-    public static KnowledgeIndex of(Knowledge knowledge) {
-        String faq = knowledge.faq()
+    /** The lists for one channel: entries meant for the other channel are left out. */
+    public static KnowledgeIndex of(Knowledge knowledge, ConversationChannel channel) {
+        String faq = knowledge.faqFor(channel)
                 .stream()
                 .map(entry -> "- " + entry.id() + ": " + entry.question()
                         + entry.variants().stream().map(variant -> " | " + variant).collect(Collectors.joining()))

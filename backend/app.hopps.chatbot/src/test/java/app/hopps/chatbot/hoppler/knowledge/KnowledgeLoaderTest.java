@@ -1,5 +1,6 @@
 package app.hopps.chatbot.hoppler.knowledge;
 
+import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
 import app.hopps.chatbot.hoppler.shared.domain.Topic;
 import org.junit.jupiter.api.Test;
 
@@ -89,12 +90,41 @@ class KnowledgeLoaderTest {
     @Test
     void indexHoldsQuestionsAndSummariesButNoAnswersOrBodies() {
         KnowledgeIndex index = KnowledgeIndex
-                .of(load(InMemoryKnowledgeSource.with(FAQ).file("kategorien.md", ARTICLE)));
+                .of(load(InMemoryKnowledgeSource.with(FAQ).file("kategorien.md", ARTICLE)), ConversationChannel.APP);
 
         assertEquals("- kategoriegruppen: Was sind Kategoriegruppen? | Wofür gibt es Kategoriegruppen?", index.faq());
         assertEquals("- kategorien: Kategorien. Wie Kategorien Transaktionen ordnen. (CATEGORIES)", index.articles());
         assertFalse((index.faq() + index.articles()).contains("fassen Kategorien zusammen"));
         assertFalse((index.faq() + index.articles()).contains("ordnen Transaktionen."));
+    }
+
+    @Test
+    void entriesWithoutChannelsAreOfferedEverywhere() {
+        Knowledge knowledge = load(InMemoryKnowledgeSource.with(FAQ));
+
+        assertTrue(knowledge.faq().get(0).channels().isEmpty());
+        assertEquals(1, knowledge.faqFor(ConversationChannel.APP).size());
+        assertEquals(1, knowledge.faqFor(ConversationChannel.WEBSITE).size());
+    }
+
+    @Test
+    void entriesWithChannelsAreOfferedOnlyThere() {
+        Knowledge knowledge = load(
+                InMemoryKnowledgeSource
+                        .with(FAQ.replace("  topic: CATEGORIES", "  topic: CATEGORIES\n  channels: [WEBSITE]")));
+
+        assertEquals(1, knowledge.faqFor(ConversationChannel.WEBSITE).size());
+        assertTrue(knowledge.faqFor(ConversationChannel.APP).isEmpty());
+        assertEquals("", KnowledgeIndex.of(knowledge, ConversationChannel.APP).faq());
+        assertTrue(KnowledgeIndex.of(knowledge, ConversationChannel.WEBSITE).faq().contains("kategoriegruppen"));
+    }
+
+    @Test
+    void unknownChannelFails() {
+        assertProblem(
+                InMemoryKnowledgeSource
+                        .with(FAQ.replace("  topic: CATEGORIES", "  topic: CATEGORIES\n  channels: [WHATSAPP]")),
+                "channel 'WHATSAPP'");
     }
 
     @Test
@@ -163,7 +193,7 @@ class KnowledgeLoaderTest {
     @Test
     void indexAboveItsTokenLimitFails() {
         String longFaq = FAQ.replace("Was sind Kategoriegruppen?", "Was sind Kategoriegruppen? " + "x".repeat(1000));
-        assertProblem(InMemoryKnowledgeSource.with(longFaq), "FAQ index takes about");
+        assertProblem(InMemoryKnowledgeSource.with(longFaq), "FAQ index for APP takes about");
     }
 
     @Test

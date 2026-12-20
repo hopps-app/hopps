@@ -1,6 +1,7 @@
 package app.hopps.chatbot.hoppler.knowledge;
 
 import app.hopps.chatbot.hoppler.shared.config.HopplerConfig;
+import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
 import app.hopps.chatbot.hoppler.shared.domain.Topic;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -36,7 +37,8 @@ public class KnowledgeLoader {
         }
     }
 
-    private record RawFaq(String id, String topic, String question, List<String> variants, Map<String, String> answer) {
+    private record RawFaq(String id, String topic, String question, List<String> variants, Map<String, String> answer,
+            List<String> channels) {
     }
 
     private record RawFrontMatter(String title, String summary, String topic, String updated) {
@@ -57,9 +59,11 @@ public class KnowledgeLoader {
         List<Article> articles = loadArticles(problems);
         Knowledge knowledge = new Knowledge(faq, articles);
 
-        KnowledgeIndex index = KnowledgeIndex.of(knowledge);
-        checkIndex("FAQ index", index.faq(), limits.faqIndexMaxTokens(), problems);
-        checkIndex("Article index", index.articles(), limits.articleIndexMaxTokens(), problems);
+        for (ConversationChannel channel : ConversationChannel.values()) {
+            KnowledgeIndex index = KnowledgeIndex.of(knowledge, channel);
+            checkIndex("FAQ index for " + channel, index.faq(), limits.faqIndexMaxTokens(), problems);
+            checkIndex("Article index for " + channel, index.articles(), limits.articleIndexMaxTokens(), problems);
+        }
 
         if (!problems.isEmpty()) {
             throw new KnowledgeException(problems);
@@ -115,8 +119,9 @@ public class KnowledgeLoader {
             if (entry.variants() != null && entry.variants().stream().anyMatch(KnowledgeLoader::blank)) {
                 problems.add(where + ": a variant is empty");
             }
+            Set<ConversationChannel> channels = channels(entry.channels(), where, problems);
             if (topic != null) {
-                entries.add(new FaqEntry(entry.id(), topic, entry.question(), entry.variants(), answer));
+                entries.add(new FaqEntry(entry.id(), topic, entry.question(), entry.variants(), answer, channels));
             }
         }
         return entries;
@@ -188,6 +193,19 @@ public class KnowledgeLoader {
             return Optional.empty();
         }
         return Optional.of(new Article(id, front.title().strip(), front.summary().strip(), topic, updated, body));
+    }
+
+    private static Set<ConversationChannel> channels(List<String> values, String where, List<String> problems) {
+        Set<ConversationChannel> channels = new HashSet<>();
+        for (String value : values == null ? List.<String> of() : values) {
+            try {
+                channels.add(ConversationChannel.valueOf(value));
+            } catch (IllegalArgumentException | NullPointerException e) {
+                problems.add(where + ": channel '" + value + "' is not one of "
+                        + List.of(ConversationChannel.values()));
+            }
+        }
+        return channels;
     }
 
     private static Topic topic(String value, String where, List<String> problems) {

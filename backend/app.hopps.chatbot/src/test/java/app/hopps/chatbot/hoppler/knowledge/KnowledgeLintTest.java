@@ -21,10 +21,13 @@ class KnowledgeLintTest {
             Pattern.compile("Kundenanfrage", Pattern.CASE_INSENSITIVE),
             Pattern.compile("\\bintern\\w*", Pattern.CASE_INSENSITIVE));
 
+    /** The public contact address may appear in answers, every other address may not. */
+    private static final String PUBLIC_CONTACT = "info@hopps.app";
+
     static List<String> violations(KnowledgeSource source) {
         List<String> found = new ArrayList<>();
         for (String name : source.fileNames()) {
-            String text = source.read(name).orElse("");
+            String text = source.read(name).orElse("").replace(PUBLIC_CONTACT, "");
             for (Pattern pattern : INTERNAL) {
                 var matcher = pattern.matcher(text);
                 if (matcher.find()) {
@@ -48,6 +51,15 @@ class KnowledgeLintTest {
                         "Branch feat/938, Datei Foo.java, Mail team@hopps.app, intern abgestimmt, OneDrive");
 
         assertEquals(5, violations(source).size());
+    }
+
+    @Test
+    void lintAcceptsThePublicContactAddressOnly() {
+        InMemoryKnowledgeSource source = InMemoryKnowledgeSource.with("[]")
+                .file("a.md",
+                        "Fragen an info@hopps.app. Nicht an max.mustermann@example.org.");
+
+        assertEquals(1, violations(source).size());
     }
 
     @Test
