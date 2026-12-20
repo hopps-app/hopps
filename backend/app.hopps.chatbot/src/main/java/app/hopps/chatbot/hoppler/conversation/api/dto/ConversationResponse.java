@@ -1,4 +1,4 @@
-package app.hopps.chatbot.hoppler.chat.api.dto;
+package app.hopps.chatbot.hoppler.conversation.api.dto;
 
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 

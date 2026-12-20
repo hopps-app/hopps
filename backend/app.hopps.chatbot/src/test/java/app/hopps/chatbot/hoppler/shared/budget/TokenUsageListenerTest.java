@@ -1,6 +1,6 @@
 package app.hopps.chatbot.hoppler.shared.budget;
 
-import app.hopps.chatbot.hoppler.chat.domain.ConversationChannel;
+import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.ModelProvider;

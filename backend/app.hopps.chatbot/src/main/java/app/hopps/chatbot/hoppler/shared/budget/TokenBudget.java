@@ -1,6 +1,6 @@
 package app.hopps.chatbot.hoppler.shared.budget;
 
-import app.hopps.chatbot.hoppler.chat.domain.ConversationChannel;
+import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
 import app.hopps.chatbot.hoppler.shared.config.HopplerConfig;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;

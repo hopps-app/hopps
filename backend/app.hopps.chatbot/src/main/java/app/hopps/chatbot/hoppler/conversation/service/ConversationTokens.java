@@ -1,4 +1,4 @@
-package app.hopps.chatbot.hoppler.chat.service;
+package app.hopps.chatbot.hoppler.conversation.service;
 
 import app.hopps.chatbot.hoppler.shared.config.HopplerConfig;
 import jakarta.enterprise.context.ApplicationScoped;

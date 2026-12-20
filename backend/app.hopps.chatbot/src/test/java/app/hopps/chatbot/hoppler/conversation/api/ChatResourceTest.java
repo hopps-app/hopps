@@ -1,7 +1,7 @@
-package app.hopps.chatbot.hoppler.chat.api;
+package app.hopps.chatbot.hoppler.conversation.api;
 
-import app.hopps.chatbot.hoppler.chat.repository.ConversationRepository;
-import app.hopps.chatbot.hoppler.chat.service.ConversationTokens;
+import app.hopps.chatbot.hoppler.conversation.repository.ConversationRepository;
+import app.hopps.chatbot.hoppler.conversation.service.ConversationTokens;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;

@@ -1,5 +1,6 @@
-package app.hopps.chatbot.hoppler.chat.domain;
+package app.hopps.chatbot.hoppler.conversation.domain;
 
+import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

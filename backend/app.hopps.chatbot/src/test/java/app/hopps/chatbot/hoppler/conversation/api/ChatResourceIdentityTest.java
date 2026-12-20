@@ -1,10 +1,10 @@
-package app.hopps.chatbot.hoppler.chat.api;
+package app.hopps.chatbot.hoppler.conversation.api;
 
-import app.hopps.chatbot.hoppler.chat.api.dto.StartConversationRequest;
-import app.hopps.chatbot.hoppler.chat.domain.Conversation;
-import app.hopps.chatbot.hoppler.chat.domain.ConversationChannel;
-import app.hopps.chatbot.hoppler.chat.service.ConversationService;
-import app.hopps.chatbot.hoppler.chat.service.ConversationTokens;
+import app.hopps.chatbot.hoppler.conversation.api.dto.StartConversationRequest;
+import app.hopps.chatbot.hoppler.conversation.domain.Conversation;
+import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
+import app.hopps.chatbot.hoppler.conversation.service.ConversationService;
+import app.hopps.chatbot.hoppler.conversation.service.ConversationTokens;
 import app.hopps.chatbot.hoppler.shared.org.OrgUserGateway;
 import app.hopps.chatbot.hoppler.shared.org.UserOrganization;
 import app.hopps.chatbot.hoppler.shared.security.CallerIdentity;

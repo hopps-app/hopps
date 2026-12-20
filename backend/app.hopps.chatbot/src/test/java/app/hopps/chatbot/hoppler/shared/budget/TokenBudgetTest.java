@@ -1,6 +1,6 @@
 package app.hopps.chatbot.hoppler.shared.budget;
 
-import app.hopps.chatbot.hoppler.chat.domain.ConversationChannel;
+import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;

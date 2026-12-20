@@ -68,8 +68,8 @@ untouched. Vertical slices, same rules as `org` (`api/` with DTO records in `api
 
 ```
 app/hopps/chatbot/hoppler/
-  chat/        api/ (ChatResource)  api/dto/  domain/ (Conversation, ChatMessage)
-               repository/  service/ (HopplerChatService, ConversationTokens)
+  conversation/ api/ (ChatResource)  api/dto/  domain/ (Conversation, ChatMessage)
+                repository/  service/ (HopplerChatService, ConversationService, ConversationTokens)
   assistant/   IntentRouter, HopplerAssistant, ReportWriter (AI services)
                DbChatMemoryStore, TokenUsageListener, MarkerParser
   knowledge/   KnowledgeLoader, KnowledgeIndex, FaqCatalog, FaqEntry, ContextAssembler, SystemPromptBuilder
@@ -77,7 +77,8 @@ app/hopps/chatbot/hoppler/
                domain/ (Report, ReportAttachment, ReportStatusChange, ReportType, ReportTopic, ReportStatus)
                repository/  service/ (ReportService, AttachmentService, AnswerService, CsvExporter)
   question/    domain/ (QuestionLogEntry, QuestionKind)  repository/  service/ (QuestionLogService)
-  shared/      security/ (CallerIdentity)  ratelimit/  budget/  storage/ (FileStorage s3|local)
+  shared/      domain/ (ConversationChannel)  security/ (CallerIdentity)  config/  ratelimit/  budget/
+               storage/ (FileStorage s3|local)
                org/ (OrgUserClient)  mail/ (AnswerMailer)  retention/ (RetentionJob, UnboundAttachmentCleanup)
 ```
 

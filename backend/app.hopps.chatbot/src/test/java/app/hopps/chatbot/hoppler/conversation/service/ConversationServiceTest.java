@@ -1,7 +1,7 @@
-package app.hopps.chatbot.hoppler.chat.service;
+package app.hopps.chatbot.hoppler.conversation.service;
 
-import app.hopps.chatbot.hoppler.chat.domain.ConversationChannel;
-import app.hopps.chatbot.hoppler.chat.repository.ConversationRepository;
+import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
+import app.hopps.chatbot.hoppler.conversation.repository.ConversationRepository;
 import app.hopps.chatbot.hoppler.shared.org.UserOrganization;
 import app.hopps.chatbot.hoppler.shared.security.CallerIdentity;
 import io.quarkus.test.junit.QuarkusTest;

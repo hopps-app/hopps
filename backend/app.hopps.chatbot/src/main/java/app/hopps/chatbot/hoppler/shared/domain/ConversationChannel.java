@@ -1,4 +1,4 @@
-package app.hopps.chatbot.hoppler.chat.domain;
+package app.hopps.chatbot.hoppler.shared.domain;
 
 /** Where a conversation with Hoppler takes place. */
 public enum ConversationChannel {
