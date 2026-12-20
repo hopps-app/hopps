@@ -26,8 +26,8 @@ Backend (`backend/app.hopps.chatbot`):
 
 Frontend:
 - [x] T021 api-client: `hoppler-service(-local).nswag`, `generate:hoppler` scripts, `Hoppler` namespace, `streamMessage` helper
-- [ ] T022 `frontend/hoppler-widget`: package, two Vite builds, Shadow DOM styles, element API, store, locales, `de-address` test
-- [ ] T023 Playground page against the local chatbot service
+- [x] T022 `frontend/hoppler-widget`: package, two Vite builds, Shadow DOM styles, element API, store, locales, `de-address` test
+- [x] T023 Playground page against the local chatbot service
 
 ## 2. Content · `docs/hoppler-knowledge` [P to blocks 1 and 3]
 
@@ -42,7 +42,7 @@ Backend:
 - [ ] T041 `IntentRouter` with router prompt
 - [ ] T042 `ContextAssembler` with fallback and metric
 - [ ] T043 `HopplerAssistant` with system prompt, `DbChatMemoryStore`, `MarkerParser`
-- [ ] T044 `HopplerChatService` and `POST /chat/conversations/{id}/messages` as SSE
+- [ ] T044 `HopplerChatService` and `POST /chat/conversations/{id}/messages` as SSE; CORS (`quarkus.http.cors.*`, `HOPPLER_ALLOWED_ORIGINS`, header `x-hoppler-conversation`) and the client IP from `X-Forwarded-For` for the limits
 - [ ] T045 `V1.0.1__question_log.sql`, `QuestionLogService`
 - [ ] T046 Unit and `@QuarkusTest` tests with fake models
 - [ ] T047 Eval set (`-Peval`, about 40 questions) and report
