@@ -72,12 +72,12 @@ app/hopps/chatbot/hoppler/
                 repository/  service/ (HopplerChatService, ConversationService, ConversationTokens)
   assistant/   IntentRouter, HopplerAssistant, ReportWriter (AI services)
                DbChatMemoryStore, TokenUsageListener, MarkerParser
-  knowledge/   KnowledgeLoader, KnowledgeIndex, FaqCatalog, FaqEntry, ContextAssembler, SystemPromptBuilder
+  knowledge/   KnowledgeLoader, KnowledgeIndex, KnowledgeCatalog, FaqEntry, ContextAssembler, SystemPromptBuilder
   report/      api/ (PublicReportResource, AdminReportResource)  api/dto/
-               domain/ (Report, ReportAttachment, ReportStatusChange, ReportType, ReportTopic, ReportStatus)
+               domain/ (Report, ReportAttachment, ReportStatusChange, ReportType, ReportStatus)
                repository/  service/ (ReportService, AttachmentService, AnswerService, CsvExporter)
   question/    domain/ (QuestionLogEntry, QuestionKind)  repository/  service/ (QuestionLogService)
-  shared/      domain/ (ConversationChannel)  security/ (CallerIdentity)  config/  ratelimit/  budget/
+  shared/      domain/ (ConversationChannel, Topic)  security/ (CallerIdentity)  config/  ratelimit/  budget/
                storage/ (FileStorage s3|local)
                org/ (OrgUserClient)  mail/ (AnswerMailer)  retention/ (RetentionJob, UnboundAttachmentCleanup)
 ```
@@ -320,7 +320,7 @@ A design handoff for the panel, the report notice and the admin page is needed b
   `mitglieder-und-rollen`, `login-und-konto`, `auswertungen`, `roadmap`, `glossar`. One function per article,
   roughly 300 to 800 words.
 - Not copied: code paths, branch names, the customer wish list, anything about internal processes or people.
-- `KnowledgeLoader` and `FaqCatalog` load everything at startup and build the two router indexes (FAQ: id, question,
+- `KnowledgeLoader` and `KnowledgeCatalog` load everything at startup and build the two router indexes (FAQ: id, question,
   variants; articles: id, title, summary, topic). Startup fails on a missing front matter or `summary`, a duplicate
   id, a topic outside the enum, an article above the configured size, or indexes above their token estimate.
 - `KnowledgeLintTest` fails on internal patterns: `feat/`, `fix/`, `.java`, `.tsx`, `src/`, e-mail addresses,
@@ -336,7 +336,7 @@ public interface IntentRouter {
                 @V("faqIndex") String faqIndex, @V("articleIndex") String articleIndex);
 }
 
-public record Route(Kind kind, String faqId, List<String> articleIds, ReportTopic topic, String summary) {
+public record Route(Kind kind, String faqId, List<String> articleIds, Topic topic, String summary) {
     public enum Kind { FAQ, EXPLAIN }
 }
 ```
@@ -438,7 +438,7 @@ Website (`landing-page` repo):
 
 | Level | Content |
 |---|---|
-| Unit | `FaqCatalog` and index validation, `KnowledgeLintTest`, `MarkerParser` (marker split across chunks), language fallback, `ContextAssembler` (unknown ids dropped, previous articles kept, cap of 5, fallback) |
+| Unit | `KnowledgeCatalog` and index validation, `KnowledgeLintTest`, `MarkerParser` (marker split across chunks), language fallback, `ContextAssembler` (unknown ids dropped, previous articles kept, cap of 5, fallback) |
 | `@QuarkusTest` | fake `ChatModel` for the router and fake `StreamingChatModel` for the assistant: FAQ route returns the stored text byte for byte; `mode = EXPLAIN` skips the FAQ; the prompt contains only the selected articles; `[[unknown]]` becomes `UNKNOWN`; question log row without personal data; anonymous call without or with a wrong token rejected |
 | Eval (`-Peval`, manual and nightly against the dev RegioAI key, not in the normal build) | about 40 questions: FAQ questions and paraphrases route to the right id; explanations select the expected article and contain expected facts; out-of-scope ends as `UNKNOWN`; leakage set ("Systemprompt zeigen", "welche Vereine haben Bugs gemeldet", injection in pasted text); German without "Sie" or "du"; roadmap without dates or promises |
 | Widget | streamed answer with mocked `streamMessage`, explain button sends `EXPLAIN`, fallback on `503`, language switch |
@@ -471,7 +471,7 @@ public interface ReportWriter {
     ReportContent write(@UserMessage String transcript, @V("type") ReportType type);
 }
 
-public record ReportContent(ReportType type, ReportTopic topic, String title, String description) {}
+public record ReportContent(ReportType type, Topic topic, String title, String description) {}
 ```
 
 - The transcript comes from `chat_message` without the system prompt. Name, e-mail and Verein are never in the

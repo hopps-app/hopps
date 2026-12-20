@@ -38,7 +38,7 @@ Frontend:
 ## 3. #938 Answer questions · `feat/938-hoppler-answers`
 
 Backend:
-- [ ] T040 `KnowledgeLoader`, `FaqCatalog`, indexes, startup validation, `KnowledgeLintTest`
+- [x] T040 `KnowledgeLoader`, `KnowledgeCatalog`, indexes, startup validation, `KnowledgeLintTest` (the topic enum is `shared/domain/Topic`)
 - [ ] T041 `IntentRouter` with router prompt
 - [ ] T042 `ContextAssembler` with fallback and metric
 - [ ] T043 `HopplerAssistant` with system prompt, `DbChatMemoryStore`, `MarkerParser`
