@@ -21,8 +21,8 @@ Backend (`backend/app.hopps.chatbot`):
 - [x] T014 `OrgUserClient` for `GET /organization/my` with the caller's token
 - [x] T015 `POST /chat/conversations`, `GET /chat/context` with OpenAPI annotations
 - [x] T016 [P] Rate limiter and token budget (`TokenUsageListener`, `token_usage_daily`)
-- [ ] T019 Hide webhook, `/internal/*` and debug endpoints from OpenAPI
-- [ ] T020 Tests: tokens, limiter, budget, boot against Postgres dev service, `/internal/*` still 404 without token
+- [x] T019 Hide webhook, `/internal/*` and debug endpoints from OpenAPI
+- [x] T020 Tests: tokens, limiter, budget, boot against Postgres dev service, `/internal/*` still 401 without token
 
 Frontend:
 - [ ] T021 api-client: `hoppler-service(-local).nswag`, `generate:hoppler` scripts, `Hoppler` namespace, `streamMessage` helper

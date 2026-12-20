@@ -49,7 +49,7 @@ public class DebugChatResource {
 
     @GET
     @Produces(MediaType.TEXT_HTML)
-    @Operation(summary = "Debug chat page", description = "HTML page to chat with the bot (dev and test only)")
+    @Operation(hidden = true, summary = "Debug chat page", description = "HTML page to chat with the bot (dev and test only)")
     @APIResponse(responseCode = "200", description = "The page")
     public String page() throws IOException {
         try (InputStream in = getClass().getResourceAsStream("/debug/chat.html")) {
@@ -64,7 +64,7 @@ public class DebugChatResource {
     @Path("/messages")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Send a debug chat message", description = "Sends text and/or a file through the "
+    @Operation(hidden = true, summary = "Send a debug chat message", description = "Sends text and/or a file through the "
             + "chat pipeline as if the given phone number had sent it via WhatsApp (dev and test only)")
     @APIResponse(responseCode = "200", description = "Reply of the bot")
     @APIResponse(responseCode = "400", description = "Phone number missing")
@@ -90,7 +90,7 @@ public class DebugChatResource {
     @GET
     @Path("/connection")
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Connection of a phone number", description = "Which bommel the number is connected to "
+    @Operation(hidden = true, summary = "Connection of a phone number", description = "Which bommel the number is connected to "
             + "(dev and test only)")
     @APIResponse(responseCode = "200", description = "Connection, or connected=false")
     public DebugConnection connection(@QueryParam("phoneNumber") String phoneNumber) {
@@ -107,7 +107,7 @@ public class DebugChatResource {
     @GET
     @Path("/outbox")
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Messages the bot sent first", description = "Invitations sent to the number while the "
+    @Operation(hidden = true, summary = "Messages the bot sent first", description = "Invitations sent to the number while the "
             + "invitation channel is debug; each is returned once (dev and test only)")
     @APIResponse(responseCode = "200", description = "Waiting messages, possibly empty")
     public List<DebugOutbox.Message> outbox(@QueryParam("phoneNumber") String phoneNumber) {

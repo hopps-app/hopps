@@ -23,7 +23,7 @@ public class InternalInvitationResource {
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Send a WhatsApp invitation (org only)", description = "Sends the invitation template with "
+    @Operation(hidden = true, summary = "Send a WhatsApp invitation (org only)", description = "Sends the invitation template with "
             + "Accept/Decline buttons, or puts it into the debug chat's inbox in dev.")
     @APIResponse(responseCode = "204", description = "Invitation sent")
     @APIResponse(responseCode = "400", description = "Missing fields")

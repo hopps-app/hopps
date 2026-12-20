@@ -51,7 +51,7 @@ public class WhatsAppWebhookResource {
 
     @GET
     @Produces(MediaType.TEXT_PLAIN)
-    @Operation(summary = "Verify the webhook", description = "Called once by Meta when the webhook URL is registered. "
+    @Operation(hidden = true, summary = "Verify the webhook", description = "Called once by Meta when the webhook URL is registered. "
             + "Echoes the challenge if the verify token matches.")
     @APIResponse(responseCode = "200", description = "Token matches, challenge returned")
     @APIResponse(responseCode = "403", description = "Wrong mode or verify token")
@@ -68,7 +68,7 @@ public class WhatsAppWebhookResource {
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Receive WhatsApp notifications", description = "Accepts incoming messages signed with the "
+    @Operation(hidden = true, summary = "Receive WhatsApp notifications", description = "Accepts incoming messages signed with the "
             + "app secret and processes them asynchronously, so Meta gets its 200 right away and does not retry.")
     @APIResponse(responseCode = "200", description = "Notification accepted")
     @APIResponse(responseCode = "400", description = "Body is not a valid webhook payload")
