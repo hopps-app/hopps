@@ -15,6 +15,8 @@ public interface HopplerConfig {
 
     Budget budget();
 
+    Knowledge knowledge();
+
     /** Brakes against bots and runaway clients. */
     interface Limits {
         /** Longest accepted message. */
@@ -54,5 +56,20 @@ public interface HopplerConfig {
 
         @WithDefault("1000000")
         long website();
+    }
+
+    /** Size limits of the FAQ and the knowledge articles, checked at startup. */
+    interface Knowledge {
+        /** Longest accepted article body, in characters. */
+        @WithDefault("7000")
+        int articleMaxChars();
+
+        /** Estimated tokens (characters / 4) the FAQ index sent to the router may take. */
+        @WithDefault("6000")
+        int faqIndexMaxTokens();
+
+        /** Estimated tokens (characters / 4) the article index sent to the router may take. */
+        @WithDefault("2000")
+        int articleIndexMaxTokens();
     }
 }
