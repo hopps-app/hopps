@@ -72,15 +72,22 @@ Hetzner/DigitalOcean-Infrastruktur nicht Richtung Azure.
 - **Löschfristen für personenbezogene Daten (Stand 2026-12-12, #974):** ein nächtlicher Job löscht
   - die tägliche Nutzungszeit pro Person (Aktivitätsdiagramm im Admin-Bereich) nach **90 Tagen**,
   - das Protokoll der Betreiber-Zugriffe (Impersonation, Support-Zugriff) nach **12 Monaten**,
-  - die hochgeladene Datei eines fehlgeschlagenen Bank-Imports nach **30 Tagen** (#972).
+  - die hochgeladene Datei eines fehlgeschlagenen Bank-Imports nach **30 Tagen** (#972),
+  - nicht angenommene Einladungen nach **30 Tagen** (Speicherbegrenzung, Art. 5 Abs. 1 lit. e DSGVO): Die Einladung
+    verschwindet aus der Mitgliederliste, die Person mit ihr, wenn sie sonst nichts in hopps hat, und das Konto beim
+    Anmeldedienst, wenn hopps es angelegt hat und es nie genutzt wurde (#977).
 
   Der Helm-Chart, mit dem hopps.cloud läuft, setzt diese Fristen; beim Self-Hosting sind sie einstellbar
   (`HOPPS_RETENTION_MEMBER_ACTIVITY`, `HOPPS_RETENTION_ADMIN_ACCESS_LOG`,
-  `HOPPS_RETENTION_FAILED_BANK_IMPORT_FILES`; Vorschlag in `.env.example` und im Helm-Chart). Ist eine Frist leer,
-  wird nichts gelöscht. Wird ein Bank-Import zurückgenommen, löscht hopps die Datei sofort. Die Dateien
-  erfolgreicher Bank-Importe (Kontoauszüge) bleiben erhalten. Belege, Buchungen und der Änderungsverlauf
-  (`audit_log`) sind nicht betroffen. Geplant: nicht angenommene Einladungen (#977), gelöschte Organisationen
-  (#976).
+  `HOPPS_RETENTION_FAILED_BANK_IMPORT_FILES`, `HOPPS_RETENTION_INVITATIONS`; Vorschlag in `.env.example` und im
+  Helm-Chart). Ist eine Frist leer, wird nichts gelöscht. Wird ein Bank-Import zurückgenommen, löscht hopps die
+  Datei sofort. Die Dateien erfolgreicher Bank-Importe (Kontoauszüge) bleiben erhalten. Belege, Buchungen und der
+  Änderungsverlauf (`audit_log`) sind nicht betroffen. Geplant: gelöschte Organisationen (#976).
+- **Konten beim Anmeldedienst (#977):** Wird eine Person aus ihrem letzten Verein entfernt oder verlässt ihn und
+  verwaltet keinen Verband, löscht hopps sie und das Konto beim Anmeldedienst (Keycloak oder Authentik), wenn hopps
+  das Konto angelegt hat; bei Personen, die hopps nie genutzt haben (z. B. eine zurückgezogene Einladung), nur ein
+  ungenutztes Konto. Konten, die vorher schon bestanden (z. B. ein Authentik für Single Sign-on), löscht hopps
+  nie. Konten von Gründer:innen aus der Zeit vor dieser Änderung gelten als nicht von hopps angelegt.
 
 ## Verfügbarkeit & Support
 

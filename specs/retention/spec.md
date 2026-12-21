@@ -3,7 +3,7 @@
 hopps deletes personal data once it is no longer needed. Every retention period is a setting in one place, and an
 operator can change it without a new release.
 
-Status: **phases 1 and 2 done** (#974, #972), phases 3 and 4 planned. Epic [#657](https://github.com/hopps-app/hopps/issues/657) (DSGVO). Issues:
+Status: **phases 1 to 3 done** (#974, #972, #977), phase 4 planned. Epic [#657](https://github.com/hopps-app/hopps/issues/657) (DSGVO). Issues:
 [#974](https://github.com/hopps-app/hopps/issues/974) (activity and admin access logs, builds the mechanism),
 [#972](https://github.com/hopps-app/hopps/issues/972) (bank import files),
 [#977](https://github.com/hopps-app/hopps/issues/977) (invitations and sign-in accounts),
@@ -17,7 +17,7 @@ Status: **phases 1 and 2 done** (#974, #972), phases 3 and 4 planned. Epic [#657
 | 1 | Impersonation log (`impersonation_audit`) | 12 months | #974 |
 | 1 | Support access log (`support_access_audit`) | 12 months | #974 |
 | 2 | Uploaded file of a failed bank import; on undo the file goes at once, files no import points to after one day | 30 days | #972 |
-| 3 | Invitations that were never accepted, with the invited account | 30 days | #977 |
+| 3 | Invitations that were never accepted are deleted (Art. 5(1)(e) GDPR), with the person if it was all they had and the unused account hopps created for them. On removal from the last organization, the account hopps created goes at once | 30 days | #977 |
 | 4 | Organizations marked as deleted, with all their data | 90 days | #976 |
 
 Phase 1 also builds the shared parts: the configuration group, the operator documentation and the test pattern. The

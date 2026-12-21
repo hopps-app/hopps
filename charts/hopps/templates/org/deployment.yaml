@@ -67,6 +67,10 @@ spec:
             - name: HOPPS_RETENTION_FAILED_BANK_IMPORT_FILES
               value: {{ .failedBankImportFiles | quote }}
             {{- end }}
+            {{- if .invitations }}
+            - name: HOPPS_RETENTION_INVITATIONS
+              value: {{ .invitations | quote }}
+            {{- end }}
             {{- end }}
             # az-document-ai
             - name: HOPPS_DOCUMENT_AI_SERVICE_URL

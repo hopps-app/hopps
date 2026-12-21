@@ -13,6 +13,7 @@ import java.util.Optional;
  * HOPPS_RETENTION_MEMBER_ACTIVITY  = 90d
  * HOPPS_RETENTION_ADMIN_ACCESS_LOG = 365d
  * HOPPS_RETENTION_FAILED_BANK_IMPORT_FILES = 30d
+ * HOPPS_RETENTION_INVITATIONS = 30d
  * </pre>
  *
  * A period that is not set or empty switches its deletion off: the data is kept. The recommended values are in
@@ -40,4 +41,11 @@ public interface RetentionConfig {
      *         The import record stays.
      */
     Optional<Duration> failedBankImportFiles();
+
+    /**
+     * @return how long an invitation into an organization stays pending after it was sent; empty to keep invitations
+     *         pending. An older one is deleted, with the person if it was all they had in hopps, and with the identity
+     *         provider account hopps created for them if it was never used.
+     */
+    Optional<Duration> invitations();
 }

@@ -13,7 +13,6 @@ import app.hopps.shared.domain.EmailAddress;
 import app.hopps.shared.security.AccessService;
 import app.hopps.shared.security.OrganizationResolver;
 import app.hopps.shared.tenancy.TenancyService;
-import app.hopps.verband.repository.VerbandManagerRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -52,9 +51,6 @@ public class OrganizationMemberService {
     OrganizationRepository organizationRepository;
 
     @Inject
-    IdentityProvisioningService identityProvisioningService;
-
-    @Inject
     PersistMemberDelegate persistenceDelegate;
 
     @Inject
@@ -68,9 +64,6 @@ public class OrganizationMemberService {
 
     @Inject
     OrganizationResolver organizationResolver;
-
-    @Inject
-    VerbandManagerRepository verbandManagerRepository;
 
     @Inject
     AccountInvitations accountInvitations;
@@ -159,9 +152,9 @@ public class OrganizationMemberService {
 
         @Override
         public Member addToExistingPerson(Long memberId, String invitedEmail, String invitedFirstName,
-                String invitedLastName, MemberStatus status, String newIdentityId) {
+                String invitedLastName, MemberStatus status, String newIdentityId, boolean newAccountCreated) {
             return persistenceDelegate.addMembership(memberId, invitedEmail, organization, role, invitedFirstName,
-                    invitedLastName, status, newIdentityId);
+                    invitedLastName, status, newIdentityId, newAccountCreated);
         }
 
         @Override
@@ -340,6 +333,10 @@ public class OrganizationMemberService {
             throw new ClientErrorException("The email of a member who works in the organization can only be changed "
                     + "by them", Response.Status.CONFLICT);
         }
+        // Correcting the address withdraws the invitation, which would take the caller out of the organization.
+        if (Objects.equals(stored.id, currentUser.id)) {
+            throw new ClientErrorException("Members cannot correct their own email address", Response.Status.CONFLICT);
+        }
         // Redirecting an owner's invitation hands out ownership, which is for owners only.
         requireManageOwnersIfOwnerRole(membership.getRole(), currentUser, organization);
 
@@ -353,15 +350,11 @@ public class OrganizationMemberService {
      * ({@link #addMember}), with the same role and name, and the old invitation is withdrawn. The new invitation comes
      * first, so if it fails the old one stays as it was. A person with an account of their own keeps it, with its
      * address and other memberships, and only leaves this organization. A person who existed for this invitation alone
-     * (see {@link PersistMemberDelegate#isOwnedByInvitation}) is deleted with it, and so is their identity provider
-     * account, if nobody used it.
+     * is deleted with it, and so is the identity provider account hopps created for them
+     * ({@link PersistMemberDelegate#removeMembership}).
      */
     private Member replaceInvitation(Organization organization, Member stored, Member corrected, Role role,
             Member currentUser) {
-        boolean ownedByInvitation = PersistMemberDelegate.isOwnedByInvitation(stored, organization,
-                verbandManagerRepository.isManagerAnywhere(stored.id));
-        String oldIdentityId = stored.getKeycloakId();
-
         Member invitation = new Member();
         invitation.setEmail(corrected.getEmail());
         invitation.setFirstName(corrected.getFirstName());
@@ -371,11 +364,6 @@ public class OrganizationMemberService {
         // Only while still pending: a person who started to work in the organization meanwhile stays, and the
         // inviting admin sees both in the list.
         persistenceDelegate.withdrawInvitation(stored.id, organization);
-        // A person who existed for this invitation alone is gone with it now, and so goes the account made for them,
-        // if nobody used it. Someone who got another membership meanwhile still points at it and keeps it.
-        if (ownedByInvitation && oldIdentityId != null && memberRepository.findByKeycloakId(oldIdentityId) == null) {
-            identityProvisioningService.deleteUnusedUser(oldIdentityId);
-        }
         LOG.info("Withdrew the invitation of member {} into organization {} and invited member {} instead",
                 stored.id, organization.getSlug(), invited.id);
         return invited;
@@ -450,11 +438,11 @@ public class OrganizationMemberService {
     }
 
     /**
-     * Takes a person out of an organization in hopps. Only hopps's own records change: their account at the identity
-     * provider (Keycloak or Authentik) stays untouched, so they can still log in there, just no longer into this
-     * organization. Their roles within the organization go with them, they are no longer the responsible person of any
-     * of its bommels (also when they stay in another organization), and a member without any organization left is
-     * deleted entirely, unless they manage an association.
+     * Takes a person out of an organization in hopps. Their roles within the organization go with them, they are no
+     * longer the responsible person of any of its bommels (also when they stay in another organization), and a member
+     * without any organization left is deleted entirely, unless they manage an association. A deleted member's account
+     * at the identity provider (Keycloak or Authentik) is deleted too if hopps created it; an account that existed
+     * before stays.
      *
      * @param organization
      *            the current user's organization
@@ -501,8 +489,8 @@ public class OrganizationMemberService {
 
     /**
      * Lets a person leave an organization themselves. It ends the same way as {@link #removeMember}: their role there
-     * and their responsibility for its bommels go, a person without any organization left is deleted (unless they
-     * manage an association), and their account at the identity provider stays.
+     * and their responsibility for its bommels go, and a person without any organization left is deleted (unless they
+     * manage an association), with the identity provider account hopps created for them.
      *
      * @param currentUser
      *            the member leaving
