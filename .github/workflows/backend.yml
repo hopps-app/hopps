@@ -82,6 +82,8 @@ jobs:
         with:
           context: backend/${{ matrix.service.directory }}
           file: backend/${{ matrix.service.directory }}/src/main/docker/Dockerfile.jvm
+          # always fetch the newest build of the base image tag, which carries the current JDK patches
+          pull: true
           # don't push dependabot branches
           push: ${{ !startsWith(github.ref, 'refs/heads/dependabot') }}
           tags: ${{ steps.meta.outputs.tags }} # tags from the docker/metadata-action
