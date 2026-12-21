@@ -151,21 +151,21 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
     }
 
     /**
-     * Deletes an Authentik user again. Used to undo an invitation or registration that failed after the account was
-     * created, so a failed request does not leave a stray account behind. Failures are logged, not thrown: the caller
-     * is already handling an error and the original one is the interesting one.
+     * Deletes an Authentik user: to undo a registration that failed after the account was created, and when the person
+     * behind it is deleted. Failures are logged, not thrown: when undoing a failed request the original error is the
+     * interesting one, and a deleted person is gone from hopps either way.
      */
     @Override
     public void deleteUser(String identityId) {
         try {
             AuthentikUser found = findByUuid(identityId);
             if (found == null) {
-                LOG.warn("Could not remove Authentik user {} again: no longer found", identityId);
+                LOG.warn("Could not remove Authentik user {}: no longer found", identityId);
                 return;
             }
             api.deleteUser(found.pk());
         } catch (Exception e) {
-            LOG.warn("Could not remove Authentik user {} again", identityId, e);
+            LOG.warn("Could not remove Authentik user {}", identityId, e);
         }
     }
 
@@ -173,18 +173,21 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
      * Deletes the Authentik user unless it has ever logged in.
      */
     @Override
-    public boolean deleteUnusedUser(String identityId) {
+    public AccountDeletion deleteIfUnused(String identityId) {
         try {
             AuthentikUser found = findByUuid(identityId);
-            if (found == null || found.lastLogin() != null) {
-                LOG.info("Keeping Authentik user {}: not found or it has logged in before", identityId);
-                return false;
+            if (found == null) {
+                return AccountDeletion.DELETED;
+            }
+            if (found.lastLogin() != null) {
+                LOG.info("Keeping Authentik user {}: it has logged in before", identityId);
+                return AccountDeletion.IN_USE;
             }
             api.deleteUser(found.pk());
-            return true;
+            return AccountDeletion.DELETED;
         } catch (Exception e) {
             LOG.warn("Could not remove unused Authentik user {}", identityId, e);
-            return false;
+            return AccountDeletion.FAILED;
         }
     }
 

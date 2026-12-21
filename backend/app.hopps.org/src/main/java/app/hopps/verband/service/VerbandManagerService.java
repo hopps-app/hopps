@@ -126,7 +126,7 @@ public class VerbandManagerService {
 
     /**
      * Ends a person's appointment for the association, also the caller's own (leaving). A person left without any
-     * membership or appointment is deleted; their identity provider account stays.
+     * membership or appointment is deleted, and with them the identity provider account hopps created for them.
      *
      * @throws jakarta.ws.rs.NotFoundException
      *             if the caller does not manage the association, or the person has no appointment for it
@@ -178,9 +178,9 @@ public class VerbandManagerService {
 
         @Override
         public Member addToExistingPerson(Long memberId, String invitedEmail, String invitedFirstName,
-                String invitedLastName, MemberStatus status, String newIdentityId) {
+                String invitedLastName, MemberStatus status, String newIdentityId, boolean newAccountCreated) {
             return delegate.addAppointment(memberId, invitedEmail, verband.getId(), invitedFirstName, invitedLastName,
-                    status, newIdentityId);
+                    status, newIdentityId, newAccountCreated);
         }
 
         @Override

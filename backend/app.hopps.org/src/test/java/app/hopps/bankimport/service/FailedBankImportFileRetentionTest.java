@@ -112,6 +112,11 @@ class FailedBankImportFileRetentionTest {
             public Optional<Duration> failedBankImportFiles() {
                 return Optional.empty();
             }
+
+            @Override
+            public Optional<Duration> invitations() {
+                return Optional.empty();
+            }
         };
 
         assertEquals(Optional.empty(), notSet.prune(NOW));
