@@ -49,7 +49,7 @@ Backend:
 
 Frontend:
 - [x] T048 [P] Widget UI: `Launcher`, `Panel`, `MessageList`, `Composer`, `FallbackNotice` built on a `ChatTransport` (api-client adapter and `MockTransport`), typed message blocks, design tokens, starter questions by route, teaser, full screen below 768 px. "Ausführlicher erklären" is built but switched off (`OFFER_EXPLAIN`). Hoppler face is the hopps logo with AI stars, not the handoff bunny
-- [ ] T049 [P] SPA: `VITE_HOPPLER_URL`, `HopplerMount`, copy of the standalone bundle
+- [x] T049 [P] SPA: `VITE_HOPPLER_URL` (off when unset, placeholder-safe check in `lib/hopplerUrl.ts`), `HopplerMount` in `AuthLayout` (lazy import of `@hopps/hoppler-widget`, token, language, theme, reset on leave), standalone bundle copied to `dist/hoppler/v1/hoppler.js` by `scripts/copy-hoppler.mjs`, Dockerfile, `replaceEnvs.sh`, `frontend.yml` (widget build, path filters). Not wired yet: organization slug (the `/v/{slug}` prefix is not on this branch)
 - [ ] T050 [P] Website: script tag, JSX types, privacy section (`landing-page` repo)
 - [ ] T051 Widget and SPA tests
 
