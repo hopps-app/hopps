@@ -32,7 +32,7 @@ Frontend:
 ## 2. Content · `docs/hoppler-knowledge` [P to blocks 1 and 3]
 
 - [ ] T030 `faq.yaml` from `docs/wissensdatenbank/05-faq.md`, neutral German, `de` required
-- [ ] T031 Articles: `erste-schritte`, `belege-und-upload-links`, `transaktionen`, `bankkonten-und-import`, `kategorien`, `bommel`, `mitglieder-und-rollen`, `login-und-konto`, `auswertungen`, `roadmap`, `glossar`
+- [x] T031 Articles: `erste-schritte`, `belege-und-upload-links`, `transaktionen`, `bankkonten-und-import`, `kategorien`, `bommel`, `mitglieder-und-rollen`, `login-und-konto`, `auswertungen`, `roadmap`, `glossar`
 - [ ] T032 Review by the team (no internal information)
 
 ## 3. #938 Answer questions · `feat/938-hoppler-answers`
