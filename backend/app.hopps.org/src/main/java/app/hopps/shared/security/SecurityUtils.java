@@ -5,11 +5,13 @@ import app.hopps.member.domain.MemberOrganization;
 import app.hopps.member.domain.MemberStatus;
 import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.domain.Organization;
+import app.hopps.organization.service.authentik.AuthentikAccountLinker;
 import app.hopps.verband.service.VerbandAccess;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.SecurityContext;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,6 +37,9 @@ public class SecurityUtils {
 
     @Inject
     VerbandAccess verbandAccess;
+
+    @Inject
+    AuthentikAccountLinker authentikAccountLinker;
 
     /**
      * Retrieves the organization the current request acts in, as decided by {@link OrganizationResolver}: the one named
@@ -108,6 +113,10 @@ public class SecurityUtils {
      *             has invited it into an organization
      */
     private Member requireMember(SecurityContext securityContext) {
+        if (securityContext.getUserPrincipal() instanceof JsonWebToken token) {
+            // With Authentik: link a pending invitation and apply the role groups before looking the member up.
+            authentikAccountLinker.onRequest(token);
+        }
         String keycloakId = KeycloakPrincipals.keycloakId(securityContext.getUserPrincipal());
         Member member = memberRepository.findByKeycloakId(keycloakId);
 

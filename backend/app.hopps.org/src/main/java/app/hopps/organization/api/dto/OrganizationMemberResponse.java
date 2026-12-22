@@ -31,6 +31,8 @@ public record OrganizationMemberResponse(
         @Schema(description = "Phone number the member entered on their profile. Not shown while the invitation is pending", examples = "+49 170 1234567") String phoneNumber,
         @Schema(description = "How far the invitation to this organization got, ACTIVE once the member has worked in it", examples = "INVITED") MemberStatus status,
         @Schema(description = "The member's role in the organization", examples = "ADMIN") Role role,
+        @Schema(description = "Whether the role comes from a group at the identity provider (Authentik role groups). Such a role "
+                + "follows the person's groups there and can be neither changed nor removed in hopps.", examples = "false") boolean roleFromIdentityProvider,
         @JsonInclude(JsonInclude.Include.NON_NULL) @Schema(description = "One-time link in which the invited person sets their password, to be passed on by the "
                 + "inviting admin. Only present right after inviting a new account whose invitation email could not "
                 + "be sent, and only on an installation with a single organization (tenancy mode single).") String setupLink) {
@@ -59,6 +61,7 @@ public record OrganizationMemberResponse(
                 pending.isPresent() ? null : member.getPhoneNumber(),
                 status,
                 membership.map(MemberOrganization::getRole).orElse(null),
+                membership.map(MemberOrganization::isRoleFromIdentityProvider).orElse(false),
                 member.getSetupLink());
     }
 
