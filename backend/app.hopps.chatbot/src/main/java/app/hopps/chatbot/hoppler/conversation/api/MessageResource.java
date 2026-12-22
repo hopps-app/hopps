@@ -89,13 +89,20 @@ public class MessageResource {
 
     private OutboundSseEvent toSse(Sse sse, ChatEvent event) {
         return switch (event) {
-            case ChatEvent.Text text -> sse.newEvent(text.text());
+            case ChatEvent.Text text -> sse.newEvent(spaced(text.text()));
             case ChatEvent.Done done -> sse.newEventBuilder()
                     .name("done")
-                    .mediaType(MediaType.APPLICATION_JSON_TYPE)
                     .data(String.class, json(new MessageDoneResponse(done.kind(), done.faqId())))
                     .build();
         };
+    }
+
+    /**
+     * Puts a space after every {@code data:}. Clients drop one leading space of each data line, so without it a chunk
+     * like " world" would arrive as "world" and words would stick together.
+     */
+    private static String spaced(String text) {
+        return " " + text.replace("\n", "\n ");
     }
 
     private String json(MessageDoneResponse done) {

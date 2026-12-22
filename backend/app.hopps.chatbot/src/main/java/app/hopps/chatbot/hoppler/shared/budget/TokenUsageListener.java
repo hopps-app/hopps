@@ -3,7 +3,10 @@ package app.hopps.chatbot.hoppler.shared.budget;
 import dev.langchain4j.model.chat.listener.ChatModelListener;
 import dev.langchain4j.model.chat.listener.ChatModelResponseContext;
 import dev.langchain4j.model.output.TokenUsage;
+import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
 import io.quarkus.arc.Arc;
+import io.smallrye.mutiny.infrastructure.Infrastructure;
+import io.vertx.core.Context;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
@@ -34,6 +37,13 @@ public class TokenUsageListener implements ChatModelListener {
         long input = tokens.inputTokenCount() == null ? 0 : tokens.inputTokenCount();
         long output = tokens.outputTokenCount() == null ? 0 : tokens.outputTokenCount();
         current.add(input, output);
-        budget.record(current.channel(), input, output);
+
+        ConversationChannel channel = current.channel();
+        if (Context.isOnEventLoopThread()) {
+            // A streamed answer ends on the event loop, where the database must not be touched
+            Infrastructure.getDefaultWorkerPool().execute(() -> budget.record(channel, input, output));
+        } else {
+            budget.record(channel, input, output);
+        }
     }
 }
