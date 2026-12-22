@@ -4,7 +4,7 @@ import { HopplerLogo } from './HopplerLogo';
 import { useWidget, useWidgetState } from './WidgetContext';
 
 /** The round button in the corner. Shows the hopps mark with the AI stars. */
-export const Launcher = forwardRef<HTMLButtonElement, { seen: boolean }>(function Launcher({ seen }, ref) {
+export const Launcher = forwardRef<HTMLButtonElement>(function Launcher(_props, ref) {
     const { t } = useTranslation();
     const { store } = useWidget();
     const open = useWidgetState(s => s.open);
@@ -27,7 +27,6 @@ export const Launcher = forwardRef<HTMLButtonElement, { seen: boolean }>(functio
                     <HopplerLogo size={34} />
             </span>
             <AiStars />
-            {!seen && <span data-hoppler-unseen="" className="absolute top-[3px] right-[3px] size-3 rounded-full border-2 border-surface bg-pp" />}
         </button>
     );
 });

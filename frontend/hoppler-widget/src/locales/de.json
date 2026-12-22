@@ -45,6 +45,8 @@
         "explain": "Ausführlicher erklären",
         "error": "Die Antwort ist nicht angekommen.",
         "retry": "Erneut versuchen",
+        "copy": "Kopieren",
+        "copied": "Kopiert",
         "rateLimited": "Gerade kommen zu viele Nachrichten an. In ein paar Minuten geht es weiter.",
         "conversationLimit": "Dieses Gespräch ist voll. Weiter geht es in einem neuen Gespräch.",
         "sessionExpired": "Die Sitzung ist abgelaufen. Bitte erneut anmelden."

@@ -115,6 +115,23 @@ describe('<hoppler-widget>', () => {
             expect(textbox(element).value).toBe('');
         });
 
+        it('copies a question and an answer as plain text', async () => {
+            const writeText = vi.fn(async () => {});
+            Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+            const element = await openWith('faq');
+            await type(element, 'Was ist ein Bommel?');
+            await act(async () => textbox(element).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+            await waitFor(() => expect(element.shadowRoot!.querySelectorAll('[data-hoppler-copy]')).toHaveLength(2));
+            const [questionCopy, answerCopy] = Array.from(element.shadowRoot!.querySelectorAll<HTMLButtonElement>('[data-hoppler-copy]'));
+
+            await act(async () => questionCopy.click());
+            await act(async () => answerCopy.click());
+
+            expect(writeText).toHaveBeenNthCalledWith(1, 'Was ist ein Bommel?');
+            expect(writeText).toHaveBeenNthCalledWith(2, expect.stringContaining('**Bommel** ist ein Teil der Vereinsstruktur'));
+            await waitFor(() => expect(answerCopy).toHaveAttribute('aria-label', 'Kopiert'));
+        });
+
         it('sends with Enter, but not with Shift+Enter', async () => {
             const element = await openWith('unknown');
             await type(element, 'Wetter?');
@@ -185,6 +202,74 @@ describe('<hoppler-widget>', () => {
 
             expect(fetchSpy).not.toHaveBeenCalled();
             fetchSpy.mockRestore();
+        });
+    });
+
+    describe('focus', () => {
+        const originalMatchMedia = window.matchMedia;
+        afterEach(() => {
+            window.matchMedia = originalMatchMedia;
+        });
+
+        const asPhone = () => {
+            window.matchMedia = ((query: string) => ({
+                matches: query.includes('max-width: 767px'),
+                media: query,
+                addEventListener: () => {},
+                removeEventListener: () => {},
+            })) as unknown as typeof window.matchMedia;
+        };
+        const tab = (element: HopplerWidgetElement, shiftKey = false) =>
+            act(async () => {
+                dialog(element)!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true }));
+            });
+        const buttons = (element: HopplerWidgetElement) => Array.from(dialog(element)!.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], textarea'));
+
+        it('stays inside the full screen panel on a phone when tabbing past the ends', async () => {
+            asPhone();
+            const element = mount();
+            await act(async () => element.open());
+            await waitFor(() => expect(dialog(element)).toHaveAttribute('aria-modal', 'true'));
+            const focusable = buttons(element);
+
+            focusable[focusable.length - 1].focus();
+            await tab(element);
+            expect(element.shadowRoot!.activeElement).toBe(focusable[0]);
+
+            focusable[0].focus();
+            await tab(element, true);
+            expect(element.shadowRoot!.activeElement).toBe(focusable[focusable.length - 1]);
+        });
+
+        it('leaves the focus alone on desktop, where the panel is not modal', async () => {
+            const element = mount();
+            await act(async () => element.open());
+            await waitFor(() => expect(dialog(element)).not.toBeNull());
+            expect(dialog(element)).not.toHaveAttribute('aria-modal');
+
+            const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+            buttons(element)[buttons(element).length - 1].focus();
+            await act(async () => {
+                dialog(element)!.dispatchEvent(event);
+            });
+
+            expect(event.defaultPrevented).toBe(false);
+        });
+
+        it('keeps Escape from reaching the host page', async () => {
+            const element = mount();
+            const onWindow = vi.fn();
+            window.addEventListener('keydown', onWindow);
+            await act(async () => element.open());
+            await waitFor(() => expect(dialog(element)).not.toBeNull());
+
+            await act(async () => {
+                dialog(element)!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+            });
+            window.removeEventListener('keydown', onWindow);
+
+            await waitFor(() => expect(dialog(element)).toBeNull());
+            expect(onWindow).not.toHaveBeenCalled();
         });
     });
 

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { AnswerBlock } from '../../chat/blocks';
 import { Avatar } from '../Avatar';
 import { Chip } from '../Chip';
+import { CopyButton } from '../CopyButton';
 import { Markdown } from '../Markdown';
 import { useWidget } from '../WidgetContext';
 
@@ -17,15 +18,13 @@ export function AnswerBubble({ block }: { block: AnswerBlock }) {
     const failure = block.status === 'failed' ? block.failure : undefined;
 
     return (
-        <div className="flex items-start gap-2">
+        <div className="group flex items-start gap-2">
             <Avatar size="small" />
-            <div className="max-w-[86%] min-w-0 rounded-[14px] rounded-tl-[5px] border border-line bg-surface-2 px-3 py-[9px] text-[14px] leading-normal [overflow-wrap:anywhere]">
+            <div className="max-w-[86%] min-w-0">
+            <div className="rounded-[14px] rounded-tl-[5px] border border-line bg-surface-2 px-3 py-[9px] text-[14px] leading-normal [overflow-wrap:anywhere]">
                 <span className="sr-only">{t('message.from.hoppler')}: </span>
                 {thinking ? (
-                    <span className="inline-flex items-center gap-2 text-[13.5px] text-ink-2">
-                        <span aria-hidden="true" className="size-3.5 animate-spin rounded-full border-[2.5px] border-pp-tint2 border-t-pp" />
-                        {t('message.thinking')}
-                    </span>
+                    <span className="text-[13.5px] text-ink-2">{t('message.thinking')}</span>
                 ) : (
                     block.text && <Markdown>{block.text}</Markdown>
                 )}
@@ -37,6 +36,8 @@ export function AnswerBubble({ block }: { block: AnswerBlock }) {
                 )}
 
                 {failure && <Failure block={block} reason={failure} />}
+            </div>
+            {block.status === 'done' && block.text && <CopyButton text={block.text} align="start" />}
             </div>
         </div>
     );

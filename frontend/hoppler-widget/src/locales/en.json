@@ -45,6 +45,8 @@
         "explain": "Explain in more detail",
         "error": "The answer did not arrive.",
         "retry": "Try again",
+        "copy": "Copy",
+        "copied": "Copied",
         "rateLimited": "Too many messages right now. Please try again in a few minutes.",
         "conversationLimit": "This conversation is full. Start a new one to continue.",
         "sessionExpired": "Your session has expired. Please log in again."

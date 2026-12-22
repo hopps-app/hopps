@@ -14,6 +14,11 @@ export function Welcome() {
     const route = getRoute?.() ?? location.pathname;
     const name = context?.displayName;
 
+    // Shown once the context is known, so the greeting does not change from nameless to named in front of the user.
+    if (!context) {
+        return null;
+    }
+
     return (
         <div data-hoppler-welcome="" className="flex items-start gap-2">
             <Avatar size="small" />
