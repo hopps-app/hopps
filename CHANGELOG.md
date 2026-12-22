@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.3.0](https://github.com/hopps-app/hopps/compare/v3.2.0...v3.3.0) (2026-12-22)
+
+
+### Features
+
+* **admin:** Verbände als Plattform-Admin öffnen und verwalten ([#1020](https://github.com/hopps-app/hopps/issues/1020)) ([26e188a](https://github.com/hopps-app/hopps/commit/26e188a950857227717be6930f7db938ef143305))
+* **auth:** Authentik accounts without admin rights, roles from Authentik groups ([#1044](https://github.com/hopps-app/hopps/issues/1044)) ([30ab6a4](https://github.com/hopps-app/hopps/commit/30ab6a435b0245e46bc27d333835176004de0c5b)), refs [#1039](https://github.com/hopps-app/hopps/issues/1039)
+
+
+### Bug Fixes
+
+* **docker:** current JDK base image for the backend services ([#1040](https://github.com/hopps-app/hopps/issues/1040)) ([98c44b1](https://github.com/hopps-app/hopps/commit/98c44b1657f11f4e75fef4c4657ae3c829f2f257))
+* **keycloak-theme:** polish password update and 2FA setup pages ([#1021](https://github.com/hopps-app/hopps/issues/1021)) ([151e563](https://github.com/hopps-app/hopps/commit/151e563569b717c7fd8bc261da80af728dfa8a5e))
+
 ## [3.2.0](https://github.com/hopps-app/hopps/compare/v3.1.0...v3.2.0) (2026-12-11)
 
 
