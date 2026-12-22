@@ -11,6 +11,8 @@ STRING_MAP["VITE_OIDC_CLIENT_ID_VALUE"]=$VITE_OIDC_CLIENT_ID
 STRING_MAP["VITE_OIDC_SCOPE_VALUE"]=${VITE_OIDC_SCOPE:-openid profile email}
 STRING_MAP["VITE_API_ORG_URL_VALUE"]=$VITE_API_ORG_URL
 STRING_MAP["VITE_API_FIN_URL_VALUE"]=$VITE_API_FIN_URL
+# Optional: empty means the Hoppler assistant is off.
+STRING_MAP["VITE_HOPPLER_URL_VALUE"]=${VITE_HOPPLER_URL:-}
 
 # Specify the relative directory where you want to perform the replacement
 RELATIVE_DIRECTORY="./build"

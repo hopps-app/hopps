@@ -8,6 +8,7 @@ ENV VITE_OIDC_PROVIDER_URL="VITE_OIDC_PROVIDER_URL_VALUE"
 ENV VITE_OIDC_CLIENT_ID="VITE_OIDC_CLIENT_ID_VALUE"
 ENV VITE_API_ORG_URL="VITE_API_ORG_URL_VALUE"
 ENV VITE_API_FIN_URL="VITE_API_FIN_URL_VALUE"
+# VITE_HOPPLER_URL is optional too: left unset the assistant is off.
 # VITE_OIDC_SCOPE is optional and deliberately has no default here: left unset,
 # replaceEnvs.sh fills in "openid profile email".
 

@@ -5,6 +5,7 @@ on:
     paths:
       - frontend/spa/**
       - frontend/api-client/**
+      - frontend/hoppler-widget/**
       - .github/workflows/frontend.yml
     branches: [ "**" ]
     tags:
@@ -15,6 +16,7 @@ on:
     paths:
       - frontend/spa/**
       - frontend/api-client/**
+      - frontend/hoppler-widget/**
       - .github/workflows/frontend.yml
     branches:
       - main
@@ -49,6 +51,11 @@ jobs:
         run: pnpm run build
         working-directory: frontend/api-client
 
+      # The SPA loads the widget as a package and ships its standalone bundle for the website.
+      - name: Build hoppler-widget
+        run: pnpm run build
+        working-directory: frontend/hoppler-widget
+
       - name: Run tests
         run: pnpm run validate
         working-directory: frontend/spa
@@ -64,6 +71,7 @@ jobs:
           VITE_OIDC_SCOPE: "VITE_OIDC_SCOPE_VALUE"
           VITE_API_ORG_URL: "VITE_API_ORG_URL_VALUE"
           VITE_API_FIN_URL: "VITE_API_FIN_URL_VALUE"
+          VITE_HOPPLER_URL: "VITE_HOPPLER_URL_VALUE"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
