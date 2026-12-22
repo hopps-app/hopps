@@ -1,9 +1,11 @@
 import { createContext, useContext } from 'react';
 import { useStore } from 'zustand';
+import type { ChatController } from '../chat/chatController';
 import type { WidgetState, WidgetStore } from '../store/widgetStore';
 
 export interface WidgetContextValue {
     store: WidgetStore;
+    controller: ChatController;
     /** The shadow root the widget lives in, for focus handling. */
     shadowRoot: ShadowRoot;
     /** Fires a DOM event on the widget element, e.g. `hoppler:report-submitted`. */

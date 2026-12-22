@@ -19,8 +19,8 @@
     <body>
         <h1>Hoppler playground</h1>
         <p>
-            The widget below talks to the local chatbot service (<code>http://localhost:8104</code>, through the proxy
-            <code>/chatbot</code>). Start it with <code>./mvnw quarkus:dev</code> in <code>backend/app.hopps.chatbot</code>.
+            By default the widget answers from a mock without any network request. Choose "Local chatbot service" to talk to
+            <code>http://localhost:8104</code> through the proxy <code>/chatbot</code>. Start it with <code>./mvnw quarkus:dev</code> in <code>backend/app.hopps.chatbot</code>.
         </p>
 
         <fieldset>
@@ -31,11 +31,30 @@
             <label>Language
                 <select id="lang"><option>de</option><option>en</option></select>
             </label>
+            <label>Theme
+                <select id="theme"><option>light</option><option>dark</option></select>
+            </label>
             <label><input id="launcher" type="checkbox" checked /> Launcher</label>
+            <label>Backend
+                <select id="backend"><option value="mock">Mock (no network)</option><option value="service">Local chatbot service</option></select>
+            </label>
+            <label>Mock answer
+                <select id="scenario">
+                    <option value="faq">FAQ answer</option>
+                    <option value="explain">Explanation</option>
+                    <option value="unknown">Unknown</option>
+                    <option value="slow">Slow answer</option>
+                    <option value="lost">Connection lost mid answer</option>
+                    <option value="401">401 session expired</option>
+                    <option value="429">429 too many messages</option>
+                    <option value="503">503 answers off</option>
+                </select>
+            </label>
             <div>
                 <button id="open" type="button">Open</button>
                 <button id="open-bug" type="button">Open as bug report</button>
                 <button id="close" type="button">Close</button>
+                <button id="reset" type="button">Reset chat</button>
             </div>
         </fieldset>
 

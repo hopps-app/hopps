@@ -1,11 +1,127 @@
 {
-    "launcher.label": "Hoppler öffnen",
-    "panel.title": "Hoppler",
-    "panel.subtitle": "KI-Assistent von hopps",
-    "panel.close": "Schließen",
-    "panel.placeholder": "Hier erscheinen bald Antworten auf Fragen zu hopps.",
-    "messages.label": "Nachrichten",
-    "mode.FEATURE": "Funktionswunsch",
-    "mode.BUG": "Fehler melden",
-    "mode.COMPLAINT": "Beschwerde"
+    "launcher": {
+        "open": "Hoppler öffnen",
+        "close": "Hoppler schließen"
+    },
+    "teaser": {
+        "text": "Fragen zu hopps? Hoppler hilft!",
+        "dismiss": "Hinweis schließen"
+    },
+    "panel": {
+        "label": "Hoppler, Hilfe zu hopps",
+        "title": "Hoppler",
+        "subtitle": "KI-Hilfe zu hopps",
+        "reset": "Neues Gespräch",
+        "disclaimer": "Hoppler ist eine KI und kann sich irren. Keine Steuer- oder Rechtsberatung.",
+        "privacy": "Datenschutz"
+    },
+    "welcome": {
+        "named": "Hi {{name}}, ich bin **Hoppler**! Hier gibt es Antworten zu hopps.",
+        "anonymous": "Hi, ich bin **Hoppler**! Hier gibt es Antworten zu hopps.",
+        "reportHeading": "Oder dem Team Bescheid geben"
+    },
+    "starter": {
+        "gettingStarted": "Wie gehe ich in hopps vor?",
+        "bommel": "Was ist ein Bommel?",
+        "categories": "Was sind Kategorien?",
+        "uploadReceipt": "Wie lade ich einen Beleg hoch?",
+        "bankImport": "Wie kommen meine Kontoumsätze in hopps?",
+        "matching": "Wie verknüpfe ich Belege mit Kontoumsätzen?",
+        "reports": "Welche Auswertungen gibt es?",
+        "roadmap": "Was kommt als Nächstes in hopps?"
+    },
+    "composer": {
+        "label": "Nachricht an Hoppler",
+        "placeholder": "Frage an Hoppler …",
+        "send": "Senden",
+        "remaining": "Noch {{count}} Zeichen"
+    },
+    "message": {
+        "thinking": "Hoppler denkt nach …",
+        "from": {
+            "hoppler": "Hoppler",
+            "person": "Eigene Nachricht"
+        },
+        "explain": "Ausführlicher erklären",
+        "error": "Die Antwort ist nicht angekommen.",
+        "retry": "Erneut versuchen",
+        "rateLimited": "Gerade kommen zu viele Nachrichten an. In ein paar Minuten geht es weiter.",
+        "conversationLimit": "Dieses Gespräch ist voll. Weiter geht es in einem neuen Gespräch.",
+        "sessionExpired": "Die Sitzung ist abgelaufen. Bitte erneut anmelden."
+    },
+    "fallback": {
+        "text": "Antworten sind gerade nicht möglich. Meldungen an das Team gehen trotzdem."
+    },
+    "report": {
+        "type": {
+            "FEATURE": "Feature-Wunsch",
+            "BUG": "Bug",
+            "COMPLAINT": "Beschwerde",
+            "QUESTION": "Frage"
+        },
+        "start": {
+            "FEATURE": "Feature-Wunsch",
+            "BUG": "Bug melden",
+            "COMPLAINT": "Beschwerde"
+        },
+        "opening": {
+            "FEATURE": "Ich habe einen Feature-Wunsch.",
+            "BUG": "Ich möchte einen Bug melden.",
+            "COMPLAINT": "Ich habe eine Beschwerde."
+        },
+        "mode": {
+            "active": "Meldung: {{type}}",
+            "cancel": "Meldung abbrechen"
+        },
+        "forward": "An das hopps-Team weitergeben",
+        "draft": {
+            "heading": "Entwurf der Meldung",
+            "hint": "Noch nicht gesendet. Angaben prüfen und bei Bedarf ändern.",
+            "send": "An das Team senden",
+            "edit": "Ändern",
+            "discard": "Verwerfen"
+        },
+        "sent": "An das hopps-Team weitergegeben",
+        "sentWithReply": "An das hopps-Team weitergegeben, das Team meldet sich per E-Mail",
+        "sentError": "Die Meldung wurde nicht gesendet.",
+        "screenshots_one": "{{count}} Screenshot",
+        "screenshots_other": "{{count}} Screenshots"
+    },
+    "form": {
+        "type": "Art der Meldung",
+        "topic": "Thema",
+        "title": "Titel",
+        "description": "Beschreibung"
+    },
+    "screenshot": {
+        "add": "Screenshot anhängen",
+        "attached": "Screenshot angehängt",
+        "remove": "Entfernen",
+        "alt": "Angehängter Screenshot",
+        "hint": "Bitte nur senden, wenn keine Namen, IBANs oder Beträge zu sehen sind.",
+        "tooLarge": "Zu groß (max. 5 MB)",
+        "wrongType": "Nur PNG, JPEG oder WebP",
+        "tooMany": "Höchstens 3 Screenshots pro Meldung"
+    },
+    "contact": {
+        "heading": "Für Rückfragen des Teams (freiwillig)",
+        "name": "Name",
+        "organization": "Verein",
+        "email": "E-Mail",
+        "save": "Übernehmen",
+        "skip": "Überspringen",
+        "emailNeeded": "Ohne E-Mail-Adresse kann das Team nicht antworten."
+    },
+    "topic": {
+        "RECEIPTS": "Belege",
+        "TRANSACTIONS": "Transaktionen",
+        "BANK_ACCOUNTS": "Konten und Import",
+        "CATEGORIES": "Kategorien",
+        "BOMMEL": "Bommel und Struktur",
+        "MEMBERS": "Mitglieder und Rollen",
+        "LOGIN": "Login und Zugang",
+        "REPORTS": "Berichte und Export",
+        "SETUP": "Einrichtung",
+        "OTHER": "Sonstiges"
+    }
 }

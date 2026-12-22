@@ -1,40 +1,29 @@
 import { createStore } from 'zustand/vanilla';
+import type { AnswerBlock, ChatBlock } from '../chat/blocks';
 import { safeStorage, type SafeStorage } from '../lib/safeStorage';
+import type { ChatContext, Conversation } from '../transport/ChatTransport';
+import type { HopplerChannel, HopplerLanguage, HopplerTheme, ReportMode } from './types';
 
-export type HopplerChannel = 'app' | 'website';
-export type HopplerLanguage = 'de' | 'en';
-/** Report modes the host can open the panel in. */
-export type ReportMode = 'FEATURE' | 'BUG' | 'COMPLAINT';
+export type { HopplerChannel, HopplerLanguage, HopplerTheme, ReportMode } from './types';
 
+/** What only the host application knows. */
 export interface WidgetConfig {
     /** Access token of the logged-in user, `undefined` when nobody is logged in. */
     getToken?: () => Promise<string | undefined>;
+    /** The organization of the current browser tab, for hosts where a person belongs to several. */
+    getOrganizationSlug?: () => string | undefined;
+    /** The page the person is on, to pick the first starter question. Defaults to `location.pathname`. */
+    getRoute?: () => string;
     /** Extra facts sent with a report, e.g. the current page. */
     clientMeta?: () => object;
-}
-
-export interface Conversation {
-    id: string;
-    /** Proof of ownership for anonymous callers. */
-    token?: string;
-}
-
-export interface ChatMessage {
-    id: string;
-    role: 'user' | 'assistant';
-    text: string;
-}
-
-export interface UploadState {
-    id: string;
-    name: string;
-    status: 'uploading' | 'done' | 'error';
 }
 
 export interface WidgetState {
     channel: HopplerChannel;
     language: HopplerLanguage;
+    theme: HopplerTheme;
     apiUrl: string;
+    privacyUrl: string;
     /** Whether the widget shows its own launcher button. */
     launcher: boolean;
     config: WidgetConfig;
@@ -42,57 +31,82 @@ export interface WidgetState {
     open: boolean;
     /** Set while the panel is open in report mode. */
     mode: ReportMode | null;
+    context: ChatContext | null;
     conversation: Conversation | null;
-    messages: ChatMessage[];
-    uploads: UploadState[];
+    blocks: ChatBlock[];
+    /** What the person has typed and not sent yet; kept while the panel is closed. */
+    draft: string;
 
-    setSettings(settings: Partial<Pick<WidgetState, 'channel' | 'language' | 'apiUrl' | 'launcher'>>): void;
+    setSettings(settings: Partial<Pick<WidgetState, 'channel' | 'language' | 'theme' | 'apiUrl' | 'privacyUrl' | 'launcher'>>): void;
     configure(config: WidgetConfig): void;
     openPanel(mode?: ReportMode): void;
     closePanel(): void;
+    setContext(context: ChatContext | null): void;
     setConversation(conversation: Conversation | null): void;
-    addMessage(message: ChatMessage): void;
-    setUpload(upload: UploadState): void;
+    addBlocks(...blocks: ChatBlock[]): void;
+    updateAnswer(id: string, change: Partial<AnswerBlock> | ((block: AnswerBlock) => Partial<AnswerBlock>)): void;
+    setDraft(draft: string): void;
+    /** Forgets the conversation and everything shown, e.g. on logout or when the organization changes. */
+    clearConversation(): void;
 }
 
-export const CONVERSATION_KEY = 'hoppler:conversation';
+export const DEFAULT_PRIVACY_URL = 'https://hopps.app/datenschutz';
+export const CHAT_KEY = 'hoppler:chat';
+
+interface StoredChat {
+    conversation: Conversation | null;
+    blocks: ChatBlock[];
+}
 
 /** One store per widget element, so two widgets on a page never share a chat. */
 export function createWidgetStore(session: SafeStorage = safeStorage('session')) {
+    const restored = readChat(session);
+
     const store = createStore<WidgetState>(set => ({
         channel: 'app',
         language: 'de',
+        theme: 'light',
         apiUrl: '',
+        privacyUrl: DEFAULT_PRIVACY_URL,
         launcher: true,
         config: {},
 
         open: false,
         mode: null,
-        conversation: readConversation(session),
-        messages: [],
-        uploads: [],
+        context: null,
+        conversation: restored.conversation,
+        blocks: restored.blocks,
+        draft: '',
 
         setSettings: settings => set(settings),
         configure: config => set({ config }),
         openPanel: mode => set({ open: true, mode: mode ?? null }),
         closePanel: () => set({ open: false, mode: null }),
+        setContext: context => set({ context }),
         setConversation: conversation => set({ conversation }),
-        addMessage: message => set(state => ({ messages: [...state.messages, message] })),
-        setUpload: upload =>
+        addBlocks: (...blocks) => set(state => ({ blocks: [...state.blocks, ...blocks] })),
+        updateAnswer: (id, change) =>
             set(state => ({
-                uploads: state.uploads.some(u => u.id === upload.id) ? state.uploads.map(u => (u.id === upload.id ? upload : u)) : [...state.uploads, upload],
+                blocks: state.blocks.map(block => {
+                    if (block.kind !== 'answer' || block.id !== id) {
+                        return block;
+                    }
+                    return { ...block, ...(typeof change === 'function' ? change(block) : change) };
+                }),
             })),
+        setDraft: draft => set({ draft }),
+        clearConversation: () => set({ conversation: null, blocks: [], draft: '', context: null }),
     }));
 
-    // A reload keeps the chat: id and token live in sessionStorage, nothing else.
+    // A reload keeps the chat: the conversation and the texts live in sessionStorage, never in the URL or on a server.
     store.subscribe((state, previous) => {
-        if (state.conversation === previous.conversation) {
+        if (state.conversation === previous.conversation && state.blocks === previous.blocks) {
             return;
         }
-        if (state.conversation) {
-            session.set(CONVERSATION_KEY, JSON.stringify(state.conversation));
+        if (!state.conversation && state.blocks.length === 0) {
+            session.remove(CHAT_KEY);
         } else {
-            session.remove(CONVERSATION_KEY);
+            session.set(CHAT_KEY, JSON.stringify(serialize(state)));
         }
     });
 
@@ -101,15 +115,25 @@ export function createWidgetStore(session: SafeStorage = safeStorage('session'))
 
 export type WidgetStore = ReturnType<typeof createWidgetStore>;
 
-function readConversation(session: SafeStorage): Conversation | null {
-    const raw = session.get(CONVERSATION_KEY);
+/** An answer that was still streaming when the page went away can be retried after the reload. */
+function serialize(state: Pick<WidgetState, 'conversation' | 'blocks'>): StoredChat {
+    return {
+        conversation: state.conversation,
+        blocks: state.blocks.map(block => (block.kind === 'answer' && block.status === 'streaming' ? { ...block, status: 'failed', failure: 'network' } : block)),
+    };
+}
+
+function readChat(session: SafeStorage): StoredChat {
+    const empty: StoredChat = { conversation: null, blocks: [] };
+    const raw = session.get(CHAT_KEY);
     if (!raw) {
-        return null;
+        return empty;
     }
     try {
         const parsed = JSON.parse(raw);
-        return typeof parsed?.id === 'string' ? { id: parsed.id, token: typeof parsed.token === 'string' ? parsed.token : undefined } : null;
+        const conversation = typeof parsed?.conversation?.id === 'string' ? { id: parsed.conversation.id, token: typeof parsed.conversation.token === 'string' ? parsed.conversation.token : undefined } : null;
+        return { conversation, blocks: Array.isArray(parsed?.blocks) ? parsed.blocks : [] };
     } catch {
-        return null;
+        return empty;
     }
 }

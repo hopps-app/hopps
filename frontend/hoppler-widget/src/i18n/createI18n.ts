@@ -10,8 +10,6 @@ export function createI18n(language: HopplerLanguage): i18n {
         lng: language,
         fallbackLng: 'de',
         resources: { de: { translation: de }, en: { translation: en } },
-        // Keys are flat strings with dots, e.g. "panel.title".
-        keySeparator: false,
         interpolation: { escapeValue: false },
         initAsync: false,
     });

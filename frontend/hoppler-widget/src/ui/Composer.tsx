@@ -1,0 +1,77 @@
+import { Send } from 'lucide-react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { MAX_MESSAGE_CHARS } from '../chat/chatController';
+import { useWidget, useWidgetState } from './WidgetContext';
+
+const COUNTER_FROM = 1800;
+
+/** The text field with the send button. Typing works while an answer streams, sending waits for it. */
+export function Composer({ busy, inputRef }: { busy: boolean; inputRef: React.RefObject<HTMLTextAreaElement | null> }) {
+    const { t } = useTranslation();
+    const { store, controller } = useWidget();
+    const draft = useWidgetState(s => s.draft);
+    const composing = useRef(false);
+    const [, setTick] = useState(0);
+
+    // Grows with the text up to 110 px; only then it scrolls.
+    useLayoutEffect(() => {
+        const field = inputRef.current;
+        if (field) {
+            field.style.height = '40px';
+            field.style.height = `${Math.min(field.scrollHeight, 110)}px`;
+            field.style.overflowY = field.scrollHeight > 110 ? 'auto' : 'hidden';
+        }
+    }, [draft, inputRef]);
+
+    const submit = () => {
+        if (!busy && draft.trim()) {
+            controller.send(draft);
+            setTick(tick => tick + 1);
+        }
+    };
+
+    const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+        // Enter during an IME composition confirms the candidate, it does not send.
+        if (event.key === 'Enter' && !event.shiftKey && !composing.current && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            submit();
+        }
+    };
+
+    const left = MAX_MESSAGE_CHARS - draft.length;
+
+    return (
+        <div className="border-t border-line px-3.5 pt-3 pb-1.5">
+            <div className="flex items-end gap-2">
+                <textarea
+                    ref={inputRef}
+                    value={draft}
+                    rows={1}
+                    maxLength={MAX_MESSAGE_CHARS}
+                    aria-label={t('composer.label')}
+                    placeholder={t('composer.placeholder')}
+                    onChange={event => store.getState().setDraft(event.target.value)}
+                    onKeyDown={onKeyDown}
+                    onCompositionStart={() => (composing.current = true)}
+                    onCompositionEnd={() => (composing.current = false)}
+                    className="h-10 max-h-[110px] min-w-0 flex-1 resize-none rounded-xl border border-line-2 bg-surface px-3 py-[9px] text-[14px] leading-[1.4] text-ink placeholder:text-ink-2 focus:border-pp focus:ring-3 focus:ring-pp-tint focus:outline-none"
+                />
+                <button
+                    type="button"
+                    aria-label={t('composer.send')}
+                    disabled={busy || !draft.trim()}
+                    onClick={submit}
+                    className="grid size-10 flex-none cursor-pointer place-items-center rounded-[10px] border-0 bg-pp text-on-pp shadow-[0_1px_2px_rgba(120,60,180,0.25)] hover:bg-pp-deep focus-visible:ring-3 focus-visible:ring-pp-tint2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    <Send aria-hidden="true" size={18} />
+                </button>
+            </div>
+            {draft.length >= COUNTER_FROM && (
+                <p className="mt-1 text-right text-[12px] text-ink-2" aria-live="polite">
+                    {t('composer.remaining', { count: left })}
+                </p>
+            )}
+        </div>
+    );
+}

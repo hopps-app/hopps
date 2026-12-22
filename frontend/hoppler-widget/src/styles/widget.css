@@ -1,19 +1,186 @@
 @import 'tailwindcss';
 
-/* hopps tokens, copied from the SPA's palette so the widget looks like the app wherever it is embedded. */
-@theme {
-    --color-primary: #9955cc;
-    --color-primary-foreground: #ffffff;
-    --color-foreground: #000000;
-    --color-muted-foreground: #636363;
-    --color-border-soft: #e7e1ee;
-    --color-purple-50: #f5eefa;
-    --shadow-card: 0 1px 2px rgba(60, 20, 90, 0.04), 0 4px 12px rgba(60, 20, 90, 0.06);
-    --font-sans: 'Reddit Sans', ui-sans-serif, system-ui, sans-serif;
+/* Design tokens of the Hoppler design handoff (specs/hoppler/design/tokens.css). Always the --hpl-* names inside the
+   widget: custom properties inherit into the shadow root, and the host pages use names like --accent for other things. */
+:host {
+  --hpl-font: "Hanken Grotesk", "Reddit Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --hpl-surface: #FFFFFF;   --hpl-surface-2: #F8F8FA;  --hpl-surface-3: #F1F1F4;
+  --hpl-ink: #1B1B1F;       --hpl-ink-2: #6B6B76;      --hpl-ink-3: #9A9AA3; /* decorative only, not for text */
+  --hpl-line: #E9E9EE;      --hpl-line-2: #E0E0E6;
+  --hpl-pp: #9955CC;        --hpl-pp-deep: #7E3FB4;    --hpl-pp-ink: #7E3FB4;
+  --hpl-pp-tint: #F3EAFB;   --hpl-pp-tint2: #ECE0F6;   --hpl-on-pp: #FFFFFF;
+  --hpl-pos: #2E9E6B;       --hpl-pos-bg: #E7F4EC;     --hpl-pos-ink: #1F7A50;
+  --hpl-neg-bg: #FBEAEF;    --hpl-neg-ink: #B12C4C;
+  --hpl-warn-bg: #FBF1DD;   --hpl-warn-ink: #8A5C0C; /* prototype #B47C18 is only 3.2:1 on warn-bg; this is 5.2:1 */
+
+  --hpl-shadow: 0 1px 2px rgba(20,20,40,.06), 0 10px 30px rgba(20,20,40,.14);
+  --hpl-shadow-lg: 0 2px 6px rgba(20,20,40,.06), 0 24px 60px rgba(20,20,40,.20);
+
+  /* Hoppler illustration */
+  --bun: #edecf1; --bun-line: #d3c6e3; --bun-belly: #fbf6ff; --bun-pink: #e2adc3;
+  --bun-inner: #8f5fc4; --bun-cheek: #f5d9e5; --bun-eye: #312657; --bun-shine: #ffffff;
+}
+
+:host([theme="dark"]) {
+  --hpl-surface: #1B1A22;   --hpl-surface-2: #211F29;  --hpl-surface-3: #272530;
+  --hpl-ink: #F3F2F7;       --hpl-ink-2: #A8A6B2;      --hpl-ink-3: #6F6D7A;
+  --hpl-line: #2B2A33;      --hpl-line-2: #34323D;
+  --hpl-pp: #B582E0;        --hpl-pp-deep: #C49BE8;    --hpl-pp-ink: #C49BE8;
+  --hpl-pp-tint: rgba(153,85,204,.16); --hpl-pp-tint2: rgba(153,85,204,.26); --hpl-on-pp: #16121F;
+  --hpl-pos: #4FBF8B;       --hpl-pos-bg: rgba(79,191,139,.15);  --hpl-pos-ink: #69CFA0;
+  --hpl-neg-bg: rgba(232,117,143,.15); --hpl-neg-ink: #F08BA2;
+  --hpl-warn-bg: rgba(217,169,67,.15); --hpl-warn-ink: #D9A943;
+
+  --hpl-shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.45);
+  --hpl-shadow-lg: 0 2px 6px rgba(0,0,0,.4), 0 24px 60px rgba(0,0,0,.6);
+
+  --bun-line: #a58bc7; --bun-inner: #9a68cf; --bun-eye: #1c1827;
+}
+
+/* The layers a host can move: --hpl-z for the launcher and the desktop panel, --hpl-z-full for the full screen panel. */
+/* Tailwind declares the starting values of its --tw-* variables with @property, which a shadow root ignores. Without
+   them borders have no style and shadows, rings and translations do not work. */
+:host {
+    --tw-border-style: solid;
+    --tw-shadow: 0 0 #0000;
+    --tw-shadow-alpha: 100%;
+    --tw-inset-shadow: 0 0 #0000;
+    --tw-inset-shadow-alpha: 100%;
+    --tw-ring-shadow: 0 0 #0000;
+    --tw-inset-ring-shadow: 0 0 #0000;
+    --tw-ring-offset-width: 0;
+    --tw-ring-offset-color: #fff;
+    --tw-ring-offset-shadow: 0 0 #0000;
+    --tw-translate-x: 0;
+    --tw-translate-y: 0;
+    --tw-translate-z: 0;
+    --tw-drop-shadow-alpha: 100%;
+}
+
+:host {
+    --hpl-z: 30;
+    --hpl-z-full: 60;
+}
+
+/* Tailwind names for the tokens above. */
+@theme inline {
+    --color-surface: var(--hpl-surface);
+    --color-surface-2: var(--hpl-surface-2);
+    --color-surface-3: var(--hpl-surface-3);
+    --color-ink: var(--hpl-ink);
+    --color-ink-2: var(--hpl-ink-2);
+    --color-ink-3: var(--hpl-ink-3);
+    --color-line: var(--hpl-line);
+    --color-line-2: var(--hpl-line-2);
+    --color-pp: var(--hpl-pp);
+    --color-pp-deep: var(--hpl-pp-deep);
+    --color-pp-ink: var(--hpl-pp-ink);
+    --color-pp-tint: var(--hpl-pp-tint);
+    --color-pp-tint2: var(--hpl-pp-tint2);
+    --color-on-pp: var(--hpl-on-pp);
+    --color-pos: var(--hpl-pos);
+    --color-pos-bg: var(--hpl-pos-bg);
+    --color-pos-ink: var(--hpl-pos-ink);
+    --color-neg-bg: var(--hpl-neg-bg);
+    --color-neg-ink: var(--hpl-neg-ink);
+    --color-warn-bg: var(--hpl-warn-bg);
+    --color-warn-ink: var(--hpl-warn-ink);
+    --shadow-widget: var(--hpl-shadow);
+    --shadow-widget-lg: var(--hpl-shadow-lg);
+    --font-sans: var(--hpl-font);
 }
 
 :host {
     all: initial;
-    font-family: var(--font-sans);
-    color: var(--color-foreground);
+    font-family: var(--hpl-font);
+    color: var(--hpl-ink);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+@keyframes hpl-pop {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes hpl-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes hpl-peek {
+    0% {
+        transform: translateY(0);
+    }
+    40% {
+        transform: translateY(-4px) rotate(-4deg);
+    }
+    100% {
+        transform: none;
+    }
+}
+
+.hpl-pop {
+    animation: hpl-pop 0.22s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+    transform-origin: 100% 100%;
+}
+
+.hpl-in {
+    animation: hpl-in 0.3s ease both;
+}
+
+.hpl-launcher:hover .hpl-logo {
+    animation: hpl-peek 0.6s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+
+/* Answers are Markdown: paragraphs, bold, lists and links, nothing else. */
+.hpl-md p {
+    margin: 0 0 0.45em;
+}
+.hpl-md p:last-child {
+    margin: 0;
+}
+.hpl-md ul,
+.hpl-md ol {
+    margin: 0.2em 0 0.45em;
+    padding-left: 1.2em;
+}
+.hpl-md ul {
+    list-style: disc;
+}
+.hpl-md ol {
+    list-style: decimal;
+}
+.hpl-md li {
+    margin: 0.12em 0;
+}
+.hpl-md strong {
+    font-weight: 700;
+}
+.hpl-md a {
+    color: var(--hpl-pp-ink);
+    text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
 }

@@ -1,11 +1,127 @@
 {
-    "launcher.label": "Open Hoppler",
-    "panel.title": "Hoppler",
-    "panel.subtitle": "AI assistant of hopps",
-    "panel.close": "Close",
-    "panel.placeholder": "Answers to questions about hopps will appear here soon.",
-    "messages.label": "Messages",
-    "mode.FEATURE": "Feature request",
-    "mode.BUG": "Report a bug",
-    "mode.COMPLAINT": "Complaint"
+    "launcher": {
+        "open": "Open Hoppler",
+        "close": "Close Hoppler"
+    },
+    "teaser": {
+        "text": "Questions about hopps? Hoppler can help!",
+        "dismiss": "Dismiss hint"
+    },
+    "panel": {
+        "label": "Hoppler, help with hopps",
+        "title": "Hoppler",
+        "subtitle": "AI help for hopps",
+        "reset": "New conversation",
+        "disclaimer": "Hoppler is an AI and can make mistakes. No tax or legal advice.",
+        "privacy": "Privacy"
+    },
+    "welcome": {
+        "named": "Hi {{name}}, I’m **Hoppler**! Ask me anything about hopps.",
+        "anonymous": "Hi, I’m **Hoppler**! Ask me anything about hopps.",
+        "reportHeading": "Or let the team know"
+    },
+    "starter": {
+        "gettingStarted": "How do I get started with hopps?",
+        "bommel": "What is a Bommel?",
+        "categories": "What are categories?",
+        "uploadReceipt": "How do I upload a receipt?",
+        "bankImport": "How do I get my bank transactions into hopps?",
+        "matching": "How do I link receipts to bank transactions?",
+        "reports": "Which reports are available?",
+        "roadmap": "What is coming next in hopps?"
+    },
+    "composer": {
+        "label": "Message to Hoppler",
+        "placeholder": "Ask Hoppler …",
+        "send": "Send",
+        "remaining": "{{count}} characters left"
+    },
+    "message": {
+        "thinking": "Hoppler is thinking …",
+        "from": {
+            "hoppler": "Hoppler",
+            "person": "Your message"
+        },
+        "explain": "Explain in more detail",
+        "error": "The answer did not arrive.",
+        "retry": "Try again",
+        "rateLimited": "Too many messages right now. Please try again in a few minutes.",
+        "conversationLimit": "This conversation is full. Start a new one to continue.",
+        "sessionExpired": "Your session has expired. Please log in again."
+    },
+    "fallback": {
+        "text": "Answers are not available right now. You can still send a report to the team."
+    },
+    "report": {
+        "type": {
+            "FEATURE": "Feature request",
+            "BUG": "Bug",
+            "COMPLAINT": "Complaint",
+            "QUESTION": "Question"
+        },
+        "start": {
+            "FEATURE": "Feature request",
+            "BUG": "Report a bug",
+            "COMPLAINT": "Complaint"
+        },
+        "opening": {
+            "FEATURE": "I have a feature request.",
+            "BUG": "I want to report a bug.",
+            "COMPLAINT": "I have a complaint."
+        },
+        "mode": {
+            "active": "Report: {{type}}",
+            "cancel": "Cancel report"
+        },
+        "forward": "Forward to the hopps team",
+        "draft": {
+            "heading": "Draft report",
+            "hint": "Not sent yet. Check the details and change them if needed.",
+            "send": "Send to the team",
+            "edit": "Edit",
+            "discard": "Discard"
+        },
+        "sent": "Forwarded to the hopps team",
+        "sentWithReply": "Forwarded to the hopps team, who will reply by email",
+        "sentError": "The report was not sent.",
+        "screenshots_one": "{{count}} screenshot",
+        "screenshots_other": "{{count}} screenshots"
+    },
+    "form": {
+        "type": "Type of report",
+        "topic": "Topic",
+        "title": "Title",
+        "description": "Description"
+    },
+    "screenshot": {
+        "add": "Attach screenshot",
+        "attached": "Screenshot attached",
+        "remove": "Remove",
+        "alt": "Attached screenshot",
+        "hint": "Please only send it if no names, IBANs or amounts are visible.",
+        "tooLarge": "Too large (max. 5 MB)",
+        "wrongType": "PNG, JPEG or WebP only",
+        "tooMany": "Up to 3 screenshots per report"
+    },
+    "contact": {
+        "heading": "In case the team has questions (optional)",
+        "name": "Name",
+        "organization": "Association",
+        "email": "Email",
+        "save": "Save",
+        "skip": "Skip",
+        "emailNeeded": "Without an email address the team cannot reply."
+    },
+    "topic": {
+        "RECEIPTS": "Receipts",
+        "TRANSACTIONS": "Transactions",
+        "BANK_ACCOUNTS": "Accounts and import",
+        "CATEGORIES": "Categories",
+        "BOMMEL": "Bommel and structure",
+        "MEMBERS": "Members and roles",
+        "LOGIN": "Login and access",
+        "REPORTS": "Reports and export",
+        "SETUP": "Setup",
+        "OTHER": "Other"
+    }
 }

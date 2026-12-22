@@ -1,5 +1,6 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, waitFor } from '@testing-library/react';
+import { createMockTransport, type MockScenario } from '../../transport/MockTransport';
 import { HopplerWidgetElement, defineHopplerWidget } from '../HopplerWidgetElement';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -18,6 +19,8 @@ describe('<hoppler-widget>', () => {
     beforeAll(() => defineHopplerWidget());
     afterEach(() => {
         document.body.replaceChildren();
+        sessionStorage.clear();
+        localStorage.clear();
     });
 
     it('renders a launcher in its shadow root, with the styles next to it', async () => {
@@ -70,11 +73,119 @@ describe('<hoppler-widget>', () => {
         await act(async () => element.open({ type: 'BUG' }));
 
         await waitFor(() => expect(dialog(element)).not.toBeNull());
-        expect(element.shadowRoot!.textContent).toContain('Fehler melden');
         expect(launcher(element)).toBeNull();
 
         await act(async () => element.close());
         await waitFor(() => expect(dialog(element)).toBeNull());
+    });
+
+    describe('chat', () => {
+        const textbox = (element: HopplerWidgetElement) => element.shadowRoot!.querySelector<HTMLTextAreaElement>('textarea')!;
+        const text = (element: HopplerWidgetElement) => element.shadowRoot!.textContent ?? '';
+
+        async function openWith(scenario: MockScenario, attributes: Record<string, string> = {}) {
+            const element = mount(attributes);
+            element.useTransport(createMockTransport({ scenario: () => scenario, chunkDelay: 0 }));
+            await act(async () => element.open());
+            return element;
+        }
+
+        async function type(element: HopplerWidgetElement, value: string) {
+            await act(async () => {
+                const field = textbox(element);
+                Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, value);
+                field.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+        }
+
+        it('greets by name and offers three starter questions', async () => {
+            const element = await openWith('faq', { lang: 'de' });
+
+            await waitFor(() => expect(text(element)).toContain('Hi Markus'));
+            expect(element.shadowRoot!.querySelectorAll('[data-hoppler-welcome] button')).toHaveLength(3);
+        });
+
+        it('streams an answer into the list and empties the text field', async () => {
+            const element = await openWith('faq');
+            await type(element, 'Was ist ein Bommel?');
+
+            await act(async () => element.shadowRoot!.querySelector<HTMLButtonElement>('button[aria-label="Senden"]')!.click());
+
+            await waitFor(() => expect(text(element)).toContain('Teil der Vereinsstruktur'));
+            expect(textbox(element).value).toBe('');
+        });
+
+        it('sends with Enter, but not with Shift+Enter', async () => {
+            const element = await openWith('unknown');
+            await type(element, 'Wetter?');
+
+            await act(async () => textbox(element).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true })));
+            expect(text(element)).not.toContain('Eigene Nachricht');
+
+            await act(async () => textbox(element).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+            await waitFor(() => expect(text(element)).toContain('Das hopps-Team kann weiterhelfen'));
+        });
+
+        it('keeps the partial text of a lost answer and retries without a second question bubble', async () => {
+            let scenario: MockScenario = 'lost';
+            const element = mount();
+            element.useTransport(createMockTransport({ scenario: () => scenario, chunkDelay: 0 }));
+            await act(async () => element.open());
+            await type(element, 'Frage');
+            await act(async () => textbox(element).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+
+            await waitFor(() => expect(text(element)).toContain('Die Antwort ist nicht angekommen.'));
+            scenario = 'explain';
+            await act(async () => Array.from(element.shadowRoot!.querySelectorAll('button')).find(b => b.textContent === 'Erneut versuchen')!.click());
+
+            await waitFor(() => expect(text(element)).toContain('Mehr dazu steht auf'));
+            expect(text(element)).not.toContain('Die Antwort ist nicht angekommen.');
+            expect(element.shadowRoot!.querySelectorAll('[data-hoppler-user]')).toHaveLength(1);
+        });
+
+        it.each([
+            ['503', 'Antworten sind gerade nicht möglich'],
+            ['429', 'zu viele Nachrichten'],
+            ['401', 'Sitzung ist abgelaufen'],
+        ] as const)('shows the %s notice', async (scenario, expected) => {
+            const element = await openWith(scenario);
+            await type(element, 'Frage');
+            await act(async () => textbox(element).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+
+            await waitFor(() => expect(text(element)).toContain(expected));
+        });
+
+        it('follows the language and the theme attribute', async () => {
+            const element = await openWith('faq', { lang: 'en' });
+            await waitFor(() => expect(text(element)).toContain('Hi Markus, I’m Hoppler'));
+
+            await act(async () => element.setAttribute('lang', 'de'));
+            await waitFor(() => expect(text(element)).toContain('ich bin Hoppler'));
+            await act(async () => element.setAttribute('theme', 'dark'));
+            expect(element.getAttribute('theme')).toBe('dark');
+        });
+
+        it('starts a new conversation with the plus button', async () => {
+            const element = await openWith('unknown');
+            await type(element, 'Wetter?');
+            await act(async () => textbox(element).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+            await waitFor(() => expect(text(element)).toContain('Eigene Nachricht'));
+
+            await act(async () => element.shadowRoot!.querySelector<HTMLButtonElement>('button[aria-label="Neues Gespräch"]')!.click());
+
+            await waitFor(() => expect(text(element)).not.toContain('Eigene Nachricht'));
+        });
+
+        it('makes no network request with the mock transport', async () => {
+            const fetchSpy = vi.spyOn(globalThis, 'fetch');
+            const element = await openWith('faq');
+            await type(element, 'Frage');
+            await act(async () => textbox(element).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+            await waitFor(() => expect(text(element)).toContain('Teil der Vereinsstruktur'));
+
+            expect(fetchSpy).not.toHaveBeenCalled();
+            fetchSpy.mockRestore();
+        });
     });
 
     it('does not show a launcher in the DOM of the host page', async () => {
