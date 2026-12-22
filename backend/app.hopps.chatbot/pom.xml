@@ -22,6 +22,8 @@
         <sonar.coverage.jacoco.xmlReportPaths>
             ${project.build.directory}/jacoco-report/jacoco.xml
         </sonar.coverage.jacoco.xmlReportPaths>
+        <hoppler.eval.excluded>eval</hoppler.eval.excluded>
+        <hoppler.eval.included></hoppler.eval.included>
     </properties>
 
     <dependencyManagement>
@@ -224,6 +226,9 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${surefire-plugin.version}</version>
                 <configuration>
+                    <!-- Tests tagged "eval" call the real language model and only run with -Peval -->
+                    <excludedGroups>${hoppler.eval.excluded}</excludedGroups>
+                    <groups>${hoppler.eval.included}</groups>
                     <argLine>@{argLine}</argLine>
                     <systemPropertyVariables>
                         <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
@@ -280,6 +285,13 @@
     </build>
 
     <profiles>
+        <profile>
+            <id>eval</id>
+            <properties>
+                <hoppler.eval.excluded></hoppler.eval.excluded>
+                <hoppler.eval.included>eval</hoppler.eval.included>
+            </properties>
+        </profile>
         <profile>
             <id>native</id>
             <activation>
