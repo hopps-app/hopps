@@ -459,7 +459,7 @@ public class OrganizationResource {
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "The current user may not manage roles, or not owners when an owner is involved")
     @APIResponse(responseCode = "404", description = "No member with that id in the current user's organization")
-    @APIResponse(responseCode = "409", description = "The member is the current user, or the last owner of an organization without an association, who stays an owner (code LAST_OWNER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+    @APIResponse(responseCode = "409", description = "The member is the current user, or the last owner of an organization without an association, who stays an owner (code LAST_OWNER), or the role comes from a group at the identity provider (code ROLE_FROM_IDENTITY_PROVIDER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public OrganizationMemberResponse changeMemberRole(@Context SecurityContext securityContext,
             @PathParam("memberId") @Parameter(description = "Id of the member whose role changes") long memberId,
             @Parameter(description = "The new role") MemberRoleInput input) {
@@ -522,7 +522,7 @@ public class OrganizationResource {
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = "The current user may not manage members, or not owners when the member is one")
     @APIResponse(responseCode = "404", description = "No member with that id in the current user's organization")
-    @APIResponse(responseCode = "409", description = "The member to remove is the current user, or the last owner of an organization without an association (code LAST_OWNER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+    @APIResponse(responseCode = "409", description = "The member to remove is the current user, or the last owner of an organization without an association (code LAST_OWNER), or the role comes from a group at the identity provider (code ROLE_FROM_IDENTITY_PROVIDER)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
     public Response removeMemberFromMyOrganization(@Context SecurityContext securityContext,
             @PathParam("memberId") @Parameter(description = "Id of the member to remove") long memberId) {
         Member currentUser = securityUtils.getCurrentUser(securityContext);

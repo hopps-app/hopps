@@ -3,8 +3,8 @@ import { Navigate, useLocation } from 'react-router-dom';
 
 import { useStore } from '@/store/store.ts';
 
-/** Pages a person without organization can use: the association overviews and the app settings (theme, language). */
-const WITHOUT_ORGANIZATION = /^\/(verband\/[^/]+|settings)\/?$/;
+/** Pages a person without organization can use: the association overviews with their presets, and the app settings. */
+const WITHOUT_ORGANIZATION = /^\/(verband\/[^/]+(\/vorgaben)?|settings)\/?$/;
 
 /**
  * A manager of an association who belongs to no organization (see App.tsx) works only in the association overviews.

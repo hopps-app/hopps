@@ -6,6 +6,7 @@ import app.hopps.verband.api.dto.AdminVerbandRow;
 import app.hopps.verband.api.dto.AdminVerbandUpdateInput;
 import app.hopps.verband.api.dto.NewManagerInput;
 import app.hopps.verband.api.dto.VerbandManagerResponse;
+import app.hopps.verband.api.dto.VerbandSupportAccessTicket;
 import app.hopps.verband.service.AlreadyInVerbandException;
 import app.hopps.verband.service.AlreadyManagerException;
 import app.hopps.verband.service.OwnerNotActiveException;
@@ -24,6 +25,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
@@ -51,6 +53,9 @@ public class AdminVerbandResource {
 
     @Inject
     VerbandAdminService verbandAdminService;
+
+    @Inject
+    JsonWebToken jwt;
 
     @GET
     @Operation(operationId = "listAdminVerbaende", summary = "List associations", description = "Returns every association, sorted by name, with the slug of the association above it and how many organizations and managers it has itself.")
@@ -82,6 +87,19 @@ public class AdminVerbandResource {
     @APIResponse(responseCode = "404", description = NO_ASSOCIATION)
     public AdminVerbandDetail detail(@PathParam("slug") @Parameter(description = SLUG_DESCRIPTION) String slug) {
         return verbandAdminService.detail(slug);
+    }
+
+    @POST
+    @Path("/{slug}/support-access")
+    @Operation(operationId = "openVerbandAsSupport", summary = "Open an association for support access", description = "Records that the calling administrator opens the association, and returns its slug for the member app to open at /verband/{slug}. Administrators (realm role admin) may manage every association like its managers under their own login, without being appointed: see its overview, create organizations and sub-associations, appoint and remove managers, and maintain its category presets. This call is the recorded way in. It also makes sure hopps knows the administrator as a person, without any membership or appointment, as opening an organization does.")
+    @APIResponse(responseCode = "200", description = "Opening recorded", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = VerbandSupportAccessTicket.class)))
+    @APIResponse(responseCode = "401", description = NOT_LOGGED_IN)
+    @APIResponse(responseCode = "403", description = NOT_ADMIN)
+    @APIResponse(responseCode = "404", description = NO_ASSOCIATION)
+    @APIResponse(responseCode = "409", description = "The administrator cannot become a hopps person: the account has no e-mail address (code SUPPORT_ACCOUNT_WITHOUT_EMAIL), or the address belongs to a person under another login (code SUPPORT_ACCOUNT_EMAIL_IN_USE)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+    public VerbandSupportAccessTicket openForSupport(
+            @PathParam("slug") @Parameter(description = SLUG_DESCRIPTION) String slug) {
+        return verbandAdminService.openForSupport(slug, jwt);
     }
 
     @PUT

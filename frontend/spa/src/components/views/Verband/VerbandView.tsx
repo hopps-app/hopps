@@ -10,6 +10,7 @@ import { ManagersDialog } from './ManagersDialog';
 
 import { LoadingState } from '@/components/common/LoadingState';
 import { SectionCard } from '@/components/common/SectionCard';
+import { SupportAccessNotice } from '@/components/SupportAccessBanner';
 import { BaseButton } from '@/components/ui/shadecn/BaseButton';
 import { useVerband } from '@/hooks/queries/useVerband';
 import { usePageTitle } from '@/hooks/use-page-title';
@@ -88,6 +89,8 @@ export function VerbandView() {
 
     return (
         <div className="flex flex-col gap-5">
+            {/* A platform admin who opened the association from the admin portal, without managing it themselves. */}
+            {verband.supportAccess && <SupportAccessNotice description={t('supportAccess.verbandDescription', { verband: verband.name ?? slug })} />}
             <header className="flex flex-wrap items-end justify-between gap-4">
                 <div className="flex min-w-0 flex-col gap-1">
                     <span className="text-[12px] font-bold uppercase tracking-[0.04em] text-[#6B6B76] dark:text-[#A0A0AC]">{t('verband.title')}</span>

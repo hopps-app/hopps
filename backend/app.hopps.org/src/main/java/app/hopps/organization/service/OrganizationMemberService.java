@@ -197,6 +197,8 @@ public class OrganizationMemberService {
      *             (409 Conflict) if the member is the current user, as nobody changes their own role
      * @throws LastOwnerException
      *             if the member is the last owner, who stays
+     * @throws RoleFromIdentityProviderException
+     *             if the role comes from a group at the identity provider
      */
     @Transactional
     public Member changeRole(Organization organization, long memberId, Role role, Member currentUser) {
@@ -211,6 +213,7 @@ public class OrganizationMemberService {
         if (Objects.equals(member.id, currentUser.id)) {
             throw new ClientErrorException("Members cannot change their own role", Response.Status.CONFLICT);
         }
+        requireRoleNotFromIdentityProvider(member, organization);
         // The role as stored under the lock: one read before would miss someone made an owner meanwhile, and let the
         // board change an owner's role.
         Role currentRole = lockAndReadRole(organization, member)
@@ -231,6 +234,18 @@ public class OrganizationMemberService {
         LOG.info("Changed role of member {} in organization {} to {}", member.getEmail(), organization.getSlug(),
                 role);
         return member;
+    }
+
+    /**
+     * Refuses to change or end a membership whose role comes from a group at the identity provider.
+     *
+     * @throws RoleFromIdentityProviderException
+     *             if it does
+     */
+    private static void requireRoleNotFromIdentityProvider(Member member, Organization organization) {
+        if (member.membershipIn(organization).map(MemberOrganization::isRoleFromIdentityProvider).orElse(false)) {
+            throw new RoleFromIdentityProviderException();
+        }
     }
 
     /**
@@ -445,6 +460,8 @@ public class OrganizationMemberService {
      *             (409 Conflict) if the member is the current user, as nobody removes themselves
      * @throws LastOwnerException
      *             if the member is the last owner, who stays
+     * @throws RoleFromIdentityProviderException
+     *             if the role comes from a group at the identity provider
      */
     @Transactional
     public void removeMember(Organization organization, long memberId, Member currentUser) {
@@ -457,6 +474,7 @@ public class OrganizationMemberService {
         if (Objects.equals(member.id, currentUser.id)) {
             throw new ClientErrorException("Members cannot remove themselves", Response.Status.CONFLICT);
         }
+        requireRoleNotFromIdentityProvider(member, organization);
         Role currentRole = lockAndReadRole(organization, member)
                 .orElseThrow(() -> new NotFoundException(
                         "No member " + memberId + " in organization " + organization.getSlug()));
@@ -483,6 +501,8 @@ public class OrganizationMemberService {
      *             if the member has no membership in an organization with that slug, or it does not exist
      * @throws LastOwnerException
      *             if the member is the organization's last owner, who stays
+     * @throws RoleFromIdentityProviderException
+     *             if the role comes from a group at the identity provider
      */
     @Transactional
     public void leaveOrganization(Member currentUser, String slug) {
@@ -491,6 +511,7 @@ public class OrganizationMemberService {
                 .filter(accessible -> accessible.getSlug().equals(slug))
                 .findFirst()
                 .orElseThrow(() -> new NotFoundException("No membership in organization " + slug));
+        requireRoleNotFromIdentityProvider(currentUser, organization);
         Role role = lockAndReadRole(organization, currentUser)
                 .orElseThrow(() -> new NotFoundException("No membership in organization " + slug));
         if (role.isOwnerRole()) {

@@ -1413,6 +1413,64 @@ export class Client {
     }
 
     /**
+     * Open an association for support access
+     * @param slug Unique short name of the association
+     * @return Opening recorded
+     */
+    openVerbandAsSupport(slug: string): Promise<VerbandSupportAccessTicket> {
+        let url_ = this.baseUrl + "/admin/verbaende/{slug}/support-access";
+        if (slug === undefined || slug === null)
+            throw new globalThis.Error("The parameter 'slug' must be defined.");
+        url_ = url_.replace("{slug}", encodeURIComponent("" + slug));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "POST",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processOpenVerbandAsSupport(_response);
+        });
+    }
+
+    protected processOpenVerbandAsSupport(response: Response): Promise<VerbandSupportAccessTicket> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = VerbandSupportAccessTicket.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("User is not an admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("No association with that slug", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The administrator cannot become a hopps person: the account has no e-mail address (code SUPPORT_ACCOUNT_WITHOUT_EMAIL), or the address belongs to a person under another login (code SUPPORT_ACCOUNT_EMAIL_IN_USE)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<VerbandSupportAccessTicket>(null as any);
+    }
+
+    /**
      * List bank CSV schemas
      * @param includeArchived (optional) Include archived schemas
      * @return List of schemas
@@ -6121,7 +6179,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The user is the last owner of an organization without an association (code LAST_OWNER)", status, _responseText, _headers);
+            return throwException("The user is the last owner of an organization without an association (code LAST_OWNER), or their role there comes from a group at the identity provider (code ROLE_FROM_IDENTITY_PROVIDER)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6710,7 +6768,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The member to remove is the current user, or the last owner of an organization without an association (code LAST_OWNER)", status, _responseText, _headers);
+            return throwException("The member to remove is the current user, or the last owner of an organization without an association (code LAST_OWNER), or the role comes from a group at the identity provider (code ROLE_FROM_IDENTITY_PROVIDER)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6776,7 +6834,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The member is the current user, or the last owner of an organization without an association, who stays an owner (code LAST_OWNER)", status, _responseText, _headers);
+            return throwException("The member is the current user, or the last owner of an organization without an association, who stays an owner (code LAST_OWNER), or the role comes from a group at the identity provider (code ROLE_FROM_IDENTITY_PROVIDER)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -14792,7 +14850,7 @@ export class InstanceInfo implements IInstanceInfo {
     setupRequired?: boolean;
     /** Name of the organization of a single-tenant installation, once set up */
     organizationName?: string | undefined;
-    /** True while the pending setup of a single-tenant installation is reserved for the owner account configured by the operator (HOPPS_SETUP_OWNER_EMAIL); the anonymous sign-up is closed then */
+    /** True while the pending setup of a single-tenant installation needs an existing account: it is reserved for the owner account configured by the operator (HOPPS_SETUP_OWNER_EMAIL), or the accounts are managed at Authentik (HOPPS_AUTHENTIK_PROVISIONING=external). The anonymous sign-up is closed then */
     setupRestricted?: boolean;
     /** Whether the caller may do the pending setup now; a logged-in caller only if their email is the configured owner's when the setup is restricted */
     setupAllowed?: boolean;
@@ -14859,7 +14917,7 @@ export interface IInstanceInfo {
     setupRequired?: boolean;
     /** Name of the organization of a single-tenant installation, once set up */
     organizationName?: string | undefined;
-    /** True while the pending setup of a single-tenant installation is reserved for the owner account configured by the operator (HOPPS_SETUP_OWNER_EMAIL); the anonymous sign-up is closed then */
+    /** True while the pending setup of a single-tenant installation needs an existing account: it is reserved for the owner account configured by the operator (HOPPS_SETUP_OWNER_EMAIL), or the accounts are managed at Authentik (HOPPS_AUTHENTIK_PROVISIONING=external). The anonymous sign-up is closed then */
     setupRestricted?: boolean;
     /** Whether the caller may do the pending setup now; a logged-in caller only if their email is the configured owner's when the setup is restricted */
     setupAllowed?: boolean;
@@ -16443,6 +16501,8 @@ export class OrganizationMemberResponse implements IOrganizationMemberResponse {
     status?: MemberStatus;
     /** The member's role in the organization */
     role?: Role;
+    /** Whether the role comes from a group at the identity provider (Authentik role groups). Such a role follows the person's groups there and can be neither changed nor removed in hopps. */
+    roleFromIdentityProvider?: boolean;
     /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after inviting a new account whose invitation email could not be sent, and only on an installation with a single organization (tenancy mode single). */
     setupLink?: string;
 
@@ -16471,6 +16531,7 @@ export class OrganizationMemberResponse implements IOrganizationMemberResponse {
             this.phoneNumber = _data["phoneNumber"];
             this.status = _data["status"];
             this.role = _data["role"];
+            this.roleFromIdentityProvider = _data["roleFromIdentityProvider"];
             this.setupLink = _data["setupLink"];
         }
     }
@@ -16496,6 +16557,7 @@ export class OrganizationMemberResponse implements IOrganizationMemberResponse {
         data["phoneNumber"] = this.phoneNumber;
         data["status"] = this.status;
         data["role"] = this.role;
+        data["roleFromIdentityProvider"] = this.roleFromIdentityProvider;
         data["setupLink"] = this.setupLink;
         return data;
     }
@@ -16526,6 +16588,8 @@ export interface IOrganizationMemberResponse {
     status?: MemberStatus;
     /** The member's role in the organization */
     role?: Role;
+    /** Whether the role comes from a group at the identity provider (Authentik role groups). Such a role follows the person's groups there and can be neither changed nor removed in hopps. */
+    roleFromIdentityProvider?: boolean;
     /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after inviting a new account whose invitation email could not be sent, and only on an installation with a single organization (tenancy mode single). */
     setupLink?: string;
 
@@ -19530,8 +19594,10 @@ export class VerbandOverviewResponse implements IVerbandOverviewResponse {
     unterverbaende?: VerbandRef[];
     /** The organizations that belong to it directly, sorted by name; those of sub-associations are listed there */
     vereine?: VerbandVereinResponse[];
-    /** Whether the current user may manage the association: create organizations and sub-associations, appoint and remove managers. Always true for now, as only managers see an association. */
+    /** Whether the current user may manage the association: create organizations and sub-associations, appoint and remove managers. Always true for now, as only managers and platform admins see an association. */
     canManage?: boolean;
+    /** Whether the current user sees the association through support access: as a platform admin (realm role admin) who does not manage it themselves. The member app shows this as a banner. */
+    supportAccess?: boolean;
 
     [key: string]: any;
 
@@ -19564,6 +19630,7 @@ export class VerbandOverviewResponse implements IVerbandOverviewResponse {
                     this.vereine!.push(VerbandVereinResponse.fromJS(item));
             }
             this.canManage = _data["canManage"];
+            this.supportAccess = _data["supportAccess"];
         }
     }
 
@@ -19594,6 +19661,7 @@ export class VerbandOverviewResponse implements IVerbandOverviewResponse {
                 data["vereine"].push(item ? item.toJSON() : undefined as any);
         }
         data["canManage"] = this.canManage;
+        data["supportAccess"] = this.supportAccess;
         return data;
     }
 
@@ -19617,8 +19685,10 @@ export interface IVerbandOverviewResponse {
     unterverbaende?: VerbandRef[];
     /** The organizations that belong to it directly, sorted by name; those of sub-associations are listed there */
     vereine?: VerbandVereinResponse[];
-    /** Whether the current user may manage the association: create organizations and sub-associations, appoint and remove managers. Always true for now, as only managers see an association. */
+    /** Whether the current user may manage the association: create organizations and sub-associations, appoint and remove managers. Always true for now, as only managers and platform admins see an association. */
     canManage?: boolean;
+    /** Whether the current user sees the association through support access: as a platform admin (realm role admin) who does not manage it themselves. The member app shows this as a banner. */
+    supportAccess?: boolean;
 
     [key: string]: any;
 }
@@ -19681,6 +19751,71 @@ export class VerbandRef implements IVerbandRef {
 /** An association, named by its slug and name */
 export interface IVerbandRef {
     /** Unique short name of the association */
+    slug?: string;
+    /** Name of the association */
+    name?: string;
+
+    [key: string]: any;
+}
+
+/** An association opened for support access, to be opened in the member app */
+export class VerbandSupportAccessTicket implements IVerbandSupportAccessTicket {
+    /** Slug of the association; the member app opens it at /verband/{slug} */
+    slug?: string;
+    /** Name of the association */
+    name?: string;
+
+    [key: string]: any;
+
+    constructor(data?: IVerbandSupportAccessTicket) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.slug = _data["slug"];
+            this.name = _data["name"];
+        }
+    }
+
+    static fromJS(data: any): VerbandSupportAccessTicket {
+        data = typeof data === 'object' ? data : {};
+        let result = new VerbandSupportAccessTicket();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["slug"] = this.slug;
+        data["name"] = this.name;
+        return data;
+    }
+
+    clone(): VerbandSupportAccessTicket {
+        const json = this.toJSON();
+        let result = new VerbandSupportAccessTicket();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An association opened for support access, to be opened in the member app */
+export interface IVerbandSupportAccessTicket {
+    /** Slug of the association; the member app opens it at /verband/{slug} */
     slug?: string;
     /** Name of the association */
     name?: string;

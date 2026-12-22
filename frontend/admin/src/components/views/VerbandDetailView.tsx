@@ -1,9 +1,10 @@
-import { ArrowLeft, Link2, Plus, Unlink, UserMinus, UserPlus } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Link2, Plus, Unlink, UserMinus, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import Button from '@/components/ui/Button';
+import { useOpenVerband } from '@/features/organizations/useOpenOrganization';
 import { fetchVerbaende, fetchVerband, removeManager, verbandError } from '@/features/verbaende/api';
 import AppointManagerDialog from '@/features/verbaende/AppointManagerDialog';
 import AttachOrganizationDialog from '@/features/verbaende/AttachOrganizationDialog';
@@ -43,6 +44,7 @@ export default function VerbandDetailView() {
     const [removeError, setRemoveError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [subError, setSubError] = useState<string | null>(null);
+    const { open: openVerband, openingId: openingSlug, error: openError } = useOpenVerband();
 
     const load = useCallback(() => {
         fetchVerband(slug)
@@ -137,16 +139,33 @@ export default function VerbandDetailView() {
                         )}
                     </p>
                 </div>
-                {SUB_ASSOCIATIONS_ENABLED && (
-                    <div className="flex flex-col items-end gap-1.5">
-                        <Button variant="outline" className="px-4" onClick={openSubAssociation}>
-                            <Plus size={16} />
-                            {t('verbaende.detail.createSub')}
+                <div className="flex flex-col items-end gap-1.5">
+                    <div className="flex items-center gap-2.5 flex-wrap justify-end">
+                        {/* Support access: the member app, in this association, under the administrator's own login. */}
+                        <Button
+                            className="px-4"
+                            disabled={openingSlug !== null}
+                            title={t('verbaende.open.hint')}
+                            onClick={() => void openVerband(verband.slug)}
+                        >
+                            <ExternalLink size={16} />
+                            {openingSlug === null ? t('verbaende.open.action') : t('verbaende.open.opening')}
                         </Button>
-                        {subError && <p className="text-[13px] text-neg-ink">{subError}</p>}
+                        {SUB_ASSOCIATIONS_ENABLED && (
+                            <Button variant="outline" className="px-4" onClick={openSubAssociation}>
+                                <Plus size={16} />
+                                {t('verbaende.detail.createSub')}
+                            </Button>
+                        )}
                     </div>
-                )}
+                    {SUB_ASSOCIATIONS_ENABLED && subError && <p className="text-[13px] text-neg-ink">{subError}</p>}
+                </div>
             </div>
+            {openError && (
+                <p role="alert" className="mt-3 text-[13.5px] text-neg-ink">
+                    {openError}
+                </p>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-6 items-start">
                 <Section

@@ -26,6 +26,22 @@ updates:
       - dependency-name: "typescript"
         versions: [">=6.1.0"]
 
+  # Base images of the backend services (Red Hat OpenJDK). The minor tag (e.g. "1.24") is rebuilt by Red Hat with
+  # every JDK patch and pulled fresh on each image build (backend.yml, "pull: true"); Dependabot moves it to the
+  # next minor tag.
+  - package-ecosystem: "docker"
+    directories:
+      - "/backend/app.hopps.org"
+      - "/backend/app.hopps.org/src/main/docker"
+      - "/backend/app.hopps.az-document-ai/src/main/docker"
+      - "/backend/app.hopps.zugferd/src/main/docker"
+    schedule:
+      interval: "weekly"
+    groups:
+      docker-base-images:
+        patterns:
+          - "*"
+
   # Helm chart dependencies
   - package-ecosystem: "helm"
     directory: "/charts"

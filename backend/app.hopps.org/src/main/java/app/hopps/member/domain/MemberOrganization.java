@@ -77,6 +77,13 @@ public class MemberOrganization extends PanacheEntity {
     @Column(name = "invited_at")
     private Instant invitedAt;
 
+    /**
+     * Whether the role comes from a group at the identity provider (Authentik group mapping). hopps then keeps it in
+     * line with the person's groups on login, and it cannot be changed or removed in hopps.
+     */
+    @Column(name = "role_from_identity_provider", nullable = false)
+    private boolean roleFromIdentityProvider;
+
     protected MemberOrganization() {
         // for JPA
     }
@@ -141,5 +148,13 @@ public class MemberOrganization extends PanacheEntity {
 
     public void setInvitedAt(Instant invitedAt) {
         this.invitedAt = invitedAt;
+    }
+
+    public boolean isRoleFromIdentityProvider() {
+        return roleFromIdentityProvider;
+    }
+
+    public void setRoleFromIdentityProvider(boolean roleFromIdentityProvider) {
+        this.roleFromIdentityProvider = roleFromIdentityProvider;
     }
 }

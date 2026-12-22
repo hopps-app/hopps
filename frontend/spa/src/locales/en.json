@@ -511,7 +511,9 @@
                     "title": "Access through {{name}}",
                     "note": "The managers of the association act as owners of this organization without being members. They cannot be removed here.",
                     "empty": "No managers yet."
-                }
+                },
+                "roleFromIdentityProvider": "This role comes from a group in Authentik and is changed there.",
+                "roleFromIdentityProviderShort": "(Authentik)"
             }
         },
         "noOrganization": {
@@ -642,7 +644,8 @@
     "supportAccess": {
         "title": "Support access as platform admin",
         "description": "This account works in “{{organization}}” with all rights, without being a member there. Changes are marked as hopps support.",
-        "backToPortal": "To the admin portal"
+        "backToPortal": "To the admin portal",
+        "verbandDescription": "This account manages the association “{{verband}}” with all rights, without being one of its managers."
     },
     "menu": {
         "badge": {

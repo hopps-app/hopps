@@ -1,8 +1,11 @@
 package app.hopps.verband.service;
 
+import app.hopps.member.domain.Member;
 import app.hopps.member.domain.MemberOrganization;
 import app.hopps.member.domain.MemberStatus;
 import app.hopps.member.domain.Role;
+import app.hopps.member.domain.SupportAccessAudit;
+import app.hopps.member.service.PlatformAdminMembers;
 import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.OrganizationRepository;
 import app.hopps.verband.api.dto.AdminVerbandDetail;
@@ -14,6 +17,7 @@ import app.hopps.verband.api.dto.AdminVerbandUpdateInput;
 import app.hopps.verband.api.dto.NewManagerInput;
 import app.hopps.verband.api.dto.VerbandManagerResponse;
 import app.hopps.verband.api.dto.VerbandRef;
+import app.hopps.verband.api.dto.VerbandSupportAccessTicket;
 import app.hopps.verband.domain.Verband;
 import app.hopps.verband.repository.VerbandRepository;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -26,9 +30,12 @@ import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import org.eclipse.microprofile.jwt.Claims;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -73,6 +80,9 @@ public class VerbandAdminService {
 
     @Inject
     VerbandPresetService verbandPresetService;
+
+    @Inject
+    PlatformAdminMembers platformAdminMembers;
 
     /** Every association, sorted by name, with how many organizations and managers it has itself. */
     @Transactional
@@ -344,6 +354,26 @@ public class VerbandAdminService {
             throw new BadRequestException("No association " + parentSlug + " to place it below");
         }
         return parent;
+    }
+
+    /**
+     * Records that the platform admin behind the token opens the association, to manage it in the member app through
+     * support access, and makes sure hopps knows them as a person (without any membership or appointment), like opening
+     * an organization does.
+     *
+     * @throws NotFoundException
+     *             if there is no active association with the slug
+     * @throws jakarta.ws.rs.ClientErrorException
+     *             (409) if the admin cannot become a person in hopps, see {@link PlatformAdminMembers#ensure}
+     */
+    @Transactional
+    public VerbandSupportAccessTicket openForSupport(String slug, JsonWebToken jwt) {
+        Verband verband = require(slug);
+        Member admin = platformAdminMembers.ensure(jwt);
+        SupportAccessAudit.of(jwt.getSubject(), jwt.getClaim(Claims.email), verband, Instant.now()).persist();
+        LOG.info("Admin {} (member {}) opens association {} for support access", jwt.getSubject(), admin.id,
+                verband.getSlug());
+        return new VerbandSupportAccessTicket(verband.getSlug(), verband.getName());
     }
 
     private Verband require(String slug) {

@@ -117,6 +117,21 @@ describe('VerbandView', () => {
         useStore.setState({ user: null });
     });
 
+    it('tells a platform administrator that they manage the association through support access', async () => {
+        vi.mocked(apiService.orgService.getVerband).mockResolvedValue({ ...OVERVIEW, supportAccess: true } as VerbandOverviewResponse);
+        renderView();
+
+        const banner = await screen.findByTestId('support-access-banner');
+        expect(banner).toHaveTextContent('Landesverband Beispiel');
+    });
+
+    it('shows no support banner to a manager', async () => {
+        renderView();
+
+        expect(await screen.findByText('Grünes Herz e.V.')).toBeInTheDocument();
+        expect(screen.queryByTestId('support-access-banner')).not.toBeInTheDocument();
+    });
+
     it('shows the association with its organizations', async () => {
         renderView();
 
