@@ -50,6 +50,7 @@ flows until that is decided.
 
 - Diagrams, message flow and sequences: [architecture/hoppler/architecture.md](../../architecture/hoppler/architecture.md)
 - How it is built: [plan.md](plan.md), tables: [data-model.md](data-model.md), order of work: [tasks.md](tasks.md)
+- How hopps works from the user's point of view, step by step with the real button names: [user-journeys.md](user-journeys.md)
 
 ## Architecture decision records
 
