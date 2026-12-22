@@ -72,7 +72,7 @@ app/hopps/chatbot/hoppler/
                 repository/  service/ (HopplerChatService, ConversationService, ConversationTokens)
   assistant/   IntentRouter, HopplerAssistant, ReportWriter (AI services)
                DbChatMemoryStore, TokenUsageListener, MarkerParser
-  knowledge/   KnowledgeLoader, KnowledgeIndex, KnowledgeCatalog, FaqEntry, ContextAssembler, SystemPromptBuilder
+  knowledge/   KnowledgeLoader, KnowledgeIndex, KnowledgeCatalog, FaqEntry, SystemPromptBuilder (ContextAssembler lives in assistant/)
   report/      api/ (PublicReportResource, AdminReportResource)  api/dto/
                domain/ (Report, ReportAttachment, ReportStatusChange, ReportType, ReportStatus)
                repository/  service/ (ReportService, AttachmentService, AnswerService, CsvExporter)
@@ -362,7 +362,7 @@ public record Route(Kind kind, String faqId, List<String> articleIds, Topic topi
 2. The articles of the previous assistant message (`chat_message.article_ids`), so follow-ups keep their context.
    At most 5 articles in total.
 3. All FAQ entries of the routed `topic`, plus the matched entry when the FAQ path fell back because of the language.
-4. Fallback: no valid article selected → all articles. Counted in `hoppler_router_fallback_total`.
+4. Fallback: no valid article known (selected or from the previous message) → the articles of the routed `topic`, or all articles when the topic is `OTHER` or has none. Counted in `hoppler_router_fallback_total{scope=topic|all}`.
 
 ```java
 @RegisterAiService(chatMemoryProviderSupplier = DbChatMemoryProviderSupplier.class)

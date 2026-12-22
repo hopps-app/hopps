@@ -40,7 +40,7 @@ Frontend:
 Backend:
 - [x] T040 `KnowledgeLoader`, `KnowledgeCatalog`, indexes, startup validation, `KnowledgeLintTest` (the topic enum is `shared/domain/Topic`)
 - [x] T041 `IntentRouter` with router prompt (returns JSON text, `RoutingService` validates, retries once, then falls back; `MessageMode` in `shared/domain`)
-- [ ] T042 `ContextAssembler` with fallback and metric
+- [x] T042 `ContextAssembler` with fallback and metric (in `assistant/`, `quarkus-micrometer` added; previous articles count as a selection, so the fallback only happens when no article is known at all; it loads the articles of the topic, all only for `OTHER` or an empty topic)
 - [ ] T043 `HopplerAssistant` with system prompt, `DbChatMemoryStore`, `MarkerParser`
 - [ ] T044 `HopplerChatService` and `POST /chat/conversations/{id}/messages` as SSE; CORS (`quarkus.http.cors.*`, `HOPPLER_ALLOWED_ORIGINS`, header `x-hoppler-conversation`) and the client IP from `X-Forwarded-For` for the limits
 - [ ] T045 `V1.0.1__question_log.sql`, `QuestionLogService`
