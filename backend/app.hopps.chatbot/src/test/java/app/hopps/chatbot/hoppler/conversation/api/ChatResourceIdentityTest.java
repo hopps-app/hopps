@@ -52,18 +52,18 @@ class ChatResourceIdentityTest {
         var context = resource.getContext();
 
         assertFalse(context.anonymous());
-        assertEquals("Anna Beispiel", context.displayName());
+        assertEquals("Anna", context.displayName());
         assertEquals("Testverein", context.organizationName());
     }
 
     @Test
-    void contextFallsBackToEmailAndHasNoOrganizationWithoutOne() {
+    void contextHasNoNameWithoutOneAndNeverShowsTheEmail() {
         loginAs("user-2", "bert@example.org", null);
         Mockito.when(org.findMyOrganization()).thenReturn(Optional.empty());
 
         var context = resource.getContext();
 
-        assertEquals("bert@example.org", context.displayName());
+        assertNull(context.displayName());
         assertNull(context.organizationName());
     }
 

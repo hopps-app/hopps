@@ -19,6 +19,18 @@
     de: |-
       hopps ist eine Open-Source-Software für die Finanzen gemeinnütziger Vereine und Verbände. Belege werden per KI ausgelesen, Kontoauszüge importiert und beides miteinander verknüpft. Die Auswertungen laufen je Abteilung, Projekt oder Veranstaltung.
 
+- id: was-kann-hoppler
+  topic: OTHER
+  question: Was kann Hoppler?
+  variants:
+    - Was kannst du alles machen?
+    - Wer bist du?
+    - Wobei kannst du helfen?
+    - Was ist Hoppler?
+  answer:
+    de: |-
+      Ich bin Hoppler, der KI-Assistent von hopps. Ich beantworte Fragen rund um hopps, zum Beispiel zu Belegen, Kontoumsätzen, Kategorien, Bommeln und Rollen. Ich erkläre, wie etwas funktioniert und wo man es in hopps findet. Auf die Daten des eigenen Vereins kann ich nicht zugreifen, und ich ändere nichts in hopps.
+
 - id: vollstaendige-buchhaltung
   topic: OTHER
   question: Ist hopps eine vollständige Buchhaltung?
@@ -125,6 +137,18 @@
   answer:
     de: |-
       Ja, am besten einfach registrieren und mit ein paar echten Belegen und einem Kontoauszug testen. Auf hopps.app führt „Loslegen“ direkt zur Registrierung.
+
+- id: erste-schritte
+  topic: SETUP
+  channels: [APP]
+  question: Wie gehe ich in hopps vor?
+  variants:
+    - Wie fange ich an?
+    - Was sind die ersten Schritte?
+    - Womit soll ich in hopps beginnen?
+  answer:
+    de: |-
+      Ein sinnvoller Einstieg: Zuerst die Vereinsstruktur mit Bommeln anlegen, zum Beispiel Abteilungen oder Projekte. Dann Kategorien prüfen, die passen meist schon. Danach ein Bankkonto anlegen und die Kontoumsätze per CSV importieren. Dann Belege hochladen und zum Schluss mit den Umsätzen verknüpfen. Zu jedem Schritt beantwortet Hoppler gern Fragen.
 
 - id: was-ist-ein-bommel
   topic: BOMMEL
@@ -459,7 +483,7 @@
     - Welche Rechte hat die Kassenführung?
   answer:
     de: |-
-      Es gibt vier Rollen:
+      Es gibt vier Rollen:  
       - Besitzer: alles, inklusive Vereinsdaten, Kategorie-Vorgaben und weiterer Besitzer
       - Admin (Vorstand): Buchhaltung bearbeiten, Kategorien pflegen, Mitglieder und Rollen verwalten (außer Besitzer)
       - Kassier:in: Buchhaltung bearbeiten und bestätigen

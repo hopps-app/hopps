@@ -64,8 +64,7 @@ public class ChatResource {
         if (!caller.isAuthenticated()) {
             return new ChatContextResponse(true, null, null);
         }
-        String displayName = caller.name() != null ? caller.name() : caller.email();
-        return new ChatContextResponse(false, displayName,
+        return new ChatContextResponse(false, firstName(caller.name()),
                 organizationOf(caller).map(UserOrganization::name).orElse(null));
     }
 
@@ -96,5 +95,13 @@ public class ChatResource {
 
     private Optional<UserOrganization> organizationOf(CallerIdentity caller) {
         return caller.isAuthenticated() ? org.findMyOrganization() : Optional.empty();
+    }
+
+    /** The greeting uses the first name only. An e-mail address is never shown, so without a name there is none. */
+    private static String firstName(String fullName) {
+        if (fullName == null || fullName.isBlank()) {
+            return null;
+        }
+        return fullName.trim().split("\\s+")[0];
     }
 }

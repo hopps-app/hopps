@@ -114,7 +114,7 @@ export class Client {
 export class ChatContextResponse implements IChatContextResponse {
     /** True when the caller is not logged in */
     anonymous!: boolean;
-    /** Name (or e-mail) of the logged-in user */
+    /** First name of the logged-in user, empty when the account has no name */
     displayName?: string | undefined;
     /** Name of the user's organization, empty without one */
     organizationName?: string | undefined;
@@ -173,7 +173,7 @@ export class ChatContextResponse implements IChatContextResponse {
 export interface IChatContextResponse {
     /** True when the caller is not logged in */
     anonymous: boolean;
-    /** Name (or e-mail) of the logged-in user */
+    /** First name of the logged-in user, empty when the account has no name */
     displayName?: string | undefined;
     /** Name of the user's organization, empty without one */
     organizationName?: string | undefined;
