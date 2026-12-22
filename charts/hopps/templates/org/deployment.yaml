@@ -53,6 +53,17 @@ spec:
             - name: HOPPS_SETUP_OWNER_EMAIL
               value: {{ .Values.org.setupOwnerEmail | quote }}
             {{- end }}
+            # retention, not set keeps the data
+            {{- with .Values.org.retention }}
+            {{- if .memberActivity }}
+            - name: HOPPS_RETENTION_MEMBER_ACTIVITY
+              value: {{ .memberActivity | quote }}
+            {{- end }}
+            {{- if .adminAccessLog }}
+            - name: HOPPS_RETENTION_ADMIN_ACCESS_LOG
+              value: {{ .adminAccessLog | quote }}
+            {{- end }}
+            {{- end }}
             # az-document-ai
             - name: HOPPS_DOCUMENT_AI_SERVICE_URL
               value: http://{{ .Release.Name }}-az-document-ai:{{ .Values.azDocumentAi.service.port }}

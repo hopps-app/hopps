@@ -27,13 +27,6 @@ import java.time.LocalDate;
 public class MemberActivityRepository {
 
     /**
-     * How long activity rows are kept. This is retention only — the chart's own window is much shorter (see
-     * {@code AdminOrganizationRepository.ACTIVITY_WINDOW_DAYS}). One narrow row per member per day makes history cheap:
-     * a hundred members cost ~36k rows a year, so keeping over a year of it enables long-range trends for free.
-     */
-    public static final int RETENTION_DAYS = 400;
-
-    /**
      * Minimum spacing between two accumulating writes for the same member. Purely a write-amplification guard: with a
      * {@link #MAX_GAP_SECONDS} measured in minutes, quantising to 30s is invisible in a figure displayed as hours, but
      * it caps the write rate at 120/hour per actively-clicking member instead of one write per request.
@@ -91,7 +84,7 @@ public class MemberActivityRepository {
     }
 
     /**
-     * Deletes activity rows strictly older than {@code cutoff}, keeping the table bounded to the retention window.
+     * Deletes activity rows strictly older than {@code cutoff}. Called by {@code MemberActivityRetention}.
      *
      * @return the number of rows removed
      */

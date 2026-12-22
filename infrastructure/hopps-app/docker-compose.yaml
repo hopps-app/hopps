@@ -72,6 +72,9 @@ services:
       HOPPS_SETUP_OWNER_EMAIL: ${HOPPS_SETUP_OWNER_EMAIL:-}
       # -- spam protection for sign-up and initial setup (see .env.example)
       HOPPS_ALTCHA_HMAC_SECRET: ${HOPPS_ALTCHA_HMAC_SECRET:-}
+      # -- how long personal data is kept (see .env.example). Empty keeps the data.
+      HOPPS_RETENTION_MEMBER_ACTIVITY: ${HOPPS_RETENTION_MEMBER_ACTIVITY:-}
+      HOPPS_RETENTION_ADMIN_ACCESS_LOG: ${HOPPS_RETENTION_ADMIN_ACCESS_LOG:-}
 
       # -- authentication against the external OIDC provider
       # Discovery may use an address only the container can reach (OIDC_INTERNAL_URL);
