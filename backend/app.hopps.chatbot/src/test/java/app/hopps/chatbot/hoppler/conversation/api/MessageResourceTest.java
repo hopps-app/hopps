@@ -6,6 +6,9 @@ import app.hopps.chatbot.hoppler.conversation.domain.AnswerKind;
 import app.hopps.chatbot.hoppler.conversation.domain.Message;
 import app.hopps.chatbot.hoppler.conversation.repository.MessageRepository;
 import app.hopps.chatbot.hoppler.knowledge.KnowledgeCatalog;
+import app.hopps.chatbot.hoppler.question.domain.QuestionLogEntry;
+import app.hopps.chatbot.hoppler.question.repository.QuestionLogRepository;
+import app.hopps.chatbot.hoppler.shared.domain.Topic;
 import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
@@ -39,6 +42,9 @@ class MessageResourceTest {
 
     @Inject
     KnowledgeCatalog catalog;
+
+    @Inject
+    QuestionLogRepository questionLog;
 
     private record Started(UUID id, String token) {
     }
@@ -126,6 +132,35 @@ class MessageResourceTest {
                 body);
         assertTrue(body.contains("data:  und mehr") || body.contains("data: und mehr"), body);
         assertEquals("Schritt 1\nSchritt 2 und mehr", messages.recent(conversation.id(), 10).get(1).getContent());
+    }
+
+    @Test
+    void theQuestionIsLoggedWithoutPersonalData() {
+        Started conversation = start(ConversationChannel.WEBSITE);
+        routerAnswers(
+                "{\"kind\":\"FAQ\",\"faqId\":\"was-ist-ein-bommel\",\"topic\":\"BOMMEL\",\"summary\":\"Protokollfrage von anna@example.org zu Bommeln\"}");
+
+        post(conversation, "{\"text\":\"Was ist ein Bommel?\"}").post(path(conversation)).then().statusCode(200);
+
+        var rows = questionLog.find("summary", "Protokollfrage von [entfernt] zu Bommeln").list();
+        assertEquals(1, rows.size());
+        QuestionLogEntry row = rows.get(0);
+        assertEquals(ConversationChannel.WEBSITE, row.getChannel());
+        assertEquals(Topic.BOMMEL, row.getTopic());
+        assertEquals(AnswerKind.FAQ, row.getKind());
+        assertEquals("was-ist-ein-bommel", row.getFaqId());
+        assertFalse(row.isForwarded());
+    }
+
+    @Test
+    void askingForALongerExplanationIsNotCountedAgain() {
+        Started conversation = start(ConversationChannel.WEBSITE);
+        routerAnswers("{\"kind\":\"EXPLAIN\",\"topic\":\"OTHER\",\"summary\":\"Wiederholte Frage ohne Eintrag\"}");
+        assistantStreams("Eine Erklärung.");
+
+        post(conversation, "{\"text\":\"Wie?\",\"explain\":true}").post(path(conversation)).then().statusCode(200);
+
+        assertEquals(0, questionLog.find("summary", "Wiederholte Frage ohne Eintrag").count());
     }
 
     @Test
