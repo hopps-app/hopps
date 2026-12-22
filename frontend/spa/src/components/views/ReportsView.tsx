@@ -1,15 +1,18 @@
 import { CategoryGroupReportRow } from '@hopps/api-client';
-import { AlertTriangle, ChevronRight, Download, Sheet, Tag } from 'lucide-react';
+import { AlertTriangle, ChartPie, ChevronRight, Download, Sheet, Table2, Tag } from 'lucide-react';
 import { Fragment, ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 
 import BommelMultiSelector from '@/components/CategoryGroups/BommelMultiSelector';
 import { buildBommelIndex, selfAndAncestorIds } from '@/components/CategoryGroups/helpers';
 import { TableEmptyState } from '@/components/common';
+import { BommelExpensesReport } from '@/components/Reports/BommelExpensesReport';
 import { ReportsSetup } from '@/components/Reports/ReportsSetup';
 import { ReportResultSkeleton, ReportsSkeleton } from '@/components/Reports/ReportsSkeleton';
 import Button from '@/components/ui/Button';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { PageTabs } from '@/components/ui/PageTabs';
 import Select from '@/components/ui/Select';
 import { useCategoryGroups, useCategoryGroupReport } from '@/hooks/queries/useCategoryGroups';
 import { useCurrency } from '@/hooks/use-currency';
@@ -34,14 +37,56 @@ const DATE_FIELD =
 
 const num = (v: unknown): number => (v == null ? 0 : Number(v));
 
+type ReportKind = 'groups' | 'bommels';
+const REPORT_PARAM = 'view';
+
 /**
- * Reports view: aggregate transaction totals by the values of a chosen category group over a transaction-date range.
- * Each value's income, expense and net sum is shown, with overall totals and a CSV export.
+ * Reports view with two evaluations, chosen by tab (kept in `?view=` so it can be linked): totals by category group,
+ * and an interactive sunburst of the amounts along the bommel structure.
  */
 export function ReportsView() {
-    const { format } = useCurrency();
     const { t } = useTranslation();
     usePageTitle(t('reports.title'));
+    const [searchParams, setSearchParams] = useSearchParams();
+    const kind: ReportKind = searchParams.get(REPORT_PARAM) === 'bommels' ? 'bommels' : 'groups';
+    const setKind = (next: ReportKind) => {
+        const params = new URLSearchParams(searchParams);
+        if (next === 'groups') {
+            params.delete(REPORT_PARAM);
+        } else {
+            params.set(REPORT_PARAM, next);
+        }
+        setSearchParams(params, { replace: true });
+    };
+
+    return (
+        <div className="flex flex-col h-full min-h-0" style={{ fontFamily: FONT }}>
+            <ReportsHeader />
+            <PageTabs
+                className="mb-5"
+                idPrefix="reports"
+                ariaLabel={t('reports.kind.label')}
+                value={kind}
+                onChange={setKind}
+                tabs={[
+                    { value: 'groups', label: t('reports.kind.groups'), icon: Table2 },
+                    { value: 'bommels', label: t('reports.kind.bommels'), icon: ChartPie },
+                ]}
+            />
+            <div role="tabpanel" id="reports-panel" aria-labelledby={`reports-tab-${kind}`} className="flex min-h-0 flex-1 flex-col">
+                {kind === 'bommels' ? <BommelExpensesReport /> : <CategoryGroupReport />}
+            </div>
+        </div>
+    );
+}
+
+/**
+ * Aggregate transaction totals by the values of a chosen category group over a transaction-date range.
+ * Each value's income, expense and net sum is shown, with overall totals and a CSV export.
+ */
+function CategoryGroupReport() {
+    const { format } = useCurrency();
+    const { t } = useTranslation();
     useEnsureBommels();
 
     const { data: groups = [], isLoading: groupsLoading } = useCategoryGroups();
@@ -110,23 +155,16 @@ export function ReportsView() {
 
     // Until the groups are known it is unclear whether the setup or the report applies, so show the page shape.
     if (groupsLoading) {
-        return <ReportsSkeleton />;
+        return <ReportsSkeleton withTitle={false} />;
     }
 
     // First use: without a category group there is nothing to group the report by yet.
     if (groups.length === 0) {
-        return (
-            <div className="flex flex-col h-full min-h-0" style={{ fontFamily: FONT }}>
-                <ReportsHeader />
-                <ReportsSetup />
-            </div>
-        );
+        return <ReportsSetup />;
     }
 
     return (
-        <div className="flex flex-col h-full min-h-0" style={{ fontFamily: FONT }}>
-            <ReportsHeader />
-
+        <>
             {/* Filters, laid out as in the design: Bommel and Kategoriegruppe, then the period with the export on the right. All
                 fields share the BaseInput look and height, like the bommel picker next to them. */}
             <div className="flex flex-col gap-[18px] rounded-[var(--r-card)] border border-[var(--border-soft)] bg-[var(--background-secondary)] px-[22px] py-5">
@@ -276,7 +314,7 @@ export function ReportsView() {
                     </div>
                 )}
             </div>
-        </div>
+        </>
     );
 }
 
