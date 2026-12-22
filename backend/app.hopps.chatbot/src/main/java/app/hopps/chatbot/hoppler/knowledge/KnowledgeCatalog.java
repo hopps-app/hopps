@@ -40,6 +40,13 @@ public class KnowledgeCatalog {
         this.config = config;
     }
 
+    /** A catalog of the given knowledge without reading files, for tests. */
+    public static KnowledgeCatalog of(Knowledge knowledge) {
+        KnowledgeCatalog catalog = new KnowledgeCatalog(null);
+        catalog.init(knowledge);
+        return catalog;
+    }
+
     @PostConstruct
     void load() {
         init(new KnowledgeLoader(new ClasspathKnowledgeSource(), KnowledgeLoader.Limits.from(config.knowledge()))
