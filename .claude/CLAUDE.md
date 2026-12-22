@@ -85,7 +85,7 @@ ZUGFeRD-Rechnungsverarbeitung (XML aus PDFs extrahieren)
 - **Flyway Migrations:** `/src/main/resources/db/migration`
 - **Testdaten:** `/src/main/resources/db/testdata` (dev mode); Beispiel-Verband `landesverband-beispiel` (Kategorien-Vorgabe „Kostenstellen“, `CHILDREN_ONLY`) mit Unterverband `bezirk-nord` (alice als Managerin) nur im Profil `%dev` in `src/main/resources/testdata/testdata-dev.yaml`
 - **Multi-Database:** Separate DBs für org, keycloak
-- **Schema Version:** aktuell V1.0.56 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
+- **Schema Version:** aktuell V1.0.58 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
 
 ## Frontend
 
@@ -348,7 +348,7 @@ Der Login läuft über **Keycloak** (via Quarkus Keycloak Dev Services), und Key
 - Konfiguration: `release-please-config.json`, `.release-please-manifest.json`.
 
 ### Kubernetes/Helm
-**Chart:** `/charts/hopps` (Version 0.4.3)
+**Chart:** `/charts/hopps` (Version 0.4.5)
 **Dependencies:** KeycloakX (codecentric, v7.0.1), PostgreSQL (bitnami, v16.4.5)
 
 #### WICHTIG: Chart-Änderungen für das `hopps.cloud`-Repo verfügbar machen

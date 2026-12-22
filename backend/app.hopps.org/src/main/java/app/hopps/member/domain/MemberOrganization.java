@@ -11,6 +11,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import java.time.Instant;
+
 /**
  * A member's membership in an organization ({@code member_verein}), and the {@link Role} that comes with it.
  * {@link Member} owns this side of the relationship, so persisting a member is what writes new rows.
@@ -67,6 +69,13 @@ public class MemberOrganization extends PanacheEntity {
      */
     @Column(name = "created_by_invitation", nullable = false)
     private boolean createdByInvitation;
+
+    /**
+     * When the invitation behind this membership was last sent; the retention period of invitations counts from here.
+     * Null for a membership that was never an invitation (the founder's).
+     */
+    @Column(name = "invited_at")
+    private Instant invitedAt;
 
     /**
      * Whether the role comes from a group at the identity provider (Authentik group mapping). hopps then keeps it in
@@ -131,6 +140,14 @@ public class MemberOrganization extends PanacheEntity {
 
     public void setCreatedByInvitation(boolean createdByInvitation) {
         this.createdByInvitation = createdByInvitation;
+    }
+
+    public Instant getInvitedAt() {
+        return invitedAt;
+    }
+
+    public void setInvitedAt(Instant invitedAt) {
+        this.invitedAt = invitedAt;
     }
 
     public boolean isRoleFromIdentityProvider() {

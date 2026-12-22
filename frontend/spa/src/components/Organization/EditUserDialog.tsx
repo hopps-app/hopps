@@ -19,6 +19,8 @@ export type EditUserValues = {
 type EditUserDialogProps = {
     /** The member to correct; the dialog is open while this is set. */
     member: OrganizationMemberResponse | null;
+    /** Email of the signed-in user, in lowercase: nobody corrects their own address here. */
+    currentUserEmail?: string;
     onClose: () => void;
     onSubmit: (member: OrganizationMemberResponse, values: EditUserValues) => Promise<void>;
 };
@@ -28,7 +30,7 @@ type EditUserDialogProps = {
  * login the email field is read-only. With several organizations the member list offers the dialog for pending
  * invitations only: the name of a person who works in the organization shows in all of theirs, and only they change it.
  */
-export function EditUserDialog({ member, onClose, onSubmit }: EditUserDialogProps) {
+export function EditUserDialog({ member, currentUserEmail, onClose, onSubmit }: EditUserDialogProps) {
     // Keeps the last member while the dialog animates closed, so the content does not empty out on the way.
     const [shown, setShown] = useState(member);
     if (member && member !== shown) setShown(member);
@@ -47,16 +49,35 @@ export function EditUserDialog({ member, onClose, onSubmit }: EditUserDialogProp
                 }}
                 className="max-w-[460px] gap-0 rounded-[18px] border-[#E9E9EE] p-0 [&_input::placeholder]:text-[#9A9AA3] dark:border-[var(--border-soft)] dark:bg-[var(--background-secondary)] dark:[&_input::placeholder]:text-[#6E6E7A]"
             >
-                {shown && <EditUserForm key={shown.id} member={shown} onClose={onClose} onSubmit={onSubmit} />}
+                {shown && (
+                    <EditUserForm
+                        key={shown.id}
+                        member={shown}
+                        isCurrentUser={!!currentUserEmail && shown.email?.toLowerCase() === currentUserEmail}
+                        onClose={onClose}
+                        onSubmit={onSubmit}
+                    />
+                )}
             </DialogContent>
         </Dialog>
     );
 }
 
 /** The form, created per member with its details as initial values. */
-function EditUserForm({ member, onClose, onSubmit }: { member: OrganizationMemberResponse; onClose: () => void; onSubmit: EditUserDialogProps['onSubmit'] }) {
+function EditUserForm({
+    member,
+    isCurrentUser,
+    onClose,
+    onSubmit,
+}: {
+    member: OrganizationMemberResponse;
+    isCurrentUser: boolean;
+    onClose: () => void;
+    onSubmit: EditUserDialogProps['onSubmit'];
+}) {
     const { t } = useTranslation();
-    const emailLocked = member.status === 'ACTIVE';
+    // Correcting the own address would withdraw the own invitation.
+    const emailLocked = member.status === 'ACTIVE' || isCurrentUser;
 
     const schema = useMemo(
         () =>
@@ -116,7 +137,11 @@ function EditUserForm({ member, onClose, onSubmit }: { member: OrganizationMembe
                         {...register('email')}
                     />
                     <p className="text-[12.5px] leading-snug text-[#6B6B76] dark:text-[#A0A0AC]">
-                        {emailLocked ? t('organization.details.users.edit.emailLocked') : t('organization.details.users.edit.emailHint')}
+                        {isCurrentUser
+                            ? t('organization.details.users.edit.emailOwn')
+                            : emailLocked
+                              ? t('organization.details.users.edit.emailLocked')
+                              : t('organization.details.users.edit.emailHint')}
                     </p>
                 </div>
             </fieldset>

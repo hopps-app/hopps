@@ -105,6 +105,14 @@ public class Member extends PanacheEntity {
     private Instant lastSeenAt;
 
     /**
+     * Whether hopps created this person's identity provider account (an invitation, or the founder's registration),
+     * rather than linking one that existed already. Only such an account is ever deleted by hopps.
+     */
+    @JsonIgnore
+    @Column(name = "account_created_by_hopps", nullable = false)
+    private boolean accountCreatedByHopps;
+
+    /**
      * One-time link in which an invited person sets their own password, for the inviting admin to pass on. Only set in
      * the response to inviting a new account, only when the identity provider could not email the invitation itself
      * (Authentik without a mail server), and only on an installation with a single organization: with several, the link
@@ -224,6 +232,14 @@ public class Member extends PanacheEntity {
 
     public void setLastOrganization(Organization lastOrganization) {
         this.lastOrganization = lastOrganization;
+    }
+
+    public boolean isAccountCreatedByHopps() {
+        return accountCreatedByHopps;
+    }
+
+    public void setAccountCreatedByHopps(boolean accountCreatedByHopps) {
+        this.accountCreatedByHopps = accountCreatedByHopps;
     }
 
     public Instant getLastSeenAt() {
