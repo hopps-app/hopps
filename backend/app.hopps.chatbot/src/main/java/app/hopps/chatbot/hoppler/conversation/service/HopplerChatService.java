@@ -13,6 +13,7 @@ import app.hopps.chatbot.hoppler.conversation.domain.MessageRole;
 import app.hopps.chatbot.hoppler.conversation.repository.MessageRepository;
 import app.hopps.chatbot.hoppler.knowledge.FaqEntry;
 import app.hopps.chatbot.hoppler.knowledge.KnowledgeCatalog;
+import app.hopps.chatbot.hoppler.question.service.QuestionLogService;
 import app.hopps.chatbot.hoppler.shared.budget.CallUsage;
 import app.hopps.chatbot.hoppler.shared.budget.LlmUnavailableException;
 import app.hopps.chatbot.hoppler.shared.budget.TokenBudget;
@@ -55,11 +56,12 @@ public class HopplerChatService {
     private final ContextAssembler assembler;
     private final HopplerAssistant assistant;
     private final KnowledgeCatalog catalog;
+    private final QuestionLogService questionLog;
     private final Clock clock = Clock.systemUTC();
 
     public HopplerChatService(MessageRepository messages, HopplerLimits limits, TokenBudget budget,
             CallUsage usage, RoutingService routing, ContextAssembler assembler, HopplerAssistant assistant,
-            KnowledgeCatalog catalog) {
+            KnowledgeCatalog catalog, QuestionLogService questionLog) {
         this.messages = messages;
         this.limits = limits;
         this.budget = budget;
@@ -68,6 +70,7 @@ public class HopplerChatService {
         this.assembler = assembler;
         this.assistant = assistant;
         this.catalog = catalog;
+        this.questionLog = questionLog;
     }
 
     /**
@@ -106,11 +109,11 @@ public class HopplerChatService {
                 : Optional.empty();
         Optional<String> stored = faq.flatMap(entry -> entry.answerIn(conversation.getLang()));
         if (stored.isPresent()) {
-            return storedAnswer(conversation, text, stored.get(), route.faqId());
+            return storedAnswer(conversation, text, stored.get(), route, explain);
         }
 
         // Everything else is explained by the assistant from the selected material
-        return explanation(conversation, caller, text, route, history);
+        return explanation(conversation, caller, text, route, history, explain);
     }
 
     private Route route(Conversation conversation, MessageMode mode, boolean explain, String text,
@@ -123,18 +126,21 @@ public class HopplerChatService {
         }
     }
 
-    private Multi<ChatEvent> storedAnswer(Conversation conversation, String text, String answer, String faqId) {
+    private Multi<ChatEvent> storedAnswer(Conversation conversation, String text, String answer, Route route,
+            boolean explain) {
+        String faqId = route.faqId();
         Instant now = clock.instant();
         messages.saveExchange(Message.question(conversation.getId(), text, now),
                 Message.answer(conversation.getId(), answer, AnswerKind.FAQ, faqId, List.of(),
                         tokens(usage.inputTokens()),
                         tokens(usage.outputTokens()), now),
                 now);
+        logQuestion(conversation, route, AnswerKind.FAQ, faqId, explain);
         return Multi.createFrom().items(new ChatEvent.Text(answer), new ChatEvent.Done(AnswerKind.FAQ, faqId));
     }
 
     private Multi<ChatEvent> explanation(Conversation conversation, CallerIdentity caller, String text, Route route,
-            List<Message> history) {
+            List<Message> history, boolean explain) {
         AssistantContext context = assembler.assemble(conversation.getChannel(), route,
                 messages.latestArticleIds(conversation.getId()), conversation.getLang());
         MarkerParser parser = new MarkerParser();
@@ -161,6 +167,7 @@ public class HopplerChatService {
                     Message.answer(conversation.getId(), answer.toString(), kind, null, context.articleIds(),
                             tokens(usage.inputTokens()), tokens(usage.outputTokens()), now),
                     now);
+            logQuestion(conversation, route, kind, null, explain);
             return rest.isEmpty() ? List.<ChatEvent> of(new ChatEvent.Done(kind, null))
                     : List.<ChatEvent> of(new ChatEvent.Text(rest), new ChatEvent.Done(kind, null));
         })
@@ -169,6 +176,21 @@ public class HopplerChatService {
                 .transformToMulti(
                         events -> Multi.createFrom().iterable(events));
         return Multi.createBy().concatenating().streams(chunks, end);
+    }
+
+    /**
+     * Adds the question to the statistic. A repeated question that only asks for a longer explanation is not counted
+     * again, and a failure to log never fails the answer.
+     */
+    private void logQuestion(Conversation conversation, Route route, AnswerKind kind, String faqId, boolean explain) {
+        if (explain) {
+            return;
+        }
+        try {
+            questionLog.record(conversation.getChannel(), route, kind, faqId);
+        } catch (RuntimeException e) {
+            LOG.warn("The question could not be logged", e);
+        }
     }
 
     /** The recent messages as text for a prompt, oldest first. */
