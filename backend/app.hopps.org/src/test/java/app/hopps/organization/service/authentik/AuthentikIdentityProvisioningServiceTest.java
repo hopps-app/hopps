@@ -2,6 +2,7 @@ package app.hopps.organization.service.authentik;
 
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.MemberStatus;
+import app.hopps.organization.service.IdentityProvisioningService;
 import app.hopps.organization.service.InvitationResult;
 import app.hopps.shared.tenancy.TenancyService;
 import jakarta.ws.rs.ClientErrorException;
@@ -23,6 +24,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class AuthentikIdentityProvisioningServiceTest {
@@ -49,6 +51,7 @@ class AuthentikIdentityProvisioningServiceTest {
         service.invitationLifespanSeconds = 3600;
         tenancyService = mock(TenancyService.class);
         service.tenancyService = tenancyService;
+        service.provisioning = "managed";
 
         founder = new Member();
         founder.setFirstName("Fiona");
@@ -168,5 +171,16 @@ class AuthentikIdentityProvisioningServiceTest {
 
         assertEquals(MemberStatus.INVITATION_FAILED, founder.getStatus());
         assertEquals("https://idp.example/recover", founder.getSetupLink());
+    }
+
+    @Test
+    void accountsManagedInAuthentikAreNeverDeleted() {
+        service.provisioning = "external";
+
+        service.deleteUser("uuid-42");
+
+        assertEquals(IdentityProvisioningService.AccountDeletion.IN_USE, service.deleteIfUnused("uuid-42"));
+        assertEquals(false, service.deleteUnusedUser("uuid-42"));
+        verifyNoInteractions(api);
     }
 }

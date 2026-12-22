@@ -57,6 +57,13 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
     TenancyService tenancyService;
 
     /**
+     * Who manages the accounts at Authentik: {@code managed} (default) lets hopps delete the accounts it created,
+     * {@code external} leaves every account to the operator, so hopps never deletes one (issue #1039).
+     */
+    @ConfigProperty(name = "app.hopps.org.auth.authentik.provisioning", defaultValue = "managed")
+    String provisioning;
+
+    /**
      * Creates the founder's account with the password they picked while registering the organization. Sets
      * {@code keycloakId} and {@code status} on the given member as a side effect.
      * <p>
@@ -157,6 +164,10 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
      */
     @Override
     public void deleteUser(String identityId) {
+        if (accountsManagedExternally()) {
+            LOG.info("Keeping Authentik user {}: the accounts are managed in Authentik", identityId);
+            return;
+        }
         try {
             AuthentikUser found = findByUuid(identityId);
             if (found == null) {
@@ -170,10 +181,15 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
     }
 
     /**
-     * Deletes the Authentik user unless it has ever logged in.
+     * Deletes the Authentik user unless it has ever logged in. When the accounts are managed in Authentik, nothing is
+     * deleted and the account counts as in use, so nobody tries again.
      */
     @Override
     public AccountDeletion deleteIfUnused(String identityId) {
+        if (accountsManagedExternally()) {
+            LOG.info("Keeping Authentik user {}: the accounts are managed in Authentik", identityId);
+            return AccountDeletion.IN_USE;
+        }
         try {
             AuthentikUser found = findByUuid(identityId);
             if (found == null) {
@@ -226,6 +242,11 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
                     + "with Authentication set to 'No requirement'?", email, e);
             return null;
         }
+    }
+
+    /** Whether the operator manages the accounts ({@code provisioning=external}), so hopps deletes none. */
+    private boolean accountsManagedExternally() {
+        return provisioning != null && "external".equalsIgnoreCase(provisioning.trim());
     }
 
     private String tokenDuration() {
