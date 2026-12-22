@@ -405,19 +405,22 @@
 
 - id: rollen
   topic: MEMBERS
-  question: Welche Rollen gibt es?
+  question: Welche Rollen gibt es und was dürfen sie?
   variants:
+    - Wer darf was in hopps sehen und ändern?
+    - Welche Rechte gibt es?
     - Was darf ein Admin?
     - Was darf ein Leser?
+    - Wer darf Buchungen bestätigen?
     - Welche Rechte hat die Kassenführung?
   answer:
     de: |-
-      Es gibt vier Rollen:  
+      Es gibt vier Rollen, die jeweils für den ganzen Verein gelten:  
       - Besitzer: alles, inklusive Vereinsdaten, Kategorie-Vorgaben und weiterer Besitzer
       - Admin (Vorstand): Buchhaltung bearbeiten, Kategorien pflegen, Mitglieder und Rollen verwalten (außer Besitzer)
       - Kassier:in: Buchhaltung bearbeiten und bestätigen
       - Leser: alles sehen, nichts ändern
-      Ein Verein kann mehrere Besitzer haben. Neue Einladungen haben standardmäßig die Rolle Kassier:in.
+      Ein Verein kann mehrere Besitzer haben. Rechte nur für einen Bommel gibt es noch nicht, sie sind geplant.
 
 - id: rechte-pro-bommel
   topic: MEMBERS
