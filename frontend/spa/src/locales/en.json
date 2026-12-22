@@ -510,7 +510,9 @@
                     "title": "Access through {{name}}",
                     "note": "The managers of the association act as owners of this organization without being members. They cannot be removed here.",
                     "empty": "No managers yet."
-                }
+                },
+                "roleFromIdentityProvider": "This role comes from a group in Authentik and is changed there.",
+                "roleFromIdentityProviderShort": "(Authentik)"
             }
         },
         "noOrganization": {

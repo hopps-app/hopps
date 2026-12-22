@@ -25,6 +25,6 @@ public record InstanceInfo(
         @Schema(description = "Whether this installation serves one organization (single) or many (multi)", examples = "single") TenancyConfig.Mode tenancy,
         @Schema(description = "True while a single-tenant installation still has to be set up, i.e. no organization exists yet", examples = "false") boolean setupRequired,
         @Schema(description = "Name of the organization of a single-tenant installation, once set up", examples = "Musterverein e.V.", nullable = true) String organizationName,
-        @Schema(description = "True while the pending setup of a single-tenant installation is reserved for the owner account configured by the operator (HOPPS_SETUP_OWNER_EMAIL); the anonymous sign-up is closed then", examples = "false") boolean setupRestricted,
+        @Schema(description = "True while the pending setup of a single-tenant installation needs an existing account: it is reserved for the owner account configured by the operator (HOPPS_SETUP_OWNER_EMAIL), or the accounts are managed at Authentik (HOPPS_AUTHENTIK_PROVISIONING=external). The anonymous sign-up is closed then", examples = "false") boolean setupRestricted,
         @Schema(description = "Whether the caller may do the pending setup now; a logged-in caller only if their email is the configured owner's when the setup is restricted", examples = "false") boolean setupAllowed) {
 }

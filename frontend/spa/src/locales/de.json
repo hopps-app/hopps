@@ -509,7 +509,9 @@
                     "title": "Zugriff über Verband {{name}}",
                     "note": "Die Manager:innen des Verbands haben in diesem Verein die Rechte der Besitzer:in, ohne Mitglied zu sein. Ein Entfernen ist hier nicht möglich.",
                     "empty": "Noch keine Manager:innen."
-                }
+                },
+                "roleFromIdentityProvider": "Diese Rolle kommt aus einer Gruppe in Authentik und wird dort geändert.",
+                "roleFromIdentityProviderShort": "(Authentik)"
             }
         },
         "noOrganization": {

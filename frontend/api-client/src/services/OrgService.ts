@@ -6179,7 +6179,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The user is the last owner of an organization without an association (code LAST_OWNER)", status, _responseText, _headers);
+            return throwException("The user is the last owner of an organization without an association (code LAST_OWNER), or their role there comes from a group at the identity provider (code ROLE_FROM_IDENTITY_PROVIDER)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6768,7 +6768,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The member to remove is the current user, or the last owner of an organization without an association (code LAST_OWNER)", status, _responseText, _headers);
+            return throwException("The member to remove is the current user, or the last owner of an organization without an association (code LAST_OWNER), or the role comes from a group at the identity provider (code ROLE_FROM_IDENTITY_PROVIDER)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -6834,7 +6834,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("The member is the current user, or the last owner of an organization without an association, who stays an owner (code LAST_OWNER)", status, _responseText, _headers);
+            return throwException("The member is the current user, or the last owner of an organization without an association, who stays an owner (code LAST_OWNER), or the role comes from a group at the identity provider (code ROLE_FROM_IDENTITY_PROVIDER)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -14850,7 +14850,7 @@ export class InstanceInfo implements IInstanceInfo {
     setupRequired?: boolean;
     /** Name of the organization of a single-tenant installation, once set up */
     organizationName?: string | undefined;
-    /** True while the pending setup of a single-tenant installation is reserved for the owner account configured by the operator (HOPPS_SETUP_OWNER_EMAIL); the anonymous sign-up is closed then */
+    /** True while the pending setup of a single-tenant installation needs an existing account: it is reserved for the owner account configured by the operator (HOPPS_SETUP_OWNER_EMAIL), or the accounts are managed at Authentik (HOPPS_AUTHENTIK_PROVISIONING=external). The anonymous sign-up is closed then */
     setupRestricted?: boolean;
     /** Whether the caller may do the pending setup now; a logged-in caller only if their email is the configured owner's when the setup is restricted */
     setupAllowed?: boolean;
@@ -14917,7 +14917,7 @@ export interface IInstanceInfo {
     setupRequired?: boolean;
     /** Name of the organization of a single-tenant installation, once set up */
     organizationName?: string | undefined;
-    /** True while the pending setup of a single-tenant installation is reserved for the owner account configured by the operator (HOPPS_SETUP_OWNER_EMAIL); the anonymous sign-up is closed then */
+    /** True while the pending setup of a single-tenant installation needs an existing account: it is reserved for the owner account configured by the operator (HOPPS_SETUP_OWNER_EMAIL), or the accounts are managed at Authentik (HOPPS_AUTHENTIK_PROVISIONING=external). The anonymous sign-up is closed then */
     setupRestricted?: boolean;
     /** Whether the caller may do the pending setup now; a logged-in caller only if their email is the configured owner's when the setup is restricted */
     setupAllowed?: boolean;
@@ -16501,6 +16501,8 @@ export class OrganizationMemberResponse implements IOrganizationMemberResponse {
     status?: MemberStatus;
     /** The member's role in the organization */
     role?: Role;
+    /** Whether the role comes from a group at the identity provider (Authentik role groups). Such a role follows the person's groups there and can be neither changed nor removed in hopps. */
+    roleFromIdentityProvider?: boolean;
     /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after inviting a new account whose invitation email could not be sent, and only on an installation with a single organization (tenancy mode single). */
     setupLink?: string;
 
@@ -16529,6 +16531,7 @@ export class OrganizationMemberResponse implements IOrganizationMemberResponse {
             this.phoneNumber = _data["phoneNumber"];
             this.status = _data["status"];
             this.role = _data["role"];
+            this.roleFromIdentityProvider = _data["roleFromIdentityProvider"];
             this.setupLink = _data["setupLink"];
         }
     }
@@ -16554,6 +16557,7 @@ export class OrganizationMemberResponse implements IOrganizationMemberResponse {
         data["phoneNumber"] = this.phoneNumber;
         data["status"] = this.status;
         data["role"] = this.role;
+        data["roleFromIdentityProvider"] = this.roleFromIdentityProvider;
         data["setupLink"] = this.setupLink;
         return data;
     }
@@ -16584,6 +16588,8 @@ export interface IOrganizationMemberResponse {
     status?: MemberStatus;
     /** The member's role in the organization */
     role?: Role;
+    /** Whether the role comes from a group at the identity provider (Authentik role groups). Such a role follows the person's groups there and can be neither changed nor removed in hopps. */
+    roleFromIdentityProvider?: boolean;
     /** One-time link in which the invited person sets their password, to be passed on by the inviting admin. Only present right after inviting a new account whose invitation email could not be sent, and only on an installation with a single organization (tenancy mode single). */
     setupLink?: string;
 
