@@ -23,12 +23,8 @@ Beim Selbst-Hosting lässt sich ein externer Login-Anbieter per OpenID Connect a
 
 ## Profil
 
-Unten links in der Seitenleiste steht das eigene Profil. Dort stehen die Benutzereinstellungen und unter „Meine Vereine“ die Vereine, in denen das Konto Mitglied ist. Dort lässt sich ein Verein auch verlassen, nur der letzte Besitzer kann nicht austreten.
+Unten links in der Seitenleiste steht das eigene Profil. Dort stehen die Benutzereinstellungen und die Vereine, in denen das Konto Mitglied ist.
 
 ## Sprachen und Handy
 
 hopps gibt es auf Deutsch, Englisch, Französisch und Italienisch. Ukrainisch ist teilweise übersetzt. hopps läuft im Browser auch auf dem Handy, Belege lassen sich dort fotografieren und hochladen. Eine eigene App in den App-Stores gibt es noch nicht.
-
-## Buttons fehlen
-
-Fehlt ein Button, liegt es meist an der Rolle. Ein Besitzer oder Admin kann in den Organisationsdetails unter „Mitarbeiter“ nachsehen, ob die Person eingeladen ist und welche Rolle sie hat.

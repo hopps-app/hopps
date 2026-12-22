@@ -3,6 +3,7 @@ title: Bankkonten anlegen und Kontoauszüge importieren
 summary: Wie Konten für Bank, PayPal und Pleo angelegt werden, welche Banken automatisch erkannt werden, wie der CSV-Import läuft und was die Status der Kontoumsätze bedeuten.
 topic: BANK_ACCOUNTS
 updated: 2026-12-22
+channels: [APP]
 ---
 
 # Bankkonten und Kontoauszüge

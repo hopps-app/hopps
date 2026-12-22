@@ -47,11 +47,11 @@ class RoutingServiceTest {
     @Test
     void faqMatchIsKept() {
         Route route = route(service("""
-                {"kind":"FAQ","faqId":"beleg-hochladen","articleIds":[],"topic":"RECEIPTS","summary":"Beleg hochladen"}
+                {"kind":"FAQ","faqId":"was-ist-ein-bommel","articleIds":[],"topic":"RECEIPTS","summary":"Beleg hochladen"}
                 """), MessageMode.ASK);
 
         assertEquals(Route.Kind.FAQ, route.kind());
-        assertEquals("beleg-hochladen", route.faqId());
+        assertEquals("was-ist-ein-bommel", route.faqId());
         assertEquals(Topic.RECEIPTS, route.topic());
     }
 
@@ -60,7 +60,7 @@ class RoutingServiceTest {
         Route route = route(service("""
                 Hier:
                 ```json
-                {"kind":"faq","faqId":"beleg-hochladen","articleIds":null,"topic":"receipts","summary":"x"}
+                {"kind":"faq","faqId":"was-ist-ein-bommel","articleIds":null,"topic":"receipts","summary":"x"}
                 ```
                 """), MessageMode.ASK);
 
@@ -137,7 +137,7 @@ class RoutingServiceTest {
     void routerSeesOnlyTheFaqOfTheChannel() {
         route(service("{\"kind\":\"EXPLAIN\",\"topic\":\"OTHER\"}"), MessageMode.ASK);
 
-        assertTrue(prompts.get(0).contains("beleg-hochladen"));
+        assertTrue(prompts.get(0).contains("was-ist-ein-bommel"));
         assertFalse(prompts.get(0).contains("verein-registrieren"));
     }
 }

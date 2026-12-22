@@ -3,6 +3,7 @@ title: Belege hochladen, prüfen und per Upload-Link einsammeln
 summary: Wie Belege hochgeladen und von der KI ausgelesen werden, was beim Prüfen zu kontrollieren ist, Auslagen, Aufteilen und der Upload-Link für Helfer ohne Konto.
 topic: RECEIPTS
 updated: 2026-12-22
+channels: [APP]
 ---
 
 # Belege

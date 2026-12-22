@@ -3,6 +3,7 @@ title: Transaktionen, Status und Bestätigen
 summary: Was eine Transaktion ist, welche Status sie hat, wie Beleg und Kontoumsatz verknüpft werden, Teilzahlungen, Auslagen, Umsätze ohne Beleg und Korrekturen.
 topic: TRANSACTIONS
 updated: 2026-12-22
+channels: [APP]
 ---
 
 # Transaktionen
@@ -24,7 +25,7 @@ Eine Transaktion lässt sich erst bestätigen, wenn alle Pflicht-Kategorien gese
 
 **Vom Beleg aus:** Im geöffneten Beleg unter „Zahlungsabgleich“ auf „Bankumsatz verknüpfen“ klicken. In der Liste „Offene Umsätze durchsuchen“ einen Umsatz wählen. Der „Teilbetrag“ ist vorbelegt. Dann „Verknüpfen“.
 
-**Vom Konto aus:** Unter „Konten“ beim Umsatz auf „Zuordnen“ klicken, „Transaktion suchen“, die Transaktion wählen und „Verknüpfen“.
+**Vom Konto aus:** Unter „Konten“ beim Umsatz auf „Zuordnen“ klicken, „Transaktion suchen“, die Transaktion wählen und „Verknüpfen“. Passende offene Buchungen schlägt hopps dabei vor, bis zu drei, und sie lassen sich mit einem Klick verknüpfen. Im selben Fenster lässt sich auch direkt ein Beleg zum Umsatz hochladen.
 
 Danach „Transaktion bestätigen“ klicken. Der Button wird aktiv, sobald „Zugeordnet“ gleich „Betrag“ ist. Ein Umsatz, der schon vollständig zugeordnet ist, taucht in der Suche nicht mehr auf.
 

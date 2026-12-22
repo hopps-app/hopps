@@ -3,6 +3,7 @@ title: Auswertungen, Berichte und Export
 summary: Wie Einnahmen und Ausgaben je Bommel und je Kategorie ausgewertet werden, was Entwürfe bewirken, warum Berichte manchmal leer sind und was exportiert werden kann.
 topic: REPORTS
 updated: 2026-12-22
+channels: [APP]
 ---
 
 # Auswertungen und Export

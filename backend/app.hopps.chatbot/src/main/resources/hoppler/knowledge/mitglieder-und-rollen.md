@@ -1,19 +1,13 @@
 ---
-title: Mitglieder einladen und Rollen vergeben
-summary: Wie Mitglieder zu einem Verein eingeladen werden, welche vier Rollen es gibt und was sie dürfen, und wie jemand einen Verein verlässt oder mehreren Vereinen angehört.
+title: Rollen und Rechte
+summary: Welche vier Rollen es in einem Verein gibt, was sie dürfen, was es noch nicht gibt und wie die Rolle bei mehreren Vereinen gilt.
 topic: MEMBERS
 updated: 2026-12-22
 ---
 
-# Mitglieder und Rollen
+# Rollen und Rechte
 
-## Mitglieder einladen
-
-1. Oben links auf den Vereinsnamen klicken (Organisationsdetails).
-2. Im Abschnitt „Mitarbeiter“ auf „hinzufügen“ klicken, Name und E-Mail eintragen und die Rolle wählen. Neue Einladungen haben standardmäßig die Rolle Kassier:in.
-3. Die Person bekommt eine Mail. Wer schon ein hopps-Konto hat, wird direkt aufgenommen, alle anderen setzen per Mail ein Passwort.
-
-In der Liste steht die Person zuerst auf „Eingeladen“, nach der Anmeldung auf „Aktiv“. Die Rolle lässt sich direkt in der Liste ändern.
+Jede Person hat in einem Verein eine Rolle. Die Rolle gilt für den ganzen Verein.
 
 ## Die vier Rollen
 
@@ -24,7 +18,7 @@ In der Liste steht die Person zuerst auf „Eingeladen“, nach der Anmeldung au
 | Kassier:in | Buchhaltung bearbeiten und bestätigen |
 | Leser | alles sehen, nichts ändern |
 
-Ein Verein kann mehrere Besitzer haben. Fehlt jemandem ein Button, ist die erste Frage immer die nach der Rolle.
+Ein Verein kann mehrere Besitzer haben. Wer eingeladen wird, bekommt standardmäßig die Rolle Kassier:in. Löschen von Belegen dürfen nur Besitzer, Admins und Kassier:innen.
 
 ## Was es noch nicht gibt
 
@@ -33,11 +27,11 @@ Ein Verein kann mehrere Besitzer haben. Fehlt jemandem ein Button, ist die erste
 
 ## Mehrere Vereine
 
-Ein Konto kann Mitglied in mehreren Vereinen sein, die Rolle gilt jeweils pro Verein. Bei mehr als einem Verein erscheint in der Seitenleiste eine Vereinsauswahl. Ein weiterer Verein lässt sich nach der Anmeldung anlegen.
+Ein Konto kann Mitglied in mehreren Vereinen sein. Die Rolle gilt jeweils pro Verein, ein Konto kann also in einem Verein Besitzer und in einem anderen Leser sein. Bei mehr als einem Verein erscheint in der Seitenleiste eine Vereinsauswahl.
 
-## Verein verlassen
+## Verbände
 
-Im Profil unter „Meine Vereine“. Der letzte Besitzer kann nicht austreten.
+Ein Verband fasst mehrere Vereine oder Gruppen zusammen. Das Verbandsmanagement legt Untergliederungen selbst an, hat dort Besitzer-Rechte und kann Kategorien als Vorgabe festlegen. Verbände richtet das hopps-Team ein, Interessierte schreiben an info@hopps.app.
 
 ## Support
 

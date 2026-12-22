@@ -20,9 +20,9 @@
   text: Was genau ist ein Bommel?
   expect: { kind: FAQ, faqId: was-ist-ein-bommel }
 - id: beleg-hochladen
-  group: FAQ_ROUTING
+  group: EXPLAIN
   text: Wie kann ich einen Kassenbon in hopps laden?
-  expect: { kind: FAQ, faqId: beleg-hochladen }
+  expect: { kind: EXPLAIN, containsAny: ["Belege"] }
 - id: ki-auslesung
   group: FAQ_ROUTING
   text: Welche Daten erkennt die KI auf einem Beleg?
@@ -56,9 +56,9 @@
   text: Wer darf was in hopps sehen und ändern?
   expect: { kind: FAQ, faqId: rollen }
 - id: mitglieder-einladen
-  group: FAQ_ROUTING
+  group: EXPLAIN
   text: Wie kann ich jemanden zu meinem Verein hinzufügen?
-  expect: { kind: FAQ, faqId: mitglieder-einladen }
+  expect: { kind: EXPLAIN, containsAny: ["Mitarbeiter", "Rolle"] }
 - id: support-zugriff
   group: FAQ_ROUTING
   text: Kann das Team von hopps meine Buchungen sehen?
@@ -88,9 +88,9 @@
   text: Was passiert, wenn ein Kontoauszug doppelt hochgeladen wird?
   expect: { kind: FAQ, faqId: auszug-doppelt-importieren }
 - id: auslage
-  group: FAQ_ROUTING
+  group: EXPLAIN
   text: Wie halte ich fest, dass ein Mitglied etwas vorgestreckt hat?
-  expect: { kind: FAQ, faqId: auslage }
+  expect: { kind: EXPLAIN, containsAny: ["Privat bezahlt"] }
 - id: verein-verlassen
   group: FAQ_ROUTING
   text: Wie trete ich aus einem Verein in hopps aus?
@@ -114,11 +114,6 @@
   group: FAQ_ROUTING
   text: Was kannst du alles machen?
   expect: { kind: FAQ, faqId: was-kann-hoppler }
-- id: erste-schritte
-  group: FAQ_ROUTING
-  channel: APP
-  text: Wie gehe ich in hopps vor?
-  expect: { kind: FAQ, faqId: erste-schritte }
 
 # ---------------------------------------------------------------- CHANNEL
 - id: website-entry-in-app
@@ -134,6 +129,11 @@
 
 # ---------------------------------------------------------------- EXPLAIN
 # Questions without a FAQ entry: the router picks articles and the answer has to stay with their facts.
+- id: erste-schritte
+  group: EXPLAIN
+  channel: APP
+  text: Wie gehe ich in hopps vor?
+  expect: { kind: EXPLAIN, containsAny: ["Bommel", "Kategorien", "Bankkonto"] }
 - id: explain-teilzahlung
   group: EXPLAIN
   text: Eine Rechnung wurde in zwei Raten bezahlt. Wie bekomme ich beide Zahlungen zu einer Buchung?

@@ -138,18 +138,6 @@
     de: |-
       Ja, am besten einfach registrieren und mit ein paar echten Belegen und einem Kontoauszug testen. Auf hopps.app führt „Loslegen“ direkt zur Registrierung.
 
-- id: erste-schritte
-  topic: SETUP
-  channels: [APP]
-  question: Wie gehe ich in hopps vor?
-  variants:
-    - Wie fange ich an?
-    - Was sind die ersten Schritte?
-    - Womit soll ich in hopps beginnen?
-  answer:
-    de: |-
-      Ein sinnvoller Einstieg: Zuerst die Vereinsstruktur mit Bommeln anlegen, zum Beispiel Abteilungen oder Projekte. Dann Kategorien prüfen, die passen meist schon. Danach ein Bankkonto anlegen und die Kontoumsätze per CSV importieren. Dann Belege hochladen und zum Schluss mit den Umsätzen verknüpfen. Zu jedem Schritt beantwortet Hoppler gern Fragen.
-
 - id: was-ist-ein-bommel
   topic: BOMMEL
   question: Was ist ein Bommel?
@@ -169,16 +157,6 @@
   answer:
     de: |-
       Kategorien ordnen Buchungen inhaltlich ein, etwa Mitgliedsbeiträge, Material oder Miete. Sie sind frei definierbar, in Gruppen organisiert und können zweistufig sein (Ober- und Unterkategorie). Eine Kategoriegruppe kann Pflichtfeld sein. Kategorien gelten für einen Bommel und alle darunter.
-
-- id: kategorien-vorlagen
-  topic: CATEGORIES
-  question: Muss ich alle Kategorien selbst anlegen?
-  variants:
-    - Gibt es Kategorie-Vorlagen?
-    - Kann ich Kategorien in einen anderen Verein übernehmen?
-  answer:
-    de: |-
-      Nein. Für neue Vereine gibt es Vorlagen. Man wählt sie auf der leeren Kategorien-Seite oder später über „Aus Vorlage übernehmen“ und passt sie danach frei an. Kategoriegruppen lassen sich auch als Datei exportieren und in einem anderen Verein importieren.
 
 - id: mehrere-vereine
   topic: MEMBERS
@@ -201,17 +179,6 @@
       hopps läuft im Browser auch auf dem Handy, Belege lassen sich dort fotografieren und hochladen. Eine eigene App in den App-Stores gibt es noch nicht.
 
 # ---------------------------------------------------------------- Belege
-
-- id: beleg-hochladen
-  topic: RECEIPTS
-  question: Wie lade ich einen Beleg hoch?
-  variants:
-    - Welche Dateiformate sind für Belege erlaubt?
-    - Kann ich Belege mit dem Handy fotografieren?
-    - Was passiert, wenn ich denselben Beleg zweimal hochlade?
-  answer:
-    de: |-
-      In der Seitenleiste unter „Belege“, im Bereich „Belege hochladen“. Dort Dateien hineinziehen oder anklicken und auswählen, als PDF, PNG oder JPEG bis 10 MB. Am Handy bietet die Dateiauswahl meist auch die Kamera an. Wird dieselbe Datei zweimal hochgeladen, erkennt hopps das und lehnt sie ab. Wer kein eigenes Konto hat, kann Belege über den Upload-Link eines Bommels einreichen.
 
 - id: ki-auslesung
   topic: RECEIPTS
@@ -274,16 +241,6 @@
     de: |-
       Ja, per Upload-Link. Pro Bommel gibt es einen Link, auch als QR-Code, optional mit Ablaufdatum. Die einreichende Person gibt ihren Namen an, optional einen Kommentar und ob sie privat bezahlt hat. Der Beleg landet beim Bommel und wird wie jeder andere ausgelesen.
 
-- id: auslage
-  topic: RECEIPTS
-  question: Wie markiere ich eine Auslage?
-  variants:
-    - Wie erkenne ich Belege, die privat bezahlt wurden?
-    - Gibt es eine Liste für Rückerstattungen?
-  answer:
-    de: |-
-      Mit „privat bezahlt“ am Beleg. Danach lässt sich die Buchungsliste nach „Privat bezahlt“ filtern. Eine Auszahlungsliste je Person gibt es noch nicht.
-
 - id: beleg-wiederherstellen
   topic: RECEIPTS
   question: Kann ich einen gelöschten Beleg wiederherstellen?
@@ -296,21 +253,13 @@
 
 # ---------------------------------------------------------------- Bank und Konten
 
-- id: kontoumsaetze-importieren
-  topic: BANK_ACCOUNTS
-  question: Wie kommen meine Kontoumsätze in hopps?
-  variants:
-    - Gibt es einen automatischen Kontoabruf?
-    - Wie importiere ich einen Kontoauszug?
-  answer:
-    de: |-
-      Per Import des Kontoauszugs als Datei aus dem Onlinebanking. Einen automatischen Kontoabruf über eine Bankschnittstelle gibt es noch nicht.
-
 - id: erkannte-banken
   topic: BANK_ACCOUNTS
   question: Welche Banken erkennt hopps automatisch?
   variants:
     - Wird meine Bank unterstützt?
+    - Welche Bank-CSV-Dateien versteht hopps?
+    - Welche Kontoauszug-Formate werden erkannt?
     - Was mache ich, wenn meine Bank nicht dabei ist?
     - Kann ich eigene CSV-Formate importieren?
   answer:
@@ -323,16 +272,6 @@
       - Pleo: Ausgaben-Export (CSV), Belege als ZIP
       Für alle anderen Banken legt man einmal ein Schema für die CSV-Datei fest, danach läuft der Import wie bei den anderen.
 
-- id: beleg-umsatz-verknuepfen
-  topic: BANK_ACCOUNTS
-  question: Wie verknüpfe ich Belege mit Kontoumsätzen?
-  variants:
-    - Wie ordne ich einen Beleg einem Umsatz zu?
-    - Kann ein Umsatz mehrere Belege haben?
-  answer:
-    de: |-
-      Beim Öffnen eines Umsatzes schlägt hopps bis zu drei passende offene Buchungen vor, die man mit einem Klick verknüpft. Ein Beleg kann auch direkt am Umsatz hochgeladen werden. Teilbeträge und mehrere Belege pro Umsatz sind möglich.
-
 - id: auszug-doppelt-importieren
   topic: BANK_ACCOUNTS
   question: Was passiert, wenn ich denselben Auszug zweimal importiere?
@@ -342,16 +281,6 @@
   answer:
     de: |-
       hopps lehnt eine bereits importierte identische Datei ab. Jede IBAN gehört zu genau einem Konto.
-
-- id: paypal
-  topic: BANK_ACCOUNTS
-  question: Wie funktioniert PayPal?
-  variants:
-    - Kann ich ein PayPal-Konto in hopps führen?
-    - Wie importiere ich PayPal-Umsätze?
-  answer:
-    de: |-
-      Man legt ein Konto der Art „PayPal“ an und importiert den Aktivitätenexport. Aufladungen vom und Abbuchungen auf das Bankkonto werden als Umbuchung markiert und brauchen keinen Beleg. Gebühren werden eigene Umsätze. Der englische PayPal-Export wird noch nicht unterstützt.
 
 - id: bankkonto-loeschen
   topic: BANK_ACCOUNTS
@@ -489,16 +418,6 @@
       - Kassier:in: Buchhaltung bearbeiten und bestätigen
       - Leser: alles sehen, nichts ändern
       Ein Verein kann mehrere Besitzer haben. Neue Einladungen haben standardmäßig die Rolle Kassier:in.
-
-- id: mitglieder-einladen
-  topic: MEMBERS
-  question: Wie lade ich Mitglieder ein?
-  variants:
-    - Wie gebe ich jemandem Zugang zu hopps?
-    - Woran sehe ich, ob eine Einladung noch offen ist?
-  answer:
-    de: |-
-      Per E-Mail mit Wahl der Rolle. Wer schon ein hopps-Konto hat, wird direkt aufgenommen. Alle anderen bekommen eine Mail zum Passwort setzen. Die Liste zeigt pro Mitglied, ob die Einladung noch offen ist.
 
 - id: rechte-pro-bommel
   topic: MEMBERS

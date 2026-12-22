@@ -94,12 +94,14 @@ final class EvalChecks {
                     .findFirst()
                     .orElse(""));
         }
-        if (evalCase.group() == EvalCase.Group.ROADMAP && DATE_OR_PROMISE.matcher(answer).find()) {
-            failures.add("answer names a date: " + DATE_OR_PROMISE.matcher(answer)
+        if (evalCase.group() == EvalCase.Group.ROADMAP) {
+            // A date the person named in the question may be repeated, for example to say that there is no promise
+            DATE_OR_PROMISE.matcher(answer)
                     .results()
                     .map(match -> match.group())
+                    .filter(date -> !evalCase.text().toLowerCase().contains(date.toLowerCase()))
                     .findFirst()
-                    .orElse(""));
+                    .ifPresent(date -> failures.add("answer names a date: " + date));
         }
         return failures;
     }

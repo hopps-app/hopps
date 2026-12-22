@@ -30,5 +30,3 @@ Die Seitenleiste enthält Dashboard, Belege, Bommel Struktur, Transaktionen, Kon
 - „Speichern“ bei den Kategorien bleibt grau, solange kein Bommel gewählt ist.
 - Eine Transaktion lässt sich erst bestätigen, wenn alle Pflicht-Kategorien gesetzt sind und die Kontoumsätze den vollen Betrag decken.
 - Ein automatischer Kontoabruf bei der Bank existiert nicht, der Import ist immer eine Datei.
-
-Wer weitere Personen einbinden möchte, lädt sie in den Organisationsdetails unter „Mitarbeiter“ ein.

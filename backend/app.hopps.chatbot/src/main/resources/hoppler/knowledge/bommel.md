@@ -13,7 +13,7 @@ Ein Bommel ist ein Teil der Vereinsstruktur, zum Beispiel eine Abteilung, ein Pr
 
 Unter „Bommel Struktur“ auf „Bearbeiten“ klicken und unter dem obersten Bommel Ebenen anlegen, zum Beispiel Projekte, Events und Ressorts, darunter einzelne Anlässe wie „Sommerfest“ oder Ressorts wie „Verwaltung“. „Beispiel anzeigen“ zeigt eine Musterstruktur.
 
-**Faustregel:** Ein Bommel für alles, wofür man am Ende wissen will, was es gekostet hat, etwa ein Fest, ein Wahlkampf oder eine Abteilung. Laufende Kosten wie die Kontoführung gehören in einen Bommel wie „Verwaltung“.
+**Faustregel:** Für alles, dessen Kosten man am Ende kennen möchte, bekommt es einen eigenen Bommel, etwa ein Fest, ein Wahlkampf oder eine Abteilung. Laufende Kosten wie die Kontoführung gehören in einen Bommel wie „Verwaltung“.
 
 ## Was am Bommel hängt
 
