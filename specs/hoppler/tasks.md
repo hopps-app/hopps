@@ -31,7 +31,7 @@ Frontend:
 
 ## 2. Content · `docs/hoppler-knowledge` [P to blocks 1 and 3]
 
-- [ ] T030 `faq.yaml` from `docs/wissensdatenbank/05-faq.md`, neutral German, `de` required
+- [x] T030 `faq.yaml` from `docs/wissensdatenbank/05-faq.md` and `faq-draft.md`, neutral German, `de` required (53 entries; the 14 questions of 05-faq.md are all covered; entries that are how-to guides moved to the articles)
 - [x] T031 Articles: `erste-schritte`, `belege-und-upload-links`, `transaktionen`, `bankkonten-und-import`, `kategorien`, `bommel`, `mitglieder-und-rollen`, `login-und-konto`, `auswertungen`, `roadmap`, `glossar`
 - [ ] T032 Review by the team (no internal information)
 
@@ -50,7 +50,7 @@ Backend:
 Frontend:
 - [x] T048 [P] Widget UI: `Launcher`, `Panel`, `MessageList`, `Composer`, `FallbackNotice` built on a `ChatTransport` (api-client adapter and `MockTransport`), typed message blocks, design tokens, starter questions by route, teaser, full screen below 768 px. There is no "Ausführlicher erklären" button; questions without a FAQ match are explained from the articles anyway. Hoppler face is the hopps logo with AI stars, not the handoff bunny
 - [x] T049 [P] SPA: `VITE_HOPPLER_URL` (off when unset, placeholder-safe check in `lib/hopplerUrl.ts`), `HopplerMount` in `AuthLayout` (lazy import of `@hopps/hoppler-widget`, token, language, theme, reset on leave), standalone bundle copied to `dist/hoppler/v1/hoppler.js` by `scripts/copy-hoppler.mjs`, Dockerfile, `replaceEnvs.sh`, `frontend.yml` (widget build, path filters). Not wired yet: organization slug (the `/v/{slug}` prefix is not on this branch)
-- [ ] T050 [P] Website: script tag, JSX types, privacy section (`landing-page` repo)
+- [ ] T050 [P] Website: script tag, JSX types, privacy section (`landing-page` repo), tracked in hopps-app/landing-page#41
 - [ ] T051 Widget and SPA tests
 
 ## 4. #939 Reports · `feat/939-hoppler-reports`
