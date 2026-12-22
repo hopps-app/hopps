@@ -1,3 +1,5 @@
+import { HandCoins } from 'lucide-react';
+
 import type { MenuItem } from './types';
 
 import { HouseIcon, LandmarkIcon, ListIcon, NetworkIcon, ReceiptIcon, SettingsIcon, SheetIcon, TagIcon } from '@/components/ui/icons/lineIcons';
@@ -15,6 +17,13 @@ export const menuConfig: MenuItem[] = [
         icon: ReceiptIcon,
         path: '/receipts',
         badgeLabel: 'menu.badge.receipts',
+    },
+    {
+        id: 'reimbursements',
+        label: 'menu.reimbursements',
+        icon: HandCoins,
+        path: '/reimbursements',
+        badgeLabel: 'menu.badge.reimbursements',
     },
     {
         id: 'structure',

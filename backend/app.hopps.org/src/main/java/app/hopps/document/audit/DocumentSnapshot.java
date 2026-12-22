@@ -39,6 +39,14 @@ public final class DocumentSnapshot {
         state.put("recipientName", document.getRecipient() == null ? null : document.getRecipient().getName());
         state.put("bommelId", document.getBommel() == null ? null : document.getBommel().id);
         state.put("privatelyPaid", document.isPrivatelyPaid());
+        // The IBAN and e-mail address of the payee are left out: the audit trail is visible to every reader, the payee
+        // data only to those who decide on the reimbursement.
+        var reimbursement = document.getReimbursement();
+        state.put("reimbursementStatus", reimbursement.getStatus() == null ? null : reimbursement.getStatus().name());
+        state.put("reimbursementPayeeName", reimbursement.getPayeeName());
+        state.put("reimbursedOn",
+                reimbursement.getReimbursedOn() == null ? null : reimbursement.getReimbursedOn().toString());
+        state.put("reimbursementRejectReason", reimbursement.getRejectReason());
         state.put("tags", tags(document));
         state.put("fileName", document.getFileName());
         state.put("fileSize", document.getFileSize());
