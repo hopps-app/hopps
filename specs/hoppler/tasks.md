@@ -43,8 +43,8 @@ Backend:
 - [x] T042 `ContextAssembler` with fallback and metric (in `assistant/`, `quarkus-micrometer` added; previous articles count as a selection, so the fallback only happens when no article is known at all; it loads the articles of the topic, all only for `OTHER` or an empty topic)
 - [x] T043 `HopplerAssistant` with system prompt, `MarkerParser`; no chat memory (stateless, the last messages are part of the prompt; long-term memory is ADR 0004, Hindsight)
 - [x] T044 `HopplerChatService` and `POST /chat/conversations/{id}/messages` as SSE; CORS (`quarkus.http.cors.*`, `HOPPLER_ALLOWED_ORIGINS`, header `x-hoppler-conversation`) and the client IP from `X-Forwarded-For` for the limits
-- [ ] T045 `V1.0.1__question_log.sql`, `QuestionLogService`
-- [ ] T046 Unit and `@QuarkusTest` tests with fake models
+- [x] T045 `V1.0.1__question_log.sql`, `QuestionLogService` (uses `AnswerKind`; "explain" re-asks are not logged again)
+- [x] T046 Unit and `@QuarkusTest` tests with fake models (the router and assistant services are replaced, not the models; the prompt rendering is only checked against the real model, see T047)
 - [ ] T047 Eval set (`-Peval`, about 40 questions) and report
 
 Frontend:

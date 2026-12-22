@@ -76,7 +76,7 @@ app/hopps/chatbot/hoppler/
   report/      api/ (PublicReportResource, AdminReportResource)  api/dto/
                domain/ (Report, ReportAttachment, ReportStatusChange, ReportType, ReportStatus)
                repository/  service/ (ReportService, AttachmentService, AnswerService, CsvExporter)
-  question/    domain/ (QuestionLogEntry, QuestionKind)  repository/  service/ (QuestionLogService)
+  question/    domain/ (QuestionLogEntry; kind is AnswerKind)  repository/  service/ (QuestionLogService)
   shared/      domain/ (ConversationChannel, Topic)  security/ (CallerIdentity)  config/  ratelimit/  budget/
                storage/ (FileStorage s3|local)
                org/ (OrgUserClient)  mail/ (AnswerMailer)  retention/ (RetentionJob, UnboundAttachmentCleanup)
