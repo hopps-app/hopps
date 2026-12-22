@@ -121,17 +121,32 @@ class MessageResourceTest {
     }
 
     @Test
-    void lineBreaksAndLeadingSpacesOfChunksSurviveTheStream() {
+    void aClientThatDropsOneLeadingSpacePerLineGetsTheTextBack() {
         Started conversation = start(ConversationChannel.WEBSITE);
         routerAnswers("{\"kind\":\"EXPLAIN\",\"topic\":\"OTHER\"}");
-        assistantStreams("Schritt 1\nSchritt 2", " und mehr");
+        assistantStreams("Schritt 1\nSchritt 2", " und mehr", " noch mehr");
 
         String body = post(conversation, "{\"text\":\"Wie?\"}").post(path(conversation)).asString();
 
-        assertTrue(body.contains("data:Schritt 1\ndata:Schritt 2") || body.contains("data: Schritt 1\ndata: Schritt 2"),
-                body);
-        assertTrue(body.contains("data:  und mehr") || body.contains("data: und mehr"), body);
-        assertEquals("Schritt 1\nSchritt 2 und mehr", messages.recent(conversation.id(), 10).get(1).getContent());
+        assertEquals("Schritt 1\nSchritt 2 und mehr noch mehr", textOf(body));
+        assertEquals("Schritt 1\nSchritt 2 und mehr noch mehr",
+                messages.recent(conversation.id(), 10).get(1).getContent());
+    }
+
+    /** Reads the stream like a client: default events are text, one leading space of each data line is dropped. */
+    private static String textOf(String stream) {
+        StringBuilder text = new StringBuilder();
+        for (String event : stream.split("\n\n")) {
+            if (event.contains("event:done")) {
+                continue;
+            }
+            text.append(event.lines()
+                    .filter(line -> line.startsWith("data:"))
+                    .map(line -> line.substring(5))
+                    .map(value -> value.startsWith(" ") ? value.substring(1) : value)
+                    .collect(java.util.stream.Collectors.joining("\n")));
+        }
+        return text.toString();
     }
 
     @Test
