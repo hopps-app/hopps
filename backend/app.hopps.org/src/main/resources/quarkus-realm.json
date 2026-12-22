@@ -2387,6 +2387,8 @@
     {
       "id": "eb4123a3-b722-4798-9af5-8957f823657a",
       "username": "alice",
+      "firstName": "Alice",
+      "lastName": "Beispiel",
       "enabled": true,
       "email": "alice@example.test",
       "totp": false,
