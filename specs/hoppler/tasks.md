@@ -48,7 +48,7 @@ Backend:
 - [x] T047 Eval set (`mvn test -Peval`, 48 questions in `src/test/resources/hoppler/eval/questions.yaml`, report in `target/hoppler-eval/report.md`; needs the RegioAI key, about 250k tokens and 2.5 minutes because of the 60 calls per minute limit; explanations with articles follow with T031)
 
 Frontend:
-- [ ] T048 [P] Widget UI: `Launcher`, `Panel`, `MessageList`, `Composer`, `ExplainButton`, `FallbackNotice` (needs the design handoff)
+- [x] T048 [P] Widget UI: `Launcher`, `Panel`, `MessageList`, `Composer`, `FallbackNotice` built on a `ChatTransport` (api-client adapter and `MockTransport`), typed message blocks, design tokens, starter questions by route, teaser, full screen below 768 px. "Ausführlicher erklären" is built but switched off (`OFFER_EXPLAIN`). Hoppler face is the hopps logo with AI stars, not the handoff bunny
 - [ ] T049 [P] SPA: `VITE_HOPPLER_URL`, `HopplerMount`, copy of the standalone bundle
 - [ ] T050 [P] Website: script tag, JSX types, privacy section (`landing-page` repo)
 - [ ] T051 Widget and SPA tests
