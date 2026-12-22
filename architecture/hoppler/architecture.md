@@ -159,7 +159,7 @@ flowchart TD
     limits -- yes --> mode{"Mode"}
     mode -- "report: bug, feature, complaint" --> ask["Assistant asks follow-up questions"]
     ask --> write(["ReportWriter writes and stores the report, chat shows what was sent"])
-    mode -- "question or explain" --> router["IntentRouter picks FAQ or articles"]
+    mode -- "question" --> router["IntentRouter picks FAQ or articles"]
     router --> kind{"FAQ with answer<br/>in this language?"}
     kind -- yes --> faq(["Stored FAQ text verbatim"])
     kind -- no --> assemble["ContextAssembler collects material"]
@@ -172,7 +172,7 @@ flowchart TD
     classDef own stroke-width:1.5px
 ```
 
-## Sequence: question answered from the FAQ, then explained
+## Sequence: question answered from the FAQ
 
 ```mermaid
 sequenceDiagram
@@ -189,15 +189,7 @@ sequenceDiagram
     regioai-->>chatbot: FAQ, faqId kategoriegruppen, topic CATEGORIES
     chatbot->>db: Store messages, question log entry
     chatbot-->>widget: Stored FAQ answer
-    widget-->>person: Answer and button "Ausführlicher erklären"
-    person->>widget: Ausführlicher erklären
-    widget->>chatbot: POST .../messages, explain true
-    chatbot->>regioai: IntentRouter, explain true
-    regioai-->>chatbot: EXPLAIN, articleIds kategorien
-    Note over chatbot: ContextAssembler loads only the article kategorien<br/>and the FAQ of topic CATEGORIES
-    chatbot->>regioai: HopplerAssistant: material and history
-    regioai-->>chatbot: Explanation, streamed
-    chatbot-->>widget: SSE chunks, then done with kind EXPLAIN
+    widget-->>person: Answer
 ```
 
 The model only chooses the FAQ id; the answer text goes from `faq.yaml` to the person without passing through the model

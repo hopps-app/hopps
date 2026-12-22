@@ -43,12 +43,12 @@ Backend:
 - [x] T042 `ContextAssembler` with fallback and metric (in `assistant/`, `quarkus-micrometer` added; previous articles count as a selection, so the fallback only happens when no article is known at all; it loads the articles of the topic, all only for `OTHER` or an empty topic)
 - [x] T043 `HopplerAssistant` with system prompt, `MarkerParser`; no chat memory (stateless, the last messages are part of the prompt; long-term memory is ADR 0004, Hindsight)
 - [x] T044 `HopplerChatService` and `POST /chat/conversations/{id}/messages` as SSE; CORS (`quarkus.http.cors.*`, `HOPPLER_ALLOWED_ORIGINS`, header `x-hoppler-conversation`) and the client IP from `X-Forwarded-For` for the limits
-- [x] T045 `V1.0.1__question_log.sql`, `QuestionLogService` (uses `AnswerKind`; "explain" re-asks are not logged again)
+- [x] T045 `V1.0.1__question_log.sql`, `QuestionLogService` (uses `AnswerKind`)
 - [x] T046 Unit and `@QuarkusTest` tests with fake models (the router and assistant services are replaced, not the models; the prompt rendering is only checked against the real model, see T047)
 - [x] T047 Eval set (`mvn test -Peval`, 48 questions in `src/test/resources/hoppler/eval/questions.yaml`, report in `target/hoppler-eval/report.md`; needs the RegioAI key, about 250k tokens and 2.5 minutes because of the 60 calls per minute limit; explanations with articles follow with T031)
 
 Frontend:
-- [x] T048 [P] Widget UI: `Launcher`, `Panel`, `MessageList`, `Composer`, `FallbackNotice` built on a `ChatTransport` (api-client adapter and `MockTransport`), typed message blocks, design tokens, starter questions by route, teaser, full screen below 768 px. "Ausführlicher erklären" is built but switched off (`OFFER_EXPLAIN`). Hoppler face is the hopps logo with AI stars, not the handoff bunny
+- [x] T048 [P] Widget UI: `Launcher`, `Panel`, `MessageList`, `Composer`, `FallbackNotice` built on a `ChatTransport` (api-client adapter and `MockTransport`), typed message blocks, design tokens, starter questions by route, teaser, full screen below 768 px. There is no "Ausführlicher erklären" button; questions without a FAQ match are explained from the articles anyway. Hoppler face is the hopps logo with AI stars, not the handoff bunny
 - [x] T049 [P] SPA: `VITE_HOPPLER_URL` (off when unset, placeholder-safe check in `lib/hopplerUrl.ts`), `HopplerMount` in `AuthLayout` (lazy import of `@hopps/hoppler-widget`, token, language, theme, reset on leave), standalone bundle copied to `dist/hoppler/v1/hoppler.js` by `scripts/copy-hoppler.mjs`, Dockerfile, `replaceEnvs.sh`, `frontend.yml` (widget build, path filters). Not wired yet: organization slug (the `/v/{slug}` prefix is not on this branch)
 - [ ] T050 [P] Website: script tag, JSX types, privacy section (`landing-page` repo)
 - [ ] T051 Widget and SPA tests
