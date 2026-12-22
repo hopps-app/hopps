@@ -51,7 +51,8 @@ Frontend:
 - [x] T048 [P] Widget UI: `Launcher`, `Panel`, `MessageList`, `Composer`, `FallbackNotice` built on a `ChatTransport` (api-client adapter and `MockTransport`), typed message blocks, design tokens, starter questions by route, teaser, full screen below 768 px. There is no "Ausführlicher erklären" button; questions without a FAQ match are explained from the articles anyway. Hoppler face is the hopps logo with AI stars, not the handoff bunny
 - [x] T049 [P] SPA: `VITE_HOPPLER_URL` (off when unset, placeholder-safe check in `lib/hopplerUrl.ts`), `HopplerMount` in `AuthLayout` (lazy import of `@hopps/hoppler-widget`, token, language, theme, reset on leave), standalone bundle copied to `dist/hoppler/v1/hoppler.js` by `scripts/copy-hoppler.mjs`, Dockerfile, `replaceEnvs.sh`, `frontend.yml` (widget build, path filters). Not wired yet: organization slug (the `/v/{slug}` prefix is not on this branch)
 - [ ] T050 [P] Website: script tag, JSX types, privacy section (`landing-page` repo), tracked in hopps-app/landing-page#41
-- [ ] T051 Widget and SPA tests
+- [x] T051 Widget and SPA tests (widget 49, `HopplerMount` and `hopplerUrl` 7; `streamMessage` test in api-client does not run yet, vitest is missing there)
+- [ ] T052 End to end test with Playwright against the local stack (SPA, chatbot, org): FAQ answer, explanation, 503 fallback
 
 ## 4. #939 Reports · `feat/939-hoppler-reports`
 
