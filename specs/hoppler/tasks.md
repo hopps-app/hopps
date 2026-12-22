@@ -45,7 +45,7 @@ Backend:
 - [x] T044 `HopplerChatService` and `POST /chat/conversations/{id}/messages` as SSE; CORS (`quarkus.http.cors.*`, `HOPPLER_ALLOWED_ORIGINS`, header `x-hoppler-conversation`) and the client IP from `X-Forwarded-For` for the limits
 - [x] T045 `V1.0.1__question_log.sql`, `QuestionLogService` (uses `AnswerKind`; "explain" re-asks are not logged again)
 - [x] T046 Unit and `@QuarkusTest` tests with fake models (the router and assistant services are replaced, not the models; the prompt rendering is only checked against the real model, see T047)
-- [ ] T047 Eval set (`-Peval`, about 40 questions) and report
+- [x] T047 Eval set (`mvn test -Peval`, 48 questions in `src/test/resources/hoppler/eval/questions.yaml`, report in `target/hoppler-eval/report.md`; needs the RegioAI key, about 250k tokens and 2.5 minutes because of the 60 calls per minute limit; explanations with articles follow with T031)
 
 Frontend:
 - [ ] T048 [P] Widget UI: `Launcher`, `Panel`, `MessageList`, `Composer`, `ExplainButton`, `FallbackNotice` (needs the design handoff)
