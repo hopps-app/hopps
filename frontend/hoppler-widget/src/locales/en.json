@@ -42,7 +42,6 @@
             "hoppler": "Hoppler",
             "person": "Your message"
         },
-        "explain": "Explain in more detail",
         "error": "The answer did not arrive.",
         "retry": "Try again",
         "copy": "Copy",

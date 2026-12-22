@@ -7,8 +7,6 @@ export const MAX_MESSAGE_CHARS = 2000;
 export interface ChatController {
     /** Sends a question. Ignored while an answer is streaming or when the text is empty. */
     send(text: string): void;
-    /** "Ausführlicher erklären": the same question again, answered as an explanation. */
-    explain(answerId: string): void;
     /** Asks again after a failed answer, in the same bubble. */
     retry(answerId: string): void;
     /** Loads what is known about the person, for the greeting. */
@@ -22,13 +20,11 @@ export interface ChatController {
 interface Dependencies {
     store: WidgetStore;
     transport: ChatTransport;
-    /** Text of the "Ausführlicher erklären" message the person sees as their own bubble. */
-    explainText: () => string;
     newId?: () => string;
 }
 
 /** The chat logic without any UI: sends messages, streams answers into the store and maps errors to what is shown. */
-export function createChatController({ store, transport, explainText, newId = () => crypto.randomUUID() }: Dependencies): ChatController {
+export function createChatController({ store, transport, newId = () => crypto.randomUUID() }: Dependencies): ChatController {
     let running: AbortController | null = null;
 
     const isBusy = () => store.getState().blocks.some(block => block.kind === 'answer' && block.status === 'streaming');
@@ -104,16 +100,6 @@ export function createChatController({ store, transport, explainText, newId = ()
             }
             store.getState().setDraft('');
             ask(trimmed, { text: trimmed, mode: 'ASK' });
-        },
-
-        explain(answerId) {
-            const { blocks } = store.getState();
-            const answer = blocks.find((b): b is AnswerBlock => b.kind === 'answer' && b.id === answerId);
-            if (!answer || answer.explained || isBusy()) {
-                return;
-            }
-            store.getState().updateAnswer(answerId, { explained: true });
-            ask(explainText(), { text: answer.request.text, mode: 'ASK', explain: true });
         },
 
         retry(answerId) {

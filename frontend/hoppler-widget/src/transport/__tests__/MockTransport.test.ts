@@ -16,15 +16,12 @@ function mock(scenario: MockScenario) {
     return createMockTransport({ scenario: () => scenario, chunkDelay: 0 });
 }
 
-const send = (scenario: MockScenario, explain = false) => mock(scenario).sendMessage({ id: 'c' }, { text: 'Frage', explain }, new AbortController().signal);
+const send = (scenario: MockScenario) => mock(scenario).sendMessage({ id: 'c' }, { text: 'Frage' }, new AbortController().signal);
 
 describe('mock transport', () => {
-    it('answers a FAQ question with a stored answer, and with an explanation when asked to explain', async () => {
+    it('answers a FAQ question with a stored answer', async () => {
         const faq = await collect(send('faq'));
         expect(last(faq)).toEqual({ type: 'done', kind: 'FAQ', faqId: 'was-ist-ein-bommel' });
-
-        const explained = await collect(send('faq', true));
-        expect(last(explained)).toMatchObject({ type: 'done', kind: 'EXPLAIN' });
     });
 
     it('answers unknown questions with the matching kind', async () => {

@@ -21,8 +21,6 @@ export interface AnswerBlock {
     failure?: FailureReason;
     /** What is sent (again) for this answer, so a retry needs no second bubble. */
     request: SendInput;
-    /** The "Ausführlicher erklären" button was used for this answer. */
-    explained?: boolean;
 }
 
 /**

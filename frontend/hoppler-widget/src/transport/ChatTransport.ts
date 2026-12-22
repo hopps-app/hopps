@@ -23,8 +23,6 @@ export interface Conversation {
 export interface SendInput {
     text: string;
     mode?: Mode;
-    /** Asks for a longer explanation instead of the stored FAQ answer. */
-    explain?: boolean;
 }
 
 /**

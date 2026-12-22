@@ -7,13 +7,9 @@ import { CopyButton } from '../CopyButton';
 import { Markdown } from '../Markdown';
 import { useWidget } from '../WidgetContext';
 
-/** Whether FAQ answers offer "Ausführlicher erklären". The flow works end to end, the button is off for now. */
-const OFFER_EXPLAIN = false;
-
 /** The answer of Hoppler in all its states: thinking, streaming, done, and the ways it can fail. */
 export function AnswerBubble({ block }: { block: AnswerBlock }) {
     const { t } = useTranslation();
-    const { controller } = useWidget();
     const thinking = block.status === 'streaming' && block.text === '';
     const failure = block.status === 'failed' ? block.failure : undefined;
 
@@ -27,12 +23,6 @@ export function AnswerBubble({ block }: { block: AnswerBlock }) {
                     <span className="text-[13.5px] text-ink-2">{t('message.thinking')}</span>
                 ) : (
                     block.text && <Markdown>{block.text}</Markdown>
-                )}
-
-                {OFFER_EXPLAIN && block.status === 'done' && block.answer?.kind === 'FAQ' && !block.explained && (
-                    <div className="mt-[9px] flex flex-wrap gap-1.5">
-                        <Chip onClick={() => controller.explain(block.id)}>{t('message.explain')}</Chip>
-                    </div>
                 )}
 
                 {failure && <Failure block={block} reason={failure} />}

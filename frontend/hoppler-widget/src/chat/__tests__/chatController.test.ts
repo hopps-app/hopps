@@ -9,7 +9,7 @@ function setup(sendMessage: ChatTransport['sendMessage'], startConversation: Cha
     const store = createWidgetStore(noStorage);
     let counter = 0;
     const transport: ChatTransport = { getContext: async () => ({ anonymous: true }), startConversation, sendMessage };
-    const controller = createChatController({ store, transport, explainText: () => 'Ausführlicher erklären', newId: () => `id-${++counter}` });
+    const controller = createChatController({ store, transport, newId: () => `id-${++counter}` });
     return { store, controller };
 }
 
@@ -60,28 +60,6 @@ describe('chat controller', () => {
         expect(store.getState().blocks).toHaveLength(2);
         release();
         await settle();
-    });
-
-    it('asks for the explanation with the same question and the explain flag, once', async () => {
-        const requests: unknown[] = [];
-        const { store, controller } = setup(async function* (_c, input) {
-            requests.push(input);
-            yield { type: 'chunk', text: 'Text' } as const;
-            yield { type: 'done', kind: 'FAQ' } as const;
-        });
-
-        controller.send('Was ist ein Bommel?');
-        await settle();
-        controller.explain('id-1');
-        await settle();
-        controller.explain('id-1');
-        await settle();
-
-        expect(requests).toEqual([
-            { text: 'Was ist ein Bommel?', mode: 'ASK' },
-            { text: 'Was ist ein Bommel?', mode: 'ASK', explain: true },
-        ]);
-        expect(store.getState().blocks.filter(b => b.kind === 'user').map(b => b.text)).toEqual(['Was ist ein Bommel?', 'Ausführlicher erklären']);
     });
 
     it('keeps the partial text of a lost answer and retries in the same bubble', async () => {

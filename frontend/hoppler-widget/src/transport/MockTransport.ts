@@ -40,7 +40,7 @@ export function createMockTransport(options: MockOptions = {}): ChatTransport {
             return { id: crypto.randomUUID(), token: 'mock-token' } satisfies Conversation;
         },
 
-        async *sendMessage(_conversation: Conversation, input: SendInput, signal: AbortSignal): AsyncGenerator<StreamEvent> {
+        async *sendMessage(_conversation: Conversation, _input: SendInput, signal: AbortSignal): AsyncGenerator<StreamEvent> {
             const current = scenario();
             if (current === '401') {
                 throw new TransportError(401);
@@ -52,7 +52,7 @@ export function createMockTransport(options: MockOptions = {}): ChatTransport {
                 throw new TransportError(503, 'HOPPLER_BUDGET_EXHAUSTED');
             }
 
-            const faq = current === 'faq' && !input.explain;
+            const faq = current === 'faq';
             const text = faq ? FAQ_ANSWER : current === 'unknown' ? UNKNOWN : EXPLANATION;
             const chunks = text.match(/\S+\s*/g) ?? [text];
             const pause = current === 'slow' ? 400 : delay;

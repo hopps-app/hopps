@@ -49,13 +49,13 @@ describe('streamMessage', () => {
     it('sends the message with mode and conversation token to the conversation URL', async () => {
         const http = { fetch: vi.fn().mockResolvedValue(sse([])) };
 
-        await collect({ ...base, http, mode: 'ASK', explain: true, conversationToken: 'tok' });
+        await collect({ ...base, http, mode: 'ASK', conversationToken: 'tok' });
 
         const [url, init] = http.fetch.mock.calls[0];
         expect(url).toBe('https://chat.example.org/chat/conversations/c-1/messages');
         expect(init.method).toBe('POST');
         expect(init.headers['X-Hoppler-Conversation']).toBe('tok');
-        expect(JSON.parse(init.body)).toEqual({ text: 'Wie lade ich ein?', mode: 'ASK', explain: true });
+        expect(JSON.parse(init.body)).toEqual({ text: 'Wie lade ich ein?', mode: 'ASK' });
     });
 
     it('does not send a conversation header for logged-in callers', async () => {

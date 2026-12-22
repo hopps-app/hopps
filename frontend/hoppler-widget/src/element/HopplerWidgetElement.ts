@@ -79,7 +79,7 @@ export class HopplerWidgetElement extends HTMLElement {
     }
 
     private createController(): ChatController {
-        return createChatController({ store: this.store, transport: this.transport, explainText: () => this.i18n.t('message.explain') });
+        return createChatController({ store: this.store, transport: this.transport });
     }
 
     private rerender() {

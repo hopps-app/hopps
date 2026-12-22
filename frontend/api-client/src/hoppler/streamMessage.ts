@@ -15,8 +15,6 @@ export interface StreamMessageOptions {
     conversationId: string;
     text: string;
     mode?: HopplerMode;
-    /** Asks for a longer explanation of the same question instead of the stored FAQ answer; only with mode `ASK`. */
-    explain?: boolean;
     /** Conversation token of an anonymous caller, sent as header `X-Hoppler-Conversation`. */
     conversationToken?: string;
     /** HTTP client with the token provider, e.g. the `AuthenticatedHttpClient`. Defaults to `fetch`. */
@@ -45,7 +43,7 @@ export class HopplerStreamError extends Error {
 }
 
 export async function* streamMessage(options: StreamMessageOptions): AsyncGenerator<HopplerStreamEvent> {
-    const { baseUrl, conversationId, text, mode, explain, conversationToken, signal } = options;
+    const { baseUrl, conversationId, text, mode, conversationToken, signal } = options;
     const http = options.http ?? { fetch: (url: RequestInfo, init?: RequestInit) => fetch(url, init) };
 
     const url = `${baseUrl.replace(/\/+$/, '')}/chat/conversations/${encodeURIComponent(conversationId)}/messages`;
@@ -56,7 +54,7 @@ export async function* streamMessage(options: StreamMessageOptions): AsyncGenera
             Accept: 'text/event-stream',
             ...(conversationToken && { 'X-Hoppler-Conversation': conversationToken }),
         },
-        body: JSON.stringify({ text, mode, explain }),
+        body: JSON.stringify({ text, mode }),
         signal,
     });
 

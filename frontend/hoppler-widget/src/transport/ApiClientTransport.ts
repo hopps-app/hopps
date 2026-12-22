@@ -43,7 +43,6 @@ export function createApiClientTransport(settings: Settings): ChatTransport {
                     conversationToken: conversation.token,
                     text: input.text,
                     mode: input.mode,
-                    explain: input.explain,
                     http,
                     signal,
                 })) {
