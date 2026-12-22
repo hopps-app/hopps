@@ -2,6 +2,7 @@ package app.hopps.organization.service.authentik;
 
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.MemberStatus;
+import app.hopps.organization.service.IdentityProvisioningService;
 import app.hopps.organization.service.InvitationResult;
 import app.hopps.shared.tenancy.TenancyService;
 import jakarta.ws.rs.ClientErrorException;
@@ -247,6 +248,7 @@ class AuthentikIdentityProvisioningServiceTest {
 
         service.deleteUser("uuid-42");
         assertFalse(service.deleteUnusedUser("uuid-42"));
+        assertEquals(IdentityProvisioningService.AccountDeletion.IN_USE, service.deleteIfUnused("uuid-42"));
 
         verifyNoInteractions(api);
     }
