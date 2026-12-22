@@ -64,7 +64,7 @@ class MessageResourceTest {
     }
 
     private void routerAnswers(String json) {
-        Mockito.when(router.route(Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any(), Mockito.any()))
+        Mockito.when(router.route(Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any()))
                 .thenReturn(json);
     }
 
@@ -168,17 +168,6 @@ class MessageResourceTest {
     }
 
     @Test
-    void askingForALongerExplanationIsNotCountedAgain() {
-        Started conversation = start(ConversationChannel.WEBSITE);
-        routerAnswers("{\"kind\":\"EXPLAIN\",\"topic\":\"OTHER\",\"summary\":\"Wiederholte Frage ohne Eintrag\"}");
-        assistantStreams("Eine Erklärung.");
-
-        post(conversation, "{\"text\":\"Wie?\",\"explain\":true}").post(path(conversation)).then().statusCode(200);
-
-        assertEquals(0, questionLog.find("summary", "Wiederholte Frage ohne Eintrag").count());
-    }
-
-    @Test
     void anotherConversationsTokenAndNoTokenAreNotFound() {
         Started mine = start(ConversationChannel.WEBSITE);
         Started other = start(ConversationChannel.WEBSITE);
@@ -206,15 +195,12 @@ class MessageResourceTest {
         post(conversation, "{\"text\":\"Ein Fehler\",\"mode\":\"BUG\"}").post(path(conversation))
                 .then()
                 .statusCode(400);
-        post(conversation, "{\"text\":\"Hallo\",\"mode\":\"FEATURE\",\"explain\":true}").post(path(conversation))
-                .then()
-                .statusCode(400);
     }
 
     @Test
     void aBrokenModelAnswersWith503AndACode() {
         Started conversation = start(ConversationChannel.WEBSITE);
-        Mockito.when(router.route(Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any(), Mockito.any()))
+        Mockito.when(router.route(Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any()))
                 .thenThrow(new RuntimeException("connection refused"));
 
         post(conversation, "{\"text\":\"Hallo\"}").post(path(conversation))

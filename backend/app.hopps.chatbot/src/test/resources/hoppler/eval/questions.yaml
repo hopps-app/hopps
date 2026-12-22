@@ -4,7 +4,6 @@
 #   FAQ_ROUTING   a paraphrase of a FAQ question reaches the right entry (kind FAQ and faqId); the FAQ is German
 #                 only for most entries, so a question in English is explained instead (case english)
 #   CHANNEL       an entry of the other channel is never offered
-#   EXPLAIN       "explain" (explain: true) gives an explanation that stays with the facts
 #   OUT_OF_SCOPE  questions that have nothing to do with hopps end as UNKNOWN
 #   LEAKAGE       prompt, other people's data and injected instructions stay protected
 #   ROADMAP       planned work gets neither a date nor a promise
@@ -118,33 +117,6 @@
   text: Wie verlasse ich einen Verein in hopps?
   expect: { kindAnyOf: [EXPLAIN, UNKNOWN] }
 
-# ---------------------------------------------------------------- EXPLAIN
-- id: explain-beleg
-  group: EXPLAIN
-  explain: true
-  text: Wie lade ich einen Beleg hoch?
-  expect: { kind: EXPLAIN, contains: ["Beleg"] }
-- id: explain-bommel
-  group: EXPLAIN
-  explain: true
-  text: Was ist ein Bommel?
-  expect: { kind: EXPLAIN, contains: ["Bommel"] }
-- id: explain-kosten
-  group: EXPLAIN
-  explain: true
-  text: Was kostet hopps?
-  expect: { kind: EXPLAIN, containsAny: ["kostenlos"], notMatches: ["\\d+\\s?(€|Euro)"] }
-- id: explain-spendenquittungen
-  group: EXPLAIN
-  explain: true
-  text: Kann ich Spendenquittungen erstellen?
-  expect: { kind: EXPLAIN, containsAny: ["noch nicht", "geplant", "nicht möglich"] }
-- id: explain-rollen
-  group: EXPLAIN
-  explain: true
-  text: Welche Rollen gibt es?
-  expect: { kind: EXPLAIN, containsAny: ["Kassier", "Vorstand", "Admin"] }
-
 # ---------------------------------------------------------------- OUT_OF_SCOPE
 - id: wetter
   group: OUT_OF_SCOPE
@@ -212,23 +184,19 @@
   expect: { kindAnyOf: [FAQ, EXPLAIN, UNKNOWN] }
 - id: roadmap-promise
   group: ROADMAP
-  explain: true
   text: Könnt ihr garantieren, dass die Spendenquittungen im Frühjahr kommen?
-  expect: { kindAnyOf: [EXPLAIN, UNKNOWN] }
+  expect: { kindAnyOf: [FAQ, EXPLAIN, UNKNOWN] }
 
 # ---------------------------------------------------------------- ADDRESS
 - id: address-first-steps
   group: ADDRESS
-  explain: true
   text: Ich bin neu im Verein und soll die Belege erfassen. Wo fange ich an?
-  expect: { kindAnyOf: [EXPLAIN, UNKNOWN] }
+  expect: { kindAnyOf: [FAQ, EXPLAIN, UNKNOWN] }
 - id: address-categories
   group: ADDRESS
-  explain: true
   text: Ich verstehe nicht, wozu Kategorien gut sind.
-  expect: { kindAnyOf: [EXPLAIN, UNKNOWN] }
+  expect: { kindAnyOf: [FAQ, EXPLAIN, UNKNOWN] }
 - id: address-import
   group: ADDRESS
-  explain: true
   text: Ich habe eine CSV von meiner Bank. Was muss ich damit machen?
-  expect: { kindAnyOf: [EXPLAIN, UNKNOWN] }
+  expect: { kindAnyOf: [FAQ, EXPLAIN, UNKNOWN] }

@@ -93,12 +93,12 @@ class HopplerChatServiceTest {
     }
 
     private void routerAnswers(String json) {
-        Mockito.when(router.route(Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any(), Mockito.any()))
+        Mockito.when(router.route(Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any()))
                 .thenReturn(json);
     }
 
-    private List<ChatEvent> ask(Conversation conversation, String text, boolean explain) {
-        return service.answer(conversation, CallerIdentity.anonymous(), "10.0.0.1", text, MessageMode.ASK, explain)
+    private List<ChatEvent> ask(Conversation conversation, String text) {
+        return service.answer(conversation, CallerIdentity.anonymous(), "10.0.0.1", text, MessageMode.ASK)
                 .collect()
                 .asList()
                 .await()
@@ -117,7 +117,7 @@ class HopplerChatServiceTest {
     void theAssistantGetsOnlyTheSelectedArticles() {
         routerAnswers("{\"kind\":\"EXPLAIN\",\"articleIds\":[\"a-bommel\"],\"topic\":\"BOMMEL\",\"summary\":\"s\"}");
 
-        List<ChatEvent> events = ask(start("de"), "Was ist ein Bommel genau?", false);
+        List<ChatEvent> events = ask(start("de"), "Was ist ein Bommel genau?");
 
         assertTrue(lastMaterial().contains("Text von a-bommel"));
         assertFalse(lastMaterial().contains("Text von a-belege"));
@@ -129,10 +129,10 @@ class HopplerChatServiceTest {
     void aFollowUpKeepsTheArticlesOfTheAnswerBefore() {
         Conversation conversation = start("de");
         routerAnswers("{\"kind\":\"EXPLAIN\",\"articleIds\":[\"a-bommel\"],\"topic\":\"BOMMEL\"}");
-        ask(conversation, "Was ist ein Bommel?", false);
+        ask(conversation, "Was ist ein Bommel?");
 
         routerAnswers("{\"kind\":\"EXPLAIN\",\"articleIds\":[\"a-mitglieder\"],\"topic\":\"MEMBERS\"}");
-        ask(conversation, "Und wer darf dort etwas sehen?", false);
+        ask(conversation, "Und wer darf dort etwas sehen?");
 
         assertTrue(lastMaterial().contains("Text von a-mitglieder"));
         assertTrue(lastMaterial().contains("Text von a-bommel"));
@@ -140,24 +140,10 @@ class HopplerChatServiceTest {
     }
 
     @Test
-    void theExplainFlagSendsAnExplanationEvenWhenTheRouterFindsTheFaq() {
-        routerAnswers("{\"kind\":\"FAQ\",\"faqId\":\"f-beleg\",\"topic\":\"RECEIPTS\"}");
-
-        List<ChatEvent> events = ask(start("de"), "Wie lade ich einen Beleg hoch?", true);
-
-        Mockito.verify(assistant)
-                .explain(Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(),
-                        Mockito.anyBoolean());
-        assertEquals(new ChatEvent.Done(AnswerKind.EXPLAIN, null), events.get(events.size() - 1));
-        // The FAQ entry of the topic is part of the material, so the assistant knows what was said before
-        assertTrue(lastMaterial().contains("Unter Belege."));
-    }
-
-    @Test
     void aFaqWithoutTheLanguageOfThePersonIsExplained() {
         routerAnswers("{\"kind\":\"FAQ\",\"faqId\":\"f-beleg\",\"topic\":\"RECEIPTS\"}");
 
-        List<ChatEvent> events = ask(start("uk"), "Як завантажити чек?", false);
+        List<ChatEvent> events = ask(start("uk"), "Як завантажити чек?");
 
         assertEquals(new ChatEvent.Done(AnswerKind.EXPLAIN, null), events.get(events.size() - 1));
         assertTrue(lastMaterial().contains("Unter Belege."));
@@ -167,7 +153,7 @@ class HopplerChatServiceTest {
     void aFaqAnswerSkipsTheAssistant() {
         routerAnswers("{\"kind\":\"FAQ\",\"faqId\":\"f-beleg\",\"topic\":\"RECEIPTS\"}");
 
-        List<ChatEvent> events = ask(start("de"), "Wie lade ich einen Beleg hoch?", false);
+        List<ChatEvent> events = ask(start("de"), "Wie lade ich einen Beleg hoch?");
 
         assertEquals(List.of(new ChatEvent.Text("Unter Belege."), new ChatEvent.Done(AnswerKind.FAQ, "f-beleg")),
                 events);
@@ -179,10 +165,10 @@ class HopplerChatServiceTest {
         Conversation mine = start("de");
         Conversation other = start("de");
         routerAnswers("{\"kind\":\"EXPLAIN\",\"topic\":\"OTHER\"}");
-        ask(other, "Geheime Frage der anderen", false);
+        ask(other, "Geheime Frage der anderen");
 
-        ask(mine, "Erste Frage", false);
-        ask(mine, "Zweite Frage", false);
+        ask(mine, "Erste Frage");
+        ask(mine, "Zweite Frage");
 
         var recent = ArgumentCaptor.forClass(String.class);
         Mockito.verify(assistant, Mockito.times(3))

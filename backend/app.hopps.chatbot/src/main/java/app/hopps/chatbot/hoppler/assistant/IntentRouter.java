@@ -13,6 +13,6 @@ import io.quarkiverse.langchain4j.RegisterAiService;
 public interface IntentRouter {
 
     @SystemMessage(fromResource = "hoppler/prompts/router.txt")
-    String route(@UserMessage String question, @V("recent") String recentMessages, @V("explain") boolean explain,
+    String route(@UserMessage String question, @V("recent") String recentMessages,
             @V("faqIndex") String faqIndex, @V("articleIndex") String articleIndex);
 }

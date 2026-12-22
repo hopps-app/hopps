@@ -31,17 +31,15 @@ public class RoutingService {
     }
 
     /**
-     * @param explain
-     *            the person asked for a longer explanation of a FAQ answer, so the stored answer is not sent again
      * @param recentMessages
      *            the last messages of the conversation, already formatted as text
      */
-    public Route route(ConversationChannel channel, MessageMode mode, boolean explain, String question,
+    public Route route(ConversationChannel channel, MessageMode mode, String question,
             String recentMessages) {
         KnowledgeIndex index = catalog.index(channel);
         for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
-            String raw = router.route(question, recentMessages, explain, index.faq(), index.articles());
-            var route = parser.parse(raw, channel, mode == MessageMode.ASK && !explain);
+            String raw = router.route(question, recentMessages, index.faq(), index.articles());
+            var route = parser.parse(raw, channel, mode == MessageMode.ASK);
             if (route.isPresent()) {
                 return route.get();
             }

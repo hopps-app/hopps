@@ -78,12 +78,8 @@ public class MessageResource {
         CallerIdentity caller = CallerIdentity.from(identity);
         Conversation conversation = conversations.requireOwned(id, caller, conversationToken);
         MessageMode mode = request.mode() == null ? MessageMode.ASK : request.mode();
-        boolean explain = Boolean.TRUE.equals(request.explain());
-        if (explain && mode != MessageMode.ASK) {
-            throw new BadRequestException("explain only works with mode ASK");
-        }
 
-        return chat.answer(conversation, caller, http.remoteAddress().host(), request.text(), mode, explain)
+        return chat.answer(conversation, caller, http.remoteAddress().host(), request.text(), mode)
                 .map(event -> toSse(sse, event));
     }
 

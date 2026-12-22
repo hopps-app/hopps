@@ -33,7 +33,7 @@ class RoutingServiceTest {
 
     private RoutingService service(String... answers) {
         Deque<String> queue = new ArrayDeque<>(List.of(answers));
-        IntentRouter fake = (question, recent, explain, faqIndex, articleIndex) -> {
+        IntentRouter fake = (question, recent, faqIndex, articleIndex) -> {
             prompts.add(faqIndex);
             return queue.removeFirst();
         };
@@ -41,11 +41,7 @@ class RoutingServiceTest {
     }
 
     private Route route(RoutingService service, MessageMode mode) {
-        return route(service, mode, false);
-    }
-
-    private Route route(RoutingService service, MessageMode mode, boolean explain) {
-        return service.route(ConversationChannel.APP, mode, explain, "Wie lade ich einen Beleg hoch?", "");
+        return service.route(ConversationChannel.APP, mode, "Wie lade ich einen Beleg hoch?", "");
     }
 
     @Test
@@ -89,16 +85,6 @@ class RoutingServiceTest {
                 """), MessageMode.ASK);
 
         assertEquals(Route.Kind.EXPLAIN, route.kind());
-    }
-
-    @Test
-    void explainRequestNeverSendsTheFaqAnswer() {
-        Route route = route(service("""
-                {"kind":"FAQ","faqId":"beleg-hochladen","articleIds":[],"topic":"RECEIPTS","summary":""}
-                """), MessageMode.ASK, true);
-
-        assertEquals(Route.Kind.EXPLAIN, route.kind());
-        assertNull(route.faqId());
     }
 
     @Test
