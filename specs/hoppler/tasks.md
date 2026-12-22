@@ -39,7 +39,7 @@ Frontend:
 
 Backend:
 - [x] T040 `KnowledgeLoader`, `KnowledgeCatalog`, indexes, startup validation, `KnowledgeLintTest` (the topic enum is `shared/domain/Topic`)
-- [ ] T041 `IntentRouter` with router prompt
+- [x] T041 `IntentRouter` with router prompt (returns JSON text, `RoutingService` validates, retries once, then falls back; `MessageMode` in `shared/domain`)
 - [ ] T042 `ContextAssembler` with fallback and metric
 - [ ] T043 `HopplerAssistant` with system prompt, `DbChatMemoryStore`, `MarkerParser`
 - [ ] T044 `HopplerChatService` and `POST /chat/conversations/{id}/messages` as SSE; CORS (`quarkus.http.cors.*`, `HOPPLER_ALLOWED_ORIGINS`, header `x-hoppler-conversation`) and the client IP from `X-Forwarded-For` for the limits

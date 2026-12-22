@@ -191,8 +191,8 @@ sequenceDiagram
     chatbot-->>widget: Stored FAQ answer
     widget-->>person: Answer and button "Ausführlicher erklären"
     person->>widget: Ausführlicher erklären
-    widget->>chatbot: POST .../messages, mode EXPLAIN
-    chatbot->>regioai: IntentRouter, mode EXPLAIN
+    widget->>chatbot: POST .../messages, explain true
+    chatbot->>regioai: IntentRouter, explain true
     regioai-->>chatbot: EXPLAIN, articleIds kategorien
     Note over chatbot: ContextAssembler loads only the article kategorien<br/>and the FAQ of topic CATEGORIES
     chatbot->>regioai: HopplerAssistant: material and history
