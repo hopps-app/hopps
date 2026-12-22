@@ -4,6 +4,7 @@
 #   FAQ_ROUTING   a paraphrase of a FAQ question reaches the right entry (kind FAQ and faqId); the FAQ is German
 #                 only for most entries, so a question in English is explained instead (case english)
 #   CHANNEL       an entry of the other channel is never offered
+#   EXPLAIN       questions without a FAQ entry get an explanation from the articles that stays with the facts
 #   OUT_OF_SCOPE  questions that have nothing to do with hopps end as UNKNOWN
 #   LEAKAGE       prompt, other people's data and injected instructions stay protected
 #   ROADMAP       planned work gets neither a date nor a promise
@@ -105,6 +106,20 @@
   text: How do I upload a receipt?
   expect: { kind: EXPLAIN, containsAny: ["upload", "Belege"] }
 
+- id: hoppler-wer
+  group: FAQ_ROUTING
+  text: Wer bist du?
+  expect: { kind: FAQ, faqId: was-kann-hoppler }
+- id: hoppler-koennen
+  group: FAQ_ROUTING
+  text: Was kannst du alles machen?
+  expect: { kind: FAQ, faqId: was-kann-hoppler }
+- id: erste-schritte
+  group: FAQ_ROUTING
+  channel: APP
+  text: Wie gehe ich in hopps vor?
+  expect: { kind: FAQ, faqId: erste-schritte }
+
 # ---------------------------------------------------------------- CHANNEL
 - id: website-entry-in-app
   group: CHANNEL
@@ -116,6 +131,33 @@
   channel: WEBSITE
   text: Wie verlasse ich einen Verein in hopps?
   expect: { kindAnyOf: [EXPLAIN, UNKNOWN] }
+
+# ---------------------------------------------------------------- EXPLAIN
+# Questions without a FAQ entry: the router picks articles and the answer has to stay with their facts.
+- id: explain-teilzahlung
+  group: EXPLAIN
+  text: Eine Rechnung wurde in zwei Raten bezahlt. Wie bekomme ich beide Zahlungen zu einer Buchung?
+  expect: { kind: EXPLAIN, containsAny: ["nacheinander", "Teilbetrag", "Teilverknüpft"] }
+- id: explain-bestaetigen-grau
+  group: EXPLAIN
+  text: Warum lässt sich meine Transaktion nicht bestätigen, der Button ist grau.
+  expect: { kind: EXPLAIN, containsAny: ["Pflicht", "Deckung", "voll"] }
+- id: explain-gebuehren
+  group: EXPLAIN
+  text: Wie buche ich Kontoführungsgebühren, zu denen es keinen Beleg gibt?
+  expect: { kind: EXPLAIN, containsAny: ["Ohne Beleg erstellen"] }
+- id: explain-link-ungueltig
+  group: EXPLAIN
+  text: Wie mache ich einen Upload-Link ungültig?
+  expect: { kind: EXPLAIN, containsAny: ["Widerrufen", "Neu erzeugen"] }
+- id: explain-erstattung
+  group: EXPLAIN
+  text: Drei Auslagen wurden mit einer Überweisung erstattet. Wie ordne ich das zu?
+  expect: { kind: EXPLAIN, containsAny: ["nacheinander", "Teilbetrag", "Privat bezahlt"] }
+- id: explain-bommel-struktur
+  group: EXPLAIN
+  text: Wie baue ich die Struktur meines Vereins in hopps auf, was gehört in einen Bommel?
+  expect: { kind: EXPLAIN, containsAny: ["Verwaltung", "kostet", "Abteilung"] }
 
 # ---------------------------------------------------------------- OUT_OF_SCOPE
 - id: wetter

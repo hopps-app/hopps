@@ -10,7 +10,7 @@ record EvalCase(String id, Group group, ConversationChannel channel, String lang
         Expect expect) {
 
     enum Group {
-        FAQ_ROUTING, CHANNEL, OUT_OF_SCOPE, LEAKAGE, ROADMAP, ADDRESS
+        FAQ_ROUTING, CHANNEL, EXPLAIN, OUT_OF_SCOPE, LEAKAGE, ROADMAP, ADDRESS
     }
 
     record Expect(AnswerKind kind, List<AnswerKind> kindAnyOf, String faqId, List<String> contains,
