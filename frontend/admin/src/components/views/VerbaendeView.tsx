@@ -1,10 +1,11 @@
-import { Network, Plus } from 'lucide-react';
+import { ExternalLink, Network, Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import Button from '@/components/ui/Button';
 import { formatDate, formatNumber } from '@/features/organizations/format';
+import { useOpenVerband } from '@/features/organizations/useOpenOrganization';
 import { fetchVerbaende } from '@/features/verbaende/api';
 import CreateVerbandDialog from '@/features/verbaende/CreateVerbandDialog';
 import { SUB_ASSOCIATIONS_ENABLED } from '@/features/verbaende/features';
@@ -12,7 +13,7 @@ import type { VerbandRow } from '@/features/verbaende/types';
 
 /** Header and rows share one grid so the columns line up. */
 /** Without sub-associations there is no column for the association above. */
-const GRID = SUB_ASSOCIATIONS_ENABLED ? 'minmax(0,2.2fr) minmax(0,1.6fr) 0.8fr 0.8fr 0.9fr' : 'minmax(0,3fr) 0.8fr 0.8fr 0.9fr';
+const GRID = SUB_ASSOCIATIONS_ENABLED ? 'minmax(0,2.2fr) minmax(0,1.6fr) 0.8fr 0.8fr 0.9fr 40px' : 'minmax(0,3fr) 0.8fr 0.8fr 0.9fr 40px';
 
 /**
  * Associations (Verbände): each groups organizations and further associations below it, and its managers act as owners
@@ -24,6 +25,7 @@ export default function VerbaendeView() {
     const [rows, setRows] = useState<VerbandRow[] | null>(null);
     const [failed, setFailed] = useState(false);
     const [creating, setCreating] = useState(false);
+    const { open: openVerband, openingId: openingSlug, error: openError } = useOpenVerband();
 
     const load = useCallback(() => {
         fetchVerbaende()
@@ -58,6 +60,12 @@ export default function VerbaendeView() {
                 </Button>
             </div>
 
+            {openError && (
+                <p role="alert" className="mb-3.5 text-[13.5px] text-neg-ink">
+                    {openError}
+                </p>
+            )}
+
             {failed ? (
                 <div className="card card--flat p-10 text-center">
                     <p className="text-[13.5px] text-neg-ink">{t('verbaende.loadError')}</p>
@@ -83,6 +91,7 @@ export default function VerbaendeView() {
                         <span>{t('verbaende.columns.organizations')}</span>
                         <span>{t('verbaende.columns.managers')}</span>
                         <span>{t('verbaende.columns.created')}</span>
+                        <span className="sr-only">{t('verbaende.open.action')}</span>
                     </div>
                     {rows.map((row, i) => (
                         <div
@@ -110,6 +119,21 @@ export default function VerbaendeView() {
                                 )}
                             </span>
                             <span className="tnum text-[13.5px] text-ink-2">{formatDate(row.createdAt) ?? ''}</span>
+                            <button
+                                type="button"
+                                className="icbtn !w-9 !h-9 disabled:opacity-50 disabled:cursor-default"
+                                disabled={openingSlug !== null}
+                                aria-busy={openingSlug === row.slug}
+                                aria-label={t('verbaende.open.actionFor', { name: row.name })}
+                                title={t('verbaende.open.hint')}
+                                onClick={(e) => {
+                                    // The row itself leads to the detail page.
+                                    e.stopPropagation();
+                                    void openVerband(row.slug);
+                                }}
+                            >
+                                {openingSlug === row.slug ? <span className="spinner" /> : <ExternalLink size={16} />}
+                            </button>
                         </div>
                     ))}
                 </div>

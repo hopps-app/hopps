@@ -1,4 +1,4 @@
-ARG KEYCLOAK_VERSION=26.2.1
+ARG KEYCLOAK_VERSION=26.8.3
 
 # Build stage
 FROM node:lts-alpine AS builder

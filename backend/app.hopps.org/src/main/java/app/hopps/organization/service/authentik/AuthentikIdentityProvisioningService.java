@@ -35,6 +35,11 @@ import java.util.Set;
  * the Authentik OAuth2/OIDC Provider used for login has its "Subject mode" set to "Based on the User's UUID". The
  * default ("hashed user ID") does not match and would leave every invited member unable to log in
  * ({@code SecurityUtils} would 404 looking them up).
+ * <p>
+ * <b>External accounts</b> ({@code app.hopps.org.auth.authentik.provisioning=external}, see {@link AuthentikSettings}):
+ * hopps never creates or deletes an account. The registration with a password is closed, an invitation only links an
+ * account it finds (with an API token that may view users) and otherwise waits for the person's first login, where
+ * {@link AuthentikAccountLinker} links them by email. hopps sends the notice itself in either case.
  */
 @Typed(AuthentikIdentityProvisioningService.class)
 @ApplicationScoped
@@ -56,6 +61,12 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
     @Inject
     TenancyService tenancyService;
 
+    @Inject
+    AuthentikSettings settings;
+
+    /** Error code when an account would have to be created at an Authentik whose accounts hopps does not manage. */
+    public static final String ACCOUNTS_MANAGED_EXTERNALLY = "ACCOUNTS_MANAGED_EXTERNALLY";
+
     /**
      * Creates the founder's account with the password they picked while registering the organization. Sets
      * {@code keycloakId} and {@code status} on the given member as a side effect.
@@ -66,9 +77,16 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
      *
      * @throws ClientErrorException
      *             (409 Conflict) if Authentik already has an account for that email
+     * @throws jakarta.ws.rs.ForbiddenException
+     *             (403, code {@value #ACCOUNTS_MANAGED_EXTERNALLY}) if hopps does not manage the accounts: the founder
+     *             then logs in with their existing account and creates the organization from there
      */
     @Override
     public void createOwner(Member user, String newPassword) {
+        if (settings.isExternal()) {
+            throw TenancyService.forbidden(ACCOUNTS_MANAGED_EXTERNALLY,
+                    "Accounts are managed at the identity provider; log in and create the organization from there");
+        }
         if (newPassword == null || newPassword.isEmpty()) {
             throw new IllegalArgumentException("New password cannot be null or empty");
         }
@@ -122,6 +140,9 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
      */
     @Override
     public InvitationResult inviteMember(Member user, String roleName) {
+        if (settings.isExternal()) {
+            return linkExternalAccount(user);
+        }
         AuthentikUser existing = findByEmail(user.getEmail());
         if (existing != null) {
             LOG.info("Authentik account {} already exists, linking it", existing.uuid());
@@ -151,12 +172,40 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
     }
 
     /**
+     * Invitation when the operator manages the accounts: links the account Authentik has for the email, if hopps may
+     * look it up, and creates nothing. Without an account (yet), or without a token to look it up, the member stays
+     * unlinked until the person's first login, when {@link AuthentikAccountLinker} links them by email. Either way
+     * hopps tells the person itself; Authentik sends nothing.
+     */
+    private InvitationResult linkExternalAccount(Member user) {
+        if (settings.hasApiToken()) {
+            try {
+                AuthentikUser existing = findByEmail(user.getEmail());
+                if (existing != null) {
+                    LOG.info("Authentik account {} exists, linking it", existing.uuid());
+                    user.setKeycloakId(existing.uuid());
+                } else {
+                    LOG.info("No Authentik account for the invited person yet, linking on their first login");
+                }
+            } catch (RuntimeException e) {
+                // Looking up is a convenience: the first login links the account just as well.
+                LOG.warn("Could not look up the invited person at Authentik, linking on their first login", e);
+            }
+        }
+        user.setStatus(MemberStatus.INVITED);
+        return InvitationResult.linkedWithoutEmail();
+    }
+
+    /**
      * Deletes an Authentik user again. Used to undo an invitation or registration that failed after the account was
      * created, so a failed request does not leave a stray account behind. Failures are logged, not thrown: the caller
      * is already handling an error and the original one is the interesting one.
      */
     @Override
     public void deleteUser(String identityId) {
+        if (settings.isExternal()) {
+            return;
+        }
         try {
             AuthentikUser found = findByUuid(identityId);
             if (found == null) {
@@ -170,10 +219,14 @@ public class AuthentikIdentityProvisioningService implements IdentityProvisionin
     }
 
     /**
-     * Deletes the Authentik user unless it has ever logged in.
+     * Deletes the Authentik user unless it has ever logged in. Never deletes anything when the operator manages the
+     * accounts.
      */
     @Override
     public boolean deleteUnusedUser(String identityId) {
+        if (settings.isExternal()) {
+            return false;
+        }
         try {
             AuthentikUser found = findByUuid(identityId);
             if (found == null || found.lastLogin() != null) {

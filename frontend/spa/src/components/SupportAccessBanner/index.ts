@@ -1,1 +1,1 @@
-export { SupportAccessBanner } from './SupportAccessBanner';
+export { SupportAccessBanner, SupportAccessNotice } from './SupportAccessBanner';

@@ -72,7 +72,10 @@ public class VerbandManagerService {
      */
     public VerbandManagerResponse appoint(Member caller, String slug, NewManagerInput input) {
         Verband verband = verbandService.requireManaged(caller, slug);
-        VerbandManagerResponse appointed = appointIn(verband, input, caller);
+        // Through support access the notice names nobody, as when appointed from the admin portal: the association
+        // does not learn who of the hopps team worked in it.
+        Member invitedBy = verbandService.actsAsPlatformAdmin(caller, verband) ? new Member() : caller;
+        VerbandManagerResponse appointed = appointIn(verband, input, invitedBy);
         LOG.info("Member {} appointed member {} as manager of association {}", caller.id, appointed.id(),
                 verband.getSlug());
         return appointed;

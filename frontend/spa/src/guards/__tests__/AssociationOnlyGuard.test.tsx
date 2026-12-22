@@ -43,6 +43,14 @@ describe('AssociationOnlyGuard', () => {
         expect(screen.getByTestId('page')).toBeInTheDocument();
     });
 
+    it('lets such a person maintain the category presets of an association', () => {
+        useStore.setState({ associationHome: 'landesverband-beispiel' });
+        renderAt('/verband/bezirk-nord/vorgaben');
+
+        expect(screen.getByTestId('path')).toHaveTextContent('/verband/bezirk-nord/vorgaben');
+        expect(screen.getByTestId('page')).toBeInTheDocument();
+    });
+
     it('lets such a person change the app settings, which need no organization', () => {
         useStore.setState({ associationHome: 'landesverband-beispiel' });
         renderAt('/settings');

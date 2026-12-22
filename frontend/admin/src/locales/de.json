@@ -180,6 +180,15 @@
         "emptyTitle": "Noch keine Verbände",
         "emptyText": "Ein Verband fasst Vereine zusammen; seine Verbandsmanager:innen haben in allen diesen Vereinen die Rechte von Besitzer:innen.",
         "noManager": "Ohne Management",
+        "open": {
+            "action": "Verband öffnen",
+            "actionFor": "Verband {{name}} öffnen",
+            "opening": "Wird geöffnet…",
+            "hint": "Öffnet den Verband in der Anwendung, mit allen Rechten seiner Manager:innen und unter deiner eigenen Anmeldung. Der Vorgang wird protokolliert.",
+            "failed": "Der Verband konnte nicht geöffnet werden. Bitte erneut versuchen.",
+            "emailMissing": "Der Verband konnte nicht geöffnet werden: Dein Konto hat keine E-Mail-Adresse. Trage sie im Anmeldedienst ein und melde dich neu an.",
+            "emailInUse": "Der Verband konnte nicht geöffnet werden: Deine E-Mail-Adresse gehört in hopps bereits zu einer Person mit einer anderen Anmeldung."
+        },
         "columns": {
             "verband": "Verband",
             "parent": "Übergeordneter Verband",

@@ -5,6 +5,7 @@ import app.hopps.member.domain.MemberStatus;
 import app.hopps.organization.service.InvitationResult;
 import app.hopps.shared.tenancy.TenancyService;
 import jakarta.ws.rs.ClientErrorException;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.WebApplicationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -23,6 +25,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class AuthentikIdentityProvisioningServiceTest {
@@ -37,6 +40,7 @@ class AuthentikIdentityProvisioningServiceTest {
 
     AuthentikApi api;
     TenancyService tenancyService;
+    AuthentikSettings settings;
     AuthentikIdentityProvisioningService service;
     Member founder;
 
@@ -49,6 +53,8 @@ class AuthentikIdentityProvisioningServiceTest {
         service.invitationLifespanSeconds = 3600;
         tenancyService = mock(TenancyService.class);
         service.tenancyService = tenancyService;
+        settings = mock(AuthentikSettings.class);
+        service.settings = settings;
 
         founder = new Member();
         founder.setFirstName("Fiona");
@@ -168,5 +174,80 @@ class AuthentikIdentityProvisioningServiceTest {
 
         assertEquals(MemberStatus.INVITATION_FAILED, founder.getStatus());
         assertEquals("https://idp.example/recover", founder.getSetupLink());
+    }
+
+    @Test
+    void externalAccountsCloseTheSignUpWithAPassword() {
+        when(settings.isExternal()).thenReturn(true);
+
+        ForbiddenException e = assertThrows(ForbiddenException.class, () -> service.createOwner(founder, PASSWORD));
+
+        assertEquals(403, e.getResponse().getStatus());
+        verifyNoInteractions(api);
+        assertNull(founder.getKeycloakId());
+    }
+
+    @Test
+    void externalAccountsLinkTheAccountTheTokenMayLookUp() {
+        when(settings.isExternal()).thenReturn(true);
+        when(settings.hasApiToken()).thenReturn(true);
+        when(api.findUsersByEmail(EMAIL)).thenReturn(new AuthentikList<>(List.of(USED_ACCOUNT)));
+
+        InvitationResult result = service.inviteMember(founder, "member");
+
+        // hopps tells the person itself, Authentik sends nothing, and nothing is created there
+        assertEquals(InvitationResult.linkedWithoutEmail(), result);
+        assertEquals("uuid-42", founder.getKeycloakId());
+        assertEquals(MemberStatus.INVITED, founder.getStatus());
+        verify(api, never()).createUser(any());
+        verify(api, never()).sendRecoveryEmail(anyLong(), anyString(), any());
+    }
+
+    @Test
+    void externalAccountsWaitForTheFirstLoginWithoutAnAccount() {
+        when(settings.isExternal()).thenReturn(true);
+        when(settings.hasApiToken()).thenReturn(true);
+        when(api.findUsersByEmail(EMAIL)).thenReturn(new AuthentikList<>(List.of()));
+
+        InvitationResult result = service.inviteMember(founder, "member");
+
+        assertEquals(InvitationResult.linkedWithoutEmail(), result);
+        assertNull(founder.getKeycloakId());
+        assertEquals(MemberStatus.INVITED, founder.getStatus());
+        verify(api, never()).createUser(any());
+    }
+
+    @Test
+    void externalAccountsInviteWithoutAnyToken() {
+        when(settings.isExternal()).thenReturn(true);
+
+        InvitationResult result = service.inviteMember(founder, "member");
+
+        assertEquals(InvitationResult.linkedWithoutEmail(), result);
+        assertNull(founder.getKeycloakId());
+        verifyNoInteractions(api);
+    }
+
+    @Test
+    void externalAccountsInviteEvenIfTheLookUpFails() {
+        when(settings.isExternal()).thenReturn(true);
+        when(settings.hasApiToken()).thenReturn(true);
+        when(api.findUsersByEmail(EMAIL)).thenThrow(new WebApplicationException(403));
+
+        InvitationResult result = service.inviteMember(founder, "member");
+
+        assertEquals(InvitationResult.linkedWithoutEmail(), result);
+        assertNull(founder.getKeycloakId());
+        assertEquals(MemberStatus.INVITED, founder.getStatus());
+    }
+
+    @Test
+    void externalAccountsAreNeverDeleted() {
+        when(settings.isExternal()).thenReturn(true);
+
+        service.deleteUser("uuid-42");
+        assertFalse(service.deleteUnusedUser("uuid-42"));
+
+        verifyNoInteractions(api);
     }
 }

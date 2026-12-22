@@ -974,7 +974,10 @@ function OrganizationDetailsSettingsView() {
                                             // Nobody can remove themselves (the backend refuses too).
                                             const isCurrentUser = !!currentUserEmail && user.email?.toLowerCase() === currentUserEmail;
                                             // Nobody changes their own role, and only owners change an owner's (the backend refuses too).
-                                            const canChangeRole = canManageRoles && !isCurrentUser && (user.role !== 'OWNER' || canManageOwners);
+                                            // A role from an Authentik group follows the groups there and cannot be changed or removed here.
+                                            const roleFromIdentityProvider = user.roleFromIdentityProvider === true;
+                                            const canChangeRole =
+                                                canManageRoles && !isCurrentUser && !roleFromIdentityProvider && (user.role !== 'OWNER' || canManageOwners);
                                             return (
                                                 <div
                                                     key={user.id ?? user.email}
@@ -1010,8 +1013,19 @@ function OrganizationDetailsSettingsView() {
                                                             ariaLabel={t('organization.details.users.changeRole.label', { name })}
                                                         />
                                                     ) : (
-                                                        <span className="text-[14px] truncate text-[#6B6B76] dark:text-[#A0A0AC]">
+                                                        <span
+                                                            className="text-[14px] truncate text-[#6B6B76] dark:text-[#A0A0AC]"
+                                                            title={
+                                                                roleFromIdentityProvider ? t('organization.details.users.roleFromIdentityProvider') : undefined
+                                                            }
+                                                            data-testid={roleFromIdentityProvider ? 'role-from-identity-provider' : undefined}
+                                                        >
                                                             {user.role ? t(`organization.details.users.roles.${user.role}.name`) : '–'}
+                                                            {roleFromIdentityProvider && (
+                                                                <span className="ml-1 text-[12.5px]">
+                                                                    {t('organization.details.users.roleFromIdentityProviderShort')}
+                                                                </span>
+                                                            )}
                                                         </span>
                                                     )}
                                                     <StatusPill status={user.status ?? 'NO_ACCESS'} />
@@ -1030,8 +1044,9 @@ function OrganizationDetailsSettingsView() {
                                                                     <Pencil size={16} aria-hidden="true" />
                                                                 </BaseButton>
                                                             )}
-                                                            {/* Nobody can remove themselves, and only owners remove owners (the backend refuses too). */}
-                                                            {!isCurrentUser && (user.role !== 'OWNER' || canManageOwners) && (
+                                                            {/* Nobody can remove themselves, only owners remove owners, and a role from an Authentik group goes
+                                                                with the group (the backend refuses too). */}
+                                                            {!isCurrentUser && !roleFromIdentityProvider && (user.role !== 'OWNER' || canManageOwners) && (
                                                                 <BaseButton
                                                                     type="button"
                                                                     variant="ghost"

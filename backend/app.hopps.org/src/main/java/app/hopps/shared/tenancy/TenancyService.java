@@ -2,6 +2,7 @@ package app.hopps.shared.tenancy;
 
 import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.OrganizationRepository;
+import app.hopps.organization.service.authentik.AuthentikSettings;
 import app.hopps.shared.domain.EmailAddress;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -40,6 +41,9 @@ public class TenancyService {
     @Inject
     OrganizationRepository organizationRepository;
 
+    @Inject
+    AuthentikSettings authentikSettings;
+
     public TenancyConfig.Mode mode() {
         return config.mode();
     }
@@ -57,10 +61,13 @@ public class TenancyService {
     }
 
     /**
-     * Whether the initial setup is reserved for the configured setup owner. Only relevant in single-tenant mode.
+     * Whether the anonymous sign-up is closed for the initial setup, which then happens with an account the identity
+     * provider knows already: because it is reserved for the configured setup owner, or because hopps does not manage
+     * the accounts (Authentik with {@code provisioning=external}) and so cannot create the owner's. Only relevant in
+     * single-tenant mode.
      */
     public boolean isSetupRestricted() {
-        return isSingle() && setupOwnerEmail().isPresent();
+        return isSingle() && (setupOwnerEmail().isPresent() || authentikSettings.isExternal());
     }
 
     /**
