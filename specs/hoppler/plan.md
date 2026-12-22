@@ -297,7 +297,7 @@ A design handoff for the panel, the report notice and the admin page is needed b
 | File | Content |
 |---|---|
 | `faq.yaml` | prepared answers to simple questions, written by the team |
-| `*.md` | knowledge articles: simple guides to the functions, front matter `title`, `summary` (one line, goes into the router's article index), `topic`, `updated` |
+| `*.md` | knowledge articles: simple guides to the functions, front matter `title`, `summary` (one line, goes into the router's article index), `topic`, `updated`, optional `channels` (`APP`, `WEBSITE`; without it the article is offered in both, like a FAQ entry) |
 
 ```yaml
 - id: kategoriegruppen

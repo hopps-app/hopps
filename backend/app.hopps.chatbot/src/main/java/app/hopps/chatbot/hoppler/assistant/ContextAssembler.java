@@ -45,17 +45,17 @@ public class ContextAssembler {
     public AssistantContext assemble(ConversationChannel channel, Route route, List<String> previousArticleIds,
             String lang) {
         Map<String, Article> articles = new LinkedHashMap<>();
-        addKnown(articles, route.articleIds());
-        addKnown(articles, previousArticleIds);
+        addKnown(articles, route.articleIds(), channel);
+        addKnown(articles, previousArticleIds, channel);
 
         boolean fallback = articles.isEmpty();
         if (fallback) {
-            List<Article> ofTopic = catalog.allArticles()
-                    .stream()
+            List<Article> offered = catalog.articlesFor(channel);
+            List<Article> ofTopic = offered.stream()
                     .filter(article -> article.topic() == route.topic())
                     .toList();
             boolean topicScope = !ofTopic.isEmpty() && route.topic() != Topic.OTHER;
-            (topicScope ? ofTopic : catalog.allArticles()).forEach(article -> articles.put(article.id(), article));
+            (topicScope ? ofTopic : offered).forEach(article -> articles.put(article.id(), article));
             countFallback(topicScope ? "topic" : "all");
         }
 
@@ -70,12 +70,12 @@ public class ContextAssembler {
         registry.counter("hoppler_router_fallback_total", "scope", scope).increment();
     }
 
-    private void addKnown(Map<String, Article> target, List<String> ids) {
+    private void addKnown(Map<String, Article> target, List<String> ids, ConversationChannel channel) {
         for (String id : ids) {
             if (target.size() == MAX_ARTICLES) {
                 return;
             }
-            catalog.article(id).ifPresent(article -> target.putIfAbsent(article.id(), article));
+            catalog.article(id, channel).ifPresent(article -> target.putIfAbsent(article.id(), article));
         }
     }
 

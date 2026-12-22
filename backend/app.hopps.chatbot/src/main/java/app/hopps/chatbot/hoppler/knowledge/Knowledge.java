@@ -12,6 +12,11 @@ public record Knowledge(List<FaqEntry> faq, List<Article> articles) {
         articles = List.copyOf(articles);
     }
 
+    /** The articles offered in the given channel. */
+    public List<Article> articlesFor(ConversationChannel channel) {
+        return articles.stream().filter(article -> article.visibleIn(channel)).toList();
+    }
+
     /** The FAQ entries offered in the given channel. */
     public List<FaqEntry> faqFor(ConversationChannel channel) {
         return faq.stream().filter(entry -> entry.visibleIn(channel)).toList();

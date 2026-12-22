@@ -41,7 +41,8 @@ public class KnowledgeLoader {
             List<String> channels) {
     }
 
-    private record RawFrontMatter(String title, String summary, String topic, String updated) {
+    private record RawFrontMatter(String title, String summary, String topic, String updated,
+            List<String> channels) {
     }
 
     private final KnowledgeSource source;
@@ -183,6 +184,7 @@ public class KnowledgeLoader {
         } catch (DateTimeParseException | NullPointerException e) {
             problems.add(fileName + ": updated must be a date like 2026-09-17");
         }
+        Set<ConversationChannel> channels = channels(front.channels(), fileName, problems);
         if (body.isEmpty()) {
             problems.add(fileName + ": the article has no text");
         } else if (body.length() > limits.articleMaxChars()) {
@@ -192,7 +194,7 @@ public class KnowledgeLoader {
         if (problems.size() > before) {
             return Optional.empty();
         }
-        return Optional.of(new Article(id, front.title().strip(), front.summary().strip(), topic, updated, body));
+        return Optional.of(new Article(id, front.title().strip(), front.summary().strip(), topic, updated, body, channels));
     }
 
     private static Set<ConversationChannel> channels(List<String> values, String where, List<String> problems) {

@@ -108,6 +108,23 @@ class KnowledgeLoaderTest {
     }
 
     @Test
+    void articlesWithChannelsAreOfferedAndIndexedOnlyThere() {
+        Knowledge knowledge = load(InMemoryKnowledgeSource.with(FAQ)
+                .file("kategorien.md", ARTICLE.replace("updated: 2026-09-17", "updated: 2026-09-17\nchannels: [APP]")));
+
+        assertEquals(1, knowledge.articlesFor(ConversationChannel.APP).size());
+        assertTrue(knowledge.articlesFor(ConversationChannel.WEBSITE).isEmpty());
+        assertFalse(KnowledgeIndex.of(knowledge, ConversationChannel.APP).articles().isEmpty());
+        assertTrue(KnowledgeIndex.of(knowledge, ConversationChannel.WEBSITE).articles().isEmpty());
+    }
+
+    @Test
+    void anArticleWithAnUnknownChannelIsRejected() {
+        assertProblem(emptyFaqWith("kategorien.md", ARTICLE.replace("updated: 2026-09-17", "updated: 2026-09-17\nchannels: [MOBILE]")),
+                "channel 'MOBILE'");
+    }
+
+    @Test
     void entriesWithChannelsAreOfferedOnlyThere() {
         Knowledge knowledge = load(
                 InMemoryKnowledgeSource

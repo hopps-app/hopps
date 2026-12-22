@@ -76,8 +76,9 @@ public class KnowledgeCatalog {
         return Optional.ofNullable(id).map(faqById::get).filter(entry -> entry.visibleIn(channel));
     }
 
-    public Optional<Article> article(String id) {
-        return Optional.ofNullable(id).map(articleById::get);
+    /** The article, or empty when it does not exist or is not offered in the channel. */
+    public Optional<Article> article(String id, ConversationChannel channel) {
+        return Optional.ofNullable(id).map(articleById::get).filter(article -> article.visibleIn(channel));
     }
 
     public List<FaqEntry> faqOfTopic(Topic topic, ConversationChannel channel) {
@@ -88,7 +89,7 @@ public class KnowledgeCatalog {
         return knowledge.faq();
     }
 
-    public List<Article> allArticles() {
-        return knowledge.articles();
+    public List<Article> articlesFor(ConversationChannel channel) {
+        return knowledge.articlesFor(channel);
     }
 }

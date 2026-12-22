@@ -22,7 +22,7 @@ class KnowledgeCatalogTest {
         assertNotNull(catalog.index(ConversationChannel.WEBSITE));
         assertTrue(catalog.faq("gibt-es-nicht", ConversationChannel.APP).isEmpty());
         assertTrue(catalog.faq(null, ConversationChannel.APP).isEmpty());
-        assertTrue(catalog.article("gibt-es-nicht").isEmpty());
+        assertTrue(catalog.article("gibt-es-nicht", ConversationChannel.APP).isEmpty());
         assertNotNull(catalog.faqOfTopic(Topic.OTHER, ConversationChannel.APP));
     }
 

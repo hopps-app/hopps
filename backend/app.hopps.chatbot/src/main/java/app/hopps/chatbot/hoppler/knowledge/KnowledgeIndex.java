@@ -16,7 +16,7 @@ public record KnowledgeIndex(String faq, String articles) {
                 .map(entry -> "- " + entry.id() + ": " + entry.question()
                         + entry.variants().stream().map(variant -> " | " + variant).collect(Collectors.joining()))
                 .collect(Collectors.joining("\n"));
-        String articles = knowledge.articles()
+        String articles = knowledge.articlesFor(channel)
                 .stream()
                 .map(article -> "- " + article.id() + ": " + article.title() + ". " + article.summary() + " ("
                         + article.topic() + ")")

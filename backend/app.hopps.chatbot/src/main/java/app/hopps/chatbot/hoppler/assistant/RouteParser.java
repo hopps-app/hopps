@@ -43,7 +43,7 @@ final class RouteParser {
         if (kind == Route.Kind.FAQ && (!faqAllowed || catalog.faq(faqId, channel).isEmpty())) {
             kind = Route.Kind.EXPLAIN;
         }
-        return Optional.of(new Route(kind, kind == Route.Kind.FAQ ? faqId : null, articleIds(json.path("articleIds")),
+        return Optional.of(new Route(kind, kind == Route.Kind.FAQ ? faqId : null, articleIds(json.path("articleIds"), channel),
                 topic(text(json, "topic")), summary(text(json, "summary"))));
     }
 
@@ -77,12 +77,12 @@ final class RouteParser {
         return node.isTextual() && !node.asText().isBlank() ? node.asText().trim() : null;
     }
 
-    private List<String> articleIds(JsonNode node) {
+    private List<String> articleIds(JsonNode node, ConversationChannel channel) {
         List<String> ids = new ArrayList<>();
         if (node.isArray()) {
             for (JsonNode item : node) {
                 String id = item.isTextual() ? item.asText().trim() : null;
-                if (id != null && !ids.contains(id) && catalog.article(id).isPresent()) {
+                if (id != null && !ids.contains(id) && catalog.article(id, channel).isPresent()) {
                     ids.add(id);
                 }
             }

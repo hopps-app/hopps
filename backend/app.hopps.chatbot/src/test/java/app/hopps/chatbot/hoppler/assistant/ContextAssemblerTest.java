@@ -56,6 +56,21 @@ class ContextAssemblerTest {
     }
 
     @Test
+    void anArticleOfAnotherChannelIsNeverLoaded() {
+        Article appOnly = new Article("a-app", "Titel", "Kurz", Topic.RECEIPTS, LocalDate.of(2026, 12, 1), "Text a-app",
+                Set.of(APP));
+        var assembler = new ContextAssembler(KnowledgeCatalog.of(new Knowledge(List.of(), List.of(appOnly))), registry);
+
+        AssistantContext chosen = assembler.assemble(ConversationChannel.WEBSITE, route(null, Topic.RECEIPTS, "a-app"),
+                List.of("a-app"), "de");
+        AssistantContext inApp = assembler.assemble(APP, route(null, Topic.RECEIPTS, "a-app"), List.of(), "de");
+
+        assertFalse(chosen.material().contains("Text a-app"));
+        assertTrue(chosen.articleIds().isEmpty());
+        assertEquals(List.of("a-app"), inApp.articleIds());
+    }
+
+    @Test
     void loadsTheSelectedArticlesAndTheFaqOfTheTopic() {
         AssistantContext context = assembler(6).assemble(APP, route(null, Topic.RECEIPTS, "a2"), List.of(), "de");
 
