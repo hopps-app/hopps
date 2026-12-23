@@ -17,12 +17,14 @@
   --hpl-shadow: 0 1px 2px rgba(20,20,40,.06), 0 10px 30px rgba(20,20,40,.14);
   --hpl-shadow-lg: 0 2px 6px rgba(20,20,40,.06), 0 24px 60px rgba(20,20,40,.20);
 
+  --hpl-face: #FFFFFF; /* behind the Hoppler image in the avatar tiles */
   /* Hoppler illustration */
   --bun: #edecf1; --bun-line: #d3c6e3; --bun-belly: #fbf6ff; --bun-pink: #e2adc3;
   --bun-inner: #8f5fc4; --bun-cheek: #f5d9e5; --bun-eye: #312657; --bun-shine: #ffffff;
 }
 
 :host([theme="dark"]) {
+  --hpl-face: var(--hpl-pp-tint);
   --hpl-surface: #1B1A22;   --hpl-surface-2: #211F29;  --hpl-surface-3: #272530;
   --hpl-ink: #F3F2F7;       --hpl-ink-2: #A8A6B2;      --hpl-ink-3: #6F6D7A;
   --hpl-line: #2B2A33;      --hpl-line-2: #34323D;
@@ -130,6 +132,22 @@
     }
     100% {
         transform: none;
+    }
+}
+
+.hpl-scale {
+    zoom: 1;
+}
+
+/* On big screens the launcher and the desktop panel grow with the screen. Only where the height leaves room for the larger panel. */
+@media (min-width: 1600px) and (min-height: 900px) {
+    .hpl-scale {
+        zoom: 1.15;
+    }
+}
+@media (min-width: 2200px) and (min-height: 1150px) {
+    .hpl-scale {
+        zoom: 1.3;
     }
 }
 

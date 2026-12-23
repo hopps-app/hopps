@@ -31,15 +31,15 @@ describe('<hoppler-widget>', () => {
         expect(document.body.querySelector('button')).toBeNull();
     });
 
-    it('shows the hopps logo with an AI badge on the launcher and the logo in the panel header', async () => {
+    it('shows the Hoppler image on the launcher and in the panel header', async () => {
         const element = mount();
         await waitFor(() => expect(launcher(element)).not.toBeNull());
-        expect(launcher(element)!.querySelector('[data-hoppler-logo]')).not.toBeNull();
-        expect(launcher(element)!.querySelector('[data-hoppler-ai-badge]')).not.toBeNull();
+        expect(launcher(element)!.querySelector('img')).not.toBeNull();
+        expect(launcher(element)!.querySelector('[data-hoppler-ai-badge]')).toBeNull();
 
         await act(async () => element.open());
 
-        await waitFor(() => expect(dialog(element)!.querySelector('[data-hoppler-logo]')).not.toBeNull());
+        await waitFor(() => expect(dialog(element)!.querySelector('[data-hoppler-avatar]')).not.toBeNull());
         expect(dialog(element)!.querySelector('[data-hoppler-ai-badge]')).toBeNull();
     });
 
