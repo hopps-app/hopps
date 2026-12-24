@@ -120,7 +120,9 @@ class KnowledgeLoaderTest {
 
     @Test
     void anArticleWithAnUnknownChannelIsRejected() {
-        assertProblem(emptyFaqWith("kategorien.md", ARTICLE.replace("updated: 2026-09-17", "updated: 2026-09-17\nchannels: [MOBILE]")),
+        assertProblem(
+                emptyFaqWith("kategorien.md",
+                        ARTICLE.replace("updated: 2026-09-17", "updated: 2026-09-17\nchannels: [MOBILE]")),
                 "channel 'MOBILE'");
     }
 

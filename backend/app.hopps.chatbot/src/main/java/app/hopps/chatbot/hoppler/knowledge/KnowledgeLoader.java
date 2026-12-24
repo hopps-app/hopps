@@ -194,7 +194,8 @@ public class KnowledgeLoader {
         if (problems.size() > before) {
             return Optional.empty();
         }
-        return Optional.of(new Article(id, front.title().strip(), front.summary().strip(), topic, updated, body, channels));
+        return Optional
+                .of(new Article(id, front.title().strip(), front.summary().strip(), topic, updated, body, channels));
     }
 
     private static Set<ConversationChannel> channels(List<String> values, String where, List<String> problems) {

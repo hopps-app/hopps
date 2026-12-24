@@ -43,8 +43,9 @@ final class RouteParser {
         if (kind == Route.Kind.FAQ && (!faqAllowed || catalog.faq(faqId, channel).isEmpty())) {
             kind = Route.Kind.EXPLAIN;
         }
-        return Optional.of(new Route(kind, kind == Route.Kind.FAQ ? faqId : null, articleIds(json.path("articleIds"), channel),
-                topic(text(json, "topic")), summary(text(json, "summary"))));
+        return Optional
+                .of(new Route(kind, kind == Route.Kind.FAQ ? faqId : null, articleIds(json.path("articleIds"), channel),
+                        topic(text(json, "topic")), summary(text(json, "summary"))));
     }
 
     private JsonNode readObject(String raw) {

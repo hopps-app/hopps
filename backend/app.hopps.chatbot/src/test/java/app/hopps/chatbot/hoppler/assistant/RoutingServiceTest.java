@@ -46,9 +46,11 @@ class RoutingServiceTest {
 
     @Test
     void faqMatchIsKept() {
-        Route route = route(service("""
-                {"kind":"FAQ","faqId":"was-ist-ein-bommel","articleIds":[],"topic":"RECEIPTS","summary":"Beleg hochladen"}
-                """), MessageMode.ASK);
+        Route route = route(
+                service("""
+                        {"kind":"FAQ","faqId":"was-ist-ein-bommel","articleIds":[],"topic":"RECEIPTS","summary":"Beleg hochladen"}
+                        """),
+                MessageMode.ASK);
 
         assertEquals(Route.Kind.FAQ, route.kind());
         assertEquals("was-ist-ein-bommel", route.faqId());
