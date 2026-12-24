@@ -26,7 +26,7 @@ Product decisions for #938 to #941:
 |---|---|---|
 | D1 | **One chat widget** (web component in Shadow DOM) for SPA and website, `frontend/hoppler-widget` | One implementation for two hosts with different stacks |
 | D2 | **Everything the team does happens in the admin app**, menu "Meldungen". No team chat, no e-mail to the team | One place with status; no personal data at further services |
-| D3 | **The LLM creates reports, only in report mode.** It writes and stores the report; the person sees what was sent; the team keeps or deletes it in the admin app | No extra step for the person; the team filters instead. A fallback form keeps reporting possible when the LLM is down |
+| D3 | **The LLM writes reports, only in report mode.** It writes a draft; the person checks, changes and confirms it, then it is stored; the team keeps or deletes it in the admin app | The person sees and controls what is sent (#939); the team still filters. A fallback form keeps reporting possible when the LLM is down |
 | D4 | **The chat has no access to report data.** No AI tools; chat and admin endpoints are separate | Structural answer to "Keine internen Daten oder Team-Infos im Chat sichtbar" |
 | D5 | **The team sees full contact data.** Everyone with the realm role `admin` sees name, Verein and e-mail | Decided when cutting #941 |
 | D6 | **Answers to open questions are written in the admin app and sent as e-mail** by the chatbot service | Hoppler knows the answer, so it can later also show it in the chat |
@@ -399,7 +399,7 @@ Rough input per question (main driver for cost):
 |---|---|---|---|
 | GET | `/chat/context` | | `ChatContextResponse { anonymous, displayName?, organizationName? }` for the greeting |
 | POST | `/chat/conversations` | `StartConversationRequest { channel, lang }` | `ConversationResponse { id, conversationToken? }` |
-| POST | `/chat/conversations/{id}/messages` | `SendMessageRequest { text, mode? }`, `mode` = `ASK` (default), `FEATURE`, `BUG`, `COMPLAINT` | `text/event-stream`: text chunks, final `done { kind, faqId? }` |
+| POST | `/chat/conversations/{id}/messages` | `SendMessageRequest { text, mode? }`, `mode` = `ASK` (default), `FEATURE`, `BUG`, `COMPLAINT` | `text/event-stream`: text chunks, final `done { kind, faqId?, choices? }` |
 
 - Streaming with `Multi<String>`, `@Produces(MediaType.SERVER_SENT_EVENTS)`, `@RestStreamElementType(MediaType.TEXT_PLAIN)`.
 - Report modes skip the router and go straight to the assistant, which asks short follow-up questions (#939).
@@ -451,23 +451,79 @@ an unrelated question ends with `UNKNOWN`.
 
 ## 5. #939 Feature-Wunsch, Bug und Beschwerde melden
 
-The model writes and stores the report itself, but only in report mode. The person sees a notice with what was sent;
-the team keeps or deletes the report in the admin app (D3).
+The model writes a draft of the report, but only in report mode. The person checks it, can change it and confirms it;
+only then is it stored. The team keeps or deletes the report in the admin app (D3). Flows: `report-flows.md`.
+
+### 5.0 Report kinds
+
+Bug, feature request, complaint and the forwarded question behave almost the same. Each type is a `ReportKind`; the shared
+steps live once in a base class. This is built first (T068, T069), before any single type.
+
+```java
+public interface ReportKind {
+    ReportType type();                                                  // BUG, FEATURE, COMPLAINT, QUESTION
+    ReportFlow flow();                                                  // what the widget and the assistant need
+    ReportDraft draft(ReportContext context);                           // transcript and attachments to a draft, stores nothing
+    ReportSubmitted submit(ReportDraft draft, ReportContext context);   // stores the confirmed draft
+}
+
+public record ReportFlow(int maxFollowUps, boolean acceptsScreenshots, String followUpInstructions, String writerInstructions) {}
+```
+
+The two instruction fields hold the text of the kind's resource files, read once at startup. They are not prompt
+paths: `@SystemMessage(fromResource = ...)` is an annotation value, fixed at compile time, so one AI service cannot pick a
+different file per kind. Instead there is one shared system prompt per AI service with a placeholder, and the kind
+passes its text in as a variable (`@V("instructions")`).
+
+- `AbstractReportKind` implements `draft()` (calls `ReportWriter` with the transcript, the `type` and the kind's
+  `writerInstructions`) and `submit()` (`ReportService`, attachments, contact from token and org or the stored website contact).
+  A kind only declares its `type()` and `flow()`; the instruction texts are resource files per kind
+  (`hoppler/prompts/report/<type>-followup.txt`, `<type>-writer.txt`) that `ReportFlow` loads.
+- `BugReport`, `FeatureReport`, `ComplaintReport` are plain subclasses. `QuestionReport` has `maxFollowUps = 0`, no
+  screenshots, drafts from the open question instead of a transcript and sets `forwarded` on the question log entry in
+  `submit()` (#940).
+- `ReportKinds` collects all `ReportKind` beans (`Instance<ReportKind>`) and finds one by `ReportType`. A new kind is one
+  class and two prompt files; the chat service does not change.
+- `MessageMode` stays `ASK` plus the three modes a person can start; `ReportKinds` maps a mode to its kind.
+- `ReportContext` carries the conversation, the caller, the attachments of the conversation, the language and the
+  contact. It is the only thing a kind receives, so a kind never reaches into the chat service.
+
+| Kind | Follow-up questions | Screenshots | Writer emphasis |
+|---|---|---|---|
+| `BUG` | what happened, how often, error message | optional | steps, expected and actual |
+| `FEATURE` | goal, who is affected, workaround today | optional | the goal as a short story |
+| `COMPLAINT` | what went wrong, effect, wanted outcome | optional | facts, neutral tone, wanted outcome |
+| `QUESTION` | none | no | the open question as written |
+
+The widget learns the kinds from `GET /chat/context`: `reportKinds[] { type, acceptsScreenshots }`. The tiles and the drop
+zone come from that list, so no widget code is specific to one type.
 
 ### 5.1 Backend
 
-1. The side rail sets `mode = FEATURE`, `BUG` or `COMPLAINT`. The assistant asks short follow-up questions.
+1. The report tiles set `mode = FEATURE`, `BUG` or `COMPLAINT`. The assistant asks short follow-up questions; the kind's `followUpInstructions` go into its system prompt as a
+   variable (`@V("kindInstructions")`).
+   When an answer has a small known set of options (how often, error message yes or no, which of the likeliest areas),
+   the assistant adds `[[choices: a | b | c]]`; `MarkerParser` strips it and the final event carries `choices` (at most
+   4, plain strings). A tapped choice goes back as an ordinary message with its text.
 2. When it has enough information, or after at most 3 answers, the assistant ends its message with `[[report]]`.
    `MarkerParser` strips the marker.
-3. `HopplerChatService` calls `ReportWriter` with the transcript and stores the result through `ReportService`,
-   together with the screenshots uploaded in this conversation.
-4. The final SSE event is `done { kind: REPORT, reportId, type, topic, title, description }`.
+3. `HopplerChatService` calls `ReportWriter` with the transcript. Nothing is stored yet.
+4. The final SSE event is `done { kind: REPORT_DRAFT, type, topic, title, description, attachmentIds }`. The widget
+   shows the draft card. A correction is a normal message in report mode and produces a new draft.
+5. Report offer from the normal chat: when a message in mode `ASK` looks like a bug, feature request or complaint, the
+   assistant ends with `[[suggest:BUG]]` (or `FEATURE`, `COMPLAINT`). The final event is
+   `done { kind: SUGGEST_REPORT, type }` and the widget asks "Soll das als Bug gemeldet werden?" with "Ja, melden" and
+   "Nein, nur eine Frage". "Ja" continues in report mode, "Nein" as a normal question; the assistant does not suggest
+   again for the same topic in this conversation.
+6. "Senden" calls `POST /chat/reports` with the draft; `ReportService` stores it together with the screenshots of this
+   conversation. The widget then shows the `ReportNotice`.
 
 ```java
 @RegisterAiService
 public interface ReportWriter {
-    @SystemMessage(fromResource = "hoppler/prompts/report-writer.txt")
-    ReportContent write(@UserMessage String transcript, @V("type") ReportType type);
+    @SystemMessage(fromResource = "hoppler/prompts/report-writer.txt")   // shared text with {{instructions}}
+    ReportContent write(@UserMessage String transcript, @V("type") ReportType type,
+            @V("instructions") String instructions);
 }
 
 public record ReportContent(ReportType type, Topic topic, String title, String description) {}
@@ -479,8 +535,8 @@ public record ReportContent(ReportType type, Topic topic, String title, String d
   conversation and IP apply, and the team deletes what it does not want.
 
 Screenshots:
-- In bug mode the composer offers a screenshot button (file picker, paste). Uploads are bound to the conversation and
-  attached to the report when it is written.
+- In every kind with `acceptsScreenshots` the composer turns into a drop zone (drop, paste, file picker). Uploads are
+  bound to the conversation and attached to the report when it is stored.
 - PNG, JPEG, WebP; max 5 MB each, max 3 per report; type from magic bytes.
 - Re-encoded with ImageIO (WebP via TwelveMonkeys `imageio-webp`, written as PNG), which drops EXIF and metadata;
   max edge 2 560 px.
@@ -491,7 +547,7 @@ Screenshots:
 |---|---|---|---|
 | POST | `/chat/attachments` | multipart `file`, `conversationId` (+ conversation token when anonymous) | `AttachmentCreated { id, width, height }` |
 | PUT | `/chat/conversations/{id}/contact` | website only: `Contact { name?, organization?, email? }` | `204` |
-| POST | `/chat/reports` | fallback form only, when the LLM is unavailable: `SubmitReport { conversationId?, type, topic, title, description, attachmentIds[], contact?, clientMeta?, honeypot? }` | `201 ReportSubmitted { id }` |
+| POST | `/chat/reports` | confirmed draft, and the fallback form when the LLM is unavailable: `SubmitReport { conversationId?, type, topic, title, description, attachmentIds[], contact?, clientMeta?, honeypot? }` | `201 ReportSubmitted { id }` |
 
 - Authenticated: contact from token and org, `source = LOGIN`. Website: the stored contact, `source = WEBSITE`.
 - Validation: title 3 to 140 characters, description up to 5 000, e-mail format, at most 3 attachments.
@@ -503,10 +559,13 @@ Screenshots:
 
 | Component | Content |
 |---|---|
-| `SideRail` | "Feature-Wunsch", "Bug melden", "Beschwerde" in the panel |
-| `ScreenshotButton` | bug mode only: file picker, paste, preview, remove, max 3, hint to remove sensitive data |
+| `ReportTiles` | one tile per entry of `reportKinds` ("Bug", "Wunsch", "Beschwerde"), built from `/chat/context` |
+| `DropZone` | kinds with `acceptsScreenshots`: drop, paste, file picker, preview, replace, remove, max 3, hint to remove sensitive data |
 | `ContactPrompt` | website only, once when a report mode starts: name, Verein, e-mail, all optional, "Überspringen", privacy link |
-| `ReportNotice` | after `done.kind = REPORT`: "An das hopps-Team weitergegeben" with type, topic, title and description |
+| `ChoiceCards` | when `done.choices` is set: cards above the input field, a tap sends the text, typing replaces them |
+| `ReportOffer` | after `done.kind = SUGGEST_REPORT`: question with "Ja, melden" and "Nein, nur eine Frage" |
+| `ReportDraft` | after `done.kind = REPORT_DRAFT`: card with type, topic, title, description and screenshots; "Senden" and "Ändern" |
+| `ReportNotice` | after `201 ReportSubmitted`: "An das hopps-Team weitergegeben" with type, topic, title and description |
 | `FallbackReportForm` | only on `503`: type, topic, title, description, screenshots, hidden honeypot |
 
 Logged in, the widget never asks for contact data. SPA: sidebar entry "Hilfe" in
@@ -514,13 +573,14 @@ Logged in, the widget never asks for contact data. SPA: sidebar entry "Hilfe" in
 
 ### 5.3 Tests and done
 
-Backend: `[[report]]` creates exactly one report with the `ReportWriter` result (fake `ChatModel`); authenticated
+Backend: `[[report]]` returns a draft with the `ReportWriter` result and stores nothing, confirming stores exactly one
+report (fake `ChatModel`); authenticated
 reports take contact from token and org (WireMock for `/organization/my`, incl. `403 NO_ORGANIZATION_ACCESS`); website
 reports use the stored contact; screenshots of the conversation are attached; attachment validation (magic bytes,
 size, EXIF removed, foreign upload rejected); a report is written after at most 3 answers; fallback form and honeypot;
 budget exhausted gives `503` on messages and `201` on the fallback form.
 
-Widget: report mode ends with the `ReportNotice`; screenshot paste; contact prompt once on the website and never in
+Widget: report mode ends with the `ReportDraft` and, after "Senden", the `ReportNotice`; screenshot paste; contact prompt once on the website and never in
 the app; fallback form on `503`.
 
 Done when: report quality checked by hand on 10 sample conversations per type; a bug with screenshot from the local
@@ -669,7 +729,6 @@ change, CSV download.
 | FAQ maintenance in the admin app | FAQ in a table with admin CRUD |
 | Answered question becomes an FAQ | `POST /admin/reports/{id}/to-faq`, button "Als FAQ übernehmen" |
 | Notification outside the admin app | digest without personal data, only if open questions pile up |
-| Report suggestions in the normal chat | marker `[[suggest:BUG]]`, chip "Als Bug melden" |
 | Search in the knowledge | local embedding model and pgvector when the indexes get too big for the router |
 | Shared backend code | `backend/app.hopps.commons` for storage and rate limiter |
 | Mobile app | when the app talks to the real backend |

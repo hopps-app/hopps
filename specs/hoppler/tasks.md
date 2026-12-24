@@ -58,12 +58,14 @@ Frontend:
 
 - [ ] T017 [P] `FileStorage` (s3|local) copied from org, plus `quarkus-amazon-s3` (screenshots only, so it waits for reports)
 - [ ] T018 [P] `RetentionJob` for transcripts and question log, `UnboundAttachmentCleanup`
+- [ ] T068 `ReportKind` interface, `ReportFlow`, `ReportContext`, `AbstractReportKind` and `ReportKinds` registry, with a fake kind in tests
+- [ ] T069 `BugReport`, `FeatureReport`, `ComplaintReport`, `QuestionReport` with their prompt files; `reportKinds[]` in `/chat/context`
 - [ ] T060 `V1.0.2__reports.sql`, domain and repositories
-- [ ] T061 `ReportWriter`, `[[report]]` marker, `ReportService` (contact from token and org or stored website contact)
+- [ ] T061 `ReportWriter`, `[[report]]`, `[[choices]]` and `[[suggest]]` markers, `ReportService` (contact from token and org or stored website contact)
 - [ ] T062 `AttachmentService` (validation, re-encoding, bound to the conversation) and `POST /chat/attachments`
 - [ ] T063 `PUT /chat/conversations/{id}/contact`, fallback `POST /chat/reports` with honeypot
 - [ ] T064 Backend tests
-- [ ] T065 [P] Widget: `SideRail`, `ScreenshotButton`, `ContactPrompt`, `ReportNotice`, `FallbackReportForm`, tests
+- [ ] T065 [P] Widget: `ReportTiles`, `DropZone`, `ChoiceCards`, `ReportOffer`, `ReportDraft`, `ContactPrompt`, `ReportNotice`, `FallbackReportForm`, tests
 - [ ] T066 [P] SPA: sidebar entry "Hilfe"
 - [ ] T067 Report quality checked on 10 sample conversations per type
 
@@ -79,7 +81,7 @@ Frontend:
 
 Needs the "Meldungen" skeleton from T073.
 
-- [ ] T080 `V1.0.3__report_answers.sql`, `POST /chat/conversations/{id}/forward`, forwarding sets `forwarded`
+- [ ] T080 `V1.0.3__report_answers.sql`, `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
 - [ ] T081 `/admin/reports/counts`, `AnswerService`, `AnswerMailer`, Qute templates
 - [ ] T082 Backend tests with `MockMailbox`
 - [ ] T083 [P] Widget: forward button after `UNKNOWN`, website contact hint, `ReportNotice`
