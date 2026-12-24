@@ -115,7 +115,7 @@ flowchart LR
         public["PublicReportResource<br/>/chat/attachments, fallback form"]
         adminapi["AdminReportResource<br/>/admin/* · role admin"]
         writer["ReportWriter<br/>AI service · writes the report"]
-        reports["ReportService<br/>store, list, status, delete, CSV"]
+        reports["ReportService<br/>store, list, status, delete, export"]
         answers["AnswerService<br/>answers to open questions"]
         attachments["AttachmentService<br/>screenshots"]
     end
@@ -143,7 +143,8 @@ flowchart LR
     classDef ext stroke:#3b82f6,stroke-width:1.5px,stroke-dasharray:5 3
 ```
 
-In report mode the model writes the report and the service stores it right away; the person sees what was sent. The
+In report mode the model writes a draft of the report; the person checks it, can change it and confirms it, and only
+then does the service store it. The
 team keeps or deletes reports in the admin app. If the LLM is down, the widget offers a plain fallback form. Logged-in
 reports take name, e-mail and Verein from the token and from org; anonymous reports from the website carry an
 optional contact given in the widget.
@@ -158,7 +159,8 @@ flowchart TD
     limits -- no --> form(["503: widget shows the plain report form"])
     limits -- yes --> mode{"Mode"}
     mode -- "report: bug, feature, complaint" --> ask["Assistant asks follow-up questions"]
-    ask --> write(["ReportWriter writes and stores the report, chat shows what was sent"])
+    ask --> write["ReportWriter writes a draft, chat shows it"]
+    write --> confirm(["Person confirms: stored and sent to the team"])
     mode -- "question" --> router["IntentRouter picks FAQ or articles"]
     router --> kind{"FAQ with answer<br/>in this language?"}
     kind -- yes --> faq(["Stored FAQ text verbatim"])
@@ -208,25 +210,49 @@ sequenceDiagram
     participant org as org service
     participant db as Postgres
 
-    person->>widget: Bug melden
+    alt Person starts the report
+        person->>widget: Bug melden
+    else Hoppler offers it
+        person->>widget: Message that looks like a bug
+        widget->>chatbot: POST .../messages, mode ASK
+        chatbot-->>widget: done, kind SUGGEST_REPORT, type BUG
+        widget-->>person: Soll das als Bug gemeldet werden?
+        person->>widget: Ja, melden
+    end
     widget->>chatbot: POST .../messages, mode BUG
-    chatbot->>regioai: Follow-up questions
-    regioai-->>chatbot: Question, streamed
-    chatbot-->>widget: SSE chunks
-    person->>widget: Answers
-    person->>widget: Adds a screenshot
-    widget->>chatbot: POST /chat/attachments
-    widget->>chatbot: POST .../messages, last answer
+    loop at most 3 follow-up questions
+        chatbot->>regioai: Assistant
+        regioai-->>chatbot: Question, optional choices
+        chatbot-->>widget: SSE chunks, done with choices
+        person->>widget: Taps a choice or types an answer
+        widget->>chatbot: POST .../messages, answer
+    end
+    opt Screenshot, at any point
+        person->>widget: Drops, pastes or picks an image
+        widget->>chatbot: POST /chat/attachments
+    end
     chatbot->>regioai: Assistant
     regioai-->>chatbot: Enough information, marker report
     chatbot->>regioai: ReportWriter, structured output
     regioai-->>chatbot: Type, topic, title, description
+    chatbot-->>widget: done, kind REPORT_DRAFT, with the written content
+    widget-->>person: Draft card
+    loop until the person is happy
+        person->>widget: Ändern, says what should differ
+        widget->>chatbot: POST .../messages, correction
+        chatbot->>regioai: ReportWriter with the correction
+        chatbot-->>widget: done, kind REPORT_DRAFT, new draft
+    end
+    person->>widget: Senden
+    widget->>chatbot: POST /chat/reports with the draft
     chatbot->>org: GET /organization/my with the same token
     org-->>chatbot: Verein id and name
     chatbot->>db: Insert report, bind screenshot
-    chatbot-->>widget: done, kind REPORT, with the written content
+    chatbot-->>widget: 201 ReportSubmitted
     widget-->>person: An das hopps-Team weitergegeben
 ```
+
+If "Senden" fails, the widget keeps the draft and offers to try again. Nothing is stored before "Senden".
 
 From the website the org call is skipped and the contact the person gave is used. Open questions (#940) are forwarded
 with one click and written the same way with type `QUESTION`; the team answers in the admin app and the chatbot service sends the answer by

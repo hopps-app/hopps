@@ -26,8 +26,8 @@ flows until that is decided.
    When Hoppler does not know, it says so.
 2. **No data access.** The chat never reads data of the Vereine or reports; org is only asked for the caller's own
    Verein, with the caller's token.
-3. **The team decides about reports.** Hoppler creates reports only in report mode and shows the person what was sent;
-   the team keeps or deletes them.
+3. **The team decides about reports.** Hoppler writes reports only in report mode, as a draft the person confirms before it is
+   sent; the team keeps or deletes them.
 4. **Data protection.** Processing stays in the EU. No internal team data reaches the chat.
 5. **Self-hostable.** Everything runs from the existing Compose and Helm setups with plain environment variables.
 
