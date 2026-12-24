@@ -71,7 +71,7 @@ export function Panel() {
                     : 'hpl-scale right-[calc(24px+env(safe-area-inset-right))] bottom-[calc(24px+env(safe-area-inset-bottom))] z-(--hpl-z) h-[min(640px,calc(100dvh-48px))] w-[392px] max-w-[calc(100vw-32px)] rounded-[18px] border border-line shadow-widget-lg'
             }`}
         >
-            <header className="flex items-center gap-[11px] border-b border-line bg-surface-2 py-3.5 pr-3.5 pl-4">
+            <header className="flex items-center gap-[11px] py-3.5 pr-3.5 pl-4">
                 <Avatar size="large" />
                 <div className="min-w-0 flex-1">
                     <h2 className="m-0 text-base leading-tight font-extrabold tracking-[-0.02em]">{t('panel.title')}</h2>

@@ -1,4 +1,4 @@
-import { Send } from 'lucide-react';
+import { ArrowUp } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MAX_MESSAGE_CHARS } from '../chat/chatController';
@@ -42,8 +42,8 @@ export function Composer({ busy, inputRef }: { busy: boolean; inputRef: React.Re
     const left = MAX_MESSAGE_CHARS - draft.length;
 
     return (
-        <div className="border-t border-line px-3.5 pt-3 pb-1.5">
-            <div className="flex items-end gap-2">
+        <div className="px-3.5 pt-3 pb-1.5">
+            <div className="flex items-end gap-1 rounded-xl border border-line-2 bg-surface p-1 focus-within:border-pp focus-within:ring-3 focus-within:ring-pp-tint focus-within:shadow-[0_2px_8px_rgba(120,60,180,0.15)]">
                 <textarea
                     ref={inputRef}
                     value={draft}
@@ -55,17 +55,19 @@ export function Composer({ busy, inputRef }: { busy: boolean; inputRef: React.Re
                     onKeyDown={onKeyDown}
                     onCompositionStart={() => (composing.current = true)}
                     onCompositionEnd={() => (composing.current = false)}
-                    className="h-10 max-h-[110px] min-w-0 flex-1 resize-none rounded-xl border border-line-2 bg-surface px-3 py-[9px] text-[14px] leading-[1.4] text-ink placeholder:text-ink-2 focus:border-pp focus:ring-3 focus:ring-pp-tint focus:outline-none"
+                    className="h-10 max-h-[110px] min-w-0 flex-1 resize-none border-0 bg-transparent px-3 py-[9px] text-[14px] leading-[1.4] text-ink placeholder:text-ink-2 focus:outline-none"
                 />
-                <button
-                    type="button"
-                    aria-label={t('composer.send')}
-                    disabled={busy || !draft.trim()}
-                    onClick={submit}
-                    className="grid size-10 flex-none cursor-pointer place-items-center rounded-[10px] border-0 bg-pp text-on-pp shadow-[0_1px_2px_rgba(120,60,180,0.25)] hover:bg-pp-deep focus-visible:ring-3 focus-visible:ring-pp-tint2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                    <Send aria-hidden="true" size={18} />
-                </button>
+                {draft.trim() && (
+                    <button
+                        type="button"
+                        aria-label={t('composer.send')}
+                        disabled={busy}
+                        onClick={submit}
+                        className="mr-1 mb-1 grid size-8 flex-none cursor-pointer place-items-center rounded-lg border-0 bg-pp text-on-pp shadow-[0_1px_2px_rgba(120,60,180,0.25)] hover:bg-pp-deep focus-visible:ring-3 focus-visible:ring-pp-tint2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        <ArrowUp aria-hidden="true" size={18} />
+                    </button>
+                )}
             </div>
             {draft.length >= COUNTER_FROM && (
                 <p className="mt-1 text-right text-[12px] text-ink-2" aria-live="polite">

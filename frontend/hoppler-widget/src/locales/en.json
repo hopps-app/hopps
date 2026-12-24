@@ -16,8 +16,8 @@
         "privacy": "Privacy"
     },
     "welcome": {
-        "named": "Hi {{name}}, I’m **Hoppler**! Ask me anything about hopps.",
-        "anonymous": "Hi, I’m **Hoppler**! Ask me anything about hopps.",
+        "named": "Hi {{name}}, I’m **Hoppler**, the AI help for hopps. What can I help with?",
+        "anonymous": "Hi, I’m **Hoppler**, the AI help for hopps. What can I help with?",
         "reportHeading": "Or let the team know"
     },
     "starter": {

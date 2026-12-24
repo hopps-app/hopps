@@ -17,7 +17,7 @@ export function AnswerBubble({ block }: { block: AnswerBlock }) {
         <div className="group flex items-start gap-2">
             <Avatar size="small" />
             <div className="max-w-[86%] min-w-0">
-            <div className="rounded-[14px] rounded-tl-[5px] border border-line bg-surface-2 px-3 py-[9px] text-[14px] leading-normal [overflow-wrap:anywhere]">
+            <div className="rounded-[14px] rounded-tl-[5px] bg-surface-2 px-3 py-[9px] text-[14px] leading-normal [overflow-wrap:anywhere]">
                 <span className="sr-only">{t('message.from.hoppler')}: </span>
                 {thinking ? (
                     <span className="text-[13.5px] text-ink-2">{t('message.thinking')}</span>
