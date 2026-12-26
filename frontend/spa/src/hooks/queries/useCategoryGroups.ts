@@ -8,6 +8,7 @@ import {
     CategoryGroupValuePresetRequest,
     CategoryGroupValueUpdateRequest,
     ExtensionRule,
+    ValueSort,
 } from '@hopps/api-client';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -20,6 +21,8 @@ export type CategoryValueScope = {
     selection?: boolean;
     /** Only top-level values, the candidates for a parent. */
     topLevel?: boolean;
+    /** The order of the list; as the values were added when not given. */
+    sort?: ValueSort;
 };
 
 export const categoryGroupKeys = {
@@ -69,8 +72,8 @@ export function useCategoryGroupTemplate(templateId: number | undefined) {
 export function useCategoryGroupValues(groupId: number | undefined, query: string, enabled = true, scope: CategoryValueScope = {}) {
     return useQuery({
         queryKey: categoryGroupKeys.values(groupId ?? 0, query, scope),
-        // api-client orders params alphabetically: valuesGET(id, page, query, selection, size, topLevel)
-        queryFn: () => apiService.orgService.valuesGET(groupId as number, 0, query || undefined, scope.selection, 50, scope.topLevel),
+        // api-client orders params alphabetically: valuesGET(id, page, query, selection, size, sort, topLevel)
+        queryFn: () => apiService.orgService.valuesGET(groupId as number, 0, query || undefined, scope.selection, 50, scope.sort, scope.topLevel),
         enabled: enabled && !!groupId,
     });
 }
@@ -87,9 +90,9 @@ export function useCategoryGroupValuesInfinite(groupId: number | undefined, quer
     return useInfiniteQuery({
         queryKey: [...categoryGroupKeys.all, 'values-infinite', groupId ?? 0, query, scope] as const,
         initialPageParam: 0,
-        // api-client orders params alphabetically: valuesGET(id, page, query, selection, size, topLevel)
+        // api-client orders params alphabetically: valuesGET(id, page, query, selection, size, sort, topLevel)
         queryFn: ({ pageParam }) =>
-            apiService.orgService.valuesGET(groupId as number, pageParam, query || undefined, scope.selection, VALUE_PAGE_SIZE, scope.topLevel),
+            apiService.orgService.valuesGET(groupId as number, pageParam, query || undefined, scope.selection, VALUE_PAGE_SIZE, scope.sort, scope.topLevel),
         getNextPageParam: (lastPage, pages) => {
             const loaded = pages.reduce((sum, page) => sum + (page.items?.length ?? 0), 0);
             return (lastPage.items?.length ?? 0) > 0 && loaded < (lastPage.total ?? 0) ? pages.length : undefined;

@@ -95,6 +95,13 @@
                 "withdraw": "Retirer"
             }
         },
+        "sort": {
+            "label": "Tri",
+            "creation": "Les plus anciennes d'abord",
+            "nameAsc": "A à Z",
+            "nameDesc": "Z à A",
+            "newest": "Les plus récentes d'abord"
+        },
         "fields": {
             "eyebrow": "Groupes de catégories",
             "valuePlaceholder": "— veuillez sélectionner —",

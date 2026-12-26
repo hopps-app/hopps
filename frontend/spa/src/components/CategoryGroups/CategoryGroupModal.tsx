@@ -3,13 +3,14 @@ import {
     CategoryGroupResponse,
     CategoryGroupTemplateDetail,
     CategoryGroupUpdateRequest,
+    ValueSort,
     CategoryGroupValueResponse,
     CategoryGroupValueUpdateRequest,
     CategoryValueEntry,
     ExtensionRule,
     ReopenImpactRequest,
 } from '@hopps/api-client';
-import { Check, Lock, Plus, Search } from 'lucide-react';
+import { ArrowUpDown, Check, Lock, Plus, Search } from 'lucide-react';
 import { FC, ReactNode, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -40,6 +41,7 @@ import {
 } from '@/hooks/queries/useCategoryGroups';
 import { useHasPermission } from '@/hooks/queries/usePermissions';
 import { useDebounce } from '@/hooks/use-debounce';
+import { usePersistedState } from '@/hooks/usePersistedState';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import apiService from '@/services/ApiService';
@@ -58,6 +60,14 @@ type CategoryGroupModalProps = {
 const NO_TEMPLATE = '0';
 
 /** Above this many categories a search field helps to find one. */
+
+/** The orders the list offers, in the order of the select. */
+const VALUE_SORTS: { sort: ValueSort; key: string }[] = [
+    { sort: 'CREATION', key: 'creation' },
+    { sort: 'NAME_ASC', key: 'nameAsc' },
+    { sort: 'NAME_DESC', key: 'nameDesc' },
+    { sort: 'NEWEST', key: 'newest' },
+];
 
 /** Order of the extension rules in the select, from the strictest. */
 const EXTENSION_RULES: ExtensionRule[] = ['NONE', 'CHILDREN_ONLY', 'FREE'];
@@ -81,6 +91,9 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
     // A field for a new top-level category is open at the top of the list
     const [addingTop, setAddingTop] = useState(false);
     const [valueQuery, setValueQuery] = useState('');
+    // How this person likes the list ordered; remembered in the browser, and not a setting of the group
+    const [storedSort, setSort] = usePersistedState<ValueSort>('hopps.categoryValueSort', 'CREATION');
+    const sort = VALUE_SORTS.some((s) => s.sort === storedSort) ? storedSort : 'CREATION';
     // The server is asked once typing pauses; clearing the search applies at once
     const debouncedQuery = useDebounce(valueQuery.trim(), 250);
     const appliedQuery = valueQuery.trim() ? debouncedQuery : '';
@@ -124,7 +137,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
         fetchNextPage,
         hasNextPage,
         isFetchingNextPage,
-    } = useCategoryGroupValuesInfinite(group?.id, appliedQuery, !isCreate && open);
+    } = useCategoryGroupValuesInfinite(group?.id, appliedQuery, !isCreate && open, { sort });
 
     const applyTemplate = (tpl: CategoryGroupTemplateDetail | undefined) => {
         setTemplateId(tpl?.id);
@@ -284,7 +297,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
     // A new group is searched here: a match keeps its parent, so it still shows where it belongs
     const pendingQuery = valueQuery.trim().toLowerCase();
     const pendingMatches = (v: PendingCategory) => v.value.toLowerCase().includes(pendingQuery);
-    const orderedPending = inTreeOrder(pendingValues).filter(
+    const orderedPending = inTreeOrder(pendingValues, sort).filter(
         (v) => !pendingQuery || pendingMatches(v) || pendingValues.some((c) => c.parent === v.value && pendingMatches(c))
     );
     const valueRows: CategoryRow[] = isCreate
@@ -424,7 +437,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                         </div>
 
                         <section className="flex min-h-[360px] flex-col px-7 pb-4 pt-5 md:min-h-0">
-                            {/* Heading with the number of categories; below it the tools for the list: add, search (sorting follows) */}
+                            {/* Heading with the number of categories; below it the tools for the list: add, search, sort */}
                             <div className="mb-3 flex items-center gap-2 text-[14.5px] font-bold text-[var(--font-color)]">
                                 {t('categoryGroups.modal.values')}
                                 {categoryCount > 0 && (
@@ -445,14 +458,23 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                         onChange={(e) => setValueQuery(e.target.value)}
                                         placeholder={t('categoryGroups.modal.searchValues')}
                                         aria-label={t('categoryGroups.modal.searchValues')}
-                                        className="h-9 pl-9"
+                                        className="pl-9"
+                                    />
+                                </div>
+                                <div className="w-36 shrink-0">
+                                    <Select
+                                        ariaLabel={t('categoryGroups.sort.label')}
+                                        icon={<ArrowUpDown className="h-4 w-4 text-[#666] dark:text-gray-400" aria-hidden="true" />}
+                                        value={sort}
+                                        onValueChanged={(value) => setSort(value as ValueSort)}
+                                        items={VALUE_SORTS.map(({ sort: value, key }) => ({ value, label: t(`categoryGroups.sort.${key}`) }))}
                                     />
                                 </div>
                                 {rules.canAddTopLevel && (
                                     <Button
                                         variant="tonal"
                                         size="sm"
-                                        className="ml-auto h-9 shrink-0"
+                                        className="shrink-0"
                                         onClick={() => {
                                             // The new category must be in view, so a search that would hide it is cleared
                                             setValueQuery('');

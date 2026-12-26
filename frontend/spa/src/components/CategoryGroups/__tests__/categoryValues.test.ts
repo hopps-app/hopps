@@ -5,6 +5,17 @@ import { inTreeOrder, parseCategoryGroupFile, PendingCategory, withoutCategory }
 const pending = (value: string, parent?: string): PendingCategory => ({ value, parent, bookable: true, hidden: false });
 
 describe('inTreeOrder', () => {
+    const sample = () => [pending('Zebra'), pending('Y', 'Zebra'), pending('X', 'Zebra'), pending('Äpfel'), pending('Bank')];
+    const names = (sort: Parameters<typeof inTreeOrder>[1]) => inTreeOrder(sample(), sort).map((c) => c.value);
+
+    it('sorts both levels and keeps the children under their parent', () => {
+        expect(names('CREATION')).toEqual(['Zebra', 'Y', 'X', 'Äpfel', 'Bank']);
+        // umlauts sort with their base letter, as on the server
+        expect(names('NAME_ASC')).toEqual(['Äpfel', 'Bank', 'Zebra', 'X', 'Y']);
+        expect(names('NAME_DESC')).toEqual(['Zebra', 'Y', 'X', 'Bank', 'Äpfel']);
+        expect(names('NEWEST')).toEqual(['Bank', 'Äpfel', 'Zebra', 'X', 'Y']);
+    });
+
     it('puts children directly after their parent', () => {
         const ordered = inTreeOrder([pending('Beitrag', 'Einnahmen'), pending('Sonstiges'), pending('Einnahmen'), pending('Spende', 'Einnahmen')]);
 

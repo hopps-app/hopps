@@ -83,6 +83,13 @@
             "description_one": "{{count}} already-confirmed transaction under these bommels has no value for the required group \"{{group}}\" yet. Reset it to draft so the category can be added?",
             "description_other": "{{count}} already-confirmed transactions under these bommels have no value for the required group \"{{group}}\" yet. Reset them to draft so the category can be added?"
         },
+        "sort": {
+            "label": "Sort",
+            "creation": "Oldest first",
+            "nameAsc": "A to Z",
+            "nameDesc": "Z to A",
+            "newest": "Newest first"
+        },
         "fields": {
             "eyebrow": "Category groups",
             "valuePlaceholder": "Please select",
