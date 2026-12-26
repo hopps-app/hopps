@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router-dom';
 
+import ServerUnreachableBanner from '@/components/common/ConnectivityBanner/ServerUnreachableBanner';
 import LegalFooter from '@/components/common/LegalFooter/LegalFooter';
 import Header from '@/layouts/default/Header.tsx';
 
@@ -11,6 +12,7 @@ function DefaultLayout() {
         <div className="flex flex-col mx-auto w-full min-h-dvh max-w-[1360px] py-0 px-10">
             <Header />
             <div className="flex-1">
+                <ServerUnreachableBanner />
                 <Outlet />
             </div>
             <LegalFooter />
