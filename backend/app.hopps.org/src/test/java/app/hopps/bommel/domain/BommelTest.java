@@ -351,7 +351,7 @@ class BommelTest {
 
         assertThrows(
                 WebApplicationException.class,
-                () -> repo.moveBommel(child, root));
+                () -> repo.moveBommel(child, root, null));
     }
 
     @Test
@@ -364,7 +364,7 @@ class BommelTest {
         Bommel parent = bommels.get(2);
 
         // Act
-        repo.moveBommel(child, parent);
+        repo.moveBommel(child, parent, null);
         repo.flush();
 
         // Assert
@@ -375,6 +375,37 @@ class BommelTest {
         assertEquals(4, repo.count());
 
         repo.ensureConsistency();
+    }
+
+    @Test
+    @TestTransaction
+    void moveToPositionReordersSiblings() {
+        var bommels = resourceCreator.setupSimpleTree();
+        Bommel parent = repo.findById(bommels.get(0).id);
+        Bommel first = newChild(parent, "first");
+        Bommel second = newChild(parent, "second");
+        Bommel third = newChild(parent, "third");
+
+        // Same parent, so only the order changes
+        repo.moveBommel(third, parent, 0);
+        repo.flush();
+
+        assertEquals(0, third.getPosition());
+        assertEquals(1, first.getPosition());
+        assertEquals(2, second.getPosition());
+        // A position past the end puts it last
+        repo.moveBommel(third, parent, 99);
+        repo.flush();
+        assertEquals(2, third.getPosition());
+        assertEquals(0, first.getPosition());
+        assertEquals(1, second.getPosition());
+    }
+
+    private Bommel newChild(Bommel parent, String name) {
+        Bommel child = new Bommel();
+        child.setName(name);
+        child.setParent(parent);
+        return repo.insertBommel(child);
     }
 
     @Test

@@ -16,7 +16,7 @@ Status-Skala siehe [README.md](README.md). Pfade relativ zu
 |---|---|---|---|
 | Organisation registrieren / Stammdaten | ✅ | Name, Slug, Typ, Adresse, Website, Logo | BE `organization/`, SPA `/register`, `/admin/ngo-details` |
 | Rechtsformen | 🟡 | Stand 2026-10-04: in Deutschland e.V., gGmbH, Stiftung, eG, gUG; in allen anderen Ländern Verein, gemeinnützige GmbH, Stiftung, Genossenschaft; jeweils + `ANDERE`. Registrierung nur für Länder des Euroraums sowie CH/LI, die Buchungswährung ergibt sich aus dem Land | BE `organization/domain/OrganizationType`, `Currency`, SPA `lib/organizationTypes.ts` |
-| Hierarchische Struktur (Abteilungen, Gruppen, Projekte, Anlässe) | ✅ | Beliebig tiefer Baum, anlegen/umbenennen/verschieben/löschen, Emoji | BE `bommel/`, SPA `/structure` |
+| Hierarchische Struktur (Abteilungen, Gruppen, Projekte, Anlässe) | ✅ | Beliebig tiefer Baum, anlegen/umbenennen/löschen, Emoji. Verschieben per Drag & Drop: auf ein anderes Bommel (darunter einordnen) oder neben ein Bommel (Reihenfolge der Geschwister ändern); Auf-/Zuklappen wird im Browser gemerkt (Stand 2026-12-26) | BE `bommel/`, `PUT /bommel/move/{id}/to/{newParentId}?position=`, Migration V1.0.58, SPA `/structure` |
 | Verantwortliche Person pro Bommel | 🟡 | Ein `responsibleMember` – rein informativ, **keine Rechte** | BE `bommel/domain/Bommel.java` |
 | Beschreibung, Zeitraum (Start/Ende) pro Bommel | ❌ / 💡 | Felder fehlen; kleine Erweiterung | – |
 | Bommel abschliessen / archivieren (read-only) | ❌ / 💡 | Kein Status am Bommel. Nur Transaktionen haben `DRAFT`/`CONFIRMED` | BE `transaction/` (`/confirm`, `/reopen`) |
