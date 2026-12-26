@@ -4884,7 +4884,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("A mandatory group would be left without any value that can be chosen; the value is preset (code PRESET_LOCKED); or the extension rule does not allow the new place (code EXTENSION_NOT_ALLOWED)", status, _responseText, _headers);
+            return throwException("A mandatory group would be left without any value that can be chosen; the value is preset (code PRESET_LOCKED); the extension rule does not allow the new place (code EXTENSION_NOT_ALLOWED); a confirmed transaction carries the value being renamed (code VALUE_IN_CONFIRMED_BOOKINGS); or the group already has a value with the new name (code VALUE_EXISTS)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -13528,6 +13528,8 @@ export class CategoryGroupValueUpdateRequest implements ICategoryGroupValueUpdat
     bookable?: boolean;
     /** Whether this value is hidden from the pickers for new bookings */
     hidden?: boolean;
+    /** A new name for the value; null keeps the name. Draft transactions that carry it follow the rename */
+    value?: string;
 
     [key: string]: any;
 
@@ -13549,6 +13551,7 @@ export class CategoryGroupValueUpdateRequest implements ICategoryGroupValueUpdat
             this.parentId = _data["parentId"];
             this.bookable = _data["bookable"];
             this.hidden = _data["hidden"];
+            this.value = _data["value"];
         }
     }
 
@@ -13568,6 +13571,7 @@ export class CategoryGroupValueUpdateRequest implements ICategoryGroupValueUpdat
         data["parentId"] = this.parentId;
         data["bookable"] = this.bookable;
         data["hidden"] = this.hidden;
+        data["value"] = this.value;
         return data;
     }
 
@@ -13587,6 +13591,8 @@ export interface ICategoryGroupValueUpdateRequest {
     bookable?: boolean;
     /** Whether this value is hidden from the pickers for new bookings */
     hidden?: boolean;
+    /** A new name for the value; null keeps the name. Draft transactions that carry it follow the rename */
+    value?: string;
 
     [key: string]: any;
 }

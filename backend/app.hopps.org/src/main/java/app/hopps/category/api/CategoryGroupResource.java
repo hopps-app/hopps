@@ -363,11 +363,11 @@ public class CategoryGroupResource {
     @PermissionsAllowed(Permission.Names.MANAGE_CATEGORIES)
     @Path("/{id}/values/{valueId}")
     @Transactional
-    @Operation(summary = "Update a value", description = "Moves a value in the hierarchy and sets whether it can be booked and whether it is hidden. Existing bookings keep the value either way. The value itself is not renamed: transactions store it as text. A preset value can only be hidden or shown, unless by whoever preset the group; an own value in a preset group moves only to where the extension rule allows.")
+    @Operation(summary = "Update a value", description = "Moves a value in the hierarchy, sets whether it can be booked and whether it is hidden, and optionally renames it. Transactions store the value as text: a rename changes the draft transactions that carry it and is refused while a confirmed transaction does (code VALUE_IN_CONFIRMED_BOOKINGS), as is a name the group already has (code VALUE_EXISTS). A preset value can only be hidden or shown, unless by whoever preset the group; an own value in a preset group moves only to where the extension rule allows.")
     @APIResponse(responseCode = "200", description = "Value updated", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = CategoryGroupValueResponse.class)))
     @APIResponse(responseCode = "400", description = "The hierarchy would become deeper than two levels")
     @APIResponse(responseCode = "404", description = "Group or value not found")
-    @APIResponse(responseCode = "409", description = "A mandatory group would be left without any value that can be chosen; the value is preset (code PRESET_LOCKED); or the extension rule does not allow the new place (code EXTENSION_NOT_ALLOWED)")
+    @APIResponse(responseCode = "409", description = "A mandatory group would be left without any value that can be chosen; the value is preset (code PRESET_LOCKED); the extension rule does not allow the new place (code EXTENSION_NOT_ALLOWED); a confirmed transaction carries the value being renamed (code VALUE_IN_CONFIRMED_BOOKINGS); or the group already has a value with the new name (code VALUE_EXISTS)")
     public CategoryGroupValueResponse updateValue(@PathParam("id") Long id, @PathParam("valueId") Long valueId,
             @Valid CategoryGroupValueUpdateRequest request) {
         CategoryGroup group = requireGroup(id);
@@ -397,6 +397,15 @@ public class CategoryGroupResource {
         }
         if (request.hidden() != value.isHidden()) {
             categoryGroupService.checkChange(group, CategoryChange.HIDE_VALUE, value, member);
+        }
+
+        String newName = request.value() == null ? null : request.value().strip();
+        if (newName != null && !newName.equals(value.getValue())) {
+            if (newName.isEmpty()) {
+                throw new BadRequestException("A category needs a name");
+            }
+            categoryGroupService.checkChange(group, CategoryChange.RENAME_VALUE, value, member);
+            categoryGroupService.renameValue(group, value, newName);
         }
 
         value.setParent(parent);

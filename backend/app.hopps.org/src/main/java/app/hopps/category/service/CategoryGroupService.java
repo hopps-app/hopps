@@ -192,7 +192,7 @@ public class CategoryGroupService {
             }
             case RENAME_GROUP, CHANGE_REQUIRED, ASSIGN_BOMMELS, DELETE_GROUP ->
                     throw new PresetLockedException("Only whoever preset this category group can change or delete it");
-            case CHANGE_BOOKABLE, MOVE_VALUE -> {
+            case CHANGE_BOOKABLE, MOVE_VALUE, RENAME_VALUE -> {
                 if (value.isPreset()) {
                     throw new PresetLockedException("A preset category can be hidden, but not changed or moved");
                 }
@@ -341,6 +341,40 @@ public class CategoryGroupService {
                 .setParameter("draft", TransactionStatus.DRAFT)
                 .setParameter("ids", transactionIds)
                 .executeUpdate();
+    }
+
+    /**
+     * Gives a value another name. Transactions store the name as text, so draft transactions that carry it are changed
+     * along; confirmed ones cannot be, and then the value keeps its name.
+     *
+     * @throws ValueExistsException
+     *             (409) if the group already has a value with that name
+     * @throws ValueInConfirmedBookingsException
+     *             (409) if a confirmed transaction carries the value
+     */
+    public void renameValue(CategoryGroup group, CategoryGroupValue value, String newName) {
+        if (categoryGroupValueRepository.count("categoryGroup.id = ?1 and value = ?2", group.getId(), newName) > 0) {
+            throw new ValueExistsException(newName);
+        }
+        long confirmed = entityManager
+                .createQuery("select count(tcv) from TransactionCategoryValue tcv join tcv.transaction t "
+                        + "where tcv.categoryGroupId = :groupId and tcv.value = :value and t.status = :confirmed",
+                        Long.class)
+                .setParameter("groupId", group.getId())
+                .setParameter("value", value.getValue())
+                .setParameter("confirmed", TransactionStatus.CONFIRMED)
+                .getSingleResult();
+        if (confirmed > 0) {
+            throw new ValueInConfirmedBookingsException(confirmed);
+        }
+        entityManager
+                .createQuery("update TransactionCategoryValue tcv set tcv.value = :newName "
+                        + "where tcv.categoryGroupId = :groupId and tcv.value = :oldName")
+                .setParameter("newName", newName)
+                .setParameter("groupId", group.getId())
+                .setParameter("oldName", value.getValue())
+                .executeUpdate();
+        value.setValue(newName);
     }
 
     /** How many transactions (draft or confirmed) currently carry a value for this group. */

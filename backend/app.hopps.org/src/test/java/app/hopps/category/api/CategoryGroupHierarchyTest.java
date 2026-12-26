@@ -158,6 +158,87 @@ class CategoryGroupHierarchyTest {
                 .body("items.value", contains("Einnahmen", "Beitrag", "Spende"));
     }
 
+    private io.restassured.response.ValidatableResponse rename(int groupId, String value, String newName) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("parentId", null);
+        body.put("bookable", true);
+        body.put("hidden", false);
+        body.put("value", newName);
+        return given()
+                .contentType(ContentType.JSON)
+                .body(body)
+                .when()
+                .put("/" + groupId + "/values/" + valueId(groupId, value))
+                .then();
+    }
+
+    private long bookingsWithValue(int groupId, String value) {
+        return QuarkusTransaction.requiringNew()
+                .call(() -> entityManager
+                        .createQuery("select count(tcv) from TransactionCategoryValue tcv "
+                                + "where tcv.categoryGroupId = :g and tcv.value = :v", Long.class)
+                        .setParameter("g", (long) groupId)
+                        .setParameter("v", value)
+                        .getSingleResult());
+    }
+
+    @Test
+    void renamesAValueNobodyBookedOn() {
+        int groupId = sampleGroup(false);
+
+        rename(groupId, "Spende", "  Zuwendung ").statusCode(200).body("value", is("Zuwendung"));
+
+        given().queryParam("query", "zuwendung")
+                .when()
+                .get("/" + groupId + "/values")
+                .then()
+                .statusCode(200)
+                .body("items.value", contains("Zuwendung"));
+        given().queryParam("query", "spende")
+                .when()
+                .get("/" + groupId + "/values")
+                .then()
+                .statusCode(200)
+                .body("total", is(0));
+    }
+
+    @Test
+    void renameFollowsDraftBookings() {
+        int groupId = sampleGroup(false);
+        persistBooking(groupId, "Spende", "20.00", TransactionStatus.DRAFT);
+
+        rename(groupId, "Spende", "Zuwendung").statusCode(200);
+
+        assertEquals(0, bookingsWithValue(groupId, "Spende"));
+        assertEquals(1, bookingsWithValue(groupId, "Zuwendung"));
+    }
+
+    @Test
+    void renameIsRefusedWhileAConfirmedBookingCarriesTheValue() {
+        int groupId = sampleGroup(false);
+        persistBooking(groupId, "Spende", "20.00", TransactionStatus.CONFIRMED);
+        persistBooking(groupId, "Spende", "5.00", TransactionStatus.DRAFT);
+
+        rename(groupId, "Spende", "Zuwendung").statusCode(409).body("code", is("VALUE_IN_CONFIRMED_BOOKINGS"));
+
+        // nothing was changed, not even the draft
+        assertEquals(2, bookingsWithValue(groupId, "Spende"));
+        given().queryParam("query", "spende")
+                .when()
+                .get("/" + groupId + "/values")
+                .then()
+                .statusCode(200)
+                .body("items.value", contains("Spende"));
+    }
+
+    @Test
+    void renameIsRefusedForANameTheGroupHas() {
+        int groupId = sampleGroup(false);
+
+        rename(groupId, "Spende", "Beitrag").statusCode(409).body("code", is("VALUE_EXISTS"));
+        rename(groupId, "Spende", "  ").statusCode(400);
+    }
+
     @Test
     void searchMatchesEveryWordInAnyOrder() {
         int groupId = createGroup(false,
@@ -518,12 +599,16 @@ class CategoryGroupHierarchyTest {
     }
 
     private void persistBooking(int groupId, String value, String total) {
+        persistBooking(groupId, value, total, TransactionStatus.CONFIRMED);
+    }
+
+    private void persistBooking(int groupId, String value, String total, TransactionStatus status) {
         QuarkusTransaction.requiringNew().run(() -> {
             Organization organization = organizationRepository.findById(4L);
             Transaction transaction = new Transaction();
             transaction.setOrganization(organization);
             transaction.setCreatedBy("alice@example.test");
-            transaction.setStatus(TransactionStatus.CONFIRMED);
+            transaction.setStatus(status);
             transaction.setName("Buchung " + value);
             transaction.setTotal(new BigDecimal(total));
             transaction.setTransactionTime(java.time.Instant.parse("2026-06-01T10:00:00Z"));
