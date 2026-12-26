@@ -1,5 +1,5 @@
 import { CategoryGroupResponse } from '@hopps/api-client';
-import { FileUp, Lightbulb, Plus } from 'lucide-react';
+import { FileUp, Lightbulb, Plus, X } from 'lucide-react';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
@@ -13,12 +13,14 @@ import { downloadCategoryGroupFile } from '@/components/CategoryGroups/categoryV
 import { rootBommel } from '@/components/CategoryGroups/helpers';
 import { categoryErrorKey } from '@/components/CategoryGroups/presetRules';
 import Button from '@/components/ui/Button';
+import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/Dialog';
 import { useCategoryGroups, useCategoryGroupTemplates, useCategoryGroupUsage, useDeleteCategoryGroup } from '@/hooks/queries/useCategoryGroups';
 import { useHasPermission } from '@/hooks/queries/usePermissions';
 import { useEnsureBommels } from '@/hooks/use-ensure-bommels';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { useToast } from '@/hooks/use-toast';
+import { usePersistedState } from '@/hooks/usePersistedState';
 import { cn } from '@/lib/utils';
 import apiService from '@/services/ApiService';
 import { useBommelsStore } from '@/store/bommels/bommelsStore';
@@ -48,6 +50,8 @@ function CategoryGroupsView() {
     const [modalOpen, setModalOpen] = useState(false);
     const [importOpen, setImportOpen] = useState(false);
     const [editing, setEditing] = useState<CategoryGroupResponse | undefined>(undefined);
+    // The explanation under the title is shown until it was closed once; remembered in the browser
+    const [hintClosed, setHintClosed] = usePersistedState('hopps.categoryGroupsHintClosed', false);
     const [toDelete, setToDelete] = useState<CategoryGroupResponse | undefined>(undefined);
     const { data: deleteUsage, isLoading: usageLoading } = useCategoryGroupUsage(toDelete?.id);
     const linkedCount = deleteUsage?.transactionCount ?? 0;
@@ -115,6 +119,7 @@ function CategoryGroupsView() {
                 <>
                     <PageHeader
                         title={t('categoryGroups.title')}
+                        info={t('categoryGroups.hint')}
                         action={
                             canEdit && (
                                 <div className="flex flex-wrap gap-2.5">
@@ -131,10 +136,21 @@ function CategoryGroupsView() {
                         }
                     />
 
-                    <div className="flex items-start gap-2.5 rounded-2xl bg-[var(--accent-surface)] px-[18px] py-[13px] text-purple-700">
-                        <Lightbulb size={17} className="mt-px shrink-0" />
-                        <p className="text-[13.5px] leading-snug">{t('categoryGroups.hint')}</p>
-                    </div>
+                    {/* Shown until it was closed once; the info icon at the title keeps the same text at hand */}
+                    {!hintClosed && (
+                        <div className="flex items-start gap-2.5 rounded-2xl bg-[var(--accent-surface)] py-[13px] pl-[18px] pr-3 text-purple-700">
+                            <Lightbulb size={17} className="mt-px shrink-0" />
+                            <p className="flex-1 text-[13.5px] leading-snug">{t('categoryGroups.hint')}</p>
+                            <button
+                                type="button"
+                                className="grid h-6 w-6 shrink-0 place-items-center rounded-md hover:bg-white/60"
+                                aria-label={t('common.close')}
+                                onClick={() => setHintClosed(true)}
+                            >
+                                <X size={15} />
+                            </button>
+                        </div>
+                    )}
 
                     <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">
                         {groups.map((group) => (
@@ -208,11 +224,14 @@ function CategoryGroupsView() {
 }
 
 /** Page title with an optional subtitle and an optional action on the right, shaped like the Transaktionen header. */
-function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
+function PageHeader({ title, subtitle, info, action }: { title: string; subtitle?: string; info?: string; action?: ReactNode }) {
     return (
         <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h1 className="text-[27px] font-extrabold leading-tight tracking-[-0.02em] text-foreground">{title}</h1>
+                <div className="flex items-center gap-2">
+                    <h1 className="text-[27px] font-extrabold leading-tight tracking-[-0.02em] text-foreground">{title}</h1>
+                    {info && <InfoTooltip content={info} label={info} size={17} className="mt-1" />}
+                </div>
                 {subtitle && <p className="mt-1 text-[14.5px] text-muted-foreground">{subtitle}</p>}
             </div>
             {action}
