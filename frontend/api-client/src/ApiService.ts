@@ -7,6 +7,8 @@ export interface ApiServiceOptions {
     refreshToken?: () => Promise<boolean>;
     /** Slug of the selected organization; requests then go to `{orgBaseUrl}/v/{slug}/…`. */
     getOrganizationSlug?: () => string | undefined;
+    /** Told whether the server answered the last request, see `IConfig.onConnectionChange`. */
+    onConnectionChange?: (reachable: boolean) => void;
 }
 
 export class ApiService {
@@ -14,7 +16,7 @@ export class ApiService {
     public orgService: Client;
 
     constructor(options: ApiServiceOptions) {
-        const { orgBaseUrl, getAccessToken, refreshToken, getOrganizationSlug } = options;
+        const { orgBaseUrl, getAccessToken, refreshToken, getOrganizationSlug, onConnectionChange } = options;
 
         if (!orgBaseUrl || orgBaseUrl === '') {
             throw new Error('orgBaseUrl for hopps api service is missing.');
@@ -24,6 +26,7 @@ export class ApiService {
             getAccessToken,
             refreshToken,
             getOrganizationSlug,
+            onConnectionChange,
             baseUrl: orgBaseUrl,
         });
         this.orgService = new Client(orgBaseUrl, this.authenticatedHttpClient);
