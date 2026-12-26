@@ -47,6 +47,9 @@
             "values": "Categorie",
             "valuePlaceholder": "Aggiungi categoria …",
             "addValue": "Aggiungi",
+            "subcategoryPlaceholder": "Nome della sottocategoria",
+            "noSearchResults": "Nessuna categoria trovata per “{{query}}”",
+            "noSearchResultsHint": "Provare un altro termine di ricerca o cancellare la ricerca.",
             "noValues": "Ancora nessuna categoria.",
             "templateTitle": "Usa modello",
             "templateSubtitle": "Scegli uno o più bommel a cui si applica il gruppo. Nome, obbligatorietà e categorie sono precompilati dal modello e si possono modificare.",
@@ -63,7 +66,9 @@
             "created": "Gruppo di categorie creato",
             "updated": "Gruppo di categorie salvato",
             "deleted": "Gruppo di categorie eliminato",
-            "error": "Azione non riuscita"
+            "error": "Azione non riuscita",
+            "valueExists": "Questo gruppo contiene già una categoria con questo nome.",
+            "valueInConfirmedBookings": "Alcune transazioni confermate usano questa categoria. Riaprirle prima per rinominarla."
         },
         "reopen": {
             "title": "Transazioni confermate interessate",
@@ -71,6 +76,24 @@
             "confirm": "Sì, reimposta come bozza",
             "description_one": "{{count}} transazione già confermata sotto questi bommel non ha ancora un valore per il gruppo obbligatorio \"{{group}}\". Reimpostarla come bozza per poter aggiungere la categoria?",
             "description_other": "{{count}} transazioni già confermate sotto questi bommel non hanno ancora un valore per il gruppo obbligatorio \"{{group}}\". Reimpostarle come bozza per poter aggiungere la categoria?"
+        },
+        "values": {
+            "rename": "Rinominare {{name}}",
+            "renameLabel": "Nuovo nome per {{name}}",
+            "addChildLabel": "Nome della nuova sottocategoria di {{name}}",
+            "tip": {
+                "rename": "Rinominare",
+                "saveRename": "Salvare (Invio)",
+                "cancelRename": "Annullare (Esc)",
+                "addChild": "Aggiungere una sottocategoria",
+                "makeCollection": "Tenere solo come raccolta",
+                "makeBookable": "Rendere direttamente contabilizzabile",
+                "move": "Assegnare a una categoria superiore",
+                "hide": "Nascondere",
+                "show": "Mostrare",
+                "remove": "Rimuovere",
+                "withdraw": "Ritirare"
+            }
         },
         "fields": {
             "eyebrow": "Gruppi di categorie",
