@@ -13,7 +13,7 @@ export interface BommelTreeData {
     tree: BommelTreeNodeModel[];
     createChildBommel: (parentId: number) => Promise<number | boolean>;
     updateTreeNode: (node: BommelTreeNodeModel) => Promise<boolean>;
-    moveTreeNode: (node: BommelTreeNodeModel) => Promise<boolean>;
+    moveTreeNode: (node: BommelTreeNodeModel, position?: number) => Promise<boolean>;
     deleteTreeNode: (id: string | number) => Promise<boolean>;
 }
 
@@ -188,11 +188,21 @@ export function useDemoTree(
         return true;
     }, []);
 
-    const moveTreeNode = useCallback(async (node: BommelTreeNodeModel): Promise<boolean> => {
+    const moveTreeNode = useCallback(async (node: BommelTreeNodeModel, position?: number): Promise<boolean> => {
         const id = Number(node.id);
         const target = node.parent === 0 ? DEMO_IDS.ROOT : Number(node.parent);
-        // A bommel cannot go below itself or below one of its own sub-bommels
-        setBommels((current) => (withDescendants(id, current).includes(target) ? current : current.map((b) => (b.id === id ? { ...b, parent: target } : b))));
+        setBommels((current) => {
+            // A bommel cannot go below itself or below one of its own sub-bommels
+            if (withDescendants(id, current).includes(target)) return current;
+            const moved = current.find((b) => b.id === id);
+            if (!moved) return current;
+            // Siblings follow the list order: take the bommel out and put it in front of the sibling at `position`
+            const rest = current.filter((b) => b.id !== id);
+            const siblings = rest.filter((b) => b.parent === target);
+            const before = position === undefined ? undefined : siblings[position];
+            const at = before ? rest.indexOf(before) : rest.length;
+            return [...rest.slice(0, at), { ...moved, parent: target }, ...rest.slice(at)];
+        });
         return true;
     }, []);
 

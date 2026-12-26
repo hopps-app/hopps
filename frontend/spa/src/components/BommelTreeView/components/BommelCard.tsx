@@ -18,7 +18,14 @@ function countDescendants(node: BommelCardProps['node']): number {
     return (node.children ?? []).reduce((sum, child) => sum + 1 + countDescendants(child), 0);
 }
 
-function cardShadow({ selected, isDraggedOver, isValidDropTarget }: Pick<BommelCardProps, 'selected' | 'isDraggedOver' | 'isValidDropTarget'>) {
+function cardShadow({
+    selected,
+    isDraggedOver,
+    isValidDropTarget,
+    dropZone,
+}: Pick<BommelCardProps, 'selected' | 'isDraggedOver' | 'isValidDropTarget' | 'dropZone'>) {
+    // Dropping next to the card is shown by a bar at its edge instead of a ring around it
+    if (isDraggedOver && isValidDropTarget && dropZone !== 'child' && dropZone !== undefined) return 'shadow-[var(--shadow-md)]';
     if (isDraggedOver && isValidDropTarget) return 'shadow-[0_0_0_3px_var(--positive),var(--shadow-md)]';
     if (isDraggedOver && isValidDropTarget === false) return 'shadow-[0_0_0_3px_var(--negative),var(--shadow-md)]';
     if (selected) return 'shadow-[var(--shadow-selected)]';
@@ -42,6 +49,7 @@ export function BommelCard({
     isBeingDragged,
     isDraggedOver,
     isValidDropTarget,
+    dropZone,
     onDragStart,
     deleteImpact,
 }: BommelCardProps) {
@@ -199,9 +207,21 @@ export function BommelCard({
                 !isRoot && (selected ? 'border-primary' : 'border-border-soft'),
                 isBeingDragged && 'opacity-40 border-2 border-dashed border-purple-400',
                 dragDropEnabled && !isRoot ? 'cursor-grab select-none [-webkit-touch-callout:none]' : 'cursor-pointer',
-                cardShadow({ selected, isDraggedOver, isValidDropTarget })
+                cardShadow({ selected, isDraggedOver, isValidDropTarget, dropZone })
             )}
         >
+            {isDraggedOver && isValidDropTarget && (dropZone === 'before' || dropZone === 'after') && (
+                <span
+                    aria-hidden="true"
+                    data-testid={`drop-${dropZone}`}
+                    className={cn(
+                        'absolute rounded-full bg-[var(--positive)] pointer-events-none',
+                        fullWidth
+                            ? cn('left-2 right-2 h-1', dropZone === 'before' ? '-top-[9px]' : '-bottom-[9px]')
+                            : cn('top-2 bottom-2 w-1', dropZone === 'before' ? '-left-[7px]' : '-right-[7px]')
+                    )}
+                />
+            )}
             <div className="flex items-center gap-2.5 min-w-0">
                 {dragDropEnabled && !isRoot && (
                     <span
