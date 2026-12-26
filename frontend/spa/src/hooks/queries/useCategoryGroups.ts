@@ -83,12 +83,13 @@ const VALUE_PAGE_SIZE = 50;
  * groups with many categories are complete without loading everything at once. Lives under the same key prefix as the
  * other queries, so every change to a group refreshes it.
  */
-export function useCategoryGroupValuesInfinite(groupId: number | undefined, query: string, enabled = true) {
+export function useCategoryGroupValuesInfinite(groupId: number | undefined, query: string, enabled = true, scope: CategoryValueScope = {}) {
     return useInfiniteQuery({
-        queryKey: [...categoryGroupKeys.all, 'values-infinite', groupId ?? 0, query] as const,
+        queryKey: [...categoryGroupKeys.all, 'values-infinite', groupId ?? 0, query, scope] as const,
         initialPageParam: 0,
         // api-client orders params alphabetically: valuesGET(id, page, query, selection, size, topLevel)
-        queryFn: ({ pageParam }) => apiService.orgService.valuesGET(groupId as number, pageParam, query || undefined, undefined, VALUE_PAGE_SIZE, undefined),
+        queryFn: ({ pageParam }) =>
+            apiService.orgService.valuesGET(groupId as number, pageParam, query || undefined, scope.selection, VALUE_PAGE_SIZE, scope.topLevel),
         getNextPageParam: (lastPage, pages) => {
             const loaded = pages.reduce((sum, page) => sum + (page.items?.length ?? 0), 0);
             return (lastPage.items?.length ?? 0) > 0 && loaded < (lastPage.total ?? 0) ? pages.length : undefined;

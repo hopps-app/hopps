@@ -1,8 +1,9 @@
 import { CheckIcon } from '@radix-ui/react-icons';
 import { ChevronRight, CornerDownRight, Eye, EyeOff, FolderInput, Layers, Loader2, Lock, LockOpen, Plus, X } from 'lucide-react';
-import { FC, ReactNode, useEffect, useRef, useState } from 'react';
+import { FC, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import LoadMoreSentinel from './LoadMoreSentinel';
 import LockedAction from './LockedAction';
 import PresetLock from './PresetLock';
 import { PresetRules, presetRules, rowActions, verbandTextOptions } from './presetRules';
@@ -10,7 +11,7 @@ import { PresetRules, presetRules, rowActions, verbandTextOptions } from './pres
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/Command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/shadecn/Popover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/shadecn/Tooltip';
-import { useCategoryGroupValues } from '@/hooks/queries/useCategoryGroups';
+import { useCategoryGroupValuesInfinite } from '@/hooks/queries/useCategoryGroups';
 import { cn } from '@/lib/utils';
 
 /** One category in the list, whether it is already saved or still part of a new group. */
@@ -337,11 +338,16 @@ const ParentPicker: FC<ParentPickerProps> = ({ row, groupId, options, allowTopLe
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
 
-    const { data } = useCategoryGroupValues(groupId, query, open && groupId != null, { topLevel: true });
+    const { data, hasNextPage, isFetchingNextPage, fetchNextPage } = useCategoryGroupValuesInfinite(groupId, query, open && groupId != null, {
+        topLevel: true,
+    });
+    const loadMore = useCallback(() => {
+        if (!isFetchingNextPage) void fetchNextPage();
+    }, [isFetchingNextPage, fetchNextPage]);
     const q = query.trim().toLowerCase();
     const candidates: ParentOption[] = (
         groupId != null
-            ? (data?.items ?? []).map((item) => ({ id: item.id, value: item.value ?? '' }))
+            ? (data?.pages.flatMap((page) => page.items ?? []) ?? []).map((item) => ({ id: item.id, value: item.value ?? '' }))
             : (options ?? []).filter((o) => o.value.toLowerCase().includes(q))
     ).filter((o) => o.value !== row.value);
 
@@ -399,6 +405,7 @@ const ParentPicker: FC<ParentPickerProps> = ({ row, groupId, options, allowTopLe
                                 </CommandItem>
                             ))}
                         </CommandGroup>
+                        {groupId != null && hasNextPage && <LoadMoreSentinel onVisible={loadMore} />}
                     </CommandList>
                 </Command>
             </PopoverContent>

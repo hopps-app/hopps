@@ -1,14 +1,15 @@
 import { CheckIcon, ChevronDownIcon } from '@radix-ui/react-icons';
 import { X } from 'lucide-react';
-import { FC, useEffect, useState } from 'react';
+import { FC, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import CategoryLabel from './CategoryLabel';
+import LoadMoreSentinel from './LoadMoreSentinel';
 
 import { pickerFocusCls } from '@/components/Transactions/drawerParts';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/Command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/shadecn/Popover';
-import { useCategoryGroupValues } from '@/hooks/queries/useCategoryGroups';
+import { useCategoryGroupValuesInfinite } from '@/hooks/queries/useCategoryGroups';
 import { cn } from '@/lib/utils';
 
 type CategoryValueComboboxProps = {
@@ -40,8 +41,14 @@ const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value,
         return () => clearTimeout(handle);
     }, [rawQuery]);
 
-    const { data, isLoading } = useCategoryGroupValues(groupId, query, open, { selection: !forFilter });
-    const items = data?.items ?? [];
+    // All values, page by page as the list is scrolled, not only the first ones
+    const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useCategoryGroupValuesInfinite(groupId, query, open, {
+        selection: !forFilter,
+    });
+    const items = data?.pages.flatMap((page) => page.items ?? []) ?? [];
+    const loadMore = useCallback(() => {
+        if (!isFetchingNextPage) void fetchNextPage();
+    }, [isFetchingNextPage, fetchNextPage]);
 
     return (
         <div className="relative w-full">
@@ -99,6 +106,7 @@ const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value,
                                     </CommandItem>
                                 ))}
                             </CommandGroup>
+                            {hasNextPage && <LoadMoreSentinel onVisible={loadMore} />}
                         </CommandList>
                     </Command>
                 </PopoverContent>
