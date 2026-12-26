@@ -60,11 +60,9 @@ describe('CategoryGroupModal – presets', () => {
         await userEvent.click(required);
         expect(required).not.toBeChecked();
         expect(screen.getByPlaceholderText(/search bommels/i)).toHaveAccessibleDescription(/only whoever presets it changes/i);
-        // new categories only below a top-level one
-        const add = screen.getByRole('button', { name: /^add$/i });
-        expect(add).toHaveAttribute('aria-disabled', 'true');
-        expect(add).toHaveAccessibleDescription(/only as subcategories/i);
-        expect(screen.getByPlaceholderText(/add category/i)).toHaveAccessibleDescription(/only as subcategories/i);
+        // new categories only below a top-level one: no button for the top level, the plus on a category does it
+        expect(screen.queryByRole('button', { name: /^add$/i })).not.toBeInTheDocument();
+        expect(screen.getByText(/only as a subcategory/i)).toBeInTheDocument();
     });
 
     it('lets the owner preset a group with an extension rule', async () => {
@@ -163,7 +161,7 @@ describe('CategoryGroupModal – presets', () => {
 
         await userEvent.click(await screen.findByRole('button', { name: /add subcategory to sport/i }));
 
-        const input = screen.getByPlaceholderText(/add category/i);
+        const input = screen.getByPlaceholderText(/name of the subcategory/i);
         expect(input).toHaveFocus();
         await userEvent.keyboard('Fußball');
         expect(input).toHaveValue('Fußball');

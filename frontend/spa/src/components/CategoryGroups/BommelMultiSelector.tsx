@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronUp, Search, X } from 'lucide-react';
 import { FC, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { lockedFieldProps } from './lockedField';
 import Emoji from '@/components/ui/Emoji';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/shadecn/Popover';
 import { cn } from '@/lib/utils';
@@ -90,8 +91,7 @@ const BommelMultiSelector: FC<BommelMultiSelectorProps> = ({ value, onChange, di
                                 setOpen(!disabled);
                             }}
                             onFocus={() => !disabled && setOpen(true)}
-                            // Read-only rather than disabled, so the field stays focusable and its description can be read
-                            readOnly={disabled}
+                            {...lockedFieldProps(disabled)}
                             aria-disabled={disabled || undefined}
                             aria-describedby={describedBy}
                             placeholder={placeholder ?? t('categoryGroups.modal.bommelSearch')}

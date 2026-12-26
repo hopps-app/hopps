@@ -1,6 +1,6 @@
 import { CheckIcon } from '@radix-ui/react-icons';
 import { Check, ChevronRight, CornerDownRight, Eye, EyeOff, FolderInput, Layers, Loader2, Lock, LockOpen, Pencil, Plus, X } from 'lucide-react';
-import { FC, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { FC, Fragment, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import LoadMoreSentinel from './LoadMoreSentinel';
@@ -49,7 +49,12 @@ type CategoryValueListProps = {
     onToggleBookable: (row: CategoryRow) => void;
     /** Hides or shows a category; without it the list offers no hiding (an association's presets). */
     onToggleHidden?: (row: CategoryRow) => void;
-    onAddChild: (row: CategoryRow) => void;
+    /** Adds a subcategory with the given name under the category; the list asks for the name in a field under its row. */
+    onAddChild: (row: CategoryRow, name: string) => boolean | void;
+    /** A field for a new top-level category is open at the top of the list; the list closes it through `onCloseAddTopLevel`. */
+    addingTopLevel?: boolean;
+    onAddTopLevel?: (name: string) => boolean | void;
+    onCloseAddTopLevel?: () => void;
     onRemove: (row: CategoryRow) => void;
     /** Gives a category another name; without it the list offers no renaming (new groups, an association's presets). */
     onRename?: (row: CategoryRow, name: string) => void;
@@ -83,6 +88,78 @@ const RowTip: FC<{ label: string; children: ReactNode }> = ({ label, children })
     </Tooltip>
 );
 
+/**
+ * A name being typed in a row: Enter saves, Esc cancels, and visible buttons do the same for touch screens, which have
+ * neither. The buttons keep the focus on the input (mouse down is cancelled), so tapping one does not first close the
+ * edit through the blur.
+ */
+const NameEditor: FC<{
+    initialValue?: string;
+    label: string;
+    placeholder?: string;
+    /** Called with the trimmed name, which can be empty. Returning false keeps the text, e.g. for a name that is taken. */
+    onSubmit: (name: string) => boolean | void;
+    onCancel: () => void;
+    selectOnFocus?: boolean;
+    /** Empties the field after a name was submitted, for adding several in a row. */
+    clearOnSubmit?: boolean;
+}> = ({ initialValue = '', label, placeholder, onSubmit, onCancel, selectOnFocus, clearOnSubmit }) => {
+    const { t } = useTranslation();
+    const [value, setValue] = useState(initialValue);
+    const submit = () => {
+        const name = value.trim();
+        const accepted = onSubmit(name);
+        if (clearOnSubmit && name && accepted !== false) setValue('');
+    };
+    return (
+        <>
+            <BaseInput
+                autoFocus
+                value={value}
+                maxLength={255}
+                placeholder={placeholder}
+                aria-label={label}
+                className="h-8 min-w-0 flex-1 rounded-lg px-2 text-[13.5px] font-semibold"
+                onChange={(e) => setValue(e.target.value)}
+                onFocus={selectOnFocus ? (e) => e.currentTarget.select() : undefined}
+                onBlur={onCancel}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        submit();
+                    } else if (e.key === 'Escape') {
+                        // Closes only the edit, not the dialog around it
+                        e.stopPropagation();
+                        onCancel();
+                    }
+                }}
+            />
+            <RowTip label={t('categoryGroups.values.tip.saveRename')}>
+                <button
+                    type="button"
+                    className={cn(rowButton, 'text-[var(--font-color)]')}
+                    aria-label={t('categoryGroups.values.tip.saveRename')}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={submit}
+                >
+                    <Check size={15} />
+                </button>
+            </RowTip>
+            <RowTip label={t('categoryGroups.values.tip.cancelRename')}>
+                <button
+                    type="button"
+                    className={rowButton}
+                    aria-label={t('categoryGroups.values.tip.cancelRename')}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={onCancel}
+                >
+                    <X size={15} />
+                </button>
+            </RowTip>
+        </>
+    );
+};
+
 const rowButton =
     'grid h-7 w-7 place-items-center rounded-lg text-[var(--ink-faint)] transition-colors hover:bg-[var(--surface-track)] hover:text-[var(--font-color)]';
 
@@ -105,6 +182,9 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
     onToggleHidden,
     onAddChild,
     onRemove,
+    addingTopLevel,
+    onAddTopLevel,
+    onCloseAddTopLevel,
     onRename,
     rules = FREE_RULES,
     onTogglePreset,
@@ -131,13 +211,13 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
         return () => observer.disconnect();
     }, [hasMore, onLoadMore, rows.length]);
 
-    // The category whose name is being edited, and the text typed so far
-    const [renaming, setRenaming] = useState<{ row: CategoryRow; name: string } | null>(null);
-    const finishRename = () => {
-        const name = renaming?.name.trim();
-        if (renaming && onRename && name && name !== renaming.row.value) onRename(renaming.row, name);
-        setRenaming(null);
-    };
+    // The category whose name is being edited, and the one a subcategory is being added under. The text being typed lives in
+    // the editor itself, so typing renders that one field and not the whole list.
+    const [renaming, setRenaming] = useState<CategoryRow | null>(null);
+    const [adding, setAdding] = useState<CategoryRow | null>(null);
+    useEffect(() => {
+        if (addingTopLevel && listRef.current) listRef.current.scrollTop = 0;
+    }, [addingTopLevel]);
 
     const visible = rows.filter((row) => row.parent == null || isOpen(row.parent));
 
@@ -147,6 +227,18 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                 ref={listRef}
                 className={cn('flex min-h-0 flex-col gap-0.5 overflow-y-auto overflow-x-hidden rounded-xl border border-[var(--border-soft)] p-1', className)}
             >
+                {addingTopLevel && (
+                    <li className="flex items-center gap-1.5 rounded-lg bg-[var(--surface-sunken)] py-[3px] pl-1 pr-1">
+                        <span className="w-6 shrink-0" aria-hidden="true" />
+                        <NameEditor
+                            clearOnSubmit
+                            label={t('categoryGroups.modal.valuePlaceholder')}
+                            placeholder={t('categoryGroups.modal.valuePlaceholder')}
+                            onSubmit={(name) => (name ? onAddTopLevel?.(name) : false)}
+                            onCancel={() => onCloseAddTopLevel?.()}
+                        />
+                    </li>
+                )}
                 {visible.map((row) => {
                     const isChild = row.parent != null;
                     const hidden = row.hidden || row.parentHidden;
@@ -154,9 +246,11 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                     const open = foldable && isOpen(row.value);
                     const actions = actionsAtLevel(rules, row, level);
                     const presetToggle = onTogglePreset && rules.canPreset;
+                    // The field for a new subcategory sits right under its parent, in view; the new one joins the others below
+                    const addingHere = adding != null && adding.value === row.value;
                     return (
+                        <Fragment key={row.value}>
                         <li
-                            key={row.value}
                             className={cn(
                                 'group flex items-center gap-1.5 rounded-lg py-[3px] pr-1 hover:bg-[var(--surface-sunken)] focus-within:bg-[var(--surface-sunken)]',
                                 isChild ? 'pl-7' : 'pl-1'
@@ -177,53 +271,17 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                             ) : (
                                 <span className="w-6 shrink-0" aria-hidden="true" />
                             )}
-                            {renaming?.row.value === row.value ? (
-                                <>
-                                <BaseInput
-                                    autoFocus
-                                    value={renaming.name}
-                                    maxLength={255}
-                                    aria-label={t('categoryGroups.values.renameLabel', { name: row.value })}
-                                    className="h-8 min-w-0 flex-1 rounded-lg px-2 text-[13.5px] font-semibold"
-                                    onChange={(e) => setRenaming({ row, name: e.target.value })}
-                                    onFocus={(e) => e.currentTarget.select()}
-                                    onBlur={() => setRenaming(null)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                            e.preventDefault();
-                                            finishRename();
-                                        } else if (e.key === 'Escape') {
-                                            // Closes only the edit, not the dialog around it
-                                            e.stopPropagation();
-                                            setRenaming(null);
-                                        }
+                            {renaming?.value === row.value ? (
+                                <NameEditor
+                                    initialValue={row.value}
+                                    label={t('categoryGroups.values.renameLabel', { name: row.value })}
+                                    onSubmit={(name) => {
+                                        if (name && name !== row.value) onRename?.(row, name);
+                                        setRenaming(null);
                                     }}
+                                    onCancel={() => setRenaming(null)}
+                                    selectOnFocus
                                 />
-                                {/* Visible buttons for touch screens, which have no Enter or Esc to hand. They keep the focus on the
-                                    input (mouse down is cancelled), so tapping one does not first close the edit through the blur. */}
-                                <RowTip label={t('categoryGroups.values.tip.saveRename')}>
-                                    <button
-                                        type="button"
-                                        className={cn(rowButton, 'text-[var(--font-color)]')}
-                                        aria-label={t('categoryGroups.values.tip.saveRename')}
-                                        onMouseDown={(e) => e.preventDefault()}
-                                        onClick={finishRename}
-                                    >
-                                        <Check size={15} />
-                                    </button>
-                                </RowTip>
-                                <RowTip label={t('categoryGroups.values.tip.cancelRename')}>
-                                    <button
-                                        type="button"
-                                        className={rowButton}
-                                        aria-label={t('categoryGroups.values.tip.cancelRename')}
-                                        onMouseDown={(e) => e.preventDefault()}
-                                        onClick={() => setRenaming(null)}
-                                    >
-                                        <X size={15} />
-                                    </button>
-                                </RowTip>
-                                </>
                             ) : (
                                 <span
                                     className={cn(
@@ -260,7 +318,7 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                             <div
                                 className={cn(
                                     'flex shrink-0 items-center transition-opacity',
-                                    renaming?.row.value === row.value && 'hidden',
+                                    renaming?.value === row.value && 'hidden',
                                     // The plus is the way to add under a rule that allows nothing else: it stays in sight
                                     !(rules.bound && !rules.canAddTopLevel && rules.canAddChild) &&
                                         'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'
@@ -275,7 +333,8 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                                             onClick={() => {
                                                 // Also without subcategories yet, so the first one is visible once it is added
                                                 setOpen(row.value, true);
-                                                onAddChild(row);
+                                                setRenaming(null);
+                                                setAdding(row);
                                             }}
                                         >
                                             <Plus size={15} />
@@ -288,7 +347,7 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                                             type="button"
                                             className={rowButton}
                                             aria-label={t('categoryGroups.values.rename', { name: row.value })}
-                                            onClick={() => setRenaming({ row, name: row.value })}
+                                            onClick={() => setRenaming(row)}
                                         >
                                             <Pencil size={15} />
                                         </button>
@@ -379,6 +438,19 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                                 </button>
                             )}
                         </li>
+                        {addingHere && (
+                            <li className="flex items-center gap-1.5 rounded-lg py-[3px] pl-7 pr-1 bg-[var(--surface-sunken)]">
+                                <CornerDownRight size={14} className="shrink-0 text-[var(--ink-faint)]" aria-hidden="true" />
+                                <NameEditor
+                                    clearOnSubmit
+                                    label={t('categoryGroups.values.addChildLabel', { name: row.value })}
+                                    placeholder={t('categoryGroups.modal.subcategoryPlaceholder')}
+                                    onSubmit={(name) => (name ? onAddChild(row, name) : false)}
+                                    onCancel={() => setAdding(null)}
+                                />
+                            </li>
+                        )}
+                        </Fragment>
                     );
                 })}
                 {hasMore && (

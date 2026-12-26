@@ -197,9 +197,10 @@ describe('VerbandPresetsView', () => {
         const dialog = await screen.findByRole('dialog');
 
         await userEvent.type(within(dialog).getByLabelText(/group name/i), 'Projekte');
+        await userEvent.click(within(dialog).getByRole('button', { name: /^add$/i }));
         await userEvent.type(within(dialog).getByPlaceholderText(/add category/i), 'Jugend{Enter}');
         await userEvent.click(within(dialog).getByRole('button', { name: /add subcategory to jugend/i }));
-        await userEvent.type(within(dialog).getByPlaceholderText(/add category/i), 'U12{Enter}');
+        await userEvent.type(within(dialog).getByPlaceholderText(/name of the subcategory/i), 'U12{Enter}');
         await userEvent.click(within(dialog).getByRole('combobox', { name: /extension rule/i }));
         await userEvent.click(await screen.findByRole('option', { name: /free additions/i }));
         await userEvent.click(within(dialog).getByRole('button', { name: /^save$/i }));
@@ -222,6 +223,7 @@ describe('VerbandPresetsView', () => {
         await userEvent.click(await screen.findByRole('button', { name: /create preset/i }));
         const dialog = await screen.findByRole('dialog');
 
+        await userEvent.click(within(dialog).getByRole('button', { name: /^add$/i }));
         const input = within(dialog).getByPlaceholderText(/add category/i);
         await userEvent.type(input, 'Jugend{Enter}');
         await userEvent.type(input, 'Jugend{Enter}');
@@ -234,6 +236,7 @@ describe('VerbandPresetsView', () => {
     it('says so when a saved preset gets a category it has already', async () => {
         const dialog = await openEditor('Kostenstellen');
 
+        await userEvent.click(within(dialog).getByRole('button', { name: /^add$/i }));
         await userEvent.type(within(dialog).getByPlaceholderText(/add category/i), 'Verwaltung{Enter}');
 
         expect(toast).toHaveBeenCalledWith(
@@ -281,6 +284,7 @@ describe('VerbandPresetsView', () => {
     it('changes the categories of its own preset right away', async () => {
         const dialog = await openEditor('Kostenstellen');
 
+        await userEvent.click(within(dialog).getByRole('button', { name: /^add$/i }));
         await userEvent.type(within(dialog).getByPlaceholderText(/add category/i), 'Senioren{Enter}');
         await waitFor(() => expect(apiService.orgService.addVerbandCategoryValues).toHaveBeenCalled());
         const [id, slug, body] = vi.mocked(apiService.orgService.addVerbandCategoryValues).mock.calls[0];
@@ -314,7 +318,8 @@ describe('VerbandPresetsView', () => {
         expect(within(dialog).queryByRole('button', { name: /withdraw fußball/i })).not.toBeInTheDocument();
         expect(within(dialog).getByRole('button', { name: /withdraw jugendfußball/i })).toBeInTheDocument();
         // only subcategories may be added
-        expect(within(dialog).getByRole('button', { name: /^add$/i })).toHaveAttribute('aria-disabled', 'true');
+        expect(within(dialog).queryByRole('button', { name: /^add$/i })).not.toBeInTheDocument();
+        expect(within(dialog).getByText(/only as a subcategory/i)).toBeInTheDocument();
         expect(within(dialog).getByRole('button', { name: /add subcategory to fußball/i })).toBeInTheDocument();
 
         await userEvent.click(within(dialog).getByRole('combobox', { name: /extension rule/i }));
@@ -333,7 +338,7 @@ describe('VerbandPresetsView', () => {
 
         await userEvent.click(within(dialog).getByRole('button', { name: /add subcategory to fußball/i }));
 
-        expect(within(dialog).getByPlaceholderText(/add category/i)).toHaveFocus();
+        expect(within(dialog).getByPlaceholderText(/name of the subcategory/i)).toHaveFocus();
     });
 
     it('withdraws its own preset after confirming', async () => {

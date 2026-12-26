@@ -94,6 +94,9 @@ export function useCategoryGroupValuesInfinite(groupId: number | undefined, quer
             const loaded = pages.reduce((sum, page) => sum + (page.items?.length ?? 0), 0);
             return (lastPage.items?.length ?? 0) > 0 && loaded < (lastPage.total ?? 0) ? pages.length : undefined;
         },
+        // While another search loads, the list of the previous one stays (no flash of an empty list), but never one of
+        // another group: the key's third part is the group id
+        placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === (groupId ?? 0) ? previous : undefined),
         enabled: enabled && !!groupId,
     });
 }
