@@ -158,6 +158,65 @@ class CategoryGroupHierarchyTest {
                 .body("items.value", contains("Einnahmen", "Beitrag", "Spende"));
     }
 
+    private int sortGroup() {
+        return createGroup(false, List.of(
+                entry("Zebra"),
+                entry("Y", "Zebra", true),
+                entry("X", "Zebra", true),
+                entry("Äpfel"),
+                entry("Bank")));
+    }
+
+    private void assertSortedAs(int groupId, String sort, String... expected) {
+        given().queryParam("sort", sort)
+                .when()
+                .get("/" + groupId + "/values")
+                .then()
+                .statusCode(200)
+                .body("items.value", contains(expected));
+    }
+
+    @Test
+    void sortsInCreationOrderByDefault() {
+        int groupId = sortGroup();
+
+        assertSortedAs(groupId, "CREATION", "Zebra", "Y", "X", "Äpfel", "Bank");
+        given().when()
+                .get("/" + groupId + "/values")
+                .then()
+                .statusCode(200)
+                .body("items.value", contains("Zebra", "Y", "X", "Äpfel", "Bank"));
+    }
+
+    @Test
+    void sortsByNameKeepingChildrenUnderTheirParent() {
+        int groupId = sortGroup();
+
+        // umlauts sort with their base letter: Äpfel before Bank, not after Zebra
+        assertSortedAs(groupId, "NAME_ASC", "Äpfel", "Bank", "Zebra", "X", "Y");
+        assertSortedAs(groupId, "NAME_DESC", "Zebra", "Y", "X", "Bank", "Äpfel");
+    }
+
+    @Test
+    void sortsNewestFirst() {
+        int groupId = sortGroup();
+
+        assertSortedAs(groupId, "NEWEST", "Bank", "Äpfel", "Zebra", "X", "Y");
+    }
+
+    @Test
+    void sortsTheSearchResultsToo() {
+        int groupId = sortGroup();
+
+        given().queryParam("sort", "NAME_ASC")
+                .queryParam("query", "a")
+                .when()
+                .get("/" + groupId + "/values")
+                .then()
+                .statusCode(200)
+                .body("items.value", contains("Äpfel", "Bank", "Zebra", "X", "Y"));
+    }
+
     private io.restassured.response.ValidatableResponse rename(int groupId, String value, String newName) {
         Map<String, Object> body = new HashMap<>();
         body.put("parentId", null);

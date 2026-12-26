@@ -23,6 +23,7 @@ import app.hopps.category.api.dto.ReopenImpactRequest;
 import app.hopps.category.api.dto.ReopenImpactResponse;
 import app.hopps.category.domain.CategoryGroup;
 import app.hopps.category.domain.CategoryGroupValue;
+import app.hopps.category.domain.ValueSort;
 import app.hopps.category.domain.ExtensionRule;
 import app.hopps.category.domain.PresetSource;
 import app.hopps.category.repository.CategoryGroupRepository;
@@ -175,7 +176,7 @@ public class CategoryGroupResource {
     @GET
     @PermissionsAllowed(Permission.Names.VIEW_BOOKKEEPING)
     @Path("/{id}/values")
-    @Operation(summary = "Search a group's values", description = "Paginated, optionally filtered values of one group in tree order — the source for the value picker. The search also matches the parent, so a parent finds its children. Scales to very large value sets.")
+    @Operation(summary = "Search a group's values", description = "Paginated, optionally filtered values of one group in tree order (as added by default, or sorted by name or newest first) — the source for the value picker. The search also matches the parent, so a parent finds its children. Scales to very large value sets.")
     @APIResponse(responseCode = "200", description = "A page of values", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = PagedValuesResponse.class)))
     @APIResponse(responseCode = "404", description = "Group not found")
     public PagedValuesResponse values(
@@ -184,9 +185,10 @@ public class CategoryGroupResource {
             @QueryParam("page") @DefaultValue("0") int page,
             @QueryParam("size") @DefaultValue("25") int size,
             @QueryParam("selection") @DefaultValue("false") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description = "Leave out hidden values, as the picker for new bookings does. Parents that cannot be booked stay in, marked as not selectable.") boolean selection,
-            @QueryParam("topLevel") @DefaultValue("false") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description = "Only values without a parent") boolean topLevel) {
+            @QueryParam("topLevel") @DefaultValue("false") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description = "Only values without a parent") boolean topLevel,
+            @QueryParam("sort") ValueSort sort) {
         requireGroup(id);
-        List<CategoryGroupValue> values = categoryGroupValueRepository.search(id, query, selection, topLevel,
+        List<CategoryGroupValue> values = categoryGroupValueRepository.search(id, query, selection, topLevel, sort,
                 new Page(page, size));
         Map<Long, Long> childCounts = categoryGroupValueRepository
                 .childCounts(values.stream().map(CategoryGroupValue::getId).toList());

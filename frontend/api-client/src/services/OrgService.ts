@@ -4689,10 +4689,11 @@ export class Client {
      * @param query (optional) 
      * @param selection (optional) Leave out hidden values, as the picker for new bookings does. Parents that cannot be booked stay in, marked as not selectable.
      * @param size (optional) 
+     * @param sort (optional) 
      * @param topLevel (optional) Only values without a parent
      * @return A page of values
      */
-    valuesGET(id: number, page: number | undefined, query: string | undefined, selection: boolean | undefined, size: number | undefined, topLevel: boolean | undefined): Promise<PagedValuesResponse> {
+    valuesGET(id: number, page: number | undefined, query: string | undefined, selection: boolean | undefined, size: number | undefined, sort: ValueSort | undefined, topLevel: boolean | undefined): Promise<PagedValuesResponse> {
         let url_ = this.baseUrl + "/category-groups/{id}/values?";
         if (id === undefined || id === null)
             throw new globalThis.Error("The parameter 'id' must be defined.");
@@ -4713,6 +4714,10 @@ export class Client {
             throw new globalThis.Error("The parameter 'size' cannot be null.");
         else if (size !== undefined)
             url_ += "size=" + encodeURIComponent("" + size) + "&";
+        if (sort === null)
+            throw new globalThis.Error("The parameter 'sort' cannot be null.");
+        else if (sort !== undefined)
+            url_ += "sort=" + encodeURIComponent("" + sort) + "&";
         if (topLevel === null)
             throw new globalThis.Error("The parameter 'topLevel' cannot be null.");
         else if (topLevel !== undefined)
@@ -18660,6 +18665,9 @@ export interface IValidationResult {
 
     [key: string]: any;
 }
+
+/** Order of a group's values, a parent always followed by its children: CREATION as they were added (default), NAME_ASC and NAME_DESC by name, NEWEST the last added first */
+export type ValueSort = "CREATION" | "NAME_ASC" | "NAME_DESC" | "NEWEST";
 
 /** The association an organization belongs to and the managers who reach the organization through it */
 export class VerbandAccessResponse implements IVerbandAccessResponse {
