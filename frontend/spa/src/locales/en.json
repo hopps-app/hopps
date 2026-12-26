@@ -1792,6 +1792,12 @@
         }
     },
     "connectivity": {
+        "serverDown": {
+            "title": "The server is not responding",
+            "description": "hopps cannot reach the server right now. Please check your internet connection or try again in a moment.",
+            "retry": "Try again",
+            "retrying": "Checking..."
+        },
         "identityProvider": {
             "title": "Authentication server unreachable",
             "description": "The login server is currently unreachable. Login and registration are temporarily unavailable."

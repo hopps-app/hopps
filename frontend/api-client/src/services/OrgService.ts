@@ -3592,16 +3592,21 @@ export class Client {
 
     /**
      * Move a bommel underneath a different parent
+     * @param position (optional) Index among the new siblings, 0 is first
      * @return Bommel successfully moved
      */
-    to(id: number, newParentId: number): Promise<Bommel> {
-        let url_ = this.baseUrl + "/bommel/move/{id}/to/{newParentId}";
+    to(id: number, newParentId: number, position: number | undefined): Promise<Bommel> {
+        let url_ = this.baseUrl + "/bommel/move/{id}/to/{newParentId}?";
         if (id === undefined || id === null)
             throw new globalThis.Error("The parameter 'id' must be defined.");
         url_ = url_.replace("{id}", encodeURIComponent("" + id));
         if (newParentId === undefined || newParentId === null)
             throw new globalThis.Error("The parameter 'newParentId' must be defined.");
         url_ = url_.replace("{newParentId}", encodeURIComponent("" + newParentId));
+        if (position === null)
+            throw new globalThis.Error("The parameter 'position' cannot be null.");
+        else if (position !== undefined)
+            url_ += "position=" + encodeURIComponent("" + position) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -11667,6 +11672,8 @@ export class Bommel implements IBommel {
     id?: number;
     name?: string;
     emoji?: string;
+    /** Position among the siblings under the same parent, 0 is first. Set by the server: new bommels go last, the move endpoint places a bommel. */
+    readonly position?: number;
     /** The member responsible for this bommel, a member of its organization. Sent and returned as a reference with only the id, e.g. {"id": 15}; the member list has their details. */
     responsibleMember?: Member;
     organization?: Organization;
@@ -11692,6 +11699,7 @@ export class Bommel implements IBommel {
             this.id = _data["id"];
             this.name = _data["name"];
             this.emoji = _data["emoji"];
+            (this as any).position = _data["position"];
             this.responsibleMember = _data["responsibleMember"] ? Member.fromJS(_data["responsibleMember"]) : undefined as any;
             this.organization = _data["organization"] ? Organization.fromJS(_data["organization"]) : undefined as any;
             this.parent = _data["parent"] ? Bommel.fromJS(_data["parent"]) : undefined as any;
@@ -11714,6 +11722,7 @@ export class Bommel implements IBommel {
         data["id"] = this.id;
         data["name"] = this.name;
         data["emoji"] = this.emoji;
+        data["position"] = this.position;
         data["responsibleMember"] = this.responsibleMember ? this.responsibleMember.toJSON() : undefined as any;
         data["organization"] = this.organization ? this.organization.toJSON() : undefined as any;
         data["parent"] = this.parent ? this.parent.toJSON() : undefined as any;
@@ -11732,6 +11741,8 @@ export interface IBommel {
     id?: number;
     name?: string;
     emoji?: string;
+    /** Position among the siblings under the same parent, 0 is first. Set by the server: new bommels go last, the move endpoint places a bommel. */
+    position?: number;
     /** The member responsible for this bommel, a member of its organization. Sent and returned as a reference with only the id, e.g. {"id": 15}; the member list has their details. */
     responsibleMember?: Member;
     organization?: Organization;

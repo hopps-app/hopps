@@ -28,7 +28,8 @@ export interface BommelTreeComponentProps {
     onEdit?: (nodeId: number, newName: string, newEmoji?: string) => Promise<boolean>;
     onDelete?: (nodeId: number) => Promise<boolean>;
     onAddChild?: (nodeId: number) => Promise<number | boolean>;
-    onMove?: (nodeId: number, newParentId: number) => Promise<boolean>;
+    /** Moves a Bommel under `newParentId`; `index` is its place among the new siblings (last when not set) */
+    onMove?: (nodeId: number, newParentId: number, index?: number) => Promise<boolean>;
     /** Called from the "add Bommel" placeholder under an empty root while not in edit mode */
     onRequestEdit?: () => void;
     /**
@@ -59,6 +60,8 @@ export interface BommelCardProps {
     dragDropEnabled?: boolean;
     isBeingDragged?: boolean;
     isDraggedOver?: boolean;
+    /** Which part of this card the dragged Bommel hovers: next to it (before/after) or on it (child) */
+    dropZone?: 'before' | 'child' | 'after';
     isValidDropTarget?: boolean;
     onDragStart?: (nodeId: number, name: string, emoji: string, parentId: number, clientX: number, clientY: number) => void;
     deleteImpact?: (nodeId: number) => DeleteImpact;

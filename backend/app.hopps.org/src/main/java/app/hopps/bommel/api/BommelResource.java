@@ -18,6 +18,7 @@ import jakarta.ws.rs.core.SecurityContext;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 
@@ -153,16 +154,19 @@ public class BommelResource {
     @PermissionsAllowed(Permission.Names.EDIT_BOOKKEEPING)
     @Path("/move/{id}/to/{newParentId}")
     @Transactional
-    @Operation(summary = "Move a bommel underneath a different parent")
+    @Operation(summary = "Move a bommel underneath a different parent", description = "The new parent may be the current one, "
+            + "which only changes the order among its siblings. With position the bommel is placed at that index among "
+            + "the new siblings (0 is first, without the bommel itself), otherwise it goes last.")
     @APIResponse(responseCode = "200", description = "Bommel successfully moved", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Bommel.class)))
     @APIResponse(responseCode = "401", description = "User not logged in", content = @Content(mediaType = MediaType.TEXT_PLAIN))
     @APIResponse(responseCode = "403", description = "User not authorized to move bommel", content = @Content(mediaType = MediaType.TEXT_PLAIN))
     @APIResponse(responseCode = "404", description = "<li>Bommel not found <li>New parent bommel not found (also if it belongs to another organization)", content = @Content(mediaType = MediaType.TEXT_PLAIN))
-    public Bommel moveBommel(@PathParam("id") long id, @PathParam("newParentId") long newParentId) {
+    public Bommel moveBommel(@PathParam("id") long id, @PathParam("newParentId") long newParentId,
+            @QueryParam("position") @Parameter(description = "Index among the new siblings, 0 is first") Integer position) {
         Bommel base = findInCurrentOrganization(id);
         Bommel parent = findInCurrentOrganization(newParentId);
 
-        return bommelRepo.moveBommel(base, parent);
+        return bommelRepo.moveBommel(base, parent, position);
     }
 
     @DELETE
