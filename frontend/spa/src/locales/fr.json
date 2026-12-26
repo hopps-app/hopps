@@ -102,6 +102,12 @@
             "nameDesc": "Z à A",
             "newest": "Les plus récentes d'abord"
         },
+        "removeValue": {
+            "title": "Supprimer « {{name}} » ?",
+            "description": "Les transactions déjà comptabilisées conservent la catégorie sous forme de texte.",
+            "children_one": "La {{count}} sous-catégorie passe au premier niveau.",
+            "children_other": "Les {{count}} sous-catégories passent au premier niveau."
+        },
         "fields": {
             "eyebrow": "Groupes de catégories",
             "valuePlaceholder": "— veuillez sélectionner —",

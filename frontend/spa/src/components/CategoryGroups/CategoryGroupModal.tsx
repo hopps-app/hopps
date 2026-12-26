@@ -113,6 +113,8 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
     const lockedBy = rules.bound ? lockedNoticeId : undefined;
     /** Releasing a preset gives up the admins' bounds at once, so it is confirmed first. */
     const [confirmRelease, setConfirmRelease] = useState(false);
+    /** The saved category waiting for the confirmation to be deleted. */
+    const [removing, setRemoving] = useState<CategoryRow | null>(null);
 
     // A template passed in from the setup screen fixes the source; otherwise a new group can still start from one.
     const fromSetupTemplate = template != null;
@@ -542,10 +544,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                         onRemove={(row) =>
                                             isCreate
                                                 ? setPendingValues((prev) => withoutCategory(prev, row.value))
-                                                : deleteValueMutation.mutate(
-                                                      { id: group.id as number, valueId: serverItem(row).id as number },
-                                                      { onError: (e) => showError(t(categoryErrorKey(e))) }
-                                                  )
+                                                : setRemoving(row)
                                         }
                                     />
                                 ) : (
@@ -581,6 +580,30 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                     </div>
                 </DialogContent>
             </Dialog>
+
+            {/* A saved category is gone with one click otherwise, and rows move up: a slip would take the next one */}
+            <ConfirmDialog
+                open={removing != null}
+                onOpenChange={(isOpen) => !isOpen && setRemoving(null)}
+                title={t('categoryGroups.removeValue.title', { name: removing?.value ?? '' })}
+                description={t('categoryGroups.removeValue.description')}
+                confirmLabel={t('common.delete')}
+                destructive
+                onConfirm={() => {
+                    const row = removing;
+                    setRemoving(null);
+                    if (row) {
+                        deleteValueMutation.mutate(
+                            { id: group?.id as number, valueId: serverItem(row).id as number },
+                            { onError: (e) => showError(t(categoryErrorKey(e))) }
+                        );
+                    }
+                }}
+            >
+                {(removing?.childCount ?? 0) > 0 && (
+                    <p className="text-[13.5px] leading-snug text-[var(--muted)]">{t('categoryGroups.removeValue.children', { count: removing?.childCount })}</p>
+                )}
+            </ConfirmDialog>
 
             <ConfirmDialog
                 open={confirmRelease}

@@ -90,6 +90,12 @@
             "nameDesc": "Z to A",
             "newest": "Newest first"
         },
+        "removeValue": {
+            "title": "Delete “{{name}}”?",
+            "description": "Transactions already booked keep the category as text.",
+            "children_one": "The {{count}} subcategory moves up to the top level.",
+            "children_other": "The {{count}} subcategories move up to the top level."
+        },
         "fields": {
             "eyebrow": "Category groups",
             "valuePlaceholder": "Please select",

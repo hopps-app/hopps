@@ -90,6 +90,12 @@
             "nameDesc": "Z bis A",
             "newest": "Neueste zuerst"
         },
+        "removeValue": {
+            "title": "„{{name}}“ löschen?",
+            "description": "Bereits gebuchte Transaktionen behalten die Kategorie als Text.",
+            "children_one": "Die {{count}} Unterkategorie rückt in die oberste Ebene.",
+            "children_other": "Die {{count}} Unterkategorien rücken in die oberste Ebene."
+        },
         "fields": {
             "eyebrow": "Kategoriegruppen",
             "valuePlaceholder": "Bitte wählen",
