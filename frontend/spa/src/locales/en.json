@@ -23,6 +23,8 @@
             "noBommel": "No bommel",
             "values": "Categories",
             "addValue": "Category",
+            "chooseParent": "Choose a parent category",
+            "subcategoryPlaceholder": "Name of the subcategory",
             "valueCount_one": "{{count}} category",
             "valueCount_other": "{{count}} categories",
             "subCount_one": "{{count}} subcategory",
@@ -112,7 +114,17 @@
             "hide": "Hide {{name}}",
             "show": "Show {{name}}",
             "move": "Assign {{name}} to a parent category",
-            "topLevel": "No parent category"
+            "topLevel": "No parent category",
+            "tip": {
+                "addChild": "Add subcategory",
+                "makeCollection": "Keep as a collection only",
+                "makeBookable": "Make directly bookable",
+                "move": "Assign to a parent category",
+                "hide": "Hide",
+                "show": "Show",
+                "remove": "Remove",
+                "withdraw": "Withdraw"
+            }
         },
         "import": {
             "button": "Import",
@@ -157,7 +169,7 @@
             "markValue": "Preset {{name}}",
             "releaseValue": "Release the preset of {{name}}",
             "addNone": "This group cannot be extended: categories can only be hidden.",
-            "addChildrenOnly": "New categories only as subcategories: use the plus next to a top-level category.",
+            "addChildrenOnly": "New categories only as subcategories: choose a parent category first.",
             "moveNone": "The extension rule does not allow moving own categories.",
             "removeBlocked": "Its subcategories would become top-level categories, which the extension rule does not allow.",
             "groupHintOwner": "Preset: admins can only hide the preset categories and add their own as the extension rule allows. They do not change the name, required flag or bommels.",

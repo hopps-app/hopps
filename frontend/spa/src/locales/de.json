@@ -23,6 +23,8 @@
             "noBommel": "Keine Bommel",
             "values": "Kategorien",
             "addValue": "Kategorie",
+            "chooseParent": "Oberkategorie wählen",
+            "subcategoryPlaceholder": "Name der Unterkategorie",
             "valueCount_one": "{{count}} Kategorie",
             "valueCount_other": "{{count}} Kategorien",
             "subCount_one": "{{count}} Unterkategorie",
@@ -112,7 +114,17 @@
             "hide": "{{name}} ausblenden",
             "show": "{{name}} einblenden",
             "move": "{{name}} einer Oberkategorie zuordnen",
-            "topLevel": "Keine Oberkategorie"
+            "topLevel": "Keine Oberkategorie",
+            "tip": {
+                "addChild": "Unterkategorie hinzufügen",
+                "makeCollection": "Nur als Sammlung führen",
+                "makeBookable": "Direkt buchbar machen",
+                "move": "Einer Oberkategorie zuordnen",
+                "hide": "Ausblenden",
+                "show": "Einblenden",
+                "remove": "Entfernen",
+                "withdraw": "Zurückziehen"
+            }
         },
         "import": {
             "button": "Importieren",
@@ -157,7 +169,7 @@
             "markValue": "{{name}} als Vorgabe festlegen",
             "releaseValue": "Vorgabe für {{name}} aufheben",
             "addNone": "Diese Gruppe lässt sich nicht ergänzen: Kategorien lassen sich nur ausblenden.",
-            "addChildrenOnly": "Neue Kategorien nur als Unterkategorie: über das Plus an einer Oberkategorie.",
+            "addChildrenOnly": "Neue Kategorien nur als Unterkategorie: zuerst eine Oberkategorie wählen.",
             "moveNone": "Die Erweiterungsregel lässt kein Verschieben eigener Kategorien zu.",
             "removeBlocked": "Die Unterkategorien würden zu Oberkategorien; das lässt die Erweiterungsregel nicht zu.",
             "groupHintOwner": "Vorgabe: Admins können vorgegebene Kategorien nur ausblenden und eigene im Rahmen der Erweiterungsregel ergänzen. Name, Pflichtfeld und Bommel ändern sie nicht.",

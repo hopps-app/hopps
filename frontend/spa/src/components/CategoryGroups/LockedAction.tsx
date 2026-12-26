@@ -36,8 +36,8 @@ const LockedAction: FC<LockedActionProps> = ({ label, reason, className, childre
                     </TooltipTrigger>
                     {/* Portalled: lists scroll and would clip it, and it has to sit above the group dialog. */}
                     <TooltipContent
-                        side="top"
-                        className="z-[120] max-w-[280px] rounded-[10px] bg-[#1B1B1F] px-3.5 py-2.5 text-[12.5px] font-medium leading-snug text-white"
+                        side="left"
+                        className="pointer-events-none z-[120] max-w-[280px] rounded-[10px] bg-[#1B1B1F] px-3.5 py-2.5 text-[12.5px] font-medium leading-snug text-white"
                     >
                         {reason}
                     </TooltipContent>

@@ -68,6 +68,20 @@ const FREE_RULES = presetRules(undefined, false);
 /** With more rows than this, categories with subcategories start collapsed, so the list opens as an overview. */
 const COLLAPSE_ABOVE = 30;
 
+/** A short label in a tooltip that shows quickly, also on keyboard focus: the row buttons are icons only. */
+const RowTip: FC<{ label: string; children: ReactNode }> = ({ label, children }) => (
+    <TooltipProvider delayDuration={100}>
+        <Tooltip>
+            <TooltipTrigger asChild>{children}</TooltipTrigger>
+            {/* Portalled: the list scrolls and would clip it, and it has to sit above the group dialog. To the left of the
+                icon and without pointer events, so it never covers the icons of the rows above or below. */}
+            <TooltipContent side="left" className="pointer-events-none z-[120] rounded-[10px] bg-[#1B1B1F] px-3 py-1.5 text-[12.5px] font-medium text-white">
+                {label}
+            </TooltipContent>
+        </Tooltip>
+    </TooltipProvider>
+);
+
 const rowButton =
     'grid h-7 w-7 place-items-center rounded-lg text-[var(--ink-faint)] transition-colors hover:bg-[var(--surface-track)] hover:text-[var(--font-color)]';
 
@@ -183,35 +197,44 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                         {hidden && <Badge hint={t('categoryGroups.values.hiddenHint')}>{t('categoryGroups.values.hidden')}</Badge>}
 
                         {/* Out of the way until the row is hovered or focused; touch screens have no hover, so there they stay */}
-                        <div className="flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+                        <div
+                            className={cn(
+                                'flex shrink-0 items-center transition-opacity',
+                                // The plus is the way to add under a rule that allows nothing else: it stays in sight
+                                !(rules.bound && !rules.canAddTopLevel && rules.canAddChild) &&
+                                    'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+                            )}
+                        >
                             {actions.addChild && (
-                                <button
-                                    type="button"
-                                    className={rowButton}
-                                    aria-label={t('categoryGroups.values.addChild', { name: row.value })}
-                                    title={t('categoryGroups.values.addChild', { name: row.value })}
-                                    onClick={() => {
-                                        // Also without subcategories yet, so the first one is visible once it is added
-                                        setOpen(row.value, true);
-                                        onAddChild(row);
-                                    }}
-                                >
-                                    <Plus size={15} />
-                                </button>
+                                <RowTip label={t('categoryGroups.values.tip.addChild')}>
+                                    <button
+                                        type="button"
+                                        className={rowButton}
+                                        aria-label={t('categoryGroups.values.addChild', { name: row.value })}
+                                        onClick={() => {
+                                            // Also without subcategories yet, so the first one is visible once it is added
+                                            setOpen(row.value, true);
+                                            onAddChild(row);
+                                        }}
+                                    >
+                                        <Plus size={15} />
+                                    </button>
+                                </RowTip>
                             )}
                             {!isChild && actions.changeBookable && (
-                                <button
-                                    type="button"
-                                    className={cn(rowButton, !row.bookable && 'text-purple-700')}
-                                    aria-pressed={!row.bookable}
-                                    aria-label={t(row.bookable ? 'categoryGroups.values.makeCollection' : 'categoryGroups.values.makeBookable', {
-                                        name: row.value,
-                                    })}
-                                    title={t(row.bookable ? 'categoryGroups.values.makeCollection' : 'categoryGroups.values.makeBookable', { name: row.value })}
-                                    onClick={() => onToggleBookable(row)}
-                                >
-                                    <Layers size={15} />
-                                </button>
+                                <RowTip label={t(row.bookable ? 'categoryGroups.values.tip.makeCollection' : 'categoryGroups.values.tip.makeBookable')}>
+                                    <button
+                                        type="button"
+                                        className={cn(rowButton, !row.bookable && 'text-purple-700')}
+                                        aria-pressed={!row.bookable}
+                                        aria-label={t(row.bookable ? 'categoryGroups.values.makeCollection' : 'categoryGroups.values.makeBookable', {
+                                            name: row.value,
+                                        })}
+                                        onClick={() => onToggleBookable(row)}
+                                    >
+                                        <Layers size={15} />
+                                    </button>
+                                </RowTip>
                             )}
                             {row.childCount === 0 &&
                                 !actions.locked &&
@@ -233,28 +256,31 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                                     </LockedAction>
                                 ))}
                             {onToggleHidden && (
-                                <button
-                                    type="button"
-                                    className={rowButton}
-                                    aria-pressed={row.hidden}
-                                    aria-label={t(row.hidden ? 'categoryGroups.values.show' : 'categoryGroups.values.hide', { name: row.value })}
-                                    title={t(row.hidden ? 'categoryGroups.values.show' : 'categoryGroups.values.hide', { name: row.value })}
-                                    onClick={() => onToggleHidden(row)}
-                                >
-                                    {row.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
-                                </button>
+                                <RowTip label={t(row.hidden ? 'categoryGroups.values.tip.show' : 'categoryGroups.values.tip.hide')}>
+                                    <button
+                                        type="button"
+                                        className={rowButton}
+                                        aria-pressed={row.hidden}
+                                        aria-label={t(row.hidden ? 'categoryGroups.values.show' : 'categoryGroups.values.hide', { name: row.value })}
+                                        onClick={() => onToggleHidden(row)}
+                                    >
+                                        {row.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
+                                    </button>
+                                </RowTip>
                             )}
                             {actions.remove && (
-                                <button
-                                    type="button"
-                                    className={cn(rowButton, 'hover:text-[var(--negative)]')}
-                                    aria-label={t(level === 'association' ? 'verband.presets.withdrawValue' : 'categoryGroups.modal.remove', {
-                                        name: row.value,
-                                    })}
-                                    onClick={() => onRemove(row)}
-                                >
-                                    <X size={15} />
-                                </button>
+                                <RowTip label={t(level === 'association' ? 'categoryGroups.values.tip.withdraw' : 'categoryGroups.values.tip.remove')}>
+                                    <button
+                                        type="button"
+                                        className={cn(rowButton, 'hover:text-[var(--negative)]')}
+                                        aria-label={t(level === 'association' ? 'verband.presets.withdrawValue' : 'categoryGroups.modal.remove', {
+                                            name: row.value,
+                                        })}
+                                        onClick={() => onRemove(row)}
+                                    >
+                                        <X size={15} />
+                                    </button>
+                                </RowTip>
                             )}
                             {actions.removeBlocked && (
                                 <LockedAction
@@ -358,16 +384,13 @@ const ParentPicker: FC<ParentPickerProps> = ({ row, groupId, options, allowTopLe
 
     return (
         <Popover open={open} onOpenChange={setOpen} modal>
-            <PopoverTrigger asChild>
-                <button
-                    type="button"
-                    className={rowButton}
-                    aria-label={t('categoryGroups.values.move', { name: row.value })}
-                    title={t('categoryGroups.values.move', { name: row.value })}
-                >
-                    <FolderInput size={15} />
-                </button>
-            </PopoverTrigger>
+            <RowTip label={t('categoryGroups.values.tip.move')}>
+                <PopoverTrigger asChild>
+                    <button type="button" className={rowButton} aria-label={t('categoryGroups.values.move', { name: row.value })}>
+                        <FolderInput size={15} />
+                    </button>
+                </PopoverTrigger>
+            </RowTip>
             {/* Opens inside the group dialog, so it has to sit above it. */}
             <PopoverContent align="end" sideOffset={4} className="z-[110] w-64 rounded-2xl border-border-soft p-2 shadow-card-hover">
                 <Command shouldFilter={false}>

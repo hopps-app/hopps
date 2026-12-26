@@ -14,6 +14,7 @@ import { FC, ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import BommelMultiSelector from './BommelMultiSelector';
+import CategoryValueCombobox from './CategoryValueCombobox';
 import CategoryValueList, { CategoryRow, ParentOption } from './CategoryValueList';
 import { inTreeOrder, PendingCategory, withoutCategory } from './categoryValues';
 import { categoryErrorKey, presetRules, verbandTextOptions } from './presetRules';
@@ -100,6 +101,8 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
     const rules = presetRules(isCreate ? undefined : (presetState ?? group), mayPreset);
     // A new category goes under the chosen parent or onto the top level
     const canAdd = addUnder ? rules.canAddChild : rules.canAddTopLevel;
+    // Only subcategories can be added: the parent is chosen first, in a field of its own
+    const childrenOnly = !isCreate && rules.bound && !rules.canAddTopLevel && rules.canAddChild;
     // Locked controls stay focusable and point to the text that says why
     const lockedNoticeId = useId();
     const addHintId = useId();
@@ -444,7 +447,20 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                     </div>
                                 )}
                             </div>
-                            {addUnder && (
+                            {childrenOnly && (
+                                <div className="mb-2">
+                                    <CategoryValueCombobox
+                                        groupId={group?.id as number}
+                                        value={addUnder?.value}
+                                        forFilter
+                                        topLevelOnly
+                                        placeholder={t('categoryGroups.modal.chooseParent')}
+                                        onChange={(value) => !value && setAddUnder(undefined)}
+                                        onPick={(item) => setAddUnder({ id: item.id, value: item.value ?? '' })}
+                                    />
+                                </div>
+                            )}
+                            {addUnder && !childrenOnly && (
                                 <div className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-purple-700">
                                     <CornerDownRight size={14} aria-hidden="true" />
                                     {t('categoryGroups.values.addingUnder', { name: addUnder.value })}
@@ -477,7 +493,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                                 addValue();
                                             }
                                         }}
-                                        placeholder={t('categoryGroups.modal.valuePlaceholder')}
+                                        placeholder={t(childrenOnly ? 'categoryGroups.modal.subcategoryPlaceholder' : 'categoryGroups.modal.valuePlaceholder')}
                                         className="flex-1"
                                     />
                                     <Button

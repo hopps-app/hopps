@@ -9,6 +9,8 @@ import LoadMoreSentinel from './LoadMoreSentinel';
 import { pickerFocusCls } from '@/components/Transactions/drawerParts';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/Command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/shadecn/Popover';
+import { CategoryGroupValueResponse } from '@hopps/api-client';
+
 import { useCategoryGroupValuesInfinite } from '@/hooks/queries/useCategoryGroups';
 import { cn } from '@/lib/utils';
 
@@ -23,13 +25,17 @@ type CategoryValueComboboxProps = {
     placeholder?: string;
     /** Searching existing bookings: every category can be picked, also hidden ones and pure collections. */
     forFilter?: boolean;
+    /** Only top-level categories, the candidates for a parent. */
+    topLevelOnly?: boolean;
+    /** Called with the picked category as the server sent it, in addition to onChange. */
+    onPick?: (item: CategoryGroupValueResponse) => void;
 };
 
 /**
  * Searchable value picker backed by the server-side, paginated value endpoint — so a group can hold thousands of values
  * (e.g. a whole chart of accounts) without ever loading them all at once.
  */
-const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value, onChange, warn, disabled, placeholder, forFilter }) => {
+const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value, onChange, warn, disabled, placeholder, forFilter, topLevelOnly, onPick }) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [rawQuery, setRawQuery] = useState('');
@@ -44,6 +50,7 @@ const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value,
     // All values, page by page as the list is scrolled, not only the first ones
     const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useCategoryGroupValuesInfinite(groupId, query, open, {
         selection: !forFilter,
+        topLevel: topLevelOnly,
     });
     const items = data?.pages.flatMap((page) => page.items ?? []) ?? [];
     const loadMore = useCallback(() => {
@@ -98,6 +105,7 @@ const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value,
                                         )}
                                         onSelect={() => {
                                             onChange(item.value);
+                                            onPick?.(item);
                                             setOpen(false);
                                         }}
                                     >
