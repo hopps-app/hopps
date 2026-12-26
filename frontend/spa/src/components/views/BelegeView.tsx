@@ -502,7 +502,7 @@ export function ReviewDrawer({
     // then on the fields hold the user's values, not the recognized ones.
     const hasScannedValues = receiptHasData && (doc?.extractionSource === 'AI' || doc?.extractionSource === 'ZUGFERD');
 
-    // For income the counterparty is the recipient, so the sender field is labelled "Empfänger".
+    // For income the counterparty is the recipient, so the sender field is labelled "Zahlender".
     const senderLabel = direction === 'OUTGOING' ? t('receipts.review.recipient') : t('receipts.review.sender');
 
     // Switching direction fills the counterparty field from the party the analysis extracted for that direction. Only
