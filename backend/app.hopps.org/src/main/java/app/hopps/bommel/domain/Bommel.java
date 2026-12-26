@@ -61,6 +61,10 @@ public class Bommel extends PanacheEntity {
     private String name;
     private String emoji;
 
+    @Schema(description = "Position among the siblings under the same parent, 0 is first. Set by the server: new bommels "
+            + "go last, the move endpoint places a bommel.", readOnly = true)
+    private int position;
+
     @ManyToOne(cascade = { CascadeType.DETACH, CascadeType.REFRESH })
     @JsonSerialize(using = MemberReferenceSerializer.class)
     @Schema(description = "The member responsible for this bommel, a member of its organization. Sent and returned as a "
@@ -102,6 +106,15 @@ public class Bommel extends PanacheEntity {
 
     public void setEmoji(String emoji) {
         this.emoji = emoji;
+    }
+
+    public int getPosition() {
+        return position;
+    }
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public void setPosition(int position) {
+        this.position = position;
     }
 
     public Member getResponsibleMember() {

@@ -23,6 +23,7 @@ import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -233,6 +234,8 @@ public class BommelRepository implements PanacheRepository<Bommel> {
             throw new WebApplicationException("non-root Bommel cannot have an organization");
         }
 
+        child.setPosition((int) count("parent", child.getParent()));
+
         if (!child.isPersistent()) {
             child.persist();
         }
@@ -315,8 +318,15 @@ public class BommelRepository implements PanacheRepository<Bommel> {
         }
     }
 
+    /**
+     * Moves the bommel underneath the destination and places it among its new siblings.
+     *
+     * @param position
+     *            index among the siblings of the destination (without the bommel itself); null or too large puts it
+     *            last
+     */
     @Transactional
-    public Bommel moveBommel(Bommel bommel, Bommel destination) {
+    public Bommel moveBommel(Bommel bommel, Bommel destination, Integer position) {
         if (getOrganization(bommel) != getOrganization(destination)) {
             throw new WebApplicationException("Cannot move bommel into another organization",
                     Response.Status.BAD_REQUEST);
@@ -326,11 +336,29 @@ public class BommelRepository implements PanacheRepository<Bommel> {
             throw new WebApplicationException("Cannot move the root bommel");
         }
 
+        Bommel oldParent = bommel.getParent();
+
         persist(bommel);
         bommel.setParent(destination);
         ensureNoCycleFromBommel(bommel);
 
+        List<Bommel> siblings = new ArrayList<>(
+                list("parent = ?1 and id != ?2 order by position, id", destination, bommel.id));
+        int index = position == null ? siblings.size() : Math.max(0, Math.min(position, siblings.size()));
+        siblings.add(index, bommel);
+        renumber(siblings);
+
+        if (!oldParent.equals(destination)) {
+            renumber(list("parent = ?1 and id != ?2 order by position, id", oldParent, bommel.id));
+        }
+
         return bommel;
+    }
+
+    private void renumber(List<Bommel> siblings) {
+        for (int i = 0; i < siblings.size(); i++) {
+            siblings.get(i).setPosition(i);
+        }
     }
 
     /**
