@@ -1573,6 +1573,12 @@
         }
     },
     "connectivity": {
+        "serverDown": {
+            "title": "Server antwortet nicht",
+            "description": "hopps erreicht den Server gerade nicht. Bitte die Internetverbindung prüfen oder in Kürze erneut versuchen.",
+            "retry": "Erneut versuchen",
+            "retrying": "Wird geprüft..."
+        },
         "identityProvider": {
             "title": "Authentifizierungsserver nicht erreichbar",
             "description": "Der Anmeldeserver ist derzeit nicht erreichbar. Anmeldung und Registrierung sind vorübergehend nicht möglich."
