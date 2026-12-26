@@ -106,6 +106,7 @@ export function useBommelTree(options?: UseBommelTreeOptions) {
             setRootBommel(loadedRootBommel);
         }
 
+        // Siblings keep the order the user gave them
         const nodes = bommelTreeService.bommelsToTreeNodes(bommels, loadedRootBommel?.id);
 
         // Add statistics data from API (or fallback to zero values)
@@ -206,12 +207,12 @@ export function useBommelTree(options?: UseBommelTreeOptions) {
     );
 
     const moveTreeNode = useCallback(
-        async (node: BommelTreeNodeModel) => {
+        async (node: BommelTreeNodeModel, position?: number) => {
             let isSuccess = false;
             setIsLoading(true);
             try {
                 const parent = node.parent ? node.parent : rootBommel!.id;
-                await apiService.orgService.to(node.id as number, parent as number);
+                await apiService.orgService.to(node.id as number, parent as number, position);
                 await loadTree();
                 syncBommelStore();
                 isSuccess = true;

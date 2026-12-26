@@ -12,6 +12,7 @@ import { currentYearPeriod, parsePeriod, periodLabel, type Period } from './peri
 import { BommelTreeComponent } from '@/components/BommelTreeView';
 import { BommelTreeNodeModel } from '@/components/BommelTreeView/BommelTreeNodeModel';
 import Button from '@/components/ui/Button';
+import { useStore } from '@/store/store';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ReviewDrawer } from '@/components/views/BelegeView';
 import { usePermissions } from '@/hooks/queries/usePermissions';
@@ -66,6 +67,8 @@ function BommelView() {
     // Each time "Verschiebbar" is switched on, a drag-and-drop animation shows how moving works, until the user has
     // moved a Bommel themselves
     const [movedSinceDragOn, setMovedSinceDragOn] = useState(false);
+    // Once someone has moved a Bommel they know how it works: the hint then stays away on their own structure
+    const [dragHintSeen, setDragHintSeen] = usePersistedState('hopps.bommelDragHintSeen', false);
     const treeAreaRef = useRef<HTMLDivElement>(null);
     const verticalTree = useMediaQuery('(max-width: 767px)');
     const [selectedBommel, setSelectedBommel] = useState<BommelTreeNodeModel | null>(null);
@@ -97,6 +100,7 @@ function BommelView() {
 
     // Select data source based on demo mode
     const activeData = isDemoMode ? demoTreeData : realTreeData;
+    const backendReachable = useStore((state) => state.backendReachable);
     const { isOrganizationError, isLoading, rootBommel, tree, createChildBommel, updateTreeNode, moveTreeNode, deleteTreeNode } = activeData;
 
     // Only the organisation itself (the root) exists yet
@@ -307,7 +311,7 @@ function BommelView() {
     );
 
     const handleMove = useCallback(
-        async (nodeId: number, newParentId: number) => {
+        async (nodeId: number, newParentId: number, index?: number) => {
             const node = tree.find((n) => n.id === nodeId);
             if (node) {
                 const movedNode = {
@@ -315,11 +319,12 @@ function BommelView() {
                     parent: newParentId,
                 };
                 setMovedSinceDragOn(true);
-                return await moveTreeNode(movedNode);
+                setDragHintSeen(true);
+                return await moveTreeNode(movedNode, index);
             }
             return false;
         },
-        [tree, moveTreeNode]
+        [tree, moveTreeNode, setDragHintSeen]
     );
 
     if (isOrganizationError && !isDemoMode) {
@@ -335,7 +340,7 @@ function BommelView() {
                         />
                     </svg>
                 </div>
-                <p className="text-destructive font-medium">{t('bommel.loadError')}</p>
+                <p className="text-destructive font-medium">{backendReachable === false ? t('connectivity.serverDown.title') : t('bommel.loadError')}</p>
                 <button
                     onClick={() => window.location.reload()}
                     className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border rounded-md hover:bg-muted"
@@ -511,7 +516,7 @@ function BommelView() {
                             // The example works out the delete dialog's counts itself instead of asking the server
                             deleteImpact={isDemoMode ? demoTreeData.deleteImpact : undefined}
                         />
-                        {isDragDropMode && !movedSinceDragOn && (
+                        {isDragDropMode && !movedSinceDragOn && (isDemoMode || (!dragHintSeen && tree.filter((node) => !node.data?.isRoot).length >= 3)) && (
                             <DragHint containerRef={treeAreaRef} tree={tree} preferred={isDemoMode ? DEMO_DRAG_HINT : undefined} />
                         )}
                         {/* While amounts include the Bommel below: arrows flowing up the connectors, from every Bommel into the one
