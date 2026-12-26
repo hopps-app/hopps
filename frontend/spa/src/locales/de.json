@@ -70,7 +70,9 @@
             "error": "Aktion fehlgeschlagen",
             "lastSelectable": "Eine Pflichtgruppe braucht mindestens eine wählbare Kategorie.",
             "presetLocked": "Das ist eine Vorgabe und lässt sich hier nicht ändern.",
-            "extensionNotAllowed": "Die Erweiterungsregel dieser Gruppe lässt das nicht zu."
+            "extensionNotAllowed": "Die Erweiterungsregel dieser Gruppe lässt das nicht zu.",
+            "valueExists": "Diese Gruppe hat schon eine Kategorie mit diesem Namen.",
+            "valueInConfirmedBookings": "Bestätigte Transaktionen verwenden diese Kategorie. Zum Umbenennen zuerst wieder öffnen."
         },
         "reopen": {
             "title": "Bestätigte Transaktionen betroffen",
@@ -115,7 +117,12 @@
             "show": "{{name}} einblenden",
             "move": "{{name}} einer Oberkategorie zuordnen",
             "topLevel": "Keine Oberkategorie",
+            "rename": "{{name}} umbenennen",
+            "renameLabel": "Neuer Name für {{name}}",
             "tip": {
+                "rename": "Umbenennen",
+                "saveRename": "Speichern (Enter)",
+                "cancelRename": "Abbrechen (Esc)",
                 "addChild": "Unterkategorie hinzufügen",
                 "makeCollection": "Nur als Sammlung führen",
                 "makeBookable": "Direkt buchbar machen",

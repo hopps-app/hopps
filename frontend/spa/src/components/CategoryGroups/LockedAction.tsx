@@ -20,7 +20,7 @@ const LockedAction: FC<LockedActionProps> = ({ label, reason, className, childre
     const reasonId = useId();
     return (
         <>
-            <TooltipProvider delayDuration={100}>
+            <TooltipProvider delayDuration={100} disableHoverableContent>
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <button

@@ -27,6 +27,8 @@ type CategoryValueComboboxProps = {
     forFilter?: boolean;
     /** Only top-level categories, the candidates for a parent. */
     topLevelOnly?: boolean;
+    /** Extra classes for the list that opens, e.g. a higher z-index inside a dialog. */
+    contentClassName?: string;
     /** Called with the picked category as the server sent it, in addition to onChange. */
     onPick?: (item: CategoryGroupValueResponse) => void;
 };
@@ -35,7 +37,7 @@ type CategoryValueComboboxProps = {
  * Searchable value picker backed by the server-side, paginated value endpoint — so a group can hold thousands of values
  * (e.g. a whole chart of accounts) without ever loading them all at once.
  */
-const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value, onChange, warn, disabled, placeholder, forFilter, topLevelOnly, onPick }) => {
+const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value, onChange, warn, disabled, placeholder, forFilter, topLevelOnly, contentClassName, onPick }) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [rawQuery, setRawQuery] = useState('');
@@ -81,7 +83,7 @@ const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value,
                         {!value && <ChevronDownIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
                     </button>
                 </PopoverTrigger>
-                <PopoverContent align="start" sideOffset={6} className="w-full min-w-[220px] rounded-2xl border-border-soft p-2 shadow-card-hover">
+                <PopoverContent align="start" sideOffset={6} className={cn('w-full min-w-[220px] rounded-2xl border-border-soft p-2 shadow-card-hover', contentClassName)}>
                     {/* Same panel as the bommel and group pickers: rounded card, search as a filled pill, rounded rows. */}
                     <Command
                         shouldFilter={false}

@@ -196,15 +196,16 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
         setPendingValues((prev) => prev.map((v) => (v.value === value ? { ...v, ...patch } : v)));
 
     /** Saves a changed category. A mandatory group refuses to lose its last category that can be chosen. */
-    const updateServerValue = (item: CategoryGroupValueResponse, patch: { parentId?: number; bookable?: boolean; hidden?: boolean }) => {
+    const updateServerValue = (item: CategoryGroupValueResponse, patch: { parentId?: number; bookable?: boolean; hidden?: boolean }, name?: string) => {
         const body = new CategoryGroupValueUpdateRequest({
             parentId: 'parentId' in patch ? patch.parentId : item.parentId,
             bookable: patch.bookable ?? item.bookable,
             hidden: patch.hidden ?? item.hidden,
+            value: name,
         });
         updateValueMutation.mutate(
             { id: group?.id as number, valueId: item.id as number, body },
-            { onError: (e) => showError(t(categoryErrorKey(e, 'categoryGroups.toast.lastSelectable'))) }
+            { onError: (e) => showError(t(categoryErrorKey(e, name ? 'categoryGroups.toast.error' : 'categoryGroups.toast.lastSelectable'))) }
         );
     };
 
@@ -313,7 +314,15 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                 {/* Header and footer across the full width; between them the settings on the left and the categories on the
                     right, over the whole height. Only the category list scrolls, so long lists get the room and the buttons
                     stay in view. Below md everything is one column that scrolls as a whole. */}
-                <DialogContent className="flex max-h-[90vh] max-w-[1040px] flex-col gap-0 overflow-hidden rounded-[20px] border-none p-0 shadow-[var(--shadow-lg)] md:h-[min(860px,90vh)]">
+                <DialogContent
+                    // The dialog's own focus handling would put the cursor in the name and select all of it. The name field
+                    // focuses itself (without selecting) when a new group is typed in; otherwise the dialog takes the focus.
+                    onOpenAutoFocus={(event) => {
+                        event.preventDefault();
+                        if (!(isCreate && !fromSetupTemplate)) (event.currentTarget as HTMLElement).focus();
+                    }}
+                    className="flex max-h-[90vh] max-w-[1040px] flex-col gap-0 overflow-hidden rounded-[20px] border-none p-0 shadow-[var(--shadow-lg)] md:h-[min(860px,90vh)]"
+                >
                     <DialogHeader className="shrink-0 px-7 pr-16 pt-[26px]">
                         <DialogTitle className="text-[21px] font-extrabold leading-tight">{title}</DialogTitle>
                         <DialogDescription className="text-sm text-[var(--muted)]">{subtitle}</DialogDescription>
@@ -454,6 +463,8 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                         value={addUnder?.value}
                                         forFilter
                                         topLevelOnly
+                                        // Opens inside the dialog, so it has to sit above it
+                                        contentClassName="z-[110]"
                                         placeholder={t('categoryGroups.modal.chooseParent')}
                                         onChange={(value) => !value && setAddUnder(undefined)}
                                         onPick={(item) => setAddUnder({ id: item.id, value: item.value ?? '' })}
@@ -517,6 +528,11 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                         rows={valueRows}
                                         groupId={group?.id}
                                         rules={rules}
+                                        onRename={
+                                            isCreate
+                                                ? undefined
+                                                : (row, name) => updateServerValue(serverItem(row), {}, name)
+                                        }
                                         onTogglePreset={
                                             rules.canPreset && presetState?.preset
                                                 ? (row) =>

@@ -70,7 +70,9 @@
             "error": "Action failed",
             "lastSelectable": "A mandatory group needs at least one category that can be chosen.",
             "presetLocked": "This is preset and cannot be changed here.",
-            "extensionNotAllowed": "The extension rule of this group does not allow that."
+            "extensionNotAllowed": "The extension rule of this group does not allow that.",
+            "valueExists": "This group already has a category with that name.",
+            "valueInConfirmedBookings": "Confirmed transactions use this category. Reopen them first to rename it."
         },
         "reopen": {
             "title": "Confirmed transactions affected",
@@ -115,7 +117,12 @@
             "show": "Show {{name}}",
             "move": "Assign {{name}} to a parent category",
             "topLevel": "No parent category",
+            "rename": "Rename {{name}}",
+            "renameLabel": "New name for {{name}}",
             "tip": {
+                "rename": "Rename",
+                "saveRename": "Save (Enter)",
+                "cancelRename": "Cancel (Esc)",
                 "addChild": "Add subcategory",
                 "makeCollection": "Keep as a collection only",
                 "makeBookable": "Make directly bookable",

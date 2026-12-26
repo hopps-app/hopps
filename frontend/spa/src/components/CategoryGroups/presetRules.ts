@@ -59,6 +59,8 @@ export type RowActions = {
     move: boolean;
     /** The top level is a place to move it to. */
     moveToTopLevel: boolean;
+    /** Can be given another name: any own category, never a preset one. */
+    rename: boolean;
     remove: boolean;
     /** Removing is refused because the children would become top-level categories against the rule. */
     removeBlocked: boolean;
@@ -67,11 +69,11 @@ export type RowActions = {
 export function rowActions(rules: PresetRules, row: { preset?: boolean; parent?: string; childCount: number }): RowActions {
     const isChild = row.parent != null;
     if (!rules.bound) {
-        return { locked: false, addChild: !isChild, changeBookable: true, move: true, moveToTopLevel: true, remove: true, removeBlocked: false };
+        return { locked: false, addChild: !isChild, changeBookable: true, move: true, moveToTopLevel: true, rename: true, remove: true, removeBlocked: false };
     }
     const addChild = !isChild && rules.canAddChild;
     if (row.preset) {
-        return { locked: true, addChild, changeBookable: false, move: false, moveToTopLevel: false, remove: false, removeBlocked: false };
+        return { locked: true, addChild, changeBookable: false, move: false, moveToTopLevel: false, rename: false, remove: false, removeBlocked: false };
     }
     const removeBlocked = row.childCount > 0 && rules.rule !== 'FREE';
     return {
@@ -80,6 +82,7 @@ export function rowActions(rules: PresetRules, row: { preset?: boolean; parent?:
         changeBookable: true,
         move: rules.rule !== 'NONE',
         moveToTopLevel: rules.rule === 'FREE',
+        rename: true,
         remove: !removeBlocked,
         removeBlocked,
     };
@@ -98,6 +101,10 @@ export function categoryErrorKey(error: unknown, conflictKey = 'categoryGroups.t
             return 'categoryGroups.toast.presetLocked';
         case 'EXTENSION_NOT_ALLOWED':
             return 'categoryGroups.toast.extensionNotAllowed';
+        case 'VALUE_EXISTS':
+            return 'categoryGroups.toast.valueExists';
+        case 'VALUE_IN_CONFIRMED_BOOKINGS':
+            return 'categoryGroups.toast.valueInConfirmedBookings';
         default:
             return conflictKey;
     }
