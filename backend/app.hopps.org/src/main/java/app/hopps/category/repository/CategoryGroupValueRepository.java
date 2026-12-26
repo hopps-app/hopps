@@ -42,9 +42,7 @@ public class CategoryGroupValueRepository implements PanacheRepository<CategoryG
                         + TREE_ORDER,
                         CategoryGroupValue.class)
                 .setParameter("groupId", groupId);
-        if (query != null && !query.isBlank()) {
-            find.setParameter("like", like(query));
-        }
+        setSearchParameters(find, query);
         return find.setFirstResult(page.index * page.size).setMaxResults(page.size).getResultList();
     }
 
@@ -52,16 +50,23 @@ public class CategoryGroupValueRepository implements PanacheRepository<CategoryG
         var count = getEntityManager()
                 .createQuery("select count(v)" + FROM + filter(query, forSelection, topLevelOnly), Long.class)
                 .setParameter("groupId", groupId);
-        if (query != null && !query.isBlank()) {
-            count.setParameter("like", like(query));
-        }
+        setSearchParameters(count, query);
         return count.getSingleResult();
     }
 
     private static String filter(String query, boolean forSelection, boolean topLevelOnly) {
         StringBuilder where = new StringBuilder();
-        if (query != null && !query.isBlank()) {
-            where.append(" and (lower(v.value) like :like or lower(p.value) like :like)");
+        // Every word has to appear in the value or its parent, in any order
+        for (int i = 0; i < words(query).size(); i++) {
+            where.append(" and (")
+                    .append(folded("v.value"))
+                    .append(" like :like")
+                    .append(i)
+                    .append(" escape '!' or ")
+                    .append(folded("p.value"))
+                    .append(" like :like")
+                    .append(i)
+                    .append(" escape '!')");
         }
         if (forSelection) {
             where.append(" and v.hidden = false and (p.id is null or p.hidden = false)");
@@ -72,8 +77,48 @@ public class CategoryGroupValueRepository implements PanacheRepository<CategoryG
         return where.toString();
     }
 
-    private static String like(String query) {
-        return "%" + query.toLowerCase(Locale.ROOT) + "%";
+    /**
+     * What a search ignores: case and umlauts, so "zuschuss" and "zuschuesse" find "Zuschüsse". Both the words and the
+     * stored values go through the same replacements, in this order.
+     */
+    private static final String[][] FOLDING = { { "ä", "a" }, { "ö", "o" }, { "ü", "u" }, { "ß", "ss" }, { "ae", "a" },
+            { "oe", "o" }, { "ue", "u" } };
+
+    /** The query expression that lower-cases the column and applies {@link #FOLDING}. */
+    private static String folded(String column) {
+        String expression = "lower(" + column + ")";
+        for (String[] rule : FOLDING) {
+            expression = "replace(" + expression + ", '" + rule[0] + "', '" + rule[1] + "')";
+        }
+        return expression;
+    }
+
+    private static String fold(String text) {
+        String folded = text.toLowerCase(Locale.ROOT);
+        for (String[] rule : FOLDING) {
+            folded = folded.replace(rule[0], rule[1]);
+        }
+        return folded;
+    }
+
+    /** The words of a search, folded. Empty for no search. */
+    private static List<String> words(String query) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+        return List.of(fold(query.trim()).split("\\s+"));
+    }
+
+    /** A word as a LIKE pattern for "contains": % and _ in it stand for themselves, not for any text. */
+    private static String like(String word) {
+        return "%" + word.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+    }
+
+    private static void setSearchParameters(jakarta.persistence.Query query, String search) {
+        List<String> words = words(search);
+        for (int i = 0; i < words.size(); i++) {
+            query.setParameter("like" + i, like(words.get(i)));
+        }
     }
 
     /** All values of a group in tree order, without paging. For the export. */

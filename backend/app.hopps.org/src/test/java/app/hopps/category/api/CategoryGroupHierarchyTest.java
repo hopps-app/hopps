@@ -159,6 +159,72 @@ class CategoryGroupHierarchyTest {
     }
 
     @Test
+    void searchMatchesEveryWordInAnyOrder() {
+        int groupId = createGroup(false,
+                List.of(entry("Reisekosten Inland"), entry("Reisekosten Ausland"), entry("Inland Miete")));
+
+        given()
+                .queryParam("query", "inland reise")
+                .when()
+                .get("/" + groupId + "/values")
+                .then()
+                .statusCode(200)
+                .body("items.value", contains("Reisekosten Inland"));
+    }
+
+    @Test
+    void searchIgnoresUmlauts() {
+        int groupId = createGroup(false,
+                List.of(entry("Zuschüsse"), entry("Öffentlichkeitsarbeit"), entry("Haus- und Straßensammlung")));
+
+        for (String query : List.of("zuschuss", "zuschuesse", "ZUSCHÜSSE")) {
+            given().queryParam("query", query)
+                    .when()
+                    .get("/" + groupId + "/values")
+                    .then()
+                    .statusCode(200)
+                    .body("items.value", contains("Zuschüsse"));
+        }
+        given().queryParam("query", "oeffentlichkeit")
+                .when()
+                .get("/" + groupId + "/values")
+                .then()
+                .statusCode(200)
+                .body("items.value", contains("Öffentlichkeitsarbeit"));
+        given().queryParam("query", "strasse")
+                .when()
+                .get("/" + groupId + "/values")
+                .then()
+                .statusCode(200)
+                .body("items.value", contains("Haus- und Straßensammlung"));
+    }
+
+    @Test
+    void searchTreatsPercentAndUnderscoreAsPlainCharacters() {
+        int groupId = createGroup(false, List.of(entry("Rabatt 10%"), entry("Rabatt 100"), entry("Haus_Nr")));
+
+        given().queryParam("query", "10%")
+                .when()
+                .get("/" + groupId + "/values")
+                .then()
+                .statusCode(200)
+                .body("items.value", contains("Rabatt 10%"));
+        // "ra_att" would match "Rabatt" if the underscore were a wildcard
+        given().queryParam("query", "ra_att")
+                .when()
+                .get("/" + groupId + "/values")
+                .then()
+                .statusCode(200)
+                .body("total", is(0));
+        given().queryParam("query", "haus_nr")
+                .when()
+                .get("/" + groupId + "/values")
+                .then()
+                .statusCode(200)
+                .body("items.value", contains("Haus_Nr"));
+    }
+
+    @Test
     void topLevelFilterOffersTheCandidatesForAParent() {
         int groupId = sampleGroup(false);
 
