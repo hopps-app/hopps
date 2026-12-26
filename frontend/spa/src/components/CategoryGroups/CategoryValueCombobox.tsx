@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/shadecn
 import { CategoryGroupValueResponse } from '@hopps/api-client';
 
 import { useCategoryGroupValuesInfinite } from '@/hooks/queries/useCategoryGroups';
+import { useValueSort } from '@/hooks/useValueSort';
 import { cn } from '@/lib/utils';
 
 type CategoryValueComboboxProps = {
@@ -49,10 +50,13 @@ const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value,
         return () => clearTimeout(handle);
     }, [rawQuery]);
 
+    // In the order this person chose for the category list in the administration
+    const [sort] = useValueSort();
     // All values, page by page as the list is scrolled, not only the first ones
     const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useCategoryGroupValuesInfinite(groupId, query, open, {
         selection: !forFilter,
         topLevel: topLevelOnly,
+        sort,
     });
     const items = data?.pages.flatMap((page) => page.items ?? []) ?? [];
     const loadMore = useCallback(() => {

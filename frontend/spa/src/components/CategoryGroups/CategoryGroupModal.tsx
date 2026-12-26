@@ -41,7 +41,7 @@ import {
 } from '@/hooks/queries/useCategoryGroups';
 import { useHasPermission } from '@/hooks/queries/usePermissions';
 import { useDebounce } from '@/hooks/use-debounce';
-import { usePersistedState } from '@/hooks/usePersistedState';
+import { useValueSort, VALUE_SORTS } from '@/hooks/useValueSort';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import apiService from '@/services/ApiService';
@@ -60,14 +60,6 @@ type CategoryGroupModalProps = {
 const NO_TEMPLATE = '0';
 
 /** Above this many categories a search field helps to find one. */
-
-/** The orders the list offers, in the order of the select. */
-const VALUE_SORTS: { sort: ValueSort; key: string }[] = [
-    { sort: 'CREATION', key: 'creation' },
-    { sort: 'NAME_ASC', key: 'nameAsc' },
-    { sort: 'NAME_DESC', key: 'nameDesc' },
-    { sort: 'NEWEST', key: 'newest' },
-];
 
 /** Order of the extension rules in the select, from the strictest. */
 const EXTENSION_RULES: ExtensionRule[] = ['NONE', 'CHILDREN_ONLY', 'FREE'];
@@ -92,8 +84,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
     const [addingTop, setAddingTop] = useState(false);
     const [valueQuery, setValueQuery] = useState('');
     // How this person likes the list ordered; remembered in the browser, and not a setting of the group
-    const [storedSort, setSort] = usePersistedState<ValueSort>('hopps.categoryValueSort', 'CREATION');
-    const sort = VALUE_SORTS.some((s) => s.sort === storedSort) ? storedSort : 'CREATION';
+    const [sort, setSort] = useValueSort();
     // The server is asked once typing pauses; clearing the search applies at once
     const debouncedQuery = useDebounce(valueQuery.trim(), 250);
     const appliedQuery = valueQuery.trim() ? debouncedQuery : '';
