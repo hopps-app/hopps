@@ -8,7 +8,7 @@ styles of the host page and of the widget never touch each other.
 ```
 
 Attributes: `channel` (`app` or `website`), `lang` (`de`, `en`), `api-url`, `launcher` (`false` when the host opens it
-itself). Methods: `configure({ getToken, clientMeta })`, `open({ type? })`, `close()`.
+itself). Methods: `configure({ getToken, clientMeta })`, `open({ type?, starters? })` (`starters: false` leaves the common questions out of the welcome), `close()`.
 
 ## Builds
 

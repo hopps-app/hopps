@@ -197,6 +197,20 @@ describe('<hoppler-widget>', () => {
             expect(textbox(element).closest('[inert]')).toBeNull();
         });
 
+        it('leaves out the common questions when opened without them, and brings them back from the launcher', async () => {
+            const element = await openWith('explain');
+            expect(text(element)).toContain('Häufige Fragen');
+
+            await act(async () => element.close());
+            await act(async () => element.open({ starters: false }));
+            expect(text(element)).not.toContain('Häufige Fragen');
+            expect(text(element)).toContain('Oder dem Team melden');
+
+            await act(async () => element.close());
+            await act(async () => element.open());
+            expect(text(element)).toContain('Häufige Fragen');
+        });
+
         it('sends with Enter, but not with Shift+Enter', async () => {
             const element = await openWith('unknown');
             await type(element, 'Wetter?');

@@ -69,9 +69,9 @@ export class HopplerWidgetElement extends HTMLElement {
         this.controller.reset();
     }
 
-    /** Opens the panel, optionally directly in report mode. */
-    open(options?: { type?: ReportMode }) {
-        this.store.getState().openPanel(options?.type);
+    /** Opens the panel, optionally directly in report mode, and optionally without the common questions in the welcome. */
+    open(options?: { type?: ReportMode; starters?: boolean }) {
+        this.store.getState().openPanel(options?.type, { hideStarters: options?.starters === false });
         if (options?.type) {
             this.controller.startReport(options.type, this.i18n.t(`report.opening.${options.type}`));
         }

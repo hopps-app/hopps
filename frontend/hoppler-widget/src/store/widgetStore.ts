@@ -38,6 +38,8 @@ export interface WidgetState {
     config: WidgetConfig;
 
     open: boolean;
+    /** The welcome leaves out the common questions: the host opened the panel from a help button. */
+    hideStarters: boolean;
     /** Set while the panel is open in report mode. */
     mode: ReportMode | null;
     context: ChatContext | null;
@@ -54,7 +56,7 @@ export interface WidgetState {
 
     setSettings(settings: Partial<Pick<WidgetState, 'channel' | 'language' | 'theme' | 'apiUrl' | 'privacyUrl' | 'launcher'>>): void;
     configure(config: WidgetConfig): void;
-    openPanel(mode?: ReportMode): void;
+    openPanel(mode?: ReportMode, options?: { hideStarters?: boolean }): void;
     closePanel(): void;
     setContext(context: ChatContext | null): void;
     setConversation(conversation: Conversation | null): void;
@@ -97,6 +99,7 @@ export function createWidgetStore(session: SafeStorage = safeStorage('session'))
         config: {},
 
         open: false,
+        hideStarters: false,
         mode: restored.mode,
         context: null,
         conversation: restored.conversation,
@@ -109,7 +112,7 @@ export function createWidgetStore(session: SafeStorage = safeStorage('session'))
         setSettings: settings => set(settings),
         configure: config => set({ config }),
         // A report in progress survives closing the panel; only sending, discarding or a new conversation ends it.
-        openPanel: mode => set(state => ({ open: true, mode: mode ?? state.mode })),
+        openPanel: (mode, options) => set(state => ({ open: true, mode: mode ?? state.mode, hideStarters: options?.hideStarters ?? false })),
         closePanel: () => set({ open: false }),
         setContext: context => set({ context }),
         setConversation: conversation => set({ conversation }),

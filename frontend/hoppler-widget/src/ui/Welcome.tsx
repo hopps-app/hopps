@@ -27,6 +27,7 @@ export function Welcome() {
     const route = getRoute?.() ?? location.pathname;
     const name = context?.displayName;
     const reportKinds = context?.reportKinds ?? [];
+    const hideStarters = useWidgetState(s => s.hideStarters);
 
     // Shown once the context is known, so the greeting does not change from nameless to named in front of the user.
     if (!context) {
@@ -40,8 +41,8 @@ export function Welcome() {
                 <div className="rounded-[14px] rounded-tl-[5px] bg-surface-2 px-3 py-[9px] text-[0.875rem] leading-normal">
                     <Markdown>{name ? t('welcome.named', { name }) : t('welcome.anonymous')}</Markdown>
                 </div>
-                <Divider>{t('welcome.divider.questions')}</Divider>
-                <ul data-hoppler-starters="" className="m-0 flex list-none flex-col gap-1.5 p-0">
+                {!hideStarters && <Divider>{t('welcome.divider.questions')}</Divider>}
+                {!hideStarters && <ul data-hoppler-starters="" className="m-0 flex list-none flex-col gap-1.5 p-0">
                     {startersFor(route).map(key => (
                         <li key={key}>
                             <button
@@ -61,7 +62,7 @@ export function Welcome() {
                             </button>
                         </li>
                     ))}
-                </ul>
+                </ul>}
                 {reportKinds.length > 0 && (
                     <>
                         <Divider>{t('welcome.divider.team')}</Divider>
