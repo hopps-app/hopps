@@ -204,7 +204,8 @@ describe('<hoppler-widget>', () => {
             await act(async () => element.close());
             await act(async () => element.open({ starters: false }));
             expect(text(element)).not.toContain('Häufige Fragen');
-            expect(text(element)).toContain('Oder dem Team melden');
+            expect(text(element)).not.toContain('Oder dem Team melden');
+            expect(text(element)).toContain('Bug');
 
             await act(async () => element.close());
             await act(async () => element.open());

@@ -65,8 +65,8 @@ export function Welcome() {
                 </ul>}
                 {reportKinds.length > 0 && (
                     <>
-                        <Divider>{t('welcome.divider.team')}</Divider>
-                    <ul className="m-0 grid list-none gap-2 p-0" style={{ gridTemplateColumns: `repeat(${reportKinds.length}, minmax(0, 1fr))` }}>
+                        {!hideStarters && <Divider>{t('welcome.divider.team')}</Divider>}
+                    <ul className={`m-0 grid list-none gap-2 p-0 ${hideStarters ? 'mt-2.5' : ''}`} style={{ gridTemplateColumns: `repeat(${reportKinds.length}, minmax(0, 1fr))` }}>
                         {reportKinds.map(kind => {
                             const Icon = REPORT_ICONS[kind];
                             return (
