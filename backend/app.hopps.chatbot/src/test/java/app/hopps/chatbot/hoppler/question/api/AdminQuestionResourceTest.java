@@ -85,6 +85,12 @@ class AdminQuestionResourceTest {
     }
 
     @Test
+    void aDayThatIsNoDayIsRefused() {
+        given().queryParam("from", "gestern").get("/admin/questions/stats").then().statusCode(400);
+        given().queryParam("to", "morgen").get("/admin/questions").then().statusCode(400);
+    }
+
+    @Test
     void theListIsPaged() {
         ask(Topic.OTHER, AnswerKind.UNKNOWN, "Eins");
         ask(Topic.OTHER, AnswerKind.UNKNOWN, "Zwei");

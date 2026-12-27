@@ -4,6 +4,7 @@ import app.hopps.chatbot.hoppler.conversation.domain.AnswerKind;
 import app.hopps.chatbot.hoppler.question.api.dto.QuestionEntry;
 import app.hopps.chatbot.hoppler.question.api.dto.QuestionStats;
 import app.hopps.chatbot.hoppler.question.repository.QuestionLogRepository;
+import app.hopps.chatbot.hoppler.shared.api.DayParams;
 import app.hopps.chatbot.hoppler.shared.domain.Topic;
 import app.hopps.chatbot.hoppler.shared.security.CallerIdentity;
 import io.smallrye.common.annotation.Blocking;
@@ -24,8 +25,6 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 
 /**
  * What people ask Hoppler, for the hopps team in the admin app: which topics come up and which questions stayed
@@ -54,9 +53,9 @@ public class AdminQuestionResource {
     @APIResponse(responseCode = "401", description = "The bearer token is missing, invalid or expired")
     @APIResponse(responseCode = "403", description = "The caller does not have the role admin")
     public QuestionStats stats(
-            @QueryParam("from") @Parameter(description = "Only questions asked on or after this day (UTC)") LocalDate from,
-            @QueryParam("to") @Parameter(description = "Only questions asked on or before this day (UTC)") LocalDate to) {
-        var topics = log.countByTopic(start(from), end(to))
+            @QueryParam("from") @Parameter(description = "Only questions asked on or after this day (UTC), like 2026-12-20") String from,
+            @QueryParam("to") @Parameter(description = "Only questions asked on or before this day (UTC), like 2026-12-20") String to) {
+        var topics = log.countByTopic(DayParams.startOf("from", from), DayParams.endOf("to", to))
                 .stream()
                 .map(count -> new QuestionStats.TopicStats(
                         count.topic(), count.questions(), count.unanswered(), count.forwarded()))
@@ -76,28 +75,20 @@ public class AdminQuestionResource {
     public QuestionEntry.Page list(
             @QueryParam("kind") @Parameter(description = "Only questions answered this way, for example UNKNOWN") AnswerKind kind,
             @QueryParam("topic") @Parameter(description = "Only questions about this topic") Topic topic,
-            @QueryParam("from") @Parameter(description = "Only questions asked on or after this day (UTC)") LocalDate from,
-            @QueryParam("to") @Parameter(description = "Only questions asked on or before this day (UTC)") LocalDate to,
+            @QueryParam("from") @Parameter(description = "Only questions asked on or after this day (UTC), like 2026-12-20") String from,
+            @QueryParam("to") @Parameter(description = "Only questions asked on or before this day (UTC), like 2026-12-20") String to,
             @QueryParam("page") @DefaultValue("0") @Parameter(description = "Index of the page, counted from 0") int page,
             @QueryParam("size") @DefaultValue("25") @Parameter(description = "Questions per page, 1 to 100") int size) {
         if (page < 0 || size < 1 || size > SIZE_MAX) {
             throw new BadRequestException("page must be 0 or more and size 1 to " + SIZE_MAX);
         }
-        Instant start = start(from);
-        Instant end = end(to);
+        Instant start = DayParams.startOf("from", from);
+        Instant end = DayParams.endOf("to", to);
         var items = log.find(kind, topic, start, end, page * size, size)
                 .stream()
                 .map(e -> new QuestionEntry(e.getId(), e.getChannel(), e.getTopic(), e.getKind(), e.getFaqId(),
                         e.getSummary(), e.isForwarded(), e.getCreatedAt()))
                 .toList();
         return new QuestionEntry.Page(items, page, size, log.countMatching(kind, topic, start, end));
-    }
-
-    private static Instant start(LocalDate day) {
-        return day == null ? null : day.atStartOfDay().toInstant(ZoneOffset.UTC);
-    }
-
-    private static Instant end(LocalDate day) {
-        return day == null ? null : day.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
     }
 }

@@ -206,6 +206,16 @@ class AdminReportResourceTest {
     }
 
     @Test
+    void aDayThatIsNoDayIsRefused() {
+        given().queryParam("from", "gestern").get("/admin/reports").then().statusCode(400);
+        given().queryParam("to", "2026-13-40").get("/admin/reports/summary").then().statusCode(400);
+        given().queryParam("from", "2026-12-20T00:00:00.000Z")
+                .get("/admin/reports/export.csv")
+                .then()
+                .statusCode(400);
+    }
+
+    @Test
     void theListIsPagedAndSorted() {
         String m = marker();
         create("Verein " + m, ReportType.BUG, Topic.OTHER, "B " + m, "x");

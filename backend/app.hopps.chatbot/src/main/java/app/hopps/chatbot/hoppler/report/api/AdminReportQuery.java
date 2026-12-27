@@ -3,13 +3,11 @@ package app.hopps.chatbot.hoppler.report.api;
 import app.hopps.chatbot.hoppler.report.domain.ReportSource;
 import app.hopps.chatbot.hoppler.report.domain.ReportStatus;
 import app.hopps.chatbot.hoppler.report.repository.ReportFilter;
+import app.hopps.chatbot.hoppler.shared.api.DayParams;
 import app.hopps.chatbot.hoppler.shared.domain.ReportType;
 import app.hopps.chatbot.hoppler.shared.domain.Topic;
 import jakarta.ws.rs.QueryParam;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
-
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 
 /** The filters the report list, the summary and the export share. */
 public class AdminReportQuery {
@@ -39,16 +37,15 @@ public class AdminReportQuery {
     public String q;
 
     @QueryParam("from")
-    @Parameter(description = "Only reports created on or after this day (UTC)")
-    public LocalDate from;
+    @Parameter(description = "Only reports created on or after this day (UTC), like 2026-12-20")
+    public String from;
 
     @QueryParam("to")
-    @Parameter(description = "Only reports created on or before this day (UTC)")
-    public LocalDate to;
+    @Parameter(description = "Only reports created on or before this day (UTC), like 2026-12-20")
+    public String to;
 
     public ReportFilter toFilter() {
         return new ReportFilter(type, topic, status, source, org, q,
-                from == null ? null : from.atStartOfDay().toInstant(ZoneOffset.UTC),
-                to == null ? null : to.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC));
+                DayParams.startOf("from", from), DayParams.endOf("to", to));
     }
 }
