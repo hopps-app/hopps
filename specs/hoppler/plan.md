@@ -570,7 +570,7 @@ Screenshots:
 | `ReportNotice` | after `201 ReportSubmitted`: "An das hopps-Team weitergegeben" with type, topic, title and description |
 | `FallbackReportForm` | only on `503`: type, topic, title, description, screenshots, hidden honeypot |
 
-Logged in, the widget never asks for contact data. The SPA has no menu entry for Hoppler: the launcher is enough.
+Logged in, the widget never asks for contact data. SPA: no menu entry, but a small help button (question mark) above the name in the desktop and mobile sidebar (`HelpButton`, `lib/hopplerHost.ts`); it calls `open()` and is hidden when the widget is off.
 
 ### 5.3 Tests and done
 

@@ -163,6 +163,7 @@
     "header": {
         "home": "Home",
         "logout": "Esci",
+        "help": "Aiuto",
         "login": "Accedi",
         "register": "Registrati"
     },

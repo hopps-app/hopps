@@ -2,6 +2,7 @@ import type { HopplerWidgetElement } from '@hopps/hoppler-widget';
 import { useEffect, useRef } from 'react';
 
 import i18n from '@/i18n';
+import { registerHopplerWidget } from '@/lib/hopplerHost';
 import { hopplerUrl } from '@/lib/hopplerUrl';
 import authService from '@/services/auth/auth.service';
 
@@ -70,6 +71,7 @@ export function HopplerMount({ onActiveChange }: HopplerMountProps) {
 
                 container.appendChild(element);
                 widget = element;
+                registerHopplerWidget(element);
                 notify.current?.(true);
             })
             .catch((error) => {
@@ -83,6 +85,7 @@ export function HopplerMount({ onActiveChange }: HopplerMountProps) {
                 // Logout or leaving the authenticated area: the next person starts a new conversation.
                 widget.reset();
                 widget.remove();
+                registerHopplerWidget(null);
                 notify.current?.(false);
             }
         };

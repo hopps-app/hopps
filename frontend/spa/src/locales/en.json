@@ -244,6 +244,7 @@
     "header": {
         "home": "Home",
         "logout": "Logout",
+        "help": "Help",
         "login": "Login",
         "register": "Register"
     },

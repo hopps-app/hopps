@@ -65,6 +65,7 @@ Frontend:
 - [ ] T063 `PUT /chat/conversations/{id}/contact`, fallback `POST /chat/reports` with honeypot (done: `POST /chat/reports` with honeypot and rate limit; open: `PUT /chat/conversations/{id}/contact`)
 - [ ] T064 Backend tests
 - [ ] T065 [P] Widget: `ReportTiles`, `DropZone`, `ChoiceCards`, `ReportOffer`, `ReportDraft`, `ContactPrompt`, `ReportNotice`, `FallbackReportForm`, tests (done: report cards in the welcome, choices in the answer, `DropZone`, draft card, report start line, confirmation, tests; `ReportOffer`; open: `ContactPrompt`, `FallbackReportForm`)
+- [x] T066 [P] SPA: help button (question mark icon) above the name in both sidebars, opens the widget, hidden when it is off
 - [ ] T067 Report quality checked on 10 sample conversations per type
 
 ## 5. #941 Team view · `feat/941-hoppler-team-view`

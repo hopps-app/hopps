@@ -244,6 +244,7 @@
     "header": {
         "home": "Startseite",
         "logout": "Abmelden",
+        "help": "Hilfe",
         "login": "Anmelden",
         "register": "Registrieren"
     },
