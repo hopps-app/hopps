@@ -1,6 +1,7 @@
 package app.hopps.chatbot.hoppler.conversation.api;
 
 import app.hopps.chatbot.hoppler.conversation.api.dto.MessageDoneResponse;
+import app.hopps.chatbot.hoppler.conversation.api.dto.ReportDraftResponse;
 import app.hopps.chatbot.hoppler.conversation.api.dto.SendMessageRequest;
 import app.hopps.chatbot.hoppler.conversation.domain.Conversation;
 import app.hopps.chatbot.hoppler.conversation.service.ChatEvent;
@@ -63,7 +64,7 @@ public class MessageResource {
     @Produces(MediaType.SERVER_SENT_EVENTS)
     @Operation(operationId = "sendMessage", summary = "Send a message", description = "Sends a message to Hoppler and streams the answer as text/event-stream: the text in default events, then an event named done with the kind of the answer. Anonymous callers send their conversation token as header X-Hoppler-Conversation.")
     @APIResponse(responseCode = "200", description = "The answer as a stream of events")
-    @APIResponse(responseCode = "400", description = "The text is missing or too long, or the mode is not available")
+    @APIResponse(responseCode = "400", description = "The text is missing or too long, or the mode has no report kind")
     @APIResponse(responseCode = "401", description = "The bearer token is invalid or expired")
     @APIResponse(responseCode = "404", description = "The conversation does not exist or does not belong to the caller")
     @APIResponse(responseCode = "429", description = "Too many messages, or the conversation is full")
@@ -88,7 +89,8 @@ public class MessageResource {
             case ChatEvent.Text text -> sse.newEvent(spaced(text.text()));
             case ChatEvent.Done done -> sse.newEventBuilder()
                     .name("done")
-                    .data(String.class, json(new MessageDoneResponse(done.kind(), done.faqId())))
+                    .data(String.class, json(new MessageDoneResponse(done.kind(), done.faqId(), done.choices(),
+                            done.draft() == null ? null : ReportDraftResponse.of(done.draft()))))
                     .build();
         };
     }

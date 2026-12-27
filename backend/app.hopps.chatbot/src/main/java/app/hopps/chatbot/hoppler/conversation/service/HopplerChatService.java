@@ -4,6 +4,7 @@ import app.hopps.chatbot.hoppler.assistant.AssistantContext;
 import app.hopps.chatbot.hoppler.assistant.ContextAssembler;
 import app.hopps.chatbot.hoppler.assistant.HopplerAssistant;
 import app.hopps.chatbot.hoppler.assistant.MarkerParser;
+import app.hopps.chatbot.hoppler.assistant.ReportMarkerParser;
 import app.hopps.chatbot.hoppler.assistant.Route;
 import app.hopps.chatbot.hoppler.assistant.RoutingService;
 import app.hopps.chatbot.hoppler.conversation.domain.AnswerKind;
@@ -14,6 +15,14 @@ import app.hopps.chatbot.hoppler.conversation.repository.MessageRepository;
 import app.hopps.chatbot.hoppler.knowledge.FaqEntry;
 import app.hopps.chatbot.hoppler.knowledge.KnowledgeCatalog;
 import app.hopps.chatbot.hoppler.question.service.QuestionLogService;
+import app.hopps.chatbot.hoppler.report.domain.ReportSource;
+import app.hopps.chatbot.hoppler.report.kind.ReportContact;
+import app.hopps.chatbot.hoppler.report.kind.ReportContext;
+import app.hopps.chatbot.hoppler.report.kind.ReportDraft;
+import app.hopps.chatbot.hoppler.report.kind.ReportKind;
+import app.hopps.chatbot.hoppler.report.kind.ReportKinds;
+import app.hopps.chatbot.hoppler.report.service.ReportAssistant;
+import app.hopps.chatbot.hoppler.report.service.ReportDraftException;
 import app.hopps.chatbot.hoppler.shared.budget.CallUsage;
 import app.hopps.chatbot.hoppler.shared.budget.LlmUnavailableException;
 import app.hopps.chatbot.hoppler.shared.budget.TokenBudget;
@@ -57,11 +66,14 @@ public class HopplerChatService {
     private final HopplerAssistant assistant;
     private final KnowledgeCatalog catalog;
     private final QuestionLogService questionLog;
+    private final ReportKinds reportKinds;
+    private final ReportAssistant reportAssistant;
     private final Clock clock = Clock.systemUTC();
 
     public HopplerChatService(MessageRepository messages, HopplerLimits limits, TokenBudget budget,
             CallUsage usage, RoutingService routing, ContextAssembler assembler, HopplerAssistant assistant,
-            KnowledgeCatalog catalog, QuestionLogService questionLog) {
+            KnowledgeCatalog catalog, QuestionLogService questionLog, ReportKinds reportKinds,
+            ReportAssistant reportAssistant) {
         this.messages = messages;
         this.limits = limits;
         this.budget = budget;
@@ -71,6 +83,8 @@ public class HopplerChatService {
         this.assistant = assistant;
         this.catalog = catalog;
         this.questionLog = questionLog;
+        this.reportKinds = reportKinds;
+        this.reportAssistant = reportAssistant;
     }
 
     /**
@@ -88,8 +102,10 @@ public class HopplerChatService {
         if (text == null || text.isBlank()) {
             throw new BadRequestException("text is required");
         }
-        if (mode != MessageMode.ASK) {
-            throw new BadRequestException("Only mode ASK is available");
+        // A report mode needs a report kind; a plain question does not
+        Optional<ReportKind> reportKind = reportKinds.forMode(mode);
+        if (mode != MessageMode.ASK && reportKind.isEmpty()) {
+            throw new BadRequestException("Mode " + mode + " is not available");
         }
 
         // Brakes: message length, messages per caller, size of the conversation, daily token budget
@@ -99,8 +115,14 @@ public class HopplerChatService {
         budget.requireAvailable(conversation.getChannel());
         usage.start(conversation.getChannel());
 
-        // The router decides between the stored FAQ answer and an explanation
         List<Message> history = messages.recent(conversation.getId(), ASSISTANT_MESSAGES);
+
+        // In report mode the report assistant leads the conversation, no router and no knowledge
+        if (reportKind.isPresent()) {
+            return reportAnswer(conversation, caller, text, reportKind.get(), history);
+        }
+
+        // The router decides between the stored FAQ answer and an explanation
         Route route = route(conversation, mode, text, history);
 
         // A FAQ route only counts when the entry is offered in the channel and written in the person's language
@@ -175,6 +197,73 @@ public class HopplerChatService {
                 .transformToMulti(
                         events -> Multi.createFrom().iterable(events));
         return Multi.createBy().concatenating().streams(chunks, end);
+    }
+
+    /**
+     * Asks the next follow-up question of the report kind or, when the person said enough or the questions are used up,
+     * hands over the draft of the report. Nothing is sent to the team: the person checks the draft first.
+     */
+    private Multi<ChatEvent> reportAnswer(Conversation conversation, CallerIdentity caller, String text,
+            ReportKind kind, List<Message> history) {
+        // Follow-up questions already asked; once the kind's limit is reached the next answer is the draft
+        int asked = (int) history.stream().filter(message -> message.getKind() == AnswerKind.REPORT_QUESTION).count();
+        boolean lastQuestion = asked >= kind.flow().maxFollowUps();
+        ReportMarkerParser parser = new ReportMarkerParser();
+        StringBuilder answer = new StringBuilder();
+
+        // The assistant asks the next question, or ends with [[report]] when it has enough
+        Multi<String> stream;
+        try {
+            stream = reportAssistant.ask(text, kind.flow().followUpInstructions(), kind.flow().maxFollowUps(), asked,
+                    format(history), conversation.getLang(), caller.isAuthenticated());
+        } catch (RuntimeException e) {
+            throw unavailable(e);
+        }
+
+        // Stream the text without markers
+        Multi<ChatEvent> chunks = stream.map(parser::accept)
+                .filter(chunk -> !chunk.isEmpty())
+                .invoke(answer::append)
+                .map(ChatEvent.Text::new);
+
+        // After the last chunk: write the draft if due, store the exchange, send done (blocking, so on a worker)
+        Multi<ChatEvent> end = Uni.createFrom().item(() -> {
+            String rest = parser.finish();
+            answer.append(rest);
+            // No draft also when the writer failed: the conversation then simply goes on
+            ReportDraft draft = parser.reportRequested() || lastQuestion
+                    ? draft(kind, conversation, caller, history, text, answer.toString())
+                    : null;
+            AnswerKind answerKind = draft == null ? AnswerKind.REPORT_QUESTION : AnswerKind.REPORT_DRAFT;
+            Instant now = clock.instant();
+            messages.saveExchange(Message.question(conversation.getId(), text, now),
+                    Message.answer(conversation.getId(), answer.toString(), answerKind, null, List.of(),
+                            tokens(usage.inputTokens()), tokens(usage.outputTokens()), now),
+                    now);
+            ChatEvent done = new ChatEvent.Done(answerKind, null, draft == null ? parser.choices() : List.of(), draft);
+            return rest.isEmpty() ? List.<ChatEvent> of(done) : List.<ChatEvent> of(new ChatEvent.Text(rest), done);
+        })
+                .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
+                .onItem()
+                .transformToMulti(events -> Multi.createFrom().iterable(events));
+        return Multi.createBy().concatenating().streams(chunks, end);
+    }
+
+    /** The draft of the kind from the conversation so far; {@code null} when the model gave no usable draft. */
+    private ReportDraft draft(ReportKind kind, Conversation conversation, CallerIdentity caller, List<Message> history,
+            String text, String reply) {
+        String transcript = format(history) + (history.isEmpty() ? "" : "\n") + "Person: " + text + "\nHoppler: "
+                + reply;
+        ReportContact contact = new ReportContact(
+                caller.isAuthenticated() ? ReportSource.LOGIN : ReportSource.WEBSITE, caller.name(), caller.email(),
+                conversation.getOrgName(), conversation.getOrgId(), caller.sub());
+        try {
+            return kind.draft(new ReportContext(conversation.getId(), conversation.getChannel(),
+                    conversation.getLang(), transcript, contact, List.of(), null));
+        } catch (ReportDraftException e) {
+            LOG.warn("The draft of the report failed, the assistant asks again", e);
+            return null;
+        }
     }
 
     /** Adds the question to the statistic. A failure to log never fails the answer. */

@@ -23,7 +23,7 @@ public class ReportKinds {
         this(kinds.stream().toList());
     }
 
-    ReportKinds(List<ReportKind> kinds) {
+    public ReportKinds(List<ReportKind> kinds) {
         for (ReportKind kind : kinds) {
             if (byType.put(kind.type(), kind) != null) {
                 throw new IllegalStateException("Two report kinds for " + kind.type());

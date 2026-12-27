@@ -3,6 +3,11 @@
 
 create extension if not exists pg_trgm;
 
+-- Report mode adds two kinds of answers: a follow-up question and the draft of a report
+alter table chat_message drop constraint chat_message_kind_check;
+alter table chat_message add constraint chat_message_kind_check
+    check (kind in ('FAQ', 'EXPLAIN', 'UNKNOWN', 'REPORT_QUESTION', 'REPORT_DRAFT'));
+
 create table report
 (
     id                uuid primary key,
