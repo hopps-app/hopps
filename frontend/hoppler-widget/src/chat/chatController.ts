@@ -24,6 +24,8 @@ export interface ChatController {
     cancelReport(): void;
     /** The person wants to attach a screenshot: the drop zone replaces the text field. `label` is shown as their answer. */
     openScreenshots(label: string): void;
+    /** The person does not want to report what Hoppler suggested: the question stays a normal one. */
+    declineReport(label: string): void;
     /** Leaves the drop zone for the text field without answering the offer. */
     closeScreenshots(): void;
     /** Checks and uploads a screenshot. Resolves with the reason when it was not added. */
@@ -88,7 +90,7 @@ export function createChatController({ store, transport, newId = () => crypto.ra
                         if (event.type === 'chunk') {
                             store.getState().updateAnswer(answerId, current => ({ text: current.text + event.text }));
                         } else {
-                            store.getState().updateAnswer(answerId, { status: 'done', answer: { kind: event.kind, faqId: event.faqId, choices: event.choices } });
+                            store.getState().updateAnswer(answerId, { status: 'done', answer: { kind: event.kind, faqId: event.faqId, choices: event.choices, suggest: event.suggest } });
                             if (event.report) {
                                 // A new draft replaces the one before it.
                                 store.getState().closeDrafts();
@@ -183,6 +185,13 @@ export function createChatController({ store, transport, newId = () => crypto.ra
             }
             store.getState().addBlocks({ kind: 'user', id: newId(), text: label });
             store.getState().setScreenshotsOpen(true);
+        },
+
+        declineReport(label) {
+            if (isBusy()) {
+                return;
+            }
+            store.getState().addBlocks({ kind: 'user', id: newId(), text: label });
         },
 
         closeScreenshots() {

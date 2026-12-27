@@ -246,6 +246,33 @@ describe('chat controller', () => {
         });
     });
 
+    describe('the offer to report', () => {
+        it('keeps the suggested kind on the answer', async () => {
+            const { store, controller } = setup(() => events({ type: 'chunk', text: 'Das lässt sich prüfen.' }, { type: 'done', kind: 'REPORT_SUGGESTION', suggest: 'BUG' }));
+
+            controller.send('Der Upload geht nicht');
+            await settle();
+
+            expect(store.getState().blocks.find(b => b.kind === 'answer')).toMatchObject({ status: 'done', answer: { kind: 'REPORT_SUGGESTION', suggest: 'BUG' } });
+        });
+
+        it('starts the report in the suggested kind, or leaves the question as it is', async () => {
+            const { store, controller } = setup(() => events({ type: 'done', kind: 'REPORT_SUGGESTION', suggest: 'FEATURE' }));
+            controller.send('Ich wünsche mir einen Export');
+            await settle();
+
+            controller.declineReport('Nein, nur eine Frage');
+
+            expect(store.getState().mode).toBeNull();
+            expect(store.getState().blocks.filter(b => b.kind === 'answer')).toHaveLength(1);
+            expect(store.getState().blocks[store.getState().blocks.length - 1]).toMatchObject({ kind: 'user', text: 'Nein, nur eine Frage' });
+
+            controller.startReport('FEATURE', 'Ja, melden');
+            expect(store.getState().mode).toBe('FEATURE');
+            expect(store.getState().blocks.some(b => b.kind === 'reportStart')).toBe(true);
+        });
+    });
+
     it('loads the context again after a reset, so the greeting comes back', async () => {
         const { store, controller } = setup(() => events({ type: 'done', kind: 'FAQ' }));
         await controller.loadContext();

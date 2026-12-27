@@ -87,6 +87,15 @@
             "cancel": "Abbrechen"
         },
         "other": "Etwas anderes …",
+        "suggest": {
+            "offer": {
+                "BUG": "Soll das als Bug gemeldet werden?",
+                "FEATURE": "Soll das als Wunsch ans Team gehen?",
+                "COMPLAINT": "Soll das als Beschwerde gemeldet werden?"
+            },
+            "yes": "Ja, melden",
+            "no": "Nein, nur eine Frage"
+        },
         "screenshot": {
             "offer": "Ein Screenshot hilft dem Team. Soll einer angehängt werden?",
             "yes": "Ja, Screenshot anhängen",

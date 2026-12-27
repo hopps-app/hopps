@@ -7,7 +7,7 @@ export type Mode = 'ASK' | 'FEATURE' | 'BUG' | 'COMPLAINT';
  * How Hoppler answered: a stored FAQ answer, an explanation, "I do not know", or in report mode a question, the offer
  * to attach a screenshot, or the draft.
  */
-export type AnswerKind = 'FAQ' | 'EXPLAIN' | 'UNKNOWN' | 'REPORT_QUESTION' | 'REPORT_SCREENSHOT' | 'REPORT_DRAFT';
+export type AnswerKind = 'FAQ' | 'EXPLAIN' | 'UNKNOWN' | 'REPORT_SUGGESTION' | 'REPORT_QUESTION' | 'REPORT_SCREENSHOT' | 'REPORT_DRAFT';
 
 export type ReportType = ReportMode | 'QUESTION';
 
@@ -20,7 +20,7 @@ export interface ReportDraft {
     attachmentIds: string[];
 }
 
-export type StreamEvent = { type: 'chunk'; text: string } | { type: 'done'; kind: AnswerKind; faqId?: string; choices?: string[]; report?: ReportDraft };
+export type StreamEvent = { type: 'chunk'; text: string } | { type: 'done'; kind: AnswerKind; faqId?: string; choices?: string[]; report?: ReportDraft; suggest?: ReportMode };
 
 export interface ChatContext {
     anonymous: boolean;

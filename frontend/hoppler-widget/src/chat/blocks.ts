@@ -18,7 +18,7 @@ export interface AnswerBlock {
     text: string;
     status: 'streaming' | 'done' | 'failed';
     /** Set once the answer is complete. */
-    answer?: { kind: AnswerKind; faqId?: string; choices?: string[] };
+    answer?: { kind: AnswerKind; faqId?: string; choices?: string[]; suggest?: ReportMode };
     failure?: FailureReason;
     /** What is sent (again) for this answer, so a retry needs no second bubble. */
     request: SendInput;

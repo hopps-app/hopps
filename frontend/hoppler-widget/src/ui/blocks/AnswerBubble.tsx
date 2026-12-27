@@ -17,10 +17,28 @@ export function AnswerBubble({ block }: { block: AnswerBlock }) {
         const next = s.blocks[s.blocks.findIndex(b => b.id === block.id) + 1];
         return next?.kind === 'user' ? next.text : undefined;
     });
+    const { controller } = useWidget();
     const isLast = useWidgetState(s => s.blocks[s.blocks.length - 1]?.id === block.id);
     // The offer of a screenshot has two fixed answers of its own, everything else comes with the answer.
     const offer = block.status === 'done' && block.answer?.kind === 'REPORT_SCREENSHOT';
-    const choices = offer ? [t('report.screenshot.yes'), t('report.screenshot.no')] : block.status === 'done' ? block.answer?.choices : undefined;
+    // The suggestion to report what the person described has two fixed answers as well.
+    const suggestion = block.status === 'done' && block.answer?.kind === 'REPORT_SUGGESTION' ? block.answer.suggest : undefined;
+    const fixed = offer || !!suggestion;
+    const choices = offer
+        ? [t('report.screenshot.yes'), t('report.screenshot.no')]
+        : suggestion
+          ? [t('report.suggest.yes'), t('report.suggest.no')]
+          : block.status === 'done'
+            ? block.answer?.choices
+            : undefined;
+
+    function pick(choice: string) {
+        if (suggestion) {
+            // "Yes" starts the report in the kind Hoppler suggested; the conversation so far is its first answer
+            return choice === choices?.[0] ? controller.startReport(suggestion, choice) : controller.declineReport(choice);
+        }
+        return offer && choice === choices?.[0] ? controller.openScreenshots(choice) : controller.send(choice);
+    }
 
     // The draft comes without text of its own: the card is the answer.
     if (block.status === 'done' && !block.text && !offer && !choices?.length) {
@@ -40,8 +58,9 @@ export function AnswerBubble({ block }: { block: AnswerBlock }) {
                 )}
 
                 {offer && <p className={`m-0 ${block.text ? 'mt-1.5' : ''}`}>{t('report.screenshot.offer')}</p>}
+                {suggestion && <p className={`m-0 ${block.text ? 'mt-1.5' : ''}`}>{t(`report.suggest.offer.${suggestion}`)}</p>}
                 {failure && <Failure block={block} reason={failure} />}
-                {choices && choices.length > 0 && <Choices choices={choices} open={isLast} chosen={reply} offer={offer} />}
+                {choices && choices.length > 0 && <Choices choices={choices} open={isLast} chosen={reply} fixed={fixed} onPick={pick} />}
             </div>
             {block.status === 'done' && block.text && <CopyButton text={block.text} align="start" />}
             </div>
@@ -72,9 +91,9 @@ function Failure({ block, reason }: { block: AnswerBlock; reason: NonNullable<An
  * The options of a question in report mode, inside the answer. While the question is the last message, a tap sends the
  * option. Afterwards they stay as a record: the chosen one is filled and checked, the others are faded and disabled.
  */
-function Choices({ choices, open, chosen, offer }: { choices: string[]; open: boolean; chosen?: string; offer: boolean }) {
+function Choices({ choices, open, chosen, fixed, onPick }: { choices: string[]; open: boolean; chosen?: string; fixed: boolean; onPick: (choice: string) => void }) {
     const { t } = useTranslation();
-    const { store, controller } = useWidget();
+    const { store } = useWidget();
     const freeAnswer = useWidgetState(s => s.freeAnswer);
     const answered = !open;
 
@@ -88,7 +107,7 @@ function Choices({ choices, open, chosen, offer }: { choices: string[]; open: bo
                             type="button"
                             disabled={answered}
                             aria-pressed={answered ? selected : undefined}
-                            onClick={() => (offer && choice === choices[0] ? controller.openScreenshots(choice) : controller.send(choice))}
+                            onClick={() => onPick(choice)}
                             className={`flex w-full items-center gap-2 rounded-[10px] border px-3 py-2 text-left max-md:min-h-11 text-[0.8438rem] leading-[1.35] font-semibold focus-visible:ring-3 focus-visible:ring-pp focus-visible:outline-none ${
                                 selected
                                     ? 'border-pp bg-pp-tint text-pp-ink'
@@ -103,7 +122,7 @@ function Choices({ choices, open, chosen, offer }: { choices: string[]; open: bo
                     </li>
                 );
             })}
-            {open && !freeAnswer && !offer && (
+            {open && !freeAnswer && !fixed && (
                 <li>
                     <button
                         type="button"

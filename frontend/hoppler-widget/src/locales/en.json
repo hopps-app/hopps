@@ -87,6 +87,15 @@
             "cancel": "Cancel"
         },
         "other": "Something else …",
+        "suggest": {
+            "offer": {
+                "BUG": "Should this be reported as a bug?",
+                "FEATURE": "Should this go to the team as a request?",
+                "COMPLAINT": "Should this be reported as a complaint?"
+            },
+            "yes": "Yes, report it",
+            "no": "No, just a question"
+        },
         "screenshot": {
             "offer": "A screenshot helps the team. Attach one?",
             "yes": "Yes, attach a screenshot",

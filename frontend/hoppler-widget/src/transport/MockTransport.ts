@@ -1,7 +1,7 @@
 import { TransportError, type ChatContext, type ChatTransport, type Conversation, type SendInput, type StreamEvent } from './ChatTransport';
 
 /** What the next answer of the mock looks like; the playground switches between them. */
-export type MockScenario = 'faq' | 'explain' | 'unknown' | 'slow' | 'lost' | '401' | '429' | '503';
+export type MockScenario = 'faq' | 'explain' | 'unknown' | 'suggest' | 'slow' | 'lost' | '401' | '429' | '503';
 
 const REPORT_QUESTION = 'Wie oft passiert das?';
 const REPORT_OFFER_TEXT = 'Danke.';
@@ -72,6 +72,10 @@ export function createMockTransport(options: MockOptions = {}): ChatTransport {
                 }
                 yield { type: 'chunk', text: chunks[i] };
                 await wait(pause, signal);
+            }
+            if (current === 'suggest') {
+                yield { type: 'done', kind: 'REPORT_SUGGESTION', suggest: 'BUG' };
+                return;
             }
             yield { type: 'done', kind: faq ? 'FAQ' : current === 'unknown' ? 'UNKNOWN' : 'EXPLAIN', faqId: faq ? 'was-ist-ein-bommel' : undefined };
         },

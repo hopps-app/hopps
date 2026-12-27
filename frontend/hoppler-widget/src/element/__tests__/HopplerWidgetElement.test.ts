@@ -184,6 +184,19 @@ describe('<hoppler-widget>', () => {
             await waitFor(() => expect(answerCopy).toHaveAttribute('aria-label', 'Kopiert'));
         });
 
+        it('offers to report a problem and declines without asking the model again', async () => {
+            const element = await openWith('suggest');
+            await type(element, 'Der Upload geht nicht');
+            await act(async () => textbox(element).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+            await waitFor(() => expect(text(element)).toContain('Soll das als Bug gemeldet werden?'));
+
+            const no = Array.from(element.shadowRoot!.querySelectorAll('button')).find(b => b.textContent?.includes('Nein, nur eine Frage'))!;
+            await act(async () => no.click());
+
+            expect(text(element)).toContain('Nein, nur eine Frage');
+            expect(textbox(element).closest('[inert]')).toBeNull();
+        });
+
         it('sends with Enter, but not with Shift+Enter', async () => {
             const element = await openWith('unknown');
             await type(element, 'Wetter?');

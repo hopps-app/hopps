@@ -60,6 +60,7 @@ export function createApiClientTransport(settings: Settings): ChatTransport {
                               faqId: event.done.faqId,
                               choices: Array.isArray(event.done.choices) ? (event.done.choices as string[]) : undefined,
                               report: (event.done.report as ReportDraft | null | undefined) ?? undefined,
+                              suggest: (event.done.suggest as ReportMode | null | undefined) ?? undefined,
                           };
                 }
             } catch (error) {
