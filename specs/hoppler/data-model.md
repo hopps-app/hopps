@@ -110,4 +110,6 @@ erDiagram
 | `V1.0.0__conversation_and_messages.sql` | `conversation`, `chat_message`, `token_usage_daily` | Foundation |
 | `V1.0.1__question_log.sql` | `question_log`, indexes on `(topic, kind)` and `created_at` | #938 |
 | `V1.0.2__reports.sql` | `report`, `report_attachment`, `report_status_change`; indexes on `(type, topic)`, `status`, `created_at`; trigram index on `reporter_org_name` | #939 |
-| `V1.0.3__report_answers.sql` | `answer_text`, `answered_by`, `answered_at`, `answer_seen_at` on `report` | #940 |
+| `V1.0.3__report_screenshot_offer.sql` | allows the answer kind `REPORT_SCREENSHOT` in `chat_message` | #939 |
+| `V1.0.4__widen_message_kind.sql` | `chat_message.kind` from 16 to 32 characters | #939 |
+| `V1.0.5__report_answers.sql` | `answer_text`, `answered_by`, `answered_at`, `answer_seen_at` on `report` | #940 |

@@ -125,8 +125,8 @@ stateDiagram-v2
 
 Two things sit on top of these shapes and are not states of their own:
 
-- **Choices.** When Hoppler offers choices, they appear as cards above the composer. The text field stays usable, and a
-  typed answer replaces a choice.
+- **Choices.** When Hoppler offers choices, they are listed inside its answer and the text field folds away. A tap
+  sends the option; "Etwas anderes …" brings the text field back.
 - **Busy.** While a message is sent or an answer streams, the composer cannot send. Typing still works. This applies in
   every shape.
 
@@ -148,9 +148,9 @@ Rules:
 - **Hoppler may offer a report by itself.** After a message that looks like a bug, Hoppler asks "Soll das als Bug
   gemeldet werden?" with the choices "Ja, melden" and "Nein, nur eine Frage". "Nein" continues as a normal question and
   Hoppler does not offer again for the same topic in this conversation.
-- **Attachments.** Image formats only. Retention is not solved yet: screenshots stay with their report and are not
-  deleted automatically. This comes with the admin view (#941). Uploads that never get attached to a report (draft
-  discarded) stay for now as well, so the admin work has to cover them too.
+- **Attachments.** Image formats only. Uploads that never get attached to a report (draft discarded) are deleted
+  after 24 hours by `UnboundAttachmentCleanup`. Screenshots of a report stay with it; deleting done reports and their
+  screenshots comes with the admin view (#941).
 
 ## Open points
 

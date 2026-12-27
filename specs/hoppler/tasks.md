@@ -52,26 +52,25 @@ Frontend:
 - [x] T049 [P] SPA: `VITE_HOPPLER_URL` (off when unset, placeholder-safe check in `lib/hopplerUrl.ts`), `HopplerMount` in `AuthLayout` (lazy import of `@hopps/hoppler-widget`, token, language, theme, reset on leave), standalone bundle copied to `dist/hoppler/v1/hoppler.js` by `scripts/copy-hoppler.mjs`, Dockerfile, `replaceEnvs.sh`, `frontend.yml` (widget build, path filters). Not wired yet: organization slug (the `/v/{slug}` prefix is not on this branch)
 - [ ] T050 [P] Website: script tag, JSX types, privacy section (`landing-page` repo), tracked in hopps-app/landing-page#41
 - [x] T051 Widget and SPA tests (widget 49, `HopplerMount` and `hopplerUrl` 7; `streamMessage` test in api-client does not run yet, vitest is missing there)
-- [ ] T052 End to end test with Playwright against the local stack (SPA, chatbot, org): FAQ answer, explanation, 503 fallback
 
 ## 4. #939 Reports · `feat/939-hoppler-reports`
 
-- [ ] T017 [P] `FileStorage` (s3|local) copied from org, plus `quarkus-amazon-s3` (screenshots only, so it waits for reports)
-- [ ] T018 [P] `RetentionJob` for transcripts and question log, `UnboundAttachmentCleanup`
-- [ ] T068 `ReportKind` interface, `ReportFlow`, `ReportContext`, `AbstractReportKind` and `ReportKinds` registry, with a fake kind in tests
-- [ ] T069 `BugReport`, `FeatureReport`, `ComplaintReport`, `QuestionReport` with their prompt files; `reportKinds[]` in `/chat/context`
-- [ ] T060 `V1.0.2__reports.sql`, domain and repositories
-- [ ] T061 `ReportWriter`, `[[report]]`, `[[choices]]` and `[[suggest]]` markers, `ReportService` (contact from token and org or stored website contact)
-- [ ] T062 `AttachmentService` (validation, re-encoding, bound to the conversation) and `POST /chat/attachments`
-- [ ] T063 `PUT /chat/conversations/{id}/contact`, fallback `POST /chat/reports` with honeypot
+- [x] T017 [P] `FileStorage` (s3|local) copied from org, plus `quarkus-amazon-s3` (screenshots only, so it waits for reports)
+- [ ] T018 [P] `RetentionJob` for transcripts and question log, `UnboundAttachmentCleanup` (done: `UnboundAttachmentCleanup`, screenshots without a report after 24 h; open: `RetentionJob` for transcripts and question log; done reports and their screenshots are added with T070, when a report can become done)
+- [x] T068 `ReportKind` interface, `ReportFlow`, `ReportContext`, `AbstractReportKind` and `ReportKinds` registry, with a fake kind in tests
+- [x] T069 `BugReport`, `FeatureReport`, `ComplaintReport` with their prompt files; `reportKinds[]` in `/chat/context` (`QuestionReport` moved to T080)
+- [x] T060 `V1.0.2__reports.sql`, domain and repositories (plus `V1.0.3` and `V1.0.4` for the screenshot offer)
+- [ ] T061 `ReportWriter`, `[[report]]`, `[[choices]]` and `[[suggest]]` markers, `ReportService` (contact from token and org or stored website contact) (done: `ReportWriter`, `[[report]]`, `[[choices]]`, `ReportService`; open: `[[suggest]]`, stored website contact)
+- [x] T062 `AttachmentService` (validation, re-encoding, bound to the conversation) and `POST /chat/attachments`, plus `DELETE /chat/attachments/{id}` and the screenshot offer before the draft
+- [ ] T063 `PUT /chat/conversations/{id}/contact`, fallback `POST /chat/reports` with honeypot (done: `POST /chat/reports` with honeypot and rate limit; open: `PUT /chat/conversations/{id}/contact`)
 - [ ] T064 Backend tests
-- [ ] T065 [P] Widget: `ReportTiles`, `DropZone`, `ChoiceCards`, `ReportOffer`, `ReportDraft`, `ContactPrompt`, `ReportNotice`, `FallbackReportForm`, tests
+- [ ] T065 [P] Widget: `ReportTiles`, `DropZone`, `ChoiceCards`, `ReportOffer`, `ReportDraft`, `ContactPrompt`, `ReportNotice`, `FallbackReportForm`, tests (done: report cards in the welcome, choices in the answer, `DropZone`, draft card, report start line, confirmation, tests; open: `ReportOffer`, `ContactPrompt`, `FallbackReportForm`)
 - [ ] T066 [P] SPA: sidebar entry "Hilfe"
 - [ ] T067 Report quality checked on 10 sample conversations per type
 
 ## 5. #941 Team view · `feat/941-hoppler-team-view`
 
-- [ ] T070 `/admin/reports` list, summary, detail, status, delete, attachment, `export.csv`
+- [ ] T070 `/admin/reports` list, summary, detail, status, delete, attachment, `export.csv`, retention of done reports and their screenshots (extends `RetentionJob`)
 - [ ] T071 `/admin/questions/stats`, `/admin/questions`
 - [ ] T072 Backend tests (role, filters, CSV)
 - [ ] T073 [P] Admin app: env, client, route and menu "Meldungen", `features/reports/` skeleton (list and drawer)
@@ -81,16 +80,16 @@ Frontend:
 
 Needs the "Meldungen" skeleton from T073.
 
-- [ ] T080 `V1.0.3__report_answers.sql`, `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
+- [ ] T080 `QuestionReport` with its prompt files, `V1.0.5__report_answers.sql` (V1.0.3 and V1.0.4 are taken by the screenshot offer), `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
 - [ ] T081 `/admin/reports/counts`, `AnswerService`, `AnswerMailer`, Qute templates
 - [ ] T082 Backend tests with `MockMailbox`
-- [ ] T083 [P] Widget: forward button after `UNKNOWN`, website contact hint, `ReportNotice`
+- [ ] T083 [P] Widget: forward button after `UNKNOWN`, website contact hint, reuses `ReportNotice` from T065
 - [ ] T084 [P] Admin app: badge, filter preset, `AnswerForm`
 - [ ] T085 Optional: `/chat/answers`, `seen`, answers shown in the widget
 
 ## 7. Done and rollout · `feat/hoppler-rollout`
 
-- [ ] T090 E2E with Playwright against the local stack (#938 to #941)
+- [ ] T090 E2E with Playwright against the local stack (#938 to #941): FAQ answer, explanation, 503 fallback, report with screenshot (includes the former T052)
 - [ ] T091 Helm: chatbot values for database, OIDC, SMTP, storage, Hoppler off by default; chart version bump
 - [ ] T092 hopps.cloud: database, SOPS secrets, ingress only `/chat/*` and `/admin/*`, HelmRelease version, frontend env vars
 - [ ] T093 `docs/wissensdatenbank/`: RegioAI and SMTP as sub-processors, Hoppler rows in `02-funktionsumfang.md`

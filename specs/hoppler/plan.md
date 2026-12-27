@@ -197,7 +197,7 @@ prompts contain user text. The WhatsApp assistant moves to the same RegioAI conf
 ### 2.6 Retention
 
 `RetentionJob` (`@Scheduled(cron = "0 0 3 * * ?")`) deletes transcripts, question log entries and done reports (with
-their files) older than the configured durations. `UnboundAttachmentCleanup` (hourly) deletes uploads that were never
+their files) older than the configured durations. Reports can only become done with the team view (#941), so the part for done reports and their screenshots comes with T070. `UnboundAttachmentCleanup` (hourly) deletes uploads that were never
 bound to a report after 24 h.
 
 ---
@@ -506,7 +506,9 @@ zone come from that list, so no widget code is specific to one type.
    the assistant adds `[[choices: a | b | c]]`; `MarkerParser` strips it and the final event carries `choices` (at most
    4, plain strings). A tapped choice goes back as an ordinary message with its text.
 2. When it has enough information, or after at most 3 answers, the assistant ends its message with `[[report]]`.
-   `MarkerParser` strips the marker.
+   `MarkerParser` strips the marker. For kinds that accept screenshots the service first answers with
+   `done.kind = REPORT_SCREENSHOT` (once per conversation, no model call, the widget writes the offer); the next
+   message, with or without screenshots, produces the draft directly, without text of its own.
 3. `HopplerChatService` calls `ReportWriter` with the transcript. Nothing is stored yet.
 4. The final SSE event is `done { kind: REPORT_DRAFT, type, topic, title, description, attachmentIds }`. The widget
    shows the draft card. A correction is a normal message in report mode and produces a new draft.
@@ -559,10 +561,10 @@ Screenshots:
 
 | Component | Content |
 |---|---|
-| `ReportTiles` | one tile per entry of `reportKinds` ("Bug", "Wunsch", "Beschwerde"), built from `/chat/context` |
-| `DropZone` | kinds with `acceptsScreenshots`: drop, paste, file picker, preview, replace, remove, max 3, hint to remove sensitive data |
+| `ReportTiles` | one card per entry of `reportKinds` ("Bug", "Wunsch", "Beschwerde"), built from `/chat/context`; in the welcome below the common questions, under the line "Oder dem Team melden" |
+| `DropZone` | kinds with `acceptsScreenshots`: replaces the text field after "Ja, Screenshot anhängen"; drop, paste, file picker, preview, remove, max 3, "Ohne Screenshot weiter"; the hint about sensitive data and "replace" are not built yet |
 | `ContactPrompt` | website only, once when a report mode starts: name, Verein, e-mail, all optional, "Überspringen", privacy link |
-| `ChoiceCards` | when `done.choices` is set: cards above the input field, a tap sends the text, typing replaces them |
+| `ChoiceCards` | when `done.choices` is set: the options are listed inside the answer and the text field folds away; a tap sends the option, "Etwas anderes …" brings the field back |
 | `ReportOffer` | after `done.kind = SUGGEST_REPORT`: question with "Ja, melden" and "Nein, nur eine Frage" |
 | `ReportDraft` | after `done.kind = REPORT_DRAFT`: card with type, topic, title, description and screenshots; "Senden" and "Ändern" |
 | `ReportNotice` | after `201 ReportSubmitted`: "An das hopps-Team weitergegeben" with type, topic, title and description |
