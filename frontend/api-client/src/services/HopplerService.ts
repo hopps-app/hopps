@@ -87,6 +87,59 @@ export class Client {
     }
 
     /**
+     * Remove a screenshot
+     * @param id The screenshot
+     * @param conversationId (optional) The conversation the screenshot belongs to
+     * @param x_Hoppler_Conversation (optional) Conversation token of an anonymous caller
+     * @return The screenshot is removed
+     */
+    deleteAttachment(id: string, conversationId: string | undefined, x_Hoppler_Conversation: string | undefined): Promise<void> {
+        let url_ = this.baseUrl + "/chat/attachments/{id}?";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (conversationId === null)
+            throw new globalThis.Error("The parameter 'conversationId' cannot be null.");
+        else if (conversationId !== undefined)
+            url_ += "conversationId=" + encodeURIComponent("" + conversationId) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+                "X-Hoppler-Conversation": x_Hoppler_Conversation !== undefined && x_Hoppler_Conversation !== null ? "" + x_Hoppler_Conversation : "",
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processDeleteAttachment(_response);
+        });
+    }
+
+    protected processDeleteAttachment(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("The screenshot or the conversation does not exist, does not belong to the caller, or the screenshot is part of a report already", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
      * Who is chatting
      * @return Context of the caller
      */
@@ -305,245 +358,9 @@ export class Client {
         }
         return Promise.resolve<ReportSubmittedResponse>(null as any);
     }
-
-    /**
-     * Get
-     * @return OK
-     */
-    contactsGET(phone: string): Promise<any> {
-        let url_ = this.baseUrl + "/internal/whatsapp/contacts/{phone}";
-        if (phone === undefined || phone === null)
-            throw new globalThis.Error("The parameter 'phone' must be defined.");
-        url_ = url_.replace("{phone}", encodeURIComponent("" + phone));
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_: RequestInit = {
-            method: "GET",
-            headers: {
-                "Accept": "application/json"
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processContactsGET(_response);
-        });
-    }
-
-    protected processContactsGET(response: Response): Promise<any> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 200) {
-            return response.text().then((_responseText) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-                result200 = resultData200 !== undefined ? resultData200 : null as any;
-    
-            return result200;
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<any>(null as any);
-    }
-
-    /**
-     * Disconnect
-     * @return No Content
-     */
-    contactsDELETE(phone: string): Promise<void> {
-        let url_ = this.baseUrl + "/internal/whatsapp/contacts/{phone}";
-        if (phone === undefined || phone === null)
-            throw new globalThis.Error("The parameter 'phone' must be defined.");
-        url_ = url_.replace("{phone}", encodeURIComponent("" + phone));
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_: RequestInit = {
-            method: "DELETE",
-            headers: {
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processContactsDELETE(_response);
-        });
-    }
-
-    protected processContactsDELETE(response: Response): Promise<void> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 204) {
-            return response.text().then((_responseText) => {
-            return;
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<void>(null as any);
-    }
-
-    /**
-     * Receipt
-     * @param file (optional) 
-     * @param caption (optional) 
-     * @return OK
-     */
-    receipts(phone: string, file: FileParameter | undefined, caption: string | undefined): Promise<any> {
-        let url_ = this.baseUrl + "/internal/whatsapp/contacts/{phone}/receipts";
-        if (phone === undefined || phone === null)
-            throw new globalThis.Error("The parameter 'phone' must be defined.");
-        url_ = url_.replace("{phone}", encodeURIComponent("" + phone));
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = new FormData();
-        if (file === null || file === undefined)
-            throw new globalThis.Error("The parameter 'file' cannot be null.");
-        else
-            content_.append("file", file.data, file.fileName ? file.fileName : "file");
-        if (caption === null || caption === undefined)
-            throw new globalThis.Error("The parameter 'caption' cannot be null.");
-        else
-            content_.append("caption", caption.toString());
-
-        let options_: RequestInit = {
-            body: content_,
-            method: "POST",
-            headers: {
-                "Accept": "application/json"
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processReceipts(_response);
-        });
-    }
-
-    protected processReceipts(response: Response): Promise<any> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 200) {
-            return response.text().then((_responseText) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-                result200 = resultData200 !== undefined ? resultData200 : null as any;
-    
-            return result200;
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<any>(null as any);
-    }
-
-    /**
-     * Accept
-     * @param x_Hopps_Internal_Token (optional) 
-     * @return OK
-     */
-    accept(token: string, x_Hopps_Internal_Token: string | undefined, body: { [key: string]: string; }): Promise<any> {
-        let url_ = this.baseUrl + "/internal/whatsapp/invitations/{token}/accept";
-        if (token === undefined || token === null)
-            throw new globalThis.Error("The parameter 'token' must be defined.");
-        url_ = url_.replace("{token}", encodeURIComponent("" + token));
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_: RequestInit = {
-            body: content_,
-            method: "POST",
-            headers: {
-                "X-Hopps-Internal-Token": x_Hopps_Internal_Token !== undefined && x_Hopps_Internal_Token !== null ? "" + x_Hopps_Internal_Token : "",
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processAccept(_response);
-        });
-    }
-
-    protected processAccept(response: Response): Promise<any> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 200) {
-            return response.text().then((_responseText) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-                result200 = resultData200 !== undefined ? resultData200 : null as any;
-    
-            return result200;
-            });
-        } else if (status === 400) {
-            return response.text().then((_responseText) => {
-            return throwException("Bad Request", status, _responseText, _headers);
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<any>(null as any);
-    }
-
-    /**
-     * Decline
-     * @return OK
-     */
-    decline(token: string, body: { [key: string]: string; }): Promise<any> {
-        let url_ = this.baseUrl + "/internal/whatsapp/invitations/{token}/decline";
-        if (token === undefined || token === null)
-            throw new globalThis.Error("The parameter 'token' must be defined.");
-        url_ = url_.replace("{token}", encodeURIComponent("" + token));
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_: RequestInit = {
-            body: content_,
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processDecline(_response);
-        });
-    }
-
-    protected processDecline(response: Response): Promise<any> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 200) {
-            return response.text().then((_responseText) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-                result200 = resultData200 !== undefined ? resultData200 : null as any;
-    
-            return result200;
-            });
-        } else if (status === 400) {
-            return response.text().then((_responseText) => {
-            return throwException("Bad Request", status, _responseText, _headers);
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<any>(null as any);
-    }
 }
 
-export type AnswerKind = "FAQ" | "EXPLAIN" | "UNKNOWN" | "REPORT_QUESTION" | "REPORT_DRAFT";
+export type AnswerKind = "FAQ" | "EXPLAIN" | "UNKNOWN" | "REPORT_QUESTION" | "REPORT_SCREENSHOT" | "REPORT_DRAFT";
 
 /** The screenshot is stored for the conversation */
 export class AttachmentCreatedResponse implements IAttachmentCreatedResponse {
