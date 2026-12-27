@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { createWidgetStore } from '../../store/widgetStore';
-import { TransportError, type ChatTransport, type StreamEvent } from '../../transport/ChatTransport';
+import { TransportError, type ChatTransport, type ReportDraft, type StreamEvent } from '../../transport/ChatTransport';
 import { createChatController } from '../chatController';
 
 const noStorage = { get: () => null, set: () => {}, remove: () => {} };
 
-function setup(sendMessage: ChatTransport['sendMessage'], startConversation: ChatTransport['startConversation'] = async () => ({ id: 'c-1', token: 't' })) {
+function setup(
+    sendMessage: ChatTransport['sendMessage'],
+    startConversation: ChatTransport['startConversation'] = async () => ({ id: 'c-1', token: 't' }),
+    submitReport: ChatTransport['submitReport'] = async () => ({ id: 'r-1' })
+) {
     const store = createWidgetStore(noStorage);
     let counter = 0;
-    const transport: ChatTransport = { getContext: async () => ({ anonymous: true }), startConversation, sendMessage };
+    const transport: ChatTransport = { getContext: async () => ({ anonymous: true }), startConversation, sendMessage, submitReport };
     const controller = createChatController({ store, transport, newId: () => `id-${++counter}` });
     return { store, controller };
 }
@@ -127,5 +131,116 @@ describe('chat controller', () => {
         controller.reset();
 
         expect(store.getState()).toMatchObject({ blocks: [], conversation: null });
+    });
+
+    describe('reports', () => {
+        const draft: ReportDraft = { type: 'BUG', topic: 'RECEIPTS', title: 'Upload geht nicht', description: 'Nichts passiert.', attachmentIds: [] };
+
+        it('sends every message of a report in its mode and keeps the choices of the question', async () => {
+            const seen: Array<string | undefined> = [];
+            const { store, controller } = setup(async function* (_conversation, input) {
+                seen.push(input.mode);
+                yield { type: 'chunk', text: 'Wie oft?' } as const;
+                yield { type: 'done', kind: 'REPORT_QUESTION', choices: ['Immer', 'Manchmal'] } as const;
+            });
+
+            controller.startReport('BUG', 'Ich möchte einen Bug melden.');
+            await settle();
+            controller.send('Immer');
+            await settle();
+
+            expect(seen).toEqual(['BUG', 'BUG']);
+            expect(store.getState().mode).toBe('BUG');
+            expect(store.getState().blocks[1]).toMatchObject({ kind: 'answer', answer: { kind: 'REPORT_QUESTION', choices: ['Immer', 'Manchmal'] } });
+        });
+
+        it('shows the draft as a block and a newer draft closes the older one', async () => {
+            const { store, controller } = setup(async function* () {
+                yield { type: 'done', kind: 'REPORT_DRAFT', report: draft } as const;
+            });
+
+            controller.startReport('BUG', 'Bug');
+            await settle();
+            controller.send('Noch etwas');
+            await settle();
+
+            const reports = store.getState().blocks.filter(block => block.kind === 'report');
+            expect(reports.map(block => block.status)).toEqual(['closed', 'draft']);
+        });
+
+        it('sends the draft once, then leaves report mode', async () => {
+            const sent: unknown[] = [];
+            const { store, controller } = setup(
+                async function* () {
+                    yield { type: 'done', kind: 'REPORT_DRAFT', report: draft } as const;
+                },
+                async () => ({ id: 'c-1', token: 't' }),
+                async (conversation, report, meta) => {
+                    sent.push({ conversation: conversation.id, report, meta });
+                    return { id: 'r-1' };
+                }
+            );
+            controller.startReport('BUG', 'Bug');
+            await settle();
+            const block = store.getState().blocks.find(b => b.kind === 'report')!;
+
+            await controller.submitReport(block.id);
+            await controller.submitReport(block.id);
+
+            expect(sent).toEqual([{ conversation: 'c-1', report: draft, meta: { route: expect.any(String) } }]);
+            expect(store.getState().blocks.find(b => b.kind === 'report')).toMatchObject({ status: 'sent' });
+            expect(store.getState().mode).toBeNull();
+        });
+
+        it('keeps the draft when sending fails, so it can be sent again', async () => {
+            let attempts = 0;
+            const { store, controller } = setup(
+                async function* () {
+                    yield { type: 'done', kind: 'REPORT_DRAFT', report: draft } as const;
+                },
+                async () => ({ id: 'c-1', token: 't' }),
+                async () => {
+                    if (++attempts === 1) {
+                        throw new TransportError(0);
+                    }
+                    return { id: 'r-1' };
+                }
+            );
+            controller.startReport('BUG', 'Bug');
+            await settle();
+            const block = store.getState().blocks.find(b => b.kind === 'report')!;
+
+            await controller.submitReport(block.id);
+            expect(store.getState().blocks.find(b => b.kind === 'report')).toMatchObject({ status: 'failed' });
+            expect(store.getState().mode).toBe('BUG');
+
+            await controller.submitReport(block.id);
+            expect(store.getState().blocks.find(b => b.kind === 'report')).toMatchObject({ status: 'sent' });
+        });
+
+        it('leaves report mode and closes the open draft on cancel', async () => {
+            const { store, controller } = setup(async function* () {
+                yield { type: 'done', kind: 'REPORT_DRAFT', report: draft } as const;
+            });
+            controller.startReport('BUG', 'Bug');
+            await settle();
+
+            controller.cancelReport();
+
+            expect(store.getState().mode).toBeNull();
+            expect(store.getState().blocks.find(b => b.kind === 'report')).toMatchObject({ status: 'closed' });
+        });
+    });
+
+    it('loads the context again after a reset, so the greeting comes back', async () => {
+        const { store, controller } = setup(() => events({ type: 'done', kind: 'FAQ' }));
+        await controller.loadContext();
+        expect(store.getState().context).not.toBeNull();
+
+        controller.reset();
+        expect(store.getState().context).toBeNull();
+        await settle();
+
+        expect(store.getState().context).toEqual({ anonymous: true });
     });
 });

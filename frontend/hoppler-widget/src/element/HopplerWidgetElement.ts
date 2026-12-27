@@ -72,6 +72,9 @@ export class HopplerWidgetElement extends HTMLElement {
     /** Opens the panel, optionally directly in report mode. */
     open(options?: { type?: ReportMode }) {
         this.store.getState().openPanel(options?.type);
+        if (options?.type) {
+            this.controller.startReport(options.type, this.i18n.t(`report.opening.${options.type}`));
+        }
     }
 
     close() {

@@ -3,6 +3,9 @@ import { TransportError, type ChatContext, type ChatTransport, type Conversation
 /** What the next answer of the mock looks like; the playground switches between them. */
 export type MockScenario = 'faq' | 'explain' | 'unknown' | 'slow' | 'lost' | '401' | '429' | '503';
 
+const REPORT_QUESTION = 'Wie oft passiert das?';
+const REPORT_DRAFT_TEXT = 'Danke, ich schreibe einen Entwurf.';
+
 export interface MockOptions {
     scenario?: () => MockScenario;
     /** Pause between two chunks, in milliseconds. */
@@ -26,10 +29,11 @@ const UNKNOWN = 'Dazu gibt es in den Anleitungen keine Antwort. Das hopps-Team k
 export function createMockTransport(options: MockOptions = {}): ChatTransport {
     const delay = options.chunkDelay ?? 25;
     const scenario = () => options.scenario?.() ?? 'faq';
+    let reportMessages = 0;
 
     return {
         async getContext() {
-            return options.context ?? { anonymous: false, displayName: 'Markus', organizationName: 'Testverein' };
+            return options.context ?? { anonymous: false, displayName: 'Markus', organizationName: 'Testverein', reportKinds: ['BUG', 'FEATURE', 'COMPLAINT'] };
         },
 
         async startConversation() {
@@ -40,8 +44,12 @@ export function createMockTransport(options: MockOptions = {}): ChatTransport {
             return { id: crypto.randomUUID(), token: 'mock-token' } satisfies Conversation;
         },
 
-        async *sendMessage(_conversation: Conversation, _input: SendInput, signal: AbortSignal): AsyncGenerator<StreamEvent> {
+        async *sendMessage(_conversation: Conversation, input: SendInput, signal: AbortSignal): AsyncGenerator<StreamEvent> {
             const current = scenario();
+            if (input.mode && input.mode !== 'ASK' && current !== '401' && current !== '429' && current !== '503') {
+                yield* reportAnswer(input, ++reportMessages, signal);
+                return;
+            }
             if (current === '401') {
                 throw new TransportError(401);
             }
@@ -67,7 +75,26 @@ export function createMockTransport(options: MockOptions = {}): ChatTransport {
             }
             yield { type: 'done', kind: faq ? 'FAQ' : current === 'unknown' ? 'UNKNOWN' : 'EXPLAIN', faqId: faq ? 'was-ist-ein-bommel' : undefined };
         },
+
+        async submitReport() {
+            await new Promise(resolve => setTimeout(resolve, 400));
+            return { id: crypto.randomUUID() };
+        },
     };
+}
+
+/** The first message of a report gets a question with choices, the second the draft. */
+async function* reportAnswer(input: SendInput, count: number, signal: AbortSignal): AsyncGenerator<StreamEvent> {
+    const draft = count >= 2;
+    await wait(300, signal);
+    yield { type: 'chunk', text: draft ? REPORT_DRAFT_TEXT : REPORT_QUESTION };
+    yield draft
+        ? {
+              type: 'done',
+              kind: 'REPORT_DRAFT',
+              report: { type: input.mode as 'BUG', topic: 'RECEIPTS', title: 'Beleg lässt sich nicht hochladen', description: 'Beim Hochladen eines PDF passiert nichts.', attachmentIds: [] },
+          }
+        : { type: 'done', kind: 'REPORT_QUESTION', choices: ['Immer', 'Manchmal', 'Nur einmal'] };
 }
 
 function wait(milliseconds: number, signal: AbortSignal): Promise<void> {

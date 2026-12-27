@@ -102,7 +102,35 @@ describe('<hoppler-widget>', () => {
             const element = await openWith('faq', { lang: 'de' });
 
             await waitFor(() => expect(text(element)).toContain('Hi Markus'));
-            expect(element.shadowRoot!.querySelectorAll('[data-hoppler-welcome] button')).toHaveLength(3);
+            expect(element.shadowRoot!.querySelectorAll('[data-hoppler-starters] button')).toHaveLength(3);
+        });
+
+        it('offers a card for every kind of report and runs a bug report to the sent notice', async () => {
+            const element = await openWith('faq', { lang: 'de' });
+            await waitFor(() => expect(text(element)).toContain('Beschwerde'));
+
+            const tile = Array.from(element.shadowRoot!.querySelectorAll<HTMLButtonElement>('[data-hoppler-welcome] button')).find(b => b.textContent === 'Bug')!;
+            await act(async () => tile.click());
+            await waitFor(() => expect(text(element)).toContain('Wie oft passiert das?'));
+            // While the options are open there is no text field; "Etwas anderes" brings it back.
+            expect(element.shadowRoot!.querySelector('textarea')).toBeNull();
+            await act(async () => Array.from(element.shadowRoot!.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent === 'Etwas anderes …')!.click());
+            expect(element.shadowRoot!.querySelector('textarea')).not.toBeNull();
+            await act(async () => Array.from(element.shadowRoot!.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent === 'Manchmal')!.click());
+
+            await waitFor(() => expect(text(element)).toContain('Entwurf der Meldung'));
+            // The options stay as a record: the chosen one is marked, the others cannot be tapped any more.
+            expect(element.shadowRoot!.querySelector('textarea')).not.toBeNull();
+            const options = Array.from(element.shadowRoot!.querySelectorAll<HTMLButtonElement>('ul[aria-label] button'));
+            expect(options.map(b => [b.textContent, b.disabled, b.getAttribute('aria-pressed')])).toEqual([
+                ['Immer', true, 'false'],
+                ['Manchmal', true, 'true'],
+                ['Nur einmal', true, 'false'],
+            ]);
+            expect(text(element)).toContain('Beleg lässt sich nicht hochladen');
+            await act(async () => Array.from(element.shadowRoot!.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent === 'An das Team senden')!.click());
+
+            await waitFor(() => expect(text(element)).toContain('An das hopps-Team weitergegeben'));
         });
 
         it('streams an answer into the list and empties the text field', async () => {

@@ -1,6 +1,7 @@
 import type { WidgetStore } from '../store/widgetStore';
 import { TransportError, type ChatTransport, type Conversation } from '../transport/ChatTransport';
-import type { AnswerBlock, FailureReason } from './blocks';
+import type { ReportMode } from '../store/types';
+import type { AnswerBlock, FailureReason, ReportBlock } from './blocks';
 
 export const MAX_MESSAGE_CHARS = 2000;
 
@@ -9,6 +10,12 @@ export interface ChatController {
     send(text: string): void;
     /** Asks again after a failed answer, in the same bubble. */
     retry(answerId: string): void;
+    /** Starts a report: the following messages go to the report assistant, which asks the follow-up questions. */
+    startReport(mode: ReportMode, opening: string): void;
+    /** Sends the draft of a report to the team. */
+    submitReport(reportId: string): Promise<void>;
+    /** Leaves report mode and closes the open drafts. */
+    cancelReport(): void;
     /** Loads what is known about the person, for the greeting. */
     loadContext(): Promise<void>;
     /** Stops a running answer. */
@@ -59,7 +66,12 @@ export function createChatController({ store, transport, newId = () => crypto.ra
                         if (event.type === 'chunk') {
                             store.getState().updateAnswer(answerId, current => ({ text: current.text + event.text }));
                         } else {
-                            store.getState().updateAnswer(answerId, { status: 'done', answer: { kind: event.kind, faqId: event.faqId } });
+                            store.getState().updateAnswer(answerId, { status: 'done', answer: { kind: event.kind, faqId: event.faqId, choices: event.choices } });
+                            if (event.report) {
+                                // A new draft replaces the one before it.
+                                store.getState().closeDrafts();
+                                store.getState().addBlocks({ kind: 'report', id: newId(), draft: event.report, status: 'draft' });
+                            }
                             finished = true;
                         }
                     }
@@ -86,20 +98,60 @@ export function createChatController({ store, transport, newId = () => crypto.ra
         }
     }
 
+    /** The page and what the host adds, as text only: the team sees it next to the report. */
+    function clientMeta(): Record<string, string> {
+        const { config } = store.getState();
+        const meta: Record<string, unknown> = { route: config.getRoute?.() ?? location.pathname, ...config.clientMeta?.() };
+        return Object.fromEntries(Object.entries(meta).map(([key, value]) => [key, String(value)]));
+    }
+
     function ask(displayText: string, request: AnswerBlock['request']) {
         const answerId = newId();
+        store.getState().setFreeAnswer(false);
         store.getState().addBlocks({ kind: 'user', id: newId(), text: displayText }, { kind: 'answer', id: answerId, text: '', status: 'streaming', request });
         void run(answerId);
     }
 
-    return {
+    const controller: ChatController = {
         send(text) {
             const trimmed = text.trim();
             if (!trimmed || trimmed.length > MAX_MESSAGE_CHARS || isBusy()) {
                 return;
             }
             store.getState().setDraft('');
-            ask(trimmed, { text: trimmed, mode: 'ASK' });
+            ask(trimmed, { text: trimmed, mode: store.getState().mode ?? 'ASK' });
+        },
+
+        startReport(mode, opening) {
+            if (isBusy()) {
+                return;
+            }
+            store.getState().setMode(mode);
+            store.getState().addBlocks({ kind: 'reportStart', id: newId(), mode });
+            ask(opening, { text: opening, mode });
+        },
+
+        async submitReport(reportId) {
+            const block = store.getState().blocks.find((b): b is ReportBlock => b.kind === 'report' && b.id === reportId);
+            const conversation = store.getState().conversation;
+            if (!block || !conversation || !['draft', 'failed'].includes(block.status)) {
+                return;
+            }
+            store.getState().updateReport(reportId, { status: 'sending' });
+            try {
+                await transport.submitReport(conversation, block.draft, clientMeta());
+                // The draft stays as it was; Hoppler confirms in a message of its own.
+                store.getState().updateReport(reportId, { status: 'sent' });
+                store.getState().addBlocks({ kind: 'notice', id: newId(), notice: 'reportSent' });
+                store.getState().setMode(null);
+            } catch {
+                store.getState().updateReport(reportId, { status: 'failed' });
+            }
+        },
+
+        cancelReport() {
+            store.getState().closeDrafts();
+            store.getState().setMode(null);
         },
 
         retry(answerId) {
@@ -130,8 +182,11 @@ export function createChatController({ store, transport, newId = () => crypto.ra
             running?.abort();
             running = null;
             store.getState().clearConversation();
+            // The greeting waits for the context, which the reset just forgot.
+            void controller.loadContext();
         },
     };
+    return controller;
 }
 
 function failureOf(error: unknown): FailureReason {

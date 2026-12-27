@@ -1,6 +1,7 @@
 import { AuthenticatedHttpClient, Hoppler, HopplerStreamError, streamMessage } from '@hopps/api-client';
 import type { WidgetState } from '../store/widgetStore';
-import { TransportError, type AnswerKind, type ChatContext, type ChatTransport, type Conversation, type SendInput, type StreamEvent } from './ChatTransport';
+import { TransportError, type AnswerKind, type ChatContext, type ChatTransport, type Conversation, type ReportDraft, type SendInput, type StreamEvent } from './ChatTransport';
+import type { ReportMode } from '../store/types';
 
 type Settings = () => Pick<WidgetState, 'apiUrl' | 'config'>;
 
@@ -21,7 +22,12 @@ export function createApiClientTransport(settings: Settings): ChatTransport {
             const { client } = await prepare();
             return guard(async () => {
                 const context = await client.getChatContext();
-                return { anonymous: context.anonymous, displayName: context.displayName ?? undefined, organizationName: context.organizationName ?? undefined };
+                return {
+                    anonymous: context.anonymous,
+                    displayName: context.displayName ?? undefined,
+                    organizationName: context.organizationName ?? undefined,
+                    reportKinds: context.reportKinds.filter((kind): kind is ReportMode => kind !== 'QUESTION'),
+                };
             });
         },
 
@@ -48,11 +54,34 @@ export function createApiClientTransport(settings: Settings): ChatTransport {
                 })) {
                     yield event.type === 'text'
                         ? { type: 'chunk', text: event.text }
-                        : { type: 'done', kind: event.done.kind as AnswerKind, faqId: event.done.faqId };
+                        : {
+                              type: 'done',
+                              kind: event.done.kind as AnswerKind,
+                              faqId: event.done.faqId,
+                              choices: Array.isArray(event.done.choices) ? (event.done.choices as string[]) : undefined,
+                              report: (event.done.report as ReportDraft | null | undefined) ?? undefined,
+                          };
                 }
             } catch (error) {
                 throw toTransportError(error);
             }
+        },
+
+        async submitReport(conversation, draft, clientMeta) {
+            const { client } = await prepare();
+            return guard(async () => {
+                const request = new Hoppler.SubmitReportRequest({
+                    conversationId: conversation.id,
+                    type: draft.type,
+                    topic: draft.topic as Hoppler.Topic,
+                    title: draft.title,
+                    description: draft.description,
+                    attachmentIds: draft.attachmentIds,
+                    clientMeta,
+                });
+                const submitted = await client.submitReport(conversation.token, request);
+                return { id: submitted.id };
+            });
         },
     };
 }

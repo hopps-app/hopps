@@ -1,5 +1,5 @@
 import { ArrowUp } from 'lucide-react';
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MAX_MESSAGE_CHARS } from '../chat/chatController';
 import { useWidget, useWidgetState } from './WidgetContext';
@@ -11,8 +11,17 @@ export function Composer({ busy, inputRef }: { busy: boolean; inputRef: React.Re
     const { t } = useTranslation();
     const { store, controller } = useWidget();
     const draft = useWidgetState(s => s.draft);
+    const freeAnswer = useWidgetState(s => s.freeAnswer);
+    const mode = useWidgetState(s => s.mode);
     const composing = useRef(false);
     const [, setTick] = useState(0);
+
+    // "Something else" was chosen: the person wants to type, so the cursor goes into the field.
+    useEffect(() => {
+        if (freeAnswer) {
+            inputRef.current?.focus();
+        }
+    }, [freeAnswer, inputRef]);
 
     // Grows with the text up to 110 px; only then it scrolls.
     useLayoutEffect(() => {
@@ -50,7 +59,7 @@ export function Composer({ busy, inputRef }: { busy: boolean; inputRef: React.Re
                     rows={1}
                     maxLength={MAX_MESSAGE_CHARS}
                     aria-label={t('composer.label')}
-                    placeholder={t('composer.placeholder')}
+                    placeholder={mode ? t(`composer.placeholderReport.${mode}`) : t('composer.placeholder')}
                     onChange={event => store.getState().setDraft(event.target.value)}
                     onKeyDown={onKeyDown}
                     onCompositionStart={() => (composing.current = true)}

@@ -17,8 +17,7 @@
     },
     "welcome": {
         "named": "Hi {{name}}, I’m **Hoppler**, the AI help for hopps. What can I help with?",
-        "anonymous": "Hi, I’m **Hoppler**, the AI help for hopps. What can I help with?",
-        "reportHeading": "Or let the team know"
+        "anonymous": "Hi, I’m **Hoppler**, the AI help for hopps. What can I help with?"
     },
     "starter": {
         "gettingStarted": "How do I get started with hopps?",
@@ -33,6 +32,11 @@
     "composer": {
         "label": "Message to Hoppler",
         "placeholder": "Ask Hoppler …",
+        "placeholderReport": {
+            "BUG": "Describe the bug …",
+            "FEATURE": "Describe your wish …",
+            "COMPLAINT": "Describe the complaint …"
+        },
         "send": "Send",
         "remaining": "{{count}} characters left"
     },
@@ -65,24 +69,29 @@
             "BUG": "Report a bug",
             "COMPLAINT": "Complaint"
         },
+        "tile": {
+            "BUG": "Bug",
+            "FEATURE": "Wish",
+            "COMPLAINT": "Complaint"
+        },
         "opening": {
             "FEATURE": "I have a feature request.",
             "BUG": "I want to report a bug.",
             "COMPLAINT": "I have a complaint."
         },
         "mode": {
-            "active": "Report: {{type}}",
-            "cancel": "Cancel report"
+            "cancel": "Cancel"
         },
+        "other": "Something else …",
+        "choices": "Suggested answers",
         "forward": "Forward to the hopps team",
         "draft": {
             "heading": "Draft report",
-            "hint": "Not sent yet. Check the details and change them if needed.",
-            "send": "Send to the team",
+            "send": "Send",
             "edit": "Edit",
             "discard": "Discard"
         },
-        "sent": "Forwarded to the hopps team",
+        "sent": "Thanks, the hopps team has received the report.",
         "sentWithReply": "Forwarded to the hopps team, who will reply by email",
         "sentError": "The report was not sent.",
         "screenshots_one": "{{count}} screenshot",

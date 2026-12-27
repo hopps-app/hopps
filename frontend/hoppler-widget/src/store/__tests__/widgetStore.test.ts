@@ -67,12 +67,17 @@ describe('widget store', () => {
         expect(store.getState().blocks[1]).toMatchObject({ text: 'Hallo', status: 'done' });
     });
 
-    it('opens in report mode and leaves it on close', () => {
+    it('opens in report mode and keeps it while the panel is closed and opened again', () => {
         const store = createWidgetStore(memoryStorage());
         store.getState().openPanel('BUG');
         expect(store.getState()).toMatchObject({ open: true, mode: 'BUG' });
 
         store.getState().closePanel();
-        expect(store.getState()).toMatchObject({ open: false, mode: null });
+        expect(store.getState()).toMatchObject({ open: false, mode: 'BUG' });
+        store.getState().openPanel();
+        expect(store.getState()).toMatchObject({ open: true, mode: 'BUG' });
+
+        store.getState().setMode(null);
+        expect(store.getState().mode).toBeNull();
     });
 });

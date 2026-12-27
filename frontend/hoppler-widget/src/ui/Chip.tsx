@@ -1,9 +1,10 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-type Tone = 'plain' | 'pp' | 'neg' | 'warn';
+type Tone = 'plain' | 'quiet' | 'pp' | 'neg' | 'warn';
 
 const TONES: Record<Tone, string> = {
     plain: 'bg-surface border border-line-2 text-ink-2 hover:border-ink-3 hover:text-ink',
+    quiet: 'border border-transparent bg-transparent text-ink-2 hover:bg-surface-2 hover:text-ink',
     pp: 'bg-pp-tint border border-transparent text-pp-ink hover:brightness-95',
     neg: 'bg-neg-bg border border-transparent text-neg-ink hover:brightness-95',
     warn: 'bg-warn-bg border border-transparent text-warn-ink hover:brightness-95',

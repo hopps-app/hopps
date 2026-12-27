@@ -1,17 +1,24 @@
-import { RotateCcw } from 'lucide-react';
+import { Check, RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AnswerBlock } from '../../chat/blocks';
 import { Avatar } from '../Avatar';
 import { Chip } from '../Chip';
 import { CopyButton } from '../CopyButton';
 import { Markdown } from '../Markdown';
-import { useWidget } from '../WidgetContext';
+import { useWidget, useWidgetState } from '../WidgetContext';
 
 /** The answer of Hoppler in all its states: thinking, streaming, done, and the ways it can fail. */
 export function AnswerBubble({ block }: { block: AnswerBlock }) {
     const { t } = useTranslation();
     const thinking = block.status === 'streaming' && block.text === '';
     const failure = block.status === 'failed' ? block.failure : undefined;
+    // The text of the message that followed this answer: it tells which option was chosen, if any.
+    const reply = useWidgetState(s => {
+        const next = s.blocks[s.blocks.findIndex(b => b.id === block.id) + 1];
+        return next?.kind === 'user' ? next.text : undefined;
+    });
+    const isLast = useWidgetState(s => s.blocks[s.blocks.length - 1]?.id === block.id);
+    const choices = block.status === 'done' ? block.answer?.choices : undefined;
 
     return (
         <div className="group flex items-start gap-2">
@@ -26,6 +33,7 @@ export function AnswerBubble({ block }: { block: AnswerBlock }) {
                 )}
 
                 {failure && <Failure block={block} reason={failure} />}
+                {choices && choices.length > 0 && <Choices choices={choices} open={isLast} chosen={reply} />}
             </div>
             {block.status === 'done' && block.text && <CopyButton text={block.text} align="start" />}
             </div>
@@ -49,5 +57,55 @@ function Failure({ block, reason }: { block: AnswerBlock; reason: NonNullable<An
                 </div>
             )}
         </div>
+    );
+}
+
+/**
+ * The options of a question in report mode, inside the answer. While the question is the last message, a tap sends the
+ * option. Afterwards they stay as a record: the chosen one is filled and checked, the others are faded and disabled.
+ */
+function Choices({ choices, open, chosen }: { choices: string[]; open: boolean; chosen?: string }) {
+    const { t } = useTranslation();
+    const { store, controller } = useWidget();
+    const freeAnswer = useWidgetState(s => s.freeAnswer);
+    const answered = !open;
+
+    return (
+        <ul aria-label={t('report.choices')} className="m-0 mt-2.5 flex list-none flex-col gap-1.5 p-0">
+            {choices.map(choice => {
+                const selected = answered && choice === chosen;
+                return (
+                    <li key={choice}>
+                        <button
+                            type="button"
+                            disabled={answered}
+                            aria-pressed={answered ? selected : undefined}
+                            onClick={() => controller.send(choice)}
+                            className={`flex w-full items-center gap-2 rounded-[10px] border px-3 py-2 text-left text-[13.5px] leading-[1.35] font-semibold focus-visible:ring-3 focus-visible:ring-pp-tint2 focus-visible:outline-none ${
+                                selected
+                                    ? 'border-pp/60 bg-pp-tint text-pp-ink'
+                                    : answered
+                                      ? 'border-pp/40 bg-surface text-pp-ink opacity-50'
+                                      : 'cursor-pointer border-pp/40 bg-surface text-pp-ink hover:bg-pp-tint active:bg-pp-tint'
+                            }`}
+                        >
+                            <span className="min-w-0 flex-1">{choice}</span>
+                            {selected && <Check aria-hidden="true" size={16} className="flex-none" />}
+                        </button>
+                    </li>
+                );
+            })}
+            {open && !freeAnswer && (
+                <li>
+                    <button
+                        type="button"
+                        onClick={() => store.getState().setFreeAnswer(true)}
+                        className="w-full cursor-pointer rounded-[10px] border border-dashed border-line-2 bg-transparent px-3 py-2 text-left text-[13.5px] leading-[1.35] text-ink-2 hover:border-pp hover:text-pp-ink focus-visible:ring-3 focus-visible:ring-pp-tint2 focus-visible:outline-none"
+                    >
+                        {t('report.other')}
+                    </button>
+                </li>
+            )}
+        </ul>
     );
 }

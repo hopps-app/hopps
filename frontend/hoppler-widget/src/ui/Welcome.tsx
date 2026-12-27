@@ -1,9 +1,11 @@
-import { ChevronRight, MessageCircleQuestionMark } from 'lucide-react';
+import { Bug, ChevronRight, Lightbulb, MessageCircleQuestionMark, MessageSquareWarning } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { startersFor } from '../lib/starters';
 import { Avatar } from './Avatar';
 import { Markdown } from './Markdown';
 import { useWidget, useWidgetState } from './WidgetContext';
+
+const REPORT_ICONS = { BUG: Bug, FEATURE: Lightbulb, COMPLAINT: MessageSquareWarning } as const;
 
 /** The first thing in a new conversation: a greeting and three starter questions that fit the current page. */
 export function Welcome() {
@@ -13,6 +15,7 @@ export function Welcome() {
     const getRoute = useWidgetState(s => s.config.getRoute);
     const route = getRoute?.() ?? location.pathname;
     const name = context?.displayName;
+    const reportKinds = context?.reportKinds ?? [];
 
     // Shown once the context is known, so the greeting does not change from nameless to named in front of the user.
     if (!context) {
@@ -26,7 +29,26 @@ export function Welcome() {
                 <div className="rounded-[14px] rounded-tl-[5px] bg-surface-2 px-3 py-[9px] text-[14px] leading-normal">
                     <Markdown>{name ? t('welcome.named', { name }) : t('welcome.anonymous')}</Markdown>
                 </div>
-                <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
+                {reportKinds.length > 0 && (
+                    <ul className="m-0 mt-3 grid list-none gap-2 p-0" style={{ gridTemplateColumns: `repeat(${reportKinds.length}, minmax(0, 1fr))` }}>
+                        {reportKinds.map(kind => {
+                            const Icon = REPORT_ICONS[kind];
+                            return (
+                                <li key={kind}>
+                                    <button
+                                        type="button"
+                                        onClick={() => controller.startReport(kind, t(`report.opening.${kind}`))}
+                                        className="flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl border-0 bg-pp-tint px-2 py-2.5 text-[12.5px] leading-[1.2] font-semibold text-pp-ink hover:brightness-95 focus-visible:ring-3 focus-visible:ring-pp-tint2 focus-visible:outline-none"
+                                    >
+                                        <Icon aria-hidden="true" size={17} />
+                                        {t(`report.tile.${kind}`)}
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+                <ul data-hoppler-starters="" className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
                     {startersFor(route).map(key => (
                         <li key={key}>
                             <button

@@ -17,8 +17,7 @@
     },
     "welcome": {
         "named": "Hi {{name}}, ich bin **Hoppler**, die KI-Hilfe zu hopps. Womit kann ich helfen?",
-        "anonymous": "Hi, ich bin **Hoppler**, die KI-Hilfe zu hopps. Womit kann ich helfen?",
-        "reportHeading": "Oder dem Team Bescheid geben"
+        "anonymous": "Hi, ich bin **Hoppler**, die KI-Hilfe zu hopps. Womit kann ich helfen?"
     },
     "starter": {
         "gettingStarted": "Wie gehe ich in hopps vor?",
@@ -33,6 +32,11 @@
     "composer": {
         "label": "Nachricht an Hoppler",
         "placeholder": "Frage an Hoppler …",
+        "placeholderReport": {
+            "BUG": "Fehler beschreiben …",
+            "FEATURE": "Wunsch beschreiben …",
+            "COMPLAINT": "Beschwerde beschreiben …"
+        },
         "send": "Senden",
         "remaining": "Noch {{count}} Zeichen"
     },
@@ -65,24 +69,29 @@
             "BUG": "Bug melden",
             "COMPLAINT": "Beschwerde"
         },
+        "tile": {
+            "BUG": "Bug",
+            "FEATURE": "Wunsch",
+            "COMPLAINT": "Beschwerde"
+        },
         "opening": {
             "FEATURE": "Ich habe einen Feature-Wunsch.",
             "BUG": "Ich möchte einen Bug melden.",
             "COMPLAINT": "Ich habe eine Beschwerde."
         },
         "mode": {
-            "active": "Meldung: {{type}}",
-            "cancel": "Meldung abbrechen"
+            "cancel": "Abbrechen"
         },
+        "other": "Etwas anderes …",
+        "choices": "Antworten zur Auswahl",
         "forward": "An das hopps-Team weitergeben",
         "draft": {
             "heading": "Entwurf der Meldung",
-            "hint": "Noch nicht gesendet. Angaben prüfen und bei Bedarf ändern.",
-            "send": "An das Team senden",
+            "send": "Senden",
             "edit": "Ändern",
             "discard": "Verwerfen"
         },
-        "sent": "An das hopps-Team weitergegeben",
+        "sent": "Danke, das hopps-Team hat die Meldung erhalten.",
         "sentWithReply": "An das hopps-Team weitergegeben, das Team meldet sich per E-Mail",
         "sentError": "Die Meldung wurde nicht gesendet.",
         "screenshots_one": "{{count}} Screenshot",

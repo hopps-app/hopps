@@ -19,6 +19,12 @@ export function Panel() {
     const phone = useIsPhone();
     const privacyUrl = useWidgetState(s => s.privacyUrl);
     const busy = useWidgetState(s => s.blocks.some(block => block.kind === 'answer' && block.status === 'streaming'));
+    // While a question with options is open, the options are the way to answer; "something else" brings the field back.
+    const choicesOpen = useWidgetState(s => {
+        const last = s.blocks[s.blocks.length - 1];
+        return last?.kind === 'answer' && last.status === 'done' && !!last.answer?.choices?.length;
+    });
+    const freeAnswer = useWidgetState(s => s.freeAnswer);
     const panelRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -68,7 +74,7 @@ export function Panel() {
             className={`hpl-pop fixed flex flex-col overflow-hidden bg-surface text-ink outline-none ${
                 phone
                     ? 'inset-0 z-(--hpl-z-full) h-dvh'
-                    : 'hpl-scale right-[calc(24px+env(safe-area-inset-right))] bottom-[calc(24px+env(safe-area-inset-bottom))] z-(--hpl-z) h-[min(640px,calc(100dvh-48px))] w-[392px] max-w-[calc(100vw-32px)] rounded-[18px] border border-line shadow-widget-lg'
+                    : 'hpl-scale right-[calc(24px+env(safe-area-inset-right))] bottom-[calc(24px+env(safe-area-inset-bottom))] z-(--hpl-z) h-[min(580px,calc(100dvh-48px))] w-[360px] max-w-[calc(100vw-32px)] rounded-[18px] border border-line shadow-widget-lg'
             }`}
         >
             <header className="flex items-center gap-[11px] py-3.5 pr-3.5 pl-4">
@@ -86,7 +92,7 @@ export function Panel() {
             </header>
 
             <MessageList />
-            <Composer busy={busy} inputRef={inputRef} />
+            {(!choicesOpen || freeAnswer) && <Composer busy={busy} inputRef={inputRef} />}
 
             <footer className="px-3.5 pb-2.5 text-center text-[11.5px] leading-[1.4] text-ink-2">
                 {t('panel.disclaimer')}{' '}

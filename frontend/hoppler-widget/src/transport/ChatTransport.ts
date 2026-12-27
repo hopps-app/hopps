@@ -1,17 +1,30 @@
-import type { HopplerChannel, HopplerLanguage } from '../store/types';
+import type { HopplerChannel, HopplerLanguage, ReportMode } from '../store/types';
 
 /** What a message is meant for. Reports (FEATURE, BUG, COMPLAINT) follow with the report feature. */
 export type Mode = 'ASK' | 'FEATURE' | 'BUG' | 'COMPLAINT';
 
-/** How Hoppler answered: a stored FAQ answer, an explanation, or "I do not know". */
-export type AnswerKind = 'FAQ' | 'EXPLAIN' | 'UNKNOWN';
+/** How Hoppler answered: a stored FAQ answer, an explanation, "I do not know", or in report mode a question or the draft. */
+export type AnswerKind = 'FAQ' | 'EXPLAIN' | 'UNKNOWN' | 'REPORT_QUESTION' | 'REPORT_DRAFT';
 
-export type StreamEvent = { type: 'chunk'; text: string } | { type: 'done'; kind: AnswerKind; faqId?: string };
+export type ReportType = ReportMode | 'QUESTION';
+
+/** The report the person checks before it is sent. Nothing of it is stored yet. */
+export interface ReportDraft {
+    type: ReportType;
+    topic: string;
+    title: string;
+    description: string;
+    attachmentIds: string[];
+}
+
+export type StreamEvent = { type: 'chunk'; text: string } | { type: 'done'; kind: AnswerKind; faqId?: string; choices?: string[]; report?: ReportDraft };
 
 export interface ChatContext {
     anonymous: boolean;
     displayName?: string;
     organizationName?: string;
+    /** The kinds of reports the person can start. */
+    reportKinds?: ReportMode[];
 }
 
 export interface Conversation {
@@ -33,6 +46,8 @@ export interface ChatTransport {
     getContext(): Promise<ChatContext>;
     startConversation(input: { channel: HopplerChannel; lang: HopplerLanguage; organizationSlug?: string }): Promise<Conversation>;
     sendMessage(conversation: Conversation, input: SendInput, signal: AbortSignal): AsyncIterable<StreamEvent>;
+    /** Sends the confirmed draft to the team. */
+    submitReport(conversation: Conversation, draft: ReportDraft, clientMeta: Record<string, string>): Promise<{ id: string }>;
 }
 
 /** The service answered with an error status, or the connection broke (`status` 0). */
