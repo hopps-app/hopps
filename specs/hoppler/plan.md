@@ -30,6 +30,7 @@ Product decisions for #938 to #941:
 | D4 | **The chat has no access to report data.** No AI tools; chat and admin endpoints are separate | Structural answer to "Keine internen Daten oder Team-Infos im Chat sichtbar" |
 | D5 | **The team sees full contact data.** Everyone with the realm role `admin` sees name, Verein and e-mail | Decided when cutting #941 |
 | D6 | **Answers to open questions are written in the admin app and stored with the report.** No e-mail; showing reports and answers to the person in the hopps app comes later | Hoppler knows the answer, so it can later also show it in the app |
+| D9 | **The FAQ lives in the database** and is edited in the admin app; an answered open question can be released for everyone and becomes an entry ([ADR 0007](../../architecture/hoppler/adr/0007-faq-in-the-database.md)) | One list to maintain, and Hoppler knows the answer at once |
 | D7 | **Off by default.** Chart value `chatbot.hoppler.enabled: false`; SPA loads the widget only when `VITE_HOPPLER_URL` is set | Self-hosted installations must not send anything to the hopps team |
 | D8 | Mobile app out of scope | Still a prototype on mock data |
 
@@ -616,6 +617,33 @@ Widget and admin: forward button only after `UNKNOWN`; notice after forwarding; 
 Done when: locally a question is forwarded in the SPA, answered in the admin app, the report is `DONE` with the answer
 stored and the badge count goes down.
 
+### 6.4 FAQ in the database
+
+Decision: [ADR 0007](../../architecture/hoppler/adr/0007-faq-in-the-database.md).
+
+- `V1.0.6__faq.sql`: `faq_entry` (`id` text PK, `topic`, `question`, `variants` jsonb, `channels`, `answer_de`, `answer_en`,
+  `active`, `created_at`, `updated_at`) and `faq_entry_change` (`entry_id`, `changed_by`, `changed_at`, `action`,
+  `before`/`after` as jsonb).
+- `DatabaseFaqSource` next to `ClasspathKnowledgeSource` (articles only). `KnowledgeCatalog` reloads after every
+  change. On start, entries of `faq.yaml` whose id is missing are imported; changes of the team are never overwritten.
+- Saving is rejected when the router's FAQ list would exceed its token budget (`hoppler.knowledge.faq-index-max-tokens`, the same limit as at startup) or when an entry holds internal content (`ContentRules`, shared with the lint test).
+- Endpoints (`@RolesAllowed("admin")`):
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/admin/faq` | list with filter topic, active and text |
+| POST | `/admin/faq` | create; `similar` in the response lists entries with a close question |
+| PUT | `/admin/faq/{id}` | change; writes the history |
+| DELETE | `/admin/faq/{id}` | withdraws (`active = false`), writes the history |
+| GET | `/admin/faq/{id}/history` | who changed what and when |
+| GET | `/admin/faq/similar?q=` | similar entries while typing |
+
+`POST /admin/reports/{id}/answer` gets `releaseForAll`: with it the answer and the question become a FAQ entry in the
+same transaction.
+
+Admin app: menu "FAQ" with list, editor (question, variants, topic, channels, de and en answer), history, and the
+similar entries next to the question field. The `AnswerForm` has the box "für alle künftigen Fragen verwenden".
+
 ---
 
 ## 7. #941 Team-Ansicht für Meldungen
@@ -710,9 +738,8 @@ change, CSV download.
 
 | Topic | Note |
 |---|---|
-| Team answer shown in Hoppler | optional in #940; built with #940 if time allows |
-| FAQ maintenance in the admin app | FAQ in a table with admin CRUD |
-| Answered question becomes an FAQ | `POST /admin/reports/{id}/to-faq`, button "Als FAQ übernehmen" |
+| Reports and team answers shown to the person in the hopps app | the answer is stored with the report in #940, the display comes later |
+| Remove `faq.yaml` | it stays as the starting set; once the FAQ in the database is in production, the entries move into a migration and the file and the import go |
 | Notification outside the admin app | digest without personal data, only if open questions pile up |
 | Search in the knowledge | local embedding model and pgvector when the indexes get too big for the router |
 | Shared backend code | `backend/app.hopps.commons` for storage and rate limiter |

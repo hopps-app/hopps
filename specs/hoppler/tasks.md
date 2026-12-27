@@ -87,11 +87,17 @@ Frontend:
 
 Needs the "Meldungen" skeleton from T073.
 
-- [ ] T080 `QuestionReport` with its prompt files, `V1.0.6__report_answers.sql` (V1.0.3 to V1.0.5 are taken by the screenshot offer and the report suggestion), `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
-- [ ] T081 `/admin/reports/counts`, `AnswerService` (stores the answer, sets `DONE`)
-- [ ] T082 Backend tests (forward, answer, counts)
-- [ ] T083 [P] Widget: forward button after `UNKNOWN`, reuses `ReportNotice` from T065
-- [ ] T084 [P] Admin app: badge, filter preset, `AnswerForm`
+Order: the FAQ first (T080 to T083), the forwarding builds on it ("für alle künftigen Fragen verwenden").
+
+- [x] T080 `V1.0.6__faq.sql`, `StoredFaq` and change history, `DatabaseFaqSource`, `FaqService`, import of `faq.yaml` (adds missing ids only), catalog reload (after every change and every 30 s for other instances), token budget and content check ([ADR 0007](../../architecture/hoppler/adr/0007-faq-in-the-database.md))
+- [ ] T081 `/admin/faq` endpoints (list, create with similar entries, change, withdraw, history, similar)
+- [ ] T082 Backend tests (import, catalog reload, history, budget, content check, similar entries)
+- [ ] T083 [P] Admin app: FAQ menu with list, editor, history and similar entries
+- [ ] T084 `QuestionReport` with its prompt files, `V1.0.7__report_answers.sql`, `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
+- [ ] T085 `/admin/reports/counts`, `AnswerService` (stores the answer, sets `DONE`, `releaseForAll` creates the FAQ entry)
+- [ ] T086 Backend tests (forward, answer, release, counts)
+- [ ] T087 [P] Widget: forward button after `UNKNOWN`, reuses `ReportNotice` from T065
+- [ ] T088 [P] Admin app: badge, filter preset, `AnswerForm` with the box "für alle künftigen Fragen verwenden"
 
 ## 7. Done and rollout · `feat/hoppler-rollout`
 
