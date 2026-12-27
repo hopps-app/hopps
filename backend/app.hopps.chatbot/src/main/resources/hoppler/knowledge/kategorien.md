@@ -9,6 +9,8 @@ updated: 2026-12-27
 
 Kategorien ordnen Buchungen inhaltlich und steuerlich ein, etwa Mitgliedsbeiträge, Material oder Miete. Sie sind frei definierbar, in Kategoriegruppen organisiert und können zweistufig sein (Ober- und Unterkategorie).
 
+Kategorien sind freiwillig. Ein Verein kann hopps ohne Kategorien nutzen, Transaktionen lassen sich dann ohne Kategorie bestätigen, solange keine Kategoriegruppe als Pflicht eingestellt ist. Mit Kategorien zeigen Auswertungen, wofür Geld eingenommen und ausgegeben wurde. Ohne Kategorien lässt sich nur nach Bommel und Zeitraum auswerten.
+
 ## Kategoriegruppen
 
 Eine Kategoriegruppe fasst Kategorien zusammen, zum Beispiel „Sphäre“ oder „Förderung“. Eine Gruppe gilt für die gewählten Bommel und automatisch für alle darunter. Eine Gruppe kann **Pflicht** sein. Dann blockiert sie das Bestätigen einer Transaktion, bis eine Kategorie daraus gewählt ist.
@@ -22,13 +24,19 @@ Die übliche Pflicht-Gruppe ist die **Sphäre** mit den vier steuerlichen Bereic
 3. Unter „Gilt für Bommel“ den obersten Bommel ankreuzen und „Speichern“ klicken. „Speichern“ bleibt grau, solange kein Bommel gewählt ist.
 4. Weitere Gruppen später mit „Neue Gruppe“ oder „Importieren“ anlegen, zum Beispiel „Förderung“ als optionale Gruppe.
 
-Vorlagen sind kein Zwang. Sie lassen sich später über „Aus Vorlage übernehmen“ holen und danach frei anpassen. Kategoriegruppen lassen sich auch als Datei exportieren und in einem anderen Verein importieren.
+Kategoriegruppen lassen sich auch als Datei exportieren und in einem anderen Verein importieren.
 
-## Muss ich die vier Sphären nutzen?
+## Vorlagen
 
-hopps schreibt die Sphären nicht vor. „Sphäre“ ist eine Vorlage mit den vier Bereichen Ideeller Bereich, Vermögensverwaltung, Zweckbetrieb und Wirtschaftlicher Geschäftsbetrieb. Ob ein Verein sie braucht, entscheidet er selbst. Die Vorlage ist als Pflichtfeld voreingestellt. Beim Bearbeiten der Gruppe lässt sich „Pflichtfeld“ ausschalten. Es geht auch ganz ohne („Keine Vorlage“), mit eigenen Kategoriegruppen oder mit einer Gruppe, die nur optional ist.
+Vorlagen sind fertige Kategoriegruppen zum Übernehmen. Sie werden beim Einrichten der Kategorien angeboten und sind kein Zwang: Es gibt auch „Keine Vorlage“ und „Aus Datei importieren“. Eine Vorlage lässt sich später über „Aus Vorlage übernehmen“ holen und danach frei anpassen.
 
-Ist die Gruppe Pflicht, lässt sich eine Transaktion erst bestätigen, wenn ein Bereich gewählt ist. Ohne die Gruppe fehlen Auswertungen nach Sphären.
+### Vorlage Sphäre
+
+Die Vorlage „Sphäre“ legt eine Kategoriegruppe mit den vier steuerlichen Bereichen Ideeller Bereich, Vermögensverwaltung, Zweckbetrieb und Wirtschaftlicher Geschäftsbetrieb an. Sie ist als Pflichtfeld voreingestellt. Die Vorlage ist freiwillig: hopps schreibt sie nicht vor, und jeder Verein entscheidet selbst, ob er sie nutzt. Beim Bearbeiten der Gruppe lässt sich „Pflichtfeld“ ausschalten.
+
+Ist die Gruppe als Pflicht eingestellt, lässt sich eine Transaktion erst bestätigen, wenn ein Bereich gewählt ist. Ohne die Gruppe gibt es keine Auswertung nach Sphären.
+
+Ob und wie ein Verein steuerlich nach Bereichen trennen muss, beurteilt hopps nicht. hopps gibt keine Steuer- oder Rechtsberatung. Das klären Steuerberatung, Finanzamt oder der Verband.
 
 ## Verbände
 
