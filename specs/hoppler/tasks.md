@@ -64,9 +64,13 @@ Frontend:
 - [x] T062 `AttachmentService` (validation, re-encoding, bound to the conversation) and `POST /chat/attachments`, plus `DELETE /chat/attachments/{id}` and the screenshot offer before the draft
 - [ ] T063 `PUT /chat/conversations/{id}/contact`, fallback `POST /chat/reports` with honeypot (done: `POST /chat/reports` with honeypot and rate limit; open: `PUT /chat/conversations/{id}/contact`)
 - [ ] T064 Backend tests
-- [ ] T065 [P] Widget: `ReportTiles`, `DropZone`, `ChoiceCards`, `ReportOffer`, `ReportDraft`, `ContactPrompt`, `ReportNotice`, `FallbackReportForm`, tests (done: report cards in the welcome, choices in the answer, `DropZone`, draft card, report start line, confirmation, tests; `ReportOffer`; open: `ContactPrompt`, `FallbackReportForm`)
+- [ ] T065 [P] Widget: `ReportTiles`, `DropZone`, `ChoiceCards`, `ReportOffer`, `ReportDraft`, `ContactPrompt`, `ReportNotice`, `FallbackReportForm`, tests (done: report cards in the welcome, choices in the answer, `DropZone`, draft card, report start line, confirmation, tests; `ReportOffer`; open: `ContactPrompt`; `FallbackReportForm` moved to T086)
 - [x] T066 [P] SPA: help button (question mark icon) above the name in both sidebars, opens the widget, hidden when it is off
 - [ ] T067 Report quality checked on 10 sample conversations per type
+
+## 4b. Fallback form · [#1053](https://github.com/hopps-app/hopps/issues/1053) (sub-issue of #939)
+
+- [ ] T086 `FallbackReportForm` in the widget on `503` and when the conversation cannot be started, entry from the failure message and the report cards; uses `POST /chat/reports`; tests
 
 ## 5. #941 Team view · `feat/941-hoppler-team-view`
 

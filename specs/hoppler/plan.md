@@ -568,7 +568,7 @@ Screenshots:
 | `ReportOffer` | after `done.kind = REPORT_SUGGESTION`: question with "Ja, melden" and "Nein, nur eine Frage" |
 | `ReportDraft` | after `done.kind = REPORT_DRAFT`: card with type, topic, title, description and screenshots; "Senden" and "Ändern" |
 | `ReportNotice` | after `201 ReportSubmitted`: "An das hopps-Team weitergegeben" with type, topic, title and description |
-| `FallbackReportForm` | only on `503`: type, topic, title, description, screenshots, hidden honeypot |
+| `FallbackReportForm` | own sub-issue #1053; only on `503`: type, topic, title, description, screenshots, hidden honeypot |
 
 Logged in, the widget never asks for contact data. SPA: no menu entry, but a small help button (question mark) above the name in the desktop and mobile sidebar (`HelpButton`, `lib/hopplerHost.ts`); it calls `open()` and is hidden when the widget is off.
 
