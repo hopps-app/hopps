@@ -1,7 +1,11 @@
 import { CheckIcon } from '@radix-ui/react-icons';
-import { ChevronRight, CornerDownRight, Eye, EyeOff, FolderInput, Layers, Loader2, Plus, X } from 'lucide-react';
+import { ChevronRight, CornerDownRight, Eye, EyeOff, FolderInput, Layers, Loader2, Lock, LockOpen, Plus, X } from 'lucide-react';
 import { FC, ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import LockedAction from './LockedAction';
+import PresetLock from './PresetLock';
+import { PresetRules, presetRules, rowActions, verbandTextOptions } from './presetRules';
 
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/Command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/shadecn/Popover';
@@ -19,6 +23,8 @@ export type CategoryRow = {
     /** Hidden through its parent. */
     parentHidden: boolean;
     childCount: number;
+    /** Preset by the owner or the association; a new group has none. */
+    preset?: boolean;
 };
 
 /** A category that can take children. The id is only known for saved categories. */
@@ -39,10 +45,24 @@ type CategoryValueListProps = {
     className?: string;
     onMove: (row: CategoryRow, parent: ParentOption | null) => void;
     onToggleBookable: (row: CategoryRow) => void;
-    onToggleHidden: (row: CategoryRow) => void;
+    /** Hides or shows a category; without it the list offers no hiding (an association's presets). */
+    onToggleHidden?: (row: CategoryRow) => void;
     onAddChild: (row: CategoryRow) => void;
     onRemove: (row: CategoryRow) => void;
+    /** What is preset in the group and what the user may do about it; omitted, everything is allowed. */
+    rules?: PresetRules;
+    /** Marks or releases a category as preset; offered only to whoever presets the group. */
+    onTogglePreset?: (row: CategoryRow) => void;
+    /**
+     * `association`: the list edits an association's preset. Removing withdraws a category together with its
+     * subcategories (so it is never blocked by the rule), and the categories from an association above are explained
+     * as such. Default `organization`.
+     */
+    level?: 'organization' | 'association';
 };
+
+/** Rules of a group that is no preset (or still being created). */
+const FREE_RULES = presetRules(undefined, false);
 
 /** With more rows than this, categories with subcategories start collapsed, so the list opens as an overview. */
 const COLLAPSE_ABOVE = 30;
@@ -69,6 +89,9 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
     onToggleHidden,
     onAddChild,
     onRemove,
+    rules = FREE_RULES,
+    onTogglePreset,
+    level = 'organization',
 }) => {
     const { t } = useTranslation();
     // Only what the user toggled is stored; everything else follows the default for the list's size
@@ -103,6 +126,8 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                 const hidden = row.hidden || row.parentHidden;
                 const foldable = !isChild && row.childCount > 0;
                 const open = foldable && isOpen(row.value);
+                const actions = actionsAtLevel(rules, row, level);
+                const presetToggle = onTogglePreset && rules.canPreset;
                 return (
                     <li
                         key={row.value}
@@ -137,12 +162,28 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                             {row.value}
                             {foldable && <span className="ml-1.5 text-[12px] font-semibold text-[var(--ink-faint)]">{row.childCount}</span>}
                         </span>
+                        {actions.locked && (
+                            <PresetLock
+                                label={t(rules.fromVerband ? 'categoryGroups.preset.lockedVerband' : 'categoryGroups.preset.locked', {
+                                    name: row.value,
+                                    ...verbandTextOptions(rules),
+                                })}
+                                hint={t(
+                                    level === 'association'
+                                        ? 'verband.presets.valueHint'
+                                        : rules.fromVerband
+                                          ? 'categoryGroups.preset.valueHintVerband'
+                                          : 'categoryGroups.preset.valueHint',
+                                    { verband: rules.verbandName, ...verbandTextOptions(rules) }
+                                )}
+                            />
+                        )}
                         {!row.bookable && <Badge hint={t('categoryGroups.values.collectionHint')}>{t('categoryGroups.values.collection')}</Badge>}
                         {hidden && <Badge hint={t('categoryGroups.values.hiddenHint')}>{t('categoryGroups.values.hidden')}</Badge>}
 
                         {/* Out of the way until the row is hovered or focused; touch screens have no hover, so there they stay */}
                         <div className="flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
-                            {!isChild && (
+                            {actions.addChild && (
                                 <button
                                     type="button"
                                     className={rowButton}
@@ -157,7 +198,7 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                                     <Plus size={15} />
                                 </button>
                             )}
-                            {!isChild && (
+                            {!isChild && actions.changeBookable && (
                                 <button
                                     type="button"
                                     className={cn(rowButton, !row.bookable && 'text-purple-700')}
@@ -171,28 +212,72 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
                                     <Layers size={15} />
                                 </button>
                             )}
-                            {row.childCount === 0 && (
-                                <ParentPicker row={row} groupId={groupId} options={parentOptions} onPick={(parent) => onMove(row, parent)} />
+                            {row.childCount === 0 &&
+                                !actions.locked &&
+                                (actions.move ? (
+                                    <ParentPicker
+                                        row={row}
+                                        groupId={groupId}
+                                        options={parentOptions}
+                                        allowTopLevel={actions.moveToTopLevel}
+                                        onPick={(parent) => onMove(row, parent)}
+                                    />
+                                ) : (
+                                    <LockedAction
+                                        className={rowButton}
+                                        label={t('categoryGroups.values.move', { name: row.value })}
+                                        reason={t('categoryGroups.preset.moveNone')}
+                                    >
+                                        <FolderInput size={15} />
+                                    </LockedAction>
+                                ))}
+                            {onToggleHidden && (
+                                <button
+                                    type="button"
+                                    className={rowButton}
+                                    aria-pressed={row.hidden}
+                                    aria-label={t(row.hidden ? 'categoryGroups.values.show' : 'categoryGroups.values.hide', { name: row.value })}
+                                    title={t(row.hidden ? 'categoryGroups.values.show' : 'categoryGroups.values.hide', { name: row.value })}
+                                    onClick={() => onToggleHidden(row)}
+                                >
+                                    {row.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
+                                </button>
                             )}
-                            <button
-                                type="button"
-                                className={rowButton}
-                                aria-pressed={row.hidden}
-                                aria-label={t(row.hidden ? 'categoryGroups.values.show' : 'categoryGroups.values.hide', { name: row.value })}
-                                title={t(row.hidden ? 'categoryGroups.values.show' : 'categoryGroups.values.hide', { name: row.value })}
-                                onClick={() => onToggleHidden(row)}
-                            >
-                                {row.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
-                            </button>
-                            <button
-                                type="button"
-                                className={cn(rowButton, 'hover:text-[var(--negative)]')}
-                                aria-label={t('categoryGroups.modal.remove', { name: row.value })}
-                                onClick={() => onRemove(row)}
-                            >
-                                <X size={15} />
-                            </button>
+                            {actions.remove && (
+                                <button
+                                    type="button"
+                                    className={cn(rowButton, 'hover:text-[var(--negative)]')}
+                                    aria-label={t(level === 'association' ? 'verband.presets.withdrawValue' : 'categoryGroups.modal.remove', {
+                                        name: row.value,
+                                    })}
+                                    onClick={() => onRemove(row)}
+                                >
+                                    <X size={15} />
+                                </button>
+                            )}
+                            {actions.removeBlocked && (
+                                <LockedAction
+                                    className={rowButton}
+                                    label={t('categoryGroups.modal.remove', { name: row.value })}
+                                    reason={t('categoryGroups.preset.removeBlocked')}
+                                >
+                                    <X size={15} />
+                                </LockedAction>
+                            )}
                         </div>
+                        {/* Always in view for whoever presets the group, so the preset categories show at a glance */}
+                        {presetToggle && (
+                            <button
+                                type="button"
+                                className={cn(rowButton, row.preset && 'text-purple-700')}
+                                aria-pressed={!!row.preset}
+                                aria-label={t(row.preset ? 'categoryGroups.preset.releaseValue' : 'categoryGroups.preset.markValue', { name: row.value })}
+                                title={t(row.preset ? 'categoryGroups.preset.releaseValue' : 'categoryGroups.preset.markValue', { name: row.value })}
+                                onClick={() => onTogglePreset(row)}
+                            >
+                                {row.preset ? <Lock size={15} /> : <LockOpen size={15} />}
+                            </button>
+                        )}
                     </li>
                 );
             })}
@@ -205,6 +290,15 @@ const CategoryValueList: FC<CategoryValueListProps> = ({
         </ul>
     );
 };
+
+/**
+ * The row's actions in an organization or an association; an association withdraws a category with its subcategories,
+ * so removing is never blocked there.
+ */
+function actionsAtLevel(rules: PresetRules, row: CategoryRow, level: 'organization' | 'association') {
+    const actions = rowActions(rules, row);
+    return level === 'association' ? { ...actions, remove: !actions.locked, removeBlocked: false } : actions;
+}
 
 const Badge: FC<{ hint: string; children: ReactNode }> = ({ hint, children }) => (
     <TooltipProvider delayDuration={100}>
@@ -232,11 +326,13 @@ type ParentPickerProps = {
     row: CategoryRow;
     groupId?: number;
     options?: ParentOption[];
+    /** The top level is offered as a place; a preset group's extension rule can rule it out. */
+    allowTopLevel: boolean;
     onPick: (parent: ParentOption | null) => void;
 };
 
 /** Popover to move a category under a top-level category or back to the top level. */
-const ParentPicker: FC<ParentPickerProps> = ({ row, groupId, options, onPick }) => {
+const ParentPicker: FC<ParentPickerProps> = ({ row, groupId, options, allowTopLevel, onPick }) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
@@ -273,8 +369,19 @@ const ParentPicker: FC<ParentPickerProps> = ({ row, groupId, options, onPick }) 
                     <CommandList className="max-h-[220px]">
                         <CommandEmpty>{t('categoryGroups.fields.noValues')}</CommandEmpty>
                         <CommandGroup className="p-0">
-                            <CommandItem value="__top-level" className="rounded-[10px] px-2.5 py-2 text-sm font-medium" onSelect={() => pick(null)}>
-                                <span className="truncate">{t('categoryGroups.values.topLevel')}</span>
+                            <CommandItem
+                                value="__top-level"
+                                disabled={!allowTopLevel}
+                                className="rounded-[10px] px-2.5 py-2 text-sm font-medium"
+                                onSelect={() => pick(null)}
+                            >
+                                <span className="min-w-0">
+                                    <span className="block truncate">{t('categoryGroups.values.topLevel')}</span>
+                                    {/* Disabled options are skipped by the arrow keys, so the reason is part of the visible text */}
+                                    {!allowTopLevel && (
+                                        <span className="block text-[12px] font-normal text-[var(--muted)]">{t('categoryGroups.preset.topLevelBlocked')}</span>
+                                    )}
+                                </span>
                                 <CheckIcon className={cn('ml-auto h-4 w-4', row.parent == null ? 'opacity-100' : 'opacity-0')} aria-hidden="true" />
                             </CommandItem>
                             {candidates.map((option) => (

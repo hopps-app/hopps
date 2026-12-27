@@ -1,4 +1,4 @@
-import { Building2, LayoutDashboard, LayoutTemplate } from 'lucide-react';
+import { Building2, LayoutDashboard, LayoutTemplate, Network } from 'lucide-react';
 
 import type { MenuItem } from './types';
 
@@ -17,6 +17,13 @@ export const menuConfig: MenuItem[] = [
         icon: 'IdCard',
         lucideIcon: Building2,
         path: '/organizations',
+    },
+    {
+        id: 'verbaende',
+        label: 'menu.verbaende',
+        icon: 'Share1',
+        lucideIcon: Network,
+        path: '/verbaende',
     },
     {
         id: 'templates',

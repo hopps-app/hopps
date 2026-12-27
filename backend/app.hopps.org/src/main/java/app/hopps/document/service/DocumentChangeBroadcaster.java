@@ -11,8 +11,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Pushes document-change notifications to all connected WebSocket clients. Observes {@link DocumentChangedEvent} after
- * the producing transaction has committed, so clients that reload always see the persisted state.
+ * Pushes document-change notifications to the WebSocket connections of the changed document's organization (see
+ * {@link DocumentEventSubscriptions#ORGANIZATION_ID}); connections of other organizations get nothing. Observes
+ * {@link DocumentChangedEvent} after the producing transaction has committed, so clients that reload always see the
+ * persisted state.
  */
 @ApplicationScoped
 public class DocumentChangeBroadcaster {
@@ -27,12 +29,15 @@ public class DocumentChangeBroadcaster {
     }
 
     void broadcast(Long documentId, Long organizationId) {
-        if (documentId == null) {
+        if (documentId == null || organizationId == null) {
+            // Without an organization nobody may learn of the change.
             return;
         }
-        String message = String.format("{\"documentId\":%d,\"organizationId\":%s}",
-                documentId, organizationId != null ? organizationId.toString() : "null");
+        String message = String.format("{\"documentId\":%d,\"organizationId\":%d}", documentId, organizationId);
         for (WebSocketConnection connection : connections) {
+            if (!organizationId.equals(connection.userData().get(DocumentEventSubscriptions.ORGANIZATION_ID))) {
+                continue;
+            }
             try {
                 connection.sendTextAndAwait(message);
             } catch (Exception e) {

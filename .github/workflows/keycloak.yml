@@ -1,6 +1,6 @@
 name: keycloak
 env:
-  KEYCLOAK_VERSION: "26.2.1"
+  KEYCLOAK_VERSION: "26.8.3"
 
 on:
   push:
@@ -65,6 +65,8 @@ jobs:
           context: ${{ matrix.baseDirectory }}
           file: ${{ matrix.baseDirectory }}/Dockerfile
           push: ${{ !startsWith(github.ref, 'refs/heads/dependabot') }}
+          # Pass the version through so the base image always matches the tag suffix and label
+          build-args: KEYCLOAK_VERSION=${{ env.KEYCLOAK_VERSION }}
           tags: ghcr.io/${{ github.repository }}/hopps-keycloak:${{ env.VERSION }}
           labels: app.hopps.keycloak-version=${{ env.KEYCLOAK_VERSION }}
 

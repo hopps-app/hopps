@@ -191,11 +191,11 @@ class TransactionUpdateConverterTest {
     }
 
     @Test
-    @DisplayName("should look up and set bommel when id is positive")
+    @DisplayName("should look up the bommel in the transaction's organization when id is positive")
     void shouldSetBommelWhenPositiveId() {
         Bommel bommel = new Bommel();
         bommel.setName("Finance");
-        when(bommelRepository.findById(10L)).thenReturn(bommel);
+        when(bommelRepository.findInOrganization(10L, organization)).thenReturn(bommel);
 
         var request = new TransactionUpdateRequest(
                 null, null, null, null, null, null,
@@ -204,7 +204,7 @@ class TransactionUpdateConverterTest {
         converter.applyUpdateRequestToTransaction(transaction, request);
 
         assertEquals(bommel, transaction.getBommel());
-        verify(bommelRepository).findById(10L);
+        verify(bommelRepository).findInOrganization(10L, organization);
     }
 
     @Test
@@ -220,7 +220,7 @@ class TransactionUpdateConverterTest {
         converter.applyUpdateRequestToTransaction(transaction, request);
 
         assertNull(transaction.getBommel());
-        verify(bommelRepository, never()).findById(anyLong());
+        verify(bommelRepository, never()).findInOrganization(anyLong(), any());
     }
 
     @Test
@@ -236,7 +236,7 @@ class TransactionUpdateConverterTest {
         converter.applyUpdateRequestToTransaction(transaction, request);
 
         assertEquals(existingBommel, transaction.getBommel());
-        verify(bommelRepository, never()).findById(anyLong());
+        verify(bommelRepository, never()).findInOrganization(anyLong(), any());
     }
 
     @Test
@@ -397,7 +397,7 @@ class TransactionUpdateConverterTest {
     @DisplayName("should apply multiple fields at once")
     void shouldApplyMultipleFieldsAtOnce() {
         Bommel bommel = new Bommel();
-        when(bommelRepository.findById(3L)).thenReturn(bommel);
+        when(bommelRepository.findInOrganization(3L, organization)).thenReturn(bommel);
 
         var request = new TransactionUpdateRequest(
                 "Full Update", BigDecimal.valueOf(999), BigDecimal.valueOf(190), "USD",

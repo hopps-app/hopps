@@ -3,6 +3,7 @@ package app.hopps.statistics.service;
 import app.hopps.bommel.domain.Bommel;
 import app.hopps.bommel.domain.TreeSearchBommel;
 import app.hopps.bommel.repository.BommelRepository;
+import app.hopps.organization.domain.Organization;
 import app.hopps.statistics.api.dto.BommelStatistics;
 import app.hopps.statistics.api.dto.BommelStatisticsMap;
 import app.hopps.statistics.api.dto.OrganizationStatistics;
@@ -65,6 +66,8 @@ public class StatisticsService {
      *
      * @param bommelId
      *            the bommel ID
+     * @param organization
+     *            the organization of the request; a bommel of another organization is not found
      * @param includeDrafts
      *            whether to include draft transactions
      * @param aggregate
@@ -75,13 +78,13 @@ public class StatisticsService {
      *            only transactions before this instant, or null
      *
      * @return bommel statistics
+     *
+     * @throws jakarta.ws.rs.NotFoundException
+     *             (404) if the bommel does not exist or belongs to another organization
      */
-    public BommelStatistics getBommelStatistics(long bommelId, boolean includeDrafts, boolean aggregate, Instant from,
-            Instant until) {
-        Bommel bommel = bommelRepository.findById(bommelId);
-        if (bommel == null) {
-            return null;
-        }
+    public BommelStatistics getBommelStatistics(long bommelId, Organization organization, boolean includeDrafts,
+            boolean aggregate, Instant from, Instant until) {
+        Bommel bommel = bommelRepository.findInOrganizationOrNotFound(bommelId, organization);
 
         if (aggregate) {
             return calculateAggregatedStatistics(bommel, includeDrafts, from, until);

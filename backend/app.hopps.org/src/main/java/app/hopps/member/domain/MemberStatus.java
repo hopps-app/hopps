@@ -7,6 +7,10 @@ package app.hopps.member.domain;
  * whether we have seen the person use it: {@link #INVITED} and {@link #INVITATION_FAILED} flip to {@link #ACTIVE} on
  * the first request that arrives with their token, which is proof enough that they got in. See
  * {@code SecurityUtils#recordAuthentication}.
+ * <p>
+ * The same states describe each membership ({@code MemberOrganization#getStatus()}): there an invitation turns
+ * {@link #ACTIVE} only once the person works in exactly that organization, see {@code SecurityUtils#recordActivity}.
+ * The member list shows the membership's status; the person's own one only says whether they have logged in at all.
  */
 public enum MemberStatus {
 

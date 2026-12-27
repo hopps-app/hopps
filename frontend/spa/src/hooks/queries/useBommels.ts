@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useToast } from '@/hooks/use-toast';
 import apiService from '@/services/ApiService';
-import bommelTreeService from '@/services/BommelTreeService';
+import bommelTreeService, { responsibleMemberReference } from '@/services/BommelTreeService';
 
 export const bommelKeys = {
     all: ['bommels'] as const,
@@ -63,8 +63,14 @@ export function useUpdateBommel() {
     const { t } = useTranslation();
 
     return useMutation({
-        mutationFn: ({ id, data }: { id: number; data: { name?: string; emoji?: string; parentId?: number } }) =>
-            apiService.orgService.bommelPUT(id, new Bommel(data)),
+        // The update replaces every field: the caller passes the current responsible member, otherwise it is cleared.
+        mutationFn: ({
+            id,
+            data: { responsibleMemberId, ...data },
+        }: {
+            id: number;
+            data: { name?: string; emoji?: string; parentId?: number; responsibleMemberId: number | null | undefined };
+        }) => apiService.orgService.bommelPUT(id, new Bommel({ ...data, responsibleMember: responsibleMemberReference(responsibleMemberId) })),
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({ queryKey: bommelKeys.lists() });
             queryClient.invalidateQueries({ queryKey: bommelKeys.detail(variables.id) });

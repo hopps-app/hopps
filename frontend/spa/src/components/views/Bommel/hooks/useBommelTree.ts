@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { BommelTreeNodeModel } from '@/components/BommelTreeView/BommelTreeNodeModel';
 import { useToast } from '@/hooks/use-toast';
 import apiService from '@/services/ApiService';
-import bommelTreeService from '@/services/BommelTreeService';
+import bommelTreeService, { responsibleMemberReference } from '@/services/BommelTreeService';
 import { useBommelsStore } from '@/store/bommels/bommelsStore';
 import { useStore } from '@/store/store';
 
@@ -185,6 +185,7 @@ export function useBommelTree(options?: UseBommelTreeOptions) {
                         name: node.text,
                         emoji: node.data?.emoji,
                         parent: new Bommel({ id: node.parent as number }),
+                        responsibleMember: responsibleMemberReference(node.data?.responsibleMemberId),
                     })
                 );
                 isSuccess = true;

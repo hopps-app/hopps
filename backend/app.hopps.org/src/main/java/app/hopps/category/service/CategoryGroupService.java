@@ -7,9 +7,14 @@ import app.hopps.category.api.dto.CategoryGroupReportRow;
 import app.hopps.category.api.dto.CategoryValueEntry;
 import app.hopps.category.domain.CategoryGroup;
 import app.hopps.category.domain.CategoryGroupValue;
+import app.hopps.category.domain.ExtensionRule;
+import app.hopps.category.domain.PresetSource;
 import app.hopps.category.repository.CategoryGroupRepository;
 import app.hopps.category.repository.CategoryGroupValueRepository;
 import app.hopps.document.domain.DocumentStatus;
+import app.hopps.member.domain.Member;
+import app.hopps.member.domain.Permission;
+import app.hopps.shared.security.AccessService;
 import app.hopps.transaction.domain.Transaction;
 import app.hopps.transaction.domain.TransactionCategoryValue;
 import app.hopps.transaction.domain.TransactionStatus;
@@ -50,6 +55,9 @@ public class CategoryGroupService {
 
     @Inject
     EntityManager entityManager;
+
+    @Inject
+    AccessService accessService;
 
     /**
      * The groups that apply to the given bommel: those assigned to the bommel itself or to any of its ancestors. A null
@@ -149,6 +157,109 @@ public class CategoryGroupService {
             added++;
         }
         return added;
+    }
+
+    /**
+     * The one place that decides whether a member may make a change to a category group, given what is preset in it.
+     * Groups that are no preset, and whoever preset the group (for {@link PresetSource#OWNER}, a member with
+     * {@link Permission#MANAGE_CATEGORY_PRESETS}; for {@link PresetSource#VERBAND}, nobody in the organization), may
+     * change anything. Everyone else may hide values and add own ones within the group's {@link ExtensionRule}, but
+     * never change the group itself or a preset value. Whether the member manages categories at all is the endpoint's
+     * check.
+     *
+     * @param value
+     *            the value the change is about, see {@link CategoryChange}; null for changes to the group
+     *
+     * @throws PresetLockedException
+     *             (409) for a change to the group or to a preset value
+     * @throws ExtensionNotAllowedException
+     *             (409) for a place the extension rule does not allow, also when deleting a value would move its
+     *             children to the top level
+     */
+    public void checkChange(CategoryGroup group, CategoryChange change, CategoryGroupValue value, Member member) {
+        if (change == CategoryChange.CHANGE_PRESET) {
+            if (group.getPresetSource() == PresetSource.VERBAND) {
+                throw new PresetLockedException("This category group is preset by an association");
+            }
+            return;
+        }
+        if (!group.isPreset() || presets(group, member)) {
+            return;
+        }
+        switch (change) {
+            case HIDE_VALUE -> {
+                // hiding applies to this organization only and is always possible
+            }
+            case RENAME_GROUP, CHANGE_REQUIRED, ASSIGN_BOMMELS, DELETE_GROUP ->
+                    throw new PresetLockedException("Only whoever preset this category group can change or delete it");
+            case CHANGE_BOOKABLE, MOVE_VALUE -> {
+                if (value.isPreset()) {
+                    throw new PresetLockedException("A preset category can be hidden, but not changed or moved");
+                }
+            }
+            case DELETE_VALUE -> {
+                if (value.isPreset() || categoryGroupValueRepository.count("parent.id = ?1 and preset = true",
+                        value.getId()) > 0) {
+                    throw new PresetLockedException("A preset category can be hidden, but not deleted");
+                }
+                if (categoryGroupValueRepository.count("parent.id", value.getId()) > 0) {
+                    // its children would move to the top level
+                    checkPlace(group.getExtensionRule(), true);
+                }
+            }
+            case PLACE_VALUE -> checkPlace(group.getExtensionRule(), value == null);
+            default -> throw new IllegalArgumentException("Unknown change " + change);
+        }
+    }
+
+    /**
+     * {@link #checkChange} for every value that the given entries would add to the group (see {@link #addEntries}):
+     * each new value is placed under its parent, a new parent being an own value.
+     */
+    public void checkAdditions(CategoryGroup group, List<CategoryValueEntry> entries, Member member) {
+        if (!group.isPreset() || presets(group, member)) {
+            return;
+        }
+        Map<String, CategoryGroupValue> existing = new java.util.HashMap<>();
+        for (CategoryGroupValue value : group.getValues()) {
+            existing.put(value.getValue(), value);
+        }
+        for (CategoryValueEntry entry : CategoryValueTree.normalize(entries)) {
+            if (existing.containsKey(entry.value())) {
+                continue;
+            }
+            CategoryGroupValue parent = entry.parent() == null ? null : existing.get(entry.parent());
+            // addEntries leaves a value under a second-level parent on the top level; a parent that is new itself is
+            // checked as an entry of its own
+            boolean topLevel = entry.parent() == null || (parent != null && parent.getParent() != null);
+            checkPlace(group.getExtensionRule(), topLevel);
+        }
+    }
+
+    /** Whether the member is who preset the group, and so not bound by what is preset in it. */
+    private boolean presets(CategoryGroup group, Member member) {
+        return group.getPresetSource() != PresetSource.VERBAND && member != null
+                && accessService.permissions(member, group.getOrganization())
+                        .contains(Permission.MANAGE_CATEGORY_PRESETS);
+    }
+
+    /**
+     * Whether an own value may be put at a place: under {@link ExtensionRule#CHILDREN_ONLY} under any top-level value,
+     * preset or own (that leaves the top level as it is), under {@link ExtensionRule#NONE} nowhere. Also decides what a
+     * sub-association may add to an association's preset.
+     *
+     * @throws ExtensionNotAllowedException
+     *             (409) if the rule does not allow it
+     */
+    public static void checkPlace(ExtensionRule rule, boolean topLevel) {
+        boolean allowed = switch (rule) {
+            case NONE -> false;
+            case CHILDREN_ONLY -> !topLevel;
+            case FREE -> true;
+        };
+        if (!allowed) {
+            throw new ExtensionNotAllowedException(rule);
+        }
     }
 
     /**

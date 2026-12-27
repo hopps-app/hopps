@@ -1,5 +1,88 @@
 # Changelog
 
+## [3.3.0](https://github.com/hopps-app/hopps/compare/v3.2.0...v3.3.0) (2026-12-22)
+
+
+### Features
+
+* **admin:** Verbände als Plattform-Admin öffnen und verwalten ([#1020](https://github.com/hopps-app/hopps/issues/1020)) ([26e188a](https://github.com/hopps-app/hopps/commit/26e188a950857227717be6930f7db938ef143305))
+* **auth:** Authentik accounts without admin rights, roles from Authentik groups ([#1044](https://github.com/hopps-app/hopps/issues/1044)) ([30ab6a4](https://github.com/hopps-app/hopps/commit/30ab6a435b0245e46bc27d333835176004de0c5b)), refs [#1039](https://github.com/hopps-app/hopps/issues/1039)
+
+
+### Bug Fixes
+
+* **docker:** current JDK base image for the backend services ([#1040](https://github.com/hopps-app/hopps/issues/1040)) ([98c44b1](https://github.com/hopps-app/hopps/commit/98c44b1657f11f4e75fef4c4657ae3c829f2f257))
+* **keycloak-theme:** polish password update and 2FA setup pages ([#1021](https://github.com/hopps-app/hopps/issues/1021)) ([151e563](https://github.com/hopps-app/hopps/commit/151e563569b717c7fd8bc261da80af728dfa8a5e))
+
+## [3.2.0](https://github.com/hopps-app/hopps/compare/v3.1.0...v3.2.0) (2026-12-11)
+
+
+### Features
+
+* **verband:** Kategoriegruppen als Verbands-Vorgabe importieren ([#1019](https://github.com/hopps-app/hopps/issues/1019)) ([4d8ebb9](https://github.com/hopps-app/hopps/commit/4d8ebb9f832372836e341fcfff31c726d9f2ceb2))
+
+
+### Bug Fixes
+
+* **az-document-ai:** use JDK HTTP client for Azure to stop Netty clash ([#1011](https://github.com/hopps-app/hopps/issues/1011)) ([97591b4](https://github.com/hopps-app/hopps/commit/97591b4d236a26314bd673ae4fbdd925f558a341))
+* **frontend:** prepare types for TypeScript 6, i18next 27 and keycloak-js 26 ([#1010](https://github.com/hopps-app/hopps/issues/1010)) ([1ff272b](https://github.com/hopps-app/hopps/commit/1ff272b51bbc305349beaef2a0c4784ec915a680))
+
+## [3.1.0](https://github.com/hopps-app/hopps/compare/v3.0.0...v3.1.0) (2026-12-07)
+
+
+### Features
+
+* **tenancy:** reserve the initial setup for a configured owner email ([#1003](https://github.com/hopps-app/hopps/issues/1003)) ([2721018](https://github.com/hopps-app/hopps/commit/2721018bf198c15dae501472cd42463c9889ffae))
+
+## [3.0.0](https://github.com/hopps-app/hopps/compare/v2.6.0...v3.0.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **member:** hopps needs its own mailer (`QUARKUS_MAILER_*`, see `.env.example`). Notices to existing accounts go out through it; without it every invitation of an existing account ends as `INVITATION_FAILED`.
+
+### Features
+
+* **admin:** "Verein öffnen" in the admin portal ([e642054](https://github.com/hopps-app/hopps/commit/e642054c09dd6f09a0882931e390ce8237201117))
+* **admin:** platform admins act in every organization as support ([2d66be1](https://github.com/hopps-app/hopps/commit/2d66be1cc7ba3e7b80eacae390ed52de33cbdcbc))
+* **bankimport:** Pleo import with receipts as a new account type ([#989](https://github.com/hopps-app/hopps/issues/989)) ([8c30a8d](https://github.com/hopps-app/hopps/commit/8c30a8dd93edef1e1975dcab700315d31f64ff8c))
+* **categories:** category presets for owners and associations ([#994](https://github.com/hopps-app/hopps/issues/994)) ([cce1025](https://github.com/hopps-app/hopps/commit/cce1025cba948cbdb2ebd4321a6f78ff55e49595))
+* **keycloak:** emails from Keycloak in the hopps look ([#995](https://github.com/hopps-app/hopps/issues/995)) ([083fb4e](https://github.com/hopps-app/hopps/commit/083fb4efda918120ac52241db18b766cb71aecd0))
+* **member:** invite existing accounts without revealing them, leave an organization ([#992](https://github.com/hopps-app/hopps/issues/992)) ([e94b1e2](https://github.com/hopps-app/hopps/commit/e94b1e25469a3581ded56af4a95dce002483bf8d))
+* **org:** switch between several organizations, organization in the API path ([#991](https://github.com/hopps-app/hopps/issues/991)) ([9061a89](https://github.com/hopps-app/hopps/commit/9061a892d358dffa18f24df1b8f0424030a570eb))
+* **roles:** roles and permissions ([#961](https://github.com/hopps-app/hopps/issues/961)) ([593b75e](https://github.com/hopps-app/hopps/commit/593b75ec23e95d5b218d3496ad12edbaf90179f8))
+* **spa:** an account without an organization chooses before any form shows ([#997](https://github.com/hopps-app/hopps/issues/997)) ([b12ca3c](https://github.com/hopps-app/hopps/commit/b12ca3cb15fda57f1c82dabe5bc66f53ec3eca46))
+* **spa:** support access banner and entry link for an organization ([f4a6be4](https://github.com/hopps-app/hopps/commit/f4a6be43519a4bde55ae2f6022fe7bfb71ac95d9))
+* **verband:** associations with managers who administer every organization below ([#993](https://github.com/hopps-app/hopps/issues/993)) ([70be972](https://github.com/hopps-app/hopps/commit/70be9729cee489949257f2848507c103542513bb))
+
+
+### Bug Fixes
+
+* **dashboard:** first-steps strip readable in the dark theme ([#996](https://github.com/hopps-app/hopps/issues/996)) ([5fe98c8](https://github.com/hopps-app/hopps/commit/5fe98c86769c3a6bb203143451250ead8d2592b5))
+
+## [2.6.0](https://github.com/hopps-app/hopps/compare/v2.5.1...v2.6.0) (2026-11-23)
+
+
+### Features
+
+* **bank-import:** add Commerzbank CSV template ([be8e082](https://github.com/hopps-app/hopps/commit/be8e0825e707fe4a57a4634b31d789e3779a549f))
+* **bankimport:** import paypal activity exports ([eff945f](https://github.com/hopps-app/hopps/commit/eff945fb4dc2909753d51c36ae098659a8ccdaef))
+* **registration:** ALTCHA spam protection, sign-up notifications and language switch ([#942](https://github.com/hopps-app/hopps/issues/942)) ([bfe38c6](https://github.com/hopps-app/hopps/commit/bfe38c6c71f36bd9c36a99509bf49cfa65bf4cbd))
+* **transactions:** export all transactions as CSV ([1919a35](https://github.com/hopps-app/hopps/commit/1919a354b6fdc0ff48e3d78112d72813bd780247)), closes [#933](https://github.com/hopps-app/hopps/issues/933)
+
+
+### Bug Fixes
+
+* **admin:** sort vereine by last activity and use the spa buttons ([#937](https://github.com/hopps-app/hopps/issues/937)) ([8f38cf3](https://github.com/hopps-app/hopps/commit/8f38cf347f0013f2971946ab008ca1587c7ed69d))
+* **i18n:** default app language to German ([#945](https://github.com/hopps-app/hopps/issues/945)) ([cc0f9eb](https://github.com/hopps-app/hopps/commit/cc0f9eb3d9ebe70e1ebc481dcabc61259772cb3e))
+
+## [2.5.1](https://github.com/hopps-app/hopps/compare/v2.5.0...v2.5.1) (2026-11-16)
+
+
+### Bug Fixes
+
+* **receipts:** locale-format amount inputs in receipt review ([#952](https://github.com/hopps-app/hopps/issues/952)) ([6fcadd0](https://github.com/hopps-app/hopps/commit/6fcadd050e62823e9224415a11f0bd2c0c6f4191)), closes [#948](https://github.com/hopps-app/hopps/issues/948)
+
 ## [2.5.0](https://github.com/hopps-app/hopps/compare/v2.4.0...v2.5.0) (2026-11-13)
 
 

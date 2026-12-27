@@ -1,6 +1,5 @@
 package app.hopps.transaction.api;
 
-import app.hopps.bommel.domain.Bommel;
 import app.hopps.bommel.repository.BommelRepository;
 import app.hopps.category.service.CategoryGroupService;
 import app.hopps.document.domain.TradeParty;
@@ -47,8 +46,7 @@ public class TransactionCreateConverter {
         }
 
         if (request.bommelId() != null) {
-            Bommel bommel = bommelRepository.findById(request.bommelId());
-            transaction.setBommel(bommel);
+            transaction.setBommel(bommelRepository.findInOrganization(request.bommelId(), organization));
         }
 
         // The senderName* fields describe the counterparty (vendor for expenses, customer for income). The

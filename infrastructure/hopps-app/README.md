@@ -172,7 +172,45 @@ In Authentik:
    flow** whose Authentication is *No requirement*. Optionally put the UUID of
    an **Email stage** into `AUTHENTIK_EMAIL_STAGE_ID` so Authentik mails the
    set-password link; without it the inviting admin sees the link and passes it
-   on.
+   on, but only with a single organization (`HOPPS_TENANCY_MODE=single`). With
+   several organizations, an invitation that could not be mailed is marked as
+   failed and no link is made.
+
+#### Accounts managed in Authentik only
+
+With `AUTHENTIK_PROVISIONING=external`, hopps gets no admin rights in Authentik:
+it never creates or deletes an account, and steps 3 and 4 above are not needed.
+
+- **Initial setup:** the anonymous registration is closed. The owner logs in
+  with their Authentik account and creates the association (optionally reserved
+  with `HOPPS_SETUP_OWNER_EMAIL`).
+- **Invitations:** hopps links the Authentik account with the invited email and
+  sends its own notice (needs hopps's mailer, `QUARKUS_MAILER_*`). With an
+  `AUTHENTIK_API_TOKEN` that may only *view* users, the account is linked right
+  away; without one, or if the person has no account yet, the first login links
+  it by email. From then on hopps knows the person by the token's `sub` only,
+  so a later email change in Authentik keeps them linked.
+- **Email trust:** linking by email only uses an email the token marks as
+  verified (`email_verified`). Authentik's default *email* scope mapping sends
+  `false`. Either use a mapping that returns `true` for addresses you trust, or
+  set `AUTHENTIK_TRUST_UNVERIFIED_EMAIL=true` if people cannot change their own
+  email address in Authentik (user settings flow without an email field).
+
+#### Roles from Authentik groups
+
+With a single organization (`HOPPS_TENANCY_MODE=single`), each role can be bound
+to an Authentik group, e.g. created by a blueprint: `AUTHENTIK_GROUP_OWNER`,
+`AUTHENTIK_GROUP_ADMIN` (board), `AUTHENTIK_GROUP_TREASURER` and
+`AUTHENTIK_GROUP_VIEWER` (reader). Works with both provisioning modes.
+
+- hopps reads the groups from the token's `groups` claim (scope `profile`).
+- At their login, someone in a mapped group joins the association with that
+  role; in several groups, the strongest counts (owner, board, treasurer,
+  reader). Leaving the group changes or ends the role at the next login. The
+  last owner always stays.
+- Such roles are marked in the member list and cannot be changed or removed in
+  hopps. Roles given in hopps (invitations, the setup) stay untouched by groups.
+- Someone in none of the groups and without an invitation gets no access.
 
 If the `org` container cannot reach the issuer under its public address, set `OIDC_INTERNAL_URL` to the same
 URL with an internal host. The issuer inside the tokens is still checked
@@ -216,6 +254,10 @@ client's redirect URIs and web origins in the Keycloak admin console as well.
 sending anything. For production, point the realm at a real SMTP server in
 *Keycloak → Realm settings → Email*.
 
+Hopps also sends mail itself, e.g. the notice to an invited person who already
+has an account. It goes to mailpit as well until the `QUARKUS_MAILER_*`
+variables in `.env` name a real SMTP server (see `.env.example`).
+
 #### Brokering to another provider
 
 Keycloak can in turn broker logins to any OpenID Connect provider — Authentik,
@@ -245,6 +287,14 @@ with `HOPPS_TENANCY_MODE=single` by default. Compared to the hosted SaaS
   the organization exists the setup is closed for good: the start page only
   shows the login, `/register` redirects home, and the API answers `403`
   (`SETUP_COMPLETE`) to further sign-ups.
+- **Setup reserved for one account (optional).** Set `HOPPS_SETUP_OWNER_EMAIL`
+  to the email of the account that should create the association. The account
+  has to exist at the identity provider already.
+  The start page then shows only the login, the public sign-up is closed, and
+  only that account gets the setup after logging in; everyone else sees *No
+  access* (the API answers `403`, `SETUP_NOT_ALLOWED`). Left empty, anyone may
+  do the setup as described above. The org service refuses to start with the
+  variable set outside single-tenant mode.
 - **Access by invitation only.** Someone who can log in - through a password
   account or an [external identity provider](#identity-provider) -
   but is not a member of the organization sees *No access* with a logout
@@ -262,6 +312,13 @@ switched over by accident. Switching from `single` to `multi` is always possible
 
 The SPA reads the mode from the backend (`GET /instance`); there is nothing to
 configure on the frontend.
+
+The initial setup, like the public sign-up of the hosted SaaS, is protected by an
+[ALTCHA](https://altcha.org) proof of work that the browser solves before the
+request is sent: no cookies, no third-party service. Nothing needs configuring for
+a single org container. With several replicas, give them one shared
+`HOPPS_ALTCHA_HMAC_SECRET`, otherwise a challenge issued by one replica is
+rejected by another.
 
 ## File storage
 

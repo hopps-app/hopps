@@ -60,12 +60,28 @@ public class BankTransactionMatchService {
      */
     @Transactional
     public void addMatch(Long bankTxId, Long transactionId, String username, BigDecimal requestedAmount) {
+        addMatch(bankTxId, transactionId, username, requestedAmount, BankTransactionMatchType.MANUAL);
+    }
+
+    /**
+     * Links a movement in full to a booking that an import created for it (Pleo: the expense's own draft), recorded as
+     * {@link BankTransactionMatchType#AUTO_RULE}.
+     */
+    public void addAutoMatch(Long bankTxId, Long transactionId, String username) {
+        addMatch(bankTxId, transactionId, username, null, BankTransactionMatchType.AUTO_RULE);
+    }
+
+    private void addMatch(Long bankTxId, Long transactionId, String username, BigDecimal requestedAmount,
+            BankTransactionMatchType matchType) {
         BankTransaction bankTx = bankTransactionRepository.findByIdScoped(bankTxId);
         if (bankTx == null) {
             throw new NotFoundException("Bank transaction not found");
         }
         if (bankTx.getStatus() == BankTransactionStatus.IGNORED) {
             throw new BadRequestException("Cannot match an ignored bank transaction");
+        }
+        if (bankTx.getStatus() == BankTransactionStatus.TRANSFER) {
+            throw new BadRequestException("Cannot match a transfer between own accounts");
         }
 
         // Scoped like the bank transaction, so a movement can only be linked to a transaction of the same organization.
@@ -101,7 +117,7 @@ public class BankTransactionMatchService {
         match.setTransaction(tx);
         match.setMatchedAmount(allocation);
         match.setAmountManual(manual);
-        match.setMatchType(BankTransactionMatchType.MANUAL);
+        match.setMatchType(matchType);
         match.setMatchedBy(username);
         em.persist(match);
         transactionAuditor.linked(tx, bankTxId, allocation, manual, adoptedTotal);
@@ -369,6 +385,9 @@ public class BankTransactionMatchService {
             throw new NotFoundException("Bank transaction not found");
         }
         BankTransactionStatus before = bankTx.getStatus();
+        if (before == BankTransactionStatus.TRANSFER) {
+            throw new BadRequestException("A transfer between own accounts cannot be ignored");
+        }
         bankTx.setStatus(BankTransactionStatus.IGNORED);
         bankTx.setMatchedAmount(BigDecimal.ZERO);
         bankTransactionAuditor.ignored(bankTx, before);
@@ -381,6 +400,10 @@ public class BankTransactionMatchService {
             throw new NotFoundException("Bank transaction not found");
         }
         BankTransactionStatus before = bankTx.getStatus();
+        if (before == BankTransactionStatus.TRANSFER) {
+            // Not ignored, so there is nothing to revert; recomputing would turn the transfer into an open movement.
+            return;
+        }
         recomputeStatus(bankTx);
         if (before == BankTransactionStatus.IGNORED) {
             bankTransactionAuditor.unignored(bankTx, before);

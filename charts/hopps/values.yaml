@@ -138,11 +138,28 @@ org:
   envVars: []
   #- name: ENV_VAR
   #  value: value
+  # hopps sends some mail itself, not through the identity provider: above all
+  # the notice to a person invited into a further organization who already has
+  # an account. Configure its SMTP server here (or through envFrom); without one,
+  # such invitations end up as "invitation failed":
+  #- name: QUARKUS_MAILER_HOST
+  #  value: smtp.example.org
+  #- name: QUARKUS_MAILER_PORT
+  #  value: "587"
+  #- name: QUARKUS_MAILER_START_TLS
+  #  value: REQUIRED
+  #- name: QUARKUS_MAILER_FROM
+  #  value: hopps@example.org
+  # plus QUARKUS_MAILER_USERNAME and QUARKUS_MAILER_PASSWORD, best from a secret.
 
   # "multi" (the hosted SaaS: open sign-up, /admin estate API) or "single" (one
   # association per installation: one-time initial setup, access by invitation
   # only, /admin switched off). Sets HOPPS_TENANCY_MODE on the org container.
   tenancyMode: multi
+  # Single mode only: email of the account that alone may do the initial setup
+  # (it must already exist at the identity provider). Empty: anyone may. Sets
+  # HOPPS_SETUP_OWNER_EMAIL on the org container.
+  setupOwnerEmail: ""
 
   # Where uploaded files (receipts, organization logos, bank import files) are stored.
   storage:

@@ -42,11 +42,24 @@ You can customize this behavior, see documentation [here](https://docs.keycloaki
 npx keycloakify initialize-account-theme
 ```
 
-# Initializing the email theme
+# Email theme
 
-```bash
-npx keycloakify initialize-email-theme
-```
+`src/email` holds the emails Keycloak sends for hopps, in the hopps look: the invitation (a new account whose person
+picks a password, `executeActions`), the password reset and the email verification, each as HTML and as text, in German
+and English. Everything else (other templates, other languages) comes from Keycloak's base email theme and is wrapped
+in the same frame by `html/template.ftl`.
+
+- The theme is built into the same jar and has the same name as the login theme. A realm uses it with
+  `"emailTheme": "hopps-login-theme"` (Realm settings → Themes → Email theme). A Keycloak without the jar falls back
+  to its built-in emails.
+- Texts are in `messages/messages_*.properties` (UTF-8). They go through `MessageFormat`, so an apostrophe is written
+  twice (`''`). German texts use the neutral address of hopps: no "Sie", no "du".
+- The layout uses tables and inline styles, no web fonts and nothing from third parties. The logo is served by
+  Keycloak itself (`resources/img`); clients that block images show its alt text.
+
+To look at an email locally: build the image (`docker build -t hopps-keycloak-theme:local .`), run the backend's dev
+mode with it (see `.claude/CLAUDE.md`) and a mail sink as the realm's SMTP server, then invite someone or use
+"Passwort vergessen" on the login page.
 
 # GitHub Actions
 

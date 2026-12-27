@@ -5,6 +5,18 @@ import { useNavigate } from 'react-router-dom';
 /** The mounted forms that report their unsaved changes — read by useGuardedNavigate. */
 const dirtyForms = new Set<() => boolean>();
 
+/** Set once code has asked itself and the user agreed to leave the page; the next page load starts without it. */
+let leaveConfirmed = false;
+
+/**
+ * Lets the page go without the browser's own unsaved-changes prompt. For code that leaves the document after it
+ * asked with window.confirm already (e.g. the full reload into another organization), so the user is not asked twice
+ * and cannot stay on a page whose state the code has already changed.
+ */
+export function allowLeavingPage(): void {
+    leaveConfirmed = true;
+}
+
 /** True while any mounted form has unsaved changes. */
 export function hasUnsavedChanges(): boolean {
     return [...dirtyForms].some((isDirty) => isDirty());
@@ -65,7 +77,7 @@ export function useUnsavedChangesWarning(isDirty: boolean) {
     // Handle browser close / refresh via beforeunload
     useEffect(() => {
         const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-            if (isDirtyRef.current) {
+            if (isDirtyRef.current && !leaveConfirmed) {
                 event.preventDefault();
             }
         };

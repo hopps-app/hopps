@@ -31,7 +31,7 @@ describe('SetupGuard', () => {
     });
 
     it('keeps sign-up open on a multi-tenant installation', () => {
-        renderRegisterRoute({ tenancy: 'multi', setupRequired: false, organizationName: null });
+        renderRegisterRoute({ tenancy: 'multi', setupRequired: false, organizationName: null, setupRestricted: false, setupAllowed: false });
         expect(screen.getByText('register form')).toBeInTheDocument();
     });
 
@@ -41,12 +41,18 @@ describe('SetupGuard', () => {
     });
 
     it('shows the initial setup of a single-tenant installation while it is pending', () => {
-        renderRegisterRoute({ tenancy: 'single', setupRequired: true, organizationName: null });
+        renderRegisterRoute({ tenancy: 'single', setupRequired: true, organizationName: null, setupRestricted: false, setupAllowed: true });
         expect(screen.getByText('register form')).toBeInTheDocument();
     });
 
     it('sends people home once a single-tenant installation is set up', () => {
-        renderRegisterRoute({ tenancy: 'single', setupRequired: false, organizationName: 'Musterverein e.V.' });
+        renderRegisterRoute({ tenancy: 'single', setupRequired: false, organizationName: 'Musterverein e.V.', setupRestricted: false, setupAllowed: false });
+        expect(screen.queryByText('register form')).not.toBeInTheDocument();
+        expect(screen.getByText('home')).toBeInTheDocument();
+    });
+
+    it('sends people home while the setup is reserved for the configured owner account', () => {
+        renderRegisterRoute({ tenancy: 'single', setupRequired: true, organizationName: null, setupRestricted: true, setupAllowed: false });
         expect(screen.queryByText('register form')).not.toBeInTheDocument();
         expect(screen.getByText('home')).toBeInTheDocument();
     });

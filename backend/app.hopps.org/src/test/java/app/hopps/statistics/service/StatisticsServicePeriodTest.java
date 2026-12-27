@@ -53,18 +53,19 @@ class StatisticsServicePeriodTest {
         em.flush();
         em.clear();
 
-        BommelStatistics all = statisticsService.getBommelStatistics(bommel.id, true, false, null, null);
+        BommelStatistics all = statisticsService.getBommelStatistics(bommel.id, org, true, false, null, null);
         assertEquals(4, all.transactionsCount());
         assertEquals(0, new BigDecimal("700.00").compareTo(all.expenses()));
 
-        BommelStatistics year2025 = statisticsService.getBommelStatistics(bommel.id, true, false, START_2025,
+        BommelStatistics year2025 = statisticsService.getBommelStatistics(bommel.id, org, true, false, START_2025,
                 START_2026);
         assertEquals(2, year2025.transactionsCount());
         assertEquals(0, new BigDecimal("200.00").compareTo(year2025.expenses()));
         assertEquals(0, new BigDecimal("50.00").compareTo(year2025.income()));
         assertEquals(0, new BigDecimal("-150.00").compareTo(year2025.total()));
 
-        BommelStatistics fromOnly = statisticsService.getBommelStatistics(bommel.id, true, false, START_2026, null);
+        BommelStatistics fromOnly = statisticsService.getBommelStatistics(bommel.id, org, true, false, START_2026,
+                null);
         assertEquals(1, fromOnly.transactionsCount());
     }
 

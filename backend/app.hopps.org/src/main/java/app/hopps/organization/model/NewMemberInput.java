@@ -1,12 +1,24 @@
 package app.hopps.organization.model;
 
 import app.hopps.member.domain.Member;
+import app.hopps.member.domain.Role;
+import app.hopps.shared.domain.EmailAddress;
 
 /**
- * Payload for adding a person to an existing organization. Deliberately carries only what {@link Member} can hold today
- * — the access level from the design has no backend model yet.
+ * Payload for adding a person to an existing organization.
+ *
+ * @param role
+ *            the role the person gets; {@link Role#TREASURER} if left out. The owner role needs the permission to
+ *            manage owners.
+ * @param position
+ *            optional free-text office, no longer asked for by the app but still accepted from older clients
  */
-public record NewMemberInput(String firstName, String lastName, String email, String position) {
+public record NewMemberInput(String firstName, String lastName, String email, String position, Role role) {
+
+    /** The role the person gets, {@link Role#TREASURER} if the client did not choose one. */
+    public Role roleOrDefault() {
+        return role != null ? role : Role.TREASURER;
+    }
 
     /**
      * Converts the input to a Member entity. The Keycloak id stays null here and is filled in by
@@ -18,7 +30,9 @@ public record NewMemberInput(String firstName, String lastName, String email, St
         Member member = new Member();
         member.setFirstName(trimToNull(firstName));
         member.setLastName(trimToNull(lastName));
-        member.setEmail(trimToNull(email));
+        // Lowercase like the identity providers store it, so the answer shows the address the same way whether or not
+        // it already belonged to an account.
+        member.setEmail(EmailAddress.normalize(email));
         member.setPosition(trimToNull(position));
         return member;
     }

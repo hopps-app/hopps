@@ -100,10 +100,13 @@ public class KeycloakIdentityProvisioningService implements IdentityProvisioning
      *            the realm role to assign, created on the fly if the realm does not have it yet
      *
      * @return whether this call created the account. False when an account for that email already existed and was
-     *         linked instead — only an account we created ourselves may be removed again if persisting fails.
+     *         linked instead — only an account we created ourselves may be removed again if persisting fails. A linked
+     *         account that was never used gets the invitation like a new one. One its person signs in with already (a
+     *         password or a brokered login, e.g. after they left their last organization and are invited again) gets no
+     *         email from Keycloak: asking them to set a password would be wrong, so hopps sends its own notice.
      */
     @Override
-    public boolean inviteMember(Member user, String roleName) {
+    public InvitationResult inviteMember(Member user, String roleName) {
         RealmResource realmResource = keycloak.realm(realmName);
         UsersResource usersResource = realmResource.users();
         RoleRepresentation role = ensureRealmRole(realmResource, roleName);
@@ -135,10 +138,22 @@ public class KeycloakIdentityProvisioningService implements IdentityProvisioning
                 .realmLevel()
                 .add(List.of(role));
 
-        boolean invitationSent = sendInvitationEmail(usersResource, userId, user.getEmail());
+        if (!userCreated && isUsed(usersResource, userId)) {
+            // Their person can log in already, so there is no password to set. hopps tells them itself.
+            user.setStatus(MemberStatus.INVITED);
+            return InvitationResult.linkedWithoutEmail();
+        }
+
+        boolean invitationSent = sendInvitationEmail(usersResource, userId);
         user.setStatus(invitationSent ? MemberStatus.INVITED : MemberStatus.INVITATION_FAILED);
 
-        return userCreated;
+        return InvitationResult.emailed(userCreated);
+    }
+
+    /** Whether someone signs in with the account: it has a password or a login at a brokered provider. */
+    private static boolean isUsed(UsersResource usersResource, String userId) {
+        var user = usersResource.get(userId);
+        return !user.credentials().isEmpty() || !user.getFederatedIdentity().isEmpty();
     }
 
     /**
@@ -159,19 +174,38 @@ public class KeycloakIdentityProvisioningService implements IdentityProvisioning
     }
 
     /**
+     * Deletes the Keycloak user unless someone has set a password for it or logged in through a brokered provider.
+     */
+    @Override
+    public boolean deleteUnusedUser(String keycloakId) {
+        try {
+            if (isUsed(keycloak.realm(realmName).users(), keycloakId)) {
+                LOG.info("Keeping Keycloak user {}: it has a password or a linked login", keycloakId);
+                return false;
+            }
+            try (Response response = keycloak.realm(realmName).users().delete(keycloakId)) {
+                return response.getStatusInfo().getFamily() == Response.Status.Family.SUCCESSFUL;
+            }
+        } catch (Exception e) {
+            LOG.warn("Could not remove unused Keycloak user {}", keycloakId, e);
+            return false;
+        }
+    }
+
+    /**
      * Asks Keycloak to email the invitation link. Returns false instead of throwing when that fails — most commonly
      * because the realm has no SMTP server configured. The account is already usable at this point, and letting the
      * whole request fail here would leave the member unpersisted while the Keycloak user exists.
      */
-    private boolean sendInvitationEmail(UsersResource usersResource, String userId, String email) {
+    private boolean sendInvitationEmail(UsersResource usersResource, String userId) {
         try {
             usersResource.get(userId)
                     .executeActionsEmail(invitationClientId, invitationRedirectUri, invitationLifespanSeconds,
                             List.of(UPDATE_PASSWORD_ACTION, VERIFY_EMAIL_ACTION));
             return true;
         } catch (Exception e) {
-            LOG.warn("Could not send the invitation email to {} — is an SMTP server configured for realm {}?", email,
-                    realmName, e);
+            LOG.warn("Could not send the invitation email to user {} — is an SMTP server configured for realm {}?",
+                    userId, realmName, e);
             return false;
         }
     }
@@ -182,7 +216,7 @@ public class KeycloakIdentityProvisioningService implements IdentityProvisioning
                 .findFirst()
                 .map(UserRepresentation::getId)
                 .orElseThrow(() -> new WebApplicationException(
-                        "Keycloak user for " + email + " could not be found right after creating it",
+                        "Keycloak user could not be found right after creating it",
                         Response.Status.INTERNAL_SERVER_ERROR));
     }
 

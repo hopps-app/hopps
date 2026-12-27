@@ -14,7 +14,7 @@ export class Client {
 
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         this.http = http ? http : window as any;
-        this.baseUrl = baseUrl ?? "http://localhost:8080";
+        this.baseUrl = baseUrl ?? "http://localhost:8104";
     }
 
     /**
@@ -108,7 +108,77 @@ export class Client {
         }
         return Promise.resolve<ConversationResponse>(null as any);
     }
+
+    /**
+     * Send a message
+     * @param id The conversation
+     * @param x_Hoppler_Conversation (optional) Conversation token of an anonymous caller
+     * @return The answer as a stream of events
+     */
+    sendMessage(id: string, x_Hoppler_Conversation: string | undefined, body: SendMessageRequest): Promise<OutboundSseEvent> {
+        let url_ = this.baseUrl + "/chat/conversations/{id}/messages";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "X-Hoppler-Conversation": x_Hoppler_Conversation !== undefined && x_Hoppler_Conversation !== null ? "" + x_Hoppler_Conversation : "",
+                "Content-Type": "application/json",
+                "Accept": "text/event-stream"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processSendMessage(_response);
+        });
+    }
+
+    protected processSendMessage(response: Response): Promise<OutboundSseEvent> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = OutboundSseEvent.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The text is missing or too long, or the mode is not available", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("The conversation does not exist or does not belong to the caller", status, _responseText, _headers);
+            });
+        } else if (status === 429) {
+            return response.text().then((_responseText) => {
+            return throwException("Too many messages, or the conversation is full", status, _responseText, _headers);
+            });
+        } else if (status === 503) {
+            return response.text().then((_responseText) => {
+            return throwException("The daily budget is used up or the language model is not available (body code HOPPLER_BUDGET_EXHAUSTED or HOPPLER_LLM_UNAVAILABLE)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<OutboundSseEvent>(null as any);
+    }
 }
+
+export type AnswerKind = "FAQ" | "EXPLAIN" | "UNKNOWN";
 
 /** What Hoppler knows about the caller, for the greeting */
 export class ChatContextResponse implements IChatContextResponse {
@@ -244,6 +314,312 @@ export interface IConversationResponse {
     id: string;
     /** Proof of ownership for anonymous callers, sent as header X-Hoppler-Conversation on every later call. Not set for logged-in callers. */
     conversationToken?: string | undefined;
+
+    [key: string]: any;
+}
+
+export class MediaType implements IMediaType {
+    type?: string;
+    subtype?: string;
+    parameters?: { [key: string]: string; };
+    hash?: number;
+    wildcardType?: boolean;
+    wildcardSubtype?: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IMediaType) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.type = _data["type"];
+            this.subtype = _data["subtype"];
+            if (_data["parameters"]) {
+                this.parameters = {} as any;
+                for (let key in _data["parameters"]) {
+                    if (_data["parameters"].hasOwnProperty(key))
+                        (this.parameters as any)![key] = _data["parameters"][key];
+                }
+            }
+            this.hash = _data["hash"];
+            this.wildcardType = _data["wildcardType"];
+            this.wildcardSubtype = _data["wildcardSubtype"];
+        }
+    }
+
+    static fromJS(data: any): MediaType {
+        data = typeof data === 'object' ? data : {};
+        let result = new MediaType();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["type"] = this.type;
+        data["subtype"] = this.subtype;
+        if (this.parameters) {
+            data["parameters"] = {};
+            for (let key in this.parameters) {
+                if (this.parameters.hasOwnProperty(key))
+                    (data["parameters"] as any)[key] = (this.parameters as any)[key];
+            }
+        }
+        data["hash"] = this.hash;
+        data["wildcardType"] = this.wildcardType;
+        data["wildcardSubtype"] = this.wildcardSubtype;
+        return data;
+    }
+
+    clone(): MediaType {
+        const json = this.toJSON();
+        let result = new MediaType();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IMediaType {
+    type?: string;
+    subtype?: string;
+    parameters?: { [key: string]: string; };
+    hash?: number;
+    wildcardType?: boolean;
+    wildcardSubtype?: boolean;
+
+    [key: string]: any;
+}
+
+/** Last event of an answer */
+export class MessageDoneResponse implements IMessageDoneResponse {
+    /** How Hoppler answered */
+    kind?: AnswerKind;
+    /** The FAQ entry, only for kind FAQ */
+    faqId?: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IMessageDoneResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.kind = _data["kind"];
+            this.faqId = _data["faqId"];
+        }
+    }
+
+    static fromJS(data: any): MessageDoneResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new MessageDoneResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["kind"] = this.kind;
+        data["faqId"] = this.faqId;
+        return data;
+    }
+
+    clone(): MessageDoneResponse {
+        const json = this.toJSON();
+        let result = new MessageDoneResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** Last event of an answer */
+export interface IMessageDoneResponse {
+    /** How Hoppler answered */
+    kind?: AnswerKind;
+    /** The FAQ entry, only for kind FAQ */
+    faqId?: string | undefined;
+
+    [key: string]: any;
+}
+
+export type MessageMode = "ASK" | "FEATURE" | "BUG" | "COMPLAINT";
+
+export class OutboundSseEvent implements IOutboundSseEvent {
+    id?: string;
+    name?: string;
+    comment?: string;
+    reconnectDelay?: number;
+    reconnectDelaySet?: boolean;
+    type?: any;
+    genericType?: any;
+    mediaType?: MediaType;
+    data?: any;
+
+    [key: string]: any;
+
+    constructor(data?: IOutboundSseEvent) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.name = _data["name"];
+            this.comment = _data["comment"];
+            this.reconnectDelay = _data["reconnectDelay"];
+            this.reconnectDelaySet = _data["reconnectDelaySet"];
+            this.type = _data["type"];
+            this.genericType = _data["genericType"];
+            this.mediaType = _data["mediaType"] ? MediaType.fromJS(_data["mediaType"]) : undefined as any;
+            this.data = _data["data"];
+        }
+    }
+
+    static fromJS(data: any): OutboundSseEvent {
+        data = typeof data === 'object' ? data : {};
+        let result = new OutboundSseEvent();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["name"] = this.name;
+        data["comment"] = this.comment;
+        data["reconnectDelay"] = this.reconnectDelay;
+        data["reconnectDelaySet"] = this.reconnectDelaySet;
+        data["type"] = this.type;
+        data["genericType"] = this.genericType;
+        data["mediaType"] = this.mediaType ? this.mediaType.toJSON() : undefined as any;
+        data["data"] = this.data;
+        return data;
+    }
+
+    clone(): OutboundSseEvent {
+        const json = this.toJSON();
+        let result = new OutboundSseEvent();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IOutboundSseEvent {
+    id?: string;
+    name?: string;
+    comment?: string;
+    reconnectDelay?: number;
+    reconnectDelaySet?: boolean;
+    type?: any;
+    genericType?: any;
+    mediaType?: MediaType;
+    data?: any;
+
+    [key: string]: any;
+}
+
+/** A message of the person to Hoppler */
+export class SendMessageRequest implements ISendMessageRequest {
+    /** The question or message */
+    text!: string;
+    /** What the message is meant for, ASK when missing */
+    mode?: MessageMode;
+
+    [key: string]: any;
+
+    constructor(data?: ISendMessageRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.text = _data["text"];
+            this.mode = _data["mode"];
+        }
+    }
+
+    static fromJS(data: any): SendMessageRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new SendMessageRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["text"] = this.text;
+        data["mode"] = this.mode;
+        return data;
+    }
+
+    clone(): SendMessageRequest {
+        const json = this.toJSON();
+        let result = new SendMessageRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A message of the person to Hoppler */
+export interface ISendMessageRequest {
+    /** The question or message */
+    text: string;
+    /** What the message is meant for, ASK when missing */
+    mode?: MessageMode;
 
     [key: string]: any;
 }

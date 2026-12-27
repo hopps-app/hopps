@@ -3,12 +3,17 @@ package app.hopps.organization.api;
 import app.hopps.document.domain.ExtractionSource;
 import app.hopps.member.domain.ImpersonationAudit;
 import app.hopps.member.domain.Member;
+import app.hopps.member.domain.SupportAccessAudit;
+import app.hopps.member.service.PlatformAdminMembers;
 import app.hopps.organization.api.dto.AdminOrganizationDetail;
+import app.hopps.organization.api.dto.AdminOrganizationRef;
 import app.hopps.organization.api.dto.AdminOrganizationRow;
+import app.hopps.organization.api.dto.AdminOrganizationSearchResult;
 import app.hopps.organization.api.dto.ExtractionBreakdownResponse;
 import app.hopps.organization.api.dto.ImpersonationTicket;
 import app.hopps.organization.api.dto.LoginActivityResponse;
 import app.hopps.organization.api.dto.MonthlyUploadResponse;
+import app.hopps.organization.api.dto.SupportAccessTicket;
 import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.AdminOrganizationRepository;
 import jakarta.annotation.security.RolesAllowed;
@@ -16,12 +21,14 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.jwt.Claims;
@@ -51,11 +58,17 @@ public class AdminOrganizationResource {
 
     private static final Logger LOG = LoggerFactory.getLogger(AdminOrganizationResource.class);
 
+    /** The most organizations one search returns; the search field shows a short list and asks to narrow it down. */
+    static final int MAX_SEARCH_RESULTS = 50;
+
     @Inject
     AdminOrganizationRepository adminRepository;
 
     @Inject
     JsonWebToken jwt;
+
+    @Inject
+    PlatformAdminMembers platformAdminMembers;
 
     @GET
     @Transactional
@@ -78,8 +91,31 @@ public class AdminOrganizationResource {
                         resolveContactEmail(org),
                         belegeCounts.getOrDefault(org.getId(), 0L),
                         lastActivity.get(org.getId()),
-                        org.getCreatedAt()))
+                        org.getCreatedAt(),
+                        org.getVerband() == null || org.getVerband().getDeletedAt() != null
+                                ? null
+                                : org.getVerband().getSlug()))
                 .toList();
+    }
+
+    @GET
+    @Path("/without-verband")
+    @Transactional
+    @Operation(operationId = "searchAdminOrganizationsWithoutVerband", summary = "Search organizations without an association", description = "Returns the first organizations that belong to no association and whose name or slug contains the search text (case-insensitive, taken literally), sorted by name, together with the number of all matches. Without a search text every such organization matches. For picking an organization to attach to an association; soft-deleted organizations are excluded.")
+    @APIResponse(responseCode = "200", description = "The first matches and the number of all matches", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AdminOrganizationSearchResult.class)))
+    @APIResponse(responseCode = "401", description = "User not logged in")
+    @APIResponse(responseCode = "403", description = "User is not an admin")
+    public AdminOrganizationSearchResult searchWithoutVerband(
+            @QueryParam("q") @Parameter(description = "Text the name or slug has to contain; empty for all") String query,
+            @QueryParam("limit") @DefaultValue("20") @Parameter(description = "How many organizations to return at most, 1 to "
+                    + MAX_SEARCH_RESULTS + "; values outside are clamped") int limit) {
+        int bounded = Math.max(1, Math.min(limit, MAX_SEARCH_RESULTS));
+        return new AdminOrganizationSearchResult(
+                adminRepository.searchWithoutVerband(query, bounded)
+                        .stream()
+                        .map(AdminOrganizationRef::of)
+                        .toList(),
+                adminRepository.countWithoutVerband(query));
     }
 
     @GET
@@ -184,6 +220,27 @@ public class AdminOrganizationResource {
 
         String displayName = (target.getFirstName() + " " + target.getLastName()).trim();
         return new ImpersonationTicket(target.getKeycloakId(), displayName, target.getEmail());
+    }
+
+    @POST
+    @Path("/{id}/support-access")
+    @Transactional
+    @Operation(operationId = "openOrganizationAsSupport", summary = "Open an organization for support access", description = "Records that the calling administrator opens the organization, and returns its slug for the member app to open at /v/{slug}. Administrators (realm role admin) may act in every organization as its owner under their own login, without being members; this call is the recorded way in. It also makes sure hopps knows the administrator as a person, without any membership, so that permission checks and the audit trail can name them. Unlike impersonation, the administrator's login is not replaced.")
+    @APIResponse(responseCode = "200", description = "Opening recorded", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = SupportAccessTicket.class)))
+    @APIResponse(responseCode = "401", description = "User not logged in")
+    @APIResponse(responseCode = "403", description = "User is not an admin")
+    @APIResponse(responseCode = "404", description = "Organization not found or soft-deleted")
+    @APIResponse(responseCode = "409", description = "The administrator cannot become a hopps person: the account has no e-mail address (code SUPPORT_ACCOUNT_WITHOUT_EMAIL), or the address belongs to a person under another login (code SUPPORT_ACCOUNT_EMAIL_IN_USE)", content = @Content(mediaType = MediaType.APPLICATION_JSON))
+    public SupportAccessTicket openForSupport(
+            @PathParam("id") @Parameter(description = "The organization id") Long id) {
+        Organization org = findActiveOrThrow(id);
+        Member admin = platformAdminMembers.ensure(jwt);
+
+        SupportAccessAudit.of(jwt.getSubject(), jwt.getClaim(Claims.email), org, Instant.now()).persist();
+        LOG.info("Admin {} (member {}) opens organization {} for support access", jwt.getSubject(), admin.id,
+                org.getId());
+
+        return new SupportAccessTicket(org.getSlug(), org.getName());
     }
 
     @DELETE

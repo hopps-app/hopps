@@ -112,7 +112,7 @@ class KeycloakIdentityProvisioningServiceTest {
 
         removeTestUser(usersResource, invited);
 
-        boolean userCreated = delegate.inviteMember(invited, memberRole);
+        boolean userCreated = delegate.inviteMember(invited, memberRole).accountCreated();
 
         assertTrue(userCreated);
         var createdUsers = usersResource.searchByEmail(invited.getEmail(), true);
@@ -160,13 +160,47 @@ class KeycloakIdentityProvisioningServiceTest {
         sameEmail.setLastName("There");
         sameEmail.setEmail("already.there@bar.com");
 
-        boolean userCreated = delegate.inviteMember(sameEmail, memberRole);
+        InvitationResult result = delegate.inviteMember(sameEmail, memberRole);
 
-        assertFalse(userCreated);
+        assertFalse(result.accountCreated());
+        // Nobody set a password for the account yet, so its person still needs Keycloak's invitation.
+        assertFalse(result.noticeNeeded());
         assertEquals(firstKeycloakId, sameEmail.getKeycloakId());
         assertThat(usersResource.searchByEmail(sameEmail.getEmail(), true), hasSize(1));
 
         removeTestUser(usersResource, existing);
+    }
+
+    @Test
+    void inviteMemberLeavesTheEmailToHoppsForAnAccountInUse() {
+        UsersResource usersResource = keycloak.realm(realmName).users();
+
+        // Someone who signs in with a password, e.g. a founder whose organization is gone or a member who left.
+        Member inUse = new Member();
+        inUse.setFirstName("Signs");
+        inUse.setLastName("In");
+        inUse.setEmail("signs.in@bar.com");
+
+        removeTestUser(usersResource, inUse);
+        delegate.createOwner(inUse, "a-password-of-their-own");
+
+        Member sameEmail = new Member();
+        sameEmail.setFirstName("Signs");
+        sameEmail.setLastName("In");
+        sameEmail.setEmail("signs.in@bar.com");
+
+        InvitationResult result = delegate.inviteMember(sameEmail, memberRole);
+
+        assertFalse(result.accountCreated());
+        // No set-password email for a person who has a password: hopps sends its notice instead.
+        assertTrue(result.noticeNeeded());
+        assertEquals(MemberStatus.INVITED, sameEmail.getStatus());
+        assertEquals(inUse.getKeycloakId(), sameEmail.getKeycloakId());
+        // Their password is still theirs, and nothing asks them to change it.
+        assertEquals(1, usersResource.get(inUse.getKeycloakId()).credentials().size());
+        assertTrue(usersResource.get(inUse.getKeycloakId()).toRepresentation().getRequiredActions().isEmpty());
+
+        removeTestUser(usersResource, inUse);
     }
 
     @Test

@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { Building2, CheckCircle2, FileText, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -58,7 +59,7 @@ export default function OverviewView() {
     );
 }
 
-function Overview({ data, t }: { data: DashboardOverview; t: (key: string, options?: Record<string, unknown>) => string }) {
+function Overview({ data, t }: { data: DashboardOverview; t: TFunction }) {
     const totals = cumulativeTotals(data.totalOrganizations, data.signupsPerMonth);
     const signupsThisMonth = latest(data.signupsPerMonth.map((m) => m.value));
 

@@ -49,6 +49,10 @@ spec:
             # tenancy
             - name: HOPPS_TENANCY_MODE
               value: {{ .Values.org.tenancyMode | quote }}
+            {{- if .Values.org.setupOwnerEmail }}
+            - name: HOPPS_SETUP_OWNER_EMAIL
+              value: {{ .Values.org.setupOwnerEmail | quote }}
+            {{- end }}
             # az-document-ai
             - name: HOPPS_DOCUMENT_AI_SERVICE_URL
               value: http://{{ .Release.Name }}-az-document-ai:{{ .Values.azDocumentAi.service.port }}

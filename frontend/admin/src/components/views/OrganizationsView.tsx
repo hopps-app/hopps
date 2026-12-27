@@ -8,16 +8,29 @@ import { formatNumber } from '@/features/organizations/format';
 import OrganizationsTable, { type SortDir, type SortKey } from '@/features/organizations/OrganizationsTable';
 import OrganizationsTableSkeleton from '@/features/organizations/OrganizationsTableSkeleton';
 import type { AdminOrganizationRow } from '@/features/organizations/types';
+import { useOpenOrganization } from '@/features/organizations/useOpenOrganization';
 
-/** Compares one sort key, nulls always last regardless of direction. */
-function compare(a: AdminOrganizationRow, b: AdminOrganizationRow, key: SortKey): number {
-    const av = a[key];
-    const bv = b[key];
+/** Sortable value of one column. Dates become timestamps so they compare chronologically. */
+function sortValue(row: AdminOrganizationRow, key: SortKey): number | string | null {
+    if (key === 'lastActivityAt' || key === 'createdAt') {
+        const iso = row[key];
+        return iso === null ? null : Date.parse(iso);
+    }
+    return row[key];
+}
+
+/**
+ * Compares one sort key in the given direction. Nulls ("Nie", no date) always sort last, so the
+ * direction is applied here instead of reversing the sorted list, which would move them to the top.
+ */
+function compare(a: AdminOrganizationRow, b: AdminOrganizationRow, key: SortKey, dir: SortDir): number {
+    const av = sortValue(a, key);
+    const bv = sortValue(b, key);
     if (av === null && bv === null) return 0;
     if (av === null) return 1;
     if (bv === null) return -1;
-    if (typeof av === 'number' && typeof bv === 'number') return av - bv;
-    return String(av).localeCompare(String(bv));
+    const order = typeof av === 'number' && typeof bv === 'number' ? av - bv : String(av).localeCompare(String(bv));
+    return dir === 'asc' ? order : -order;
 }
 
 export default function OrganizationsView() {
@@ -26,8 +39,9 @@ export default function OrganizationsView() {
     const [rows, setRows] = useState<AdminOrganizationRow[] | null>(null);
     const [failed, setFailed] = useState(false);
     const [query, setQuery] = useState('');
-    const [sortKey, setSortKey] = useState<SortKey>('createdAt');
+    const [sortKey, setSortKey] = useState<SortKey>('lastActivityAt');
     const [sortDir, setSortDir] = useState<SortDir>('desc');
+    const { open: openOrganization, openingId, error: openError } = useOpenOrganization();
 
     useEffect(() => {
         let cancelled = false;
@@ -58,8 +72,7 @@ export default function OrganizationsView() {
         const filtered = q
             ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.slug.toLowerCase().includes(q) || (r.contactEmail?.toLowerCase().includes(q) ?? false))
             : rows;
-        const sorted = [...filtered].sort((a, b) => compare(a, b, sortKey));
-        return sortDir === 'asc' ? sorted : sorted.reverse();
+        return [...filtered].sort((a, b) => compare(a, b, sortKey, sortDir));
     }, [rows, query, sortKey, sortDir]);
 
     const subtitle =
@@ -88,6 +101,12 @@ export default function OrganizationsView() {
                 </div>
             </div>
 
+            {openError && (
+                <p role="alert" className="mb-3.5 text-[13.5px] text-neg-ink">
+                    {openError}
+                </p>
+            )}
+
             {failed ? (
                 <div className="card card--flat p-10 text-center">
                     <p className="text-[13.5px] text-neg-ink">{t('organizations.loadError')}</p>
@@ -107,6 +126,8 @@ export default function OrganizationsView() {
                     sortDir={sortDir}
                     onSort={handleSort}
                     onRowClick={(row) => navigate(`/organizations/${row.id}`)}
+                    onOpen={(row) => void openOrganization(row.id)}
+                    openingId={openingId}
                 />
             )}
         </div>
