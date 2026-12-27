@@ -34,7 +34,7 @@ class ReportKindFlowsTest {
 
         assertEquals(ReportType.COMPLAINT, kind.type());
         assertEquals(2, kind.flow().maxFollowUps());
-        assertTrue(kind.flow().followUpInstructions().contains("ohne Entschuldigungsfloskeln"));
+        assertTrue(kind.flow().followUpInstructions().contains("Keine Entschuldigungsfloskeln"));
         assertFalse(kind.flow().writerInstructions().isBlank());
     }
 }

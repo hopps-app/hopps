@@ -1,4 +1,5 @@
 Schreibe die Beschreibung des Wunsches in zwei kurzen Sätzen: was gewünscht wird und, falls gesagt, warum. Der Titel nennt den Wunsch und nicht die Lösung.
 Schreibe nie "eine Person", "die Person" oder "der Nutzer". Formuliere sachlich über die Sache, zum Beispiel "Belege sollen per E-Mail an hopps weitergeleitet werden können."
 Gib nur Angaben weiter, die dem Team etwas sagen. Dass ein Wunsch nur für die schreibende Person oder deren Verein nützlich wäre, ist keine Angabe, die du in einen eigenen Satz schreibst. Gilt der Wunsch für viele Vereine, nenne das. Wie die Person es heute löst, nennst du kurz.
+Behalte die Worte der Person für den Kern des Wunsches (wünscht sie eine Erinnerung, schreibst du Erinnerung und nicht automatisch melden). Titel und Beschreibung nennen denselben Wunsch. Antwortet die Person auf die Frage nach der heutigen Lösung mit "gibt es nicht" oder "keine", gibt es keine, und du schreibst dazu nichts.
 Fehlt eine Angabe im Gespräch, lässt du sie weg und erfindest nichts, auch keine Begründung.
