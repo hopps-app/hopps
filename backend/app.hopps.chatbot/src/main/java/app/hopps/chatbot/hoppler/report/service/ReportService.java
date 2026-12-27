@@ -5,6 +5,7 @@ import app.hopps.chatbot.hoppler.report.kind.ReportContact;
 import app.hopps.chatbot.hoppler.report.kind.ReportContext;
 import app.hopps.chatbot.hoppler.report.kind.ReportDraft;
 import app.hopps.chatbot.hoppler.report.kind.ReportSubmitted;
+import app.hopps.chatbot.hoppler.report.repository.ReportAttachmentRepository;
 import app.hopps.chatbot.hoppler.report.repository.ReportRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
@@ -23,10 +24,12 @@ public class ReportService {
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     private final ReportRepository reports;
+    private final ReportAttachmentRepository attachments;
     private final Clock clock = Clock.systemUTC();
 
-    public ReportService(ReportRepository reports) {
+    public ReportService(ReportRepository reports, ReportAttachmentRepository attachments) {
         this.reports = reports;
+        this.attachments = attachments;
     }
 
     @Transactional
@@ -40,7 +43,23 @@ public class ReportService {
         report.setConversationId(context.conversationId());
         report.setClientMeta(blankToNull(context.clientMeta()));
         reports.persist(report);
+        bind(draft, context, report);
         return new ReportSubmitted(report.getId());
+    }
+
+    /** Hands the screenshots of the conversation over to the report. They must exist, be free and be this conversation's. */
+    private void bind(ReportDraft draft, ReportContext context, Report report) {
+        if (draft.attachmentIds().isEmpty()) {
+            return;
+        }
+        var found = attachments.listByIds(draft.attachmentIds());
+        boolean usable = context.conversationId() != null && found.size() == draft.attachmentIds().size()
+                && found.stream().allMatch(a -> a.getReportId() == null
+                        && a.getConversationId().equals(context.conversationId()));
+        if (!usable) {
+            throw new InvalidReportException("A screenshot is unknown or already used");
+        }
+        found.forEach(a -> a.attachTo(report.getId()));
     }
 
     static void validate(ReportDraft draft, ReportContact contact) {

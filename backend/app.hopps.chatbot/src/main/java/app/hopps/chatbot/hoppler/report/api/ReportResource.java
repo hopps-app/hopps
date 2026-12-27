@@ -86,9 +86,6 @@ public class ReportResource {
             return new ReportSubmittedResponse(UUID.randomUUID());
         }
         List<UUID> attachments = request.attachmentIds() == null ? List.of() : request.attachmentIds();
-        if (!attachments.isEmpty()) {
-            throw new BadRequestException("Screenshots are not available yet");
-        }
         var kind = kinds.get(request.type())
                 .orElseThrow(() -> new BadRequestException("Reports of type " + request.type() + " are not available"));
 
