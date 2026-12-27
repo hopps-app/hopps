@@ -80,8 +80,8 @@ Frontend:
 - [ ] T070 `/admin/reports` list, summary, detail, status, delete, attachment, `export.csv` (done: endpoints; open: retention of done reports and their screenshots, extends `RetentionJob` with T018)
 - [x] T071 `/admin/questions/stats`, `/admin/questions`
 - [x] T072 Backend tests (role, filters, CSV)
-- [ ] T073 [P] Admin app: env, client, route and menu "Meldungen", `features/reports/` skeleton (list and drawer)
-- [ ] T074 Admin app: overview matrix, question stats, filter bar, export, Vitest
+- [x] T073 [P] Admin app: env, client, route and menu "Meldungen", `features/reports/` skeleton (list and drawer)
+- [x] T074 Admin app: overview matrix, question stats, filter bar, Vitest (the CSV export button is left out for now, the endpoint exists)
 
 ## 6. #940 Open questions · `feat/940-hoppler-open-questions`
 
