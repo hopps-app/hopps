@@ -5,7 +5,9 @@ import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @ApplicationScoped
@@ -28,5 +30,25 @@ public class ReportAttachmentRepository implements PanacheRepositoryBase<ReportA
 
     public List<ReportAttachment> listByIds(List<UUID> ids) {
         return list("id in ?1", ids);
+    }
+
+    /** The screenshots of a report, oldest first. */
+    public List<ReportAttachment> listByReport(UUID reportId) {
+        return list("reportId = ?1 order by createdAt, id", reportId);
+    }
+
+    /** How many screenshots each of the reports has; reports without one are left out. */
+    public Map<UUID, Long> countByReports(List<UUID> reportIds) {
+        Map<UUID, Long> counts = new HashMap<>();
+        if (reportIds.isEmpty()) {
+            return counts;
+        }
+        getEntityManager()
+                .createQuery("select reportId, count(*) from ReportAttachment where reportId in :ids group by reportId",
+                        Object[].class)
+                .setParameter("ids", reportIds)
+                .getResultList()
+                .forEach(row -> counts.put((UUID) row[0], (Long) row[1]));
+        return counts;
     }
 }

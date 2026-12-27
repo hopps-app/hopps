@@ -113,6 +113,13 @@ public class Report {
         this.clientMeta = clientMeta;
     }
 
+    /** Moves the report to {@code to}; {@code doneAt} is set while it is done and cleared when it is reopened. */
+    public void changeStatus(ReportStatus to, Instant now) {
+        this.status = to;
+        this.updatedAt = now;
+        this.doneAt = to == ReportStatus.DONE ? now : null;
+    }
+
     public UUID getId() {
         return id;
     }
