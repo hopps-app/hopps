@@ -19,12 +19,12 @@ class ReportKindFlowsTest {
     private final ReportService reports = Mockito.mock(ReportService.class);
 
     @Test
-    void aFeatureRequestAsksForGoalWhoAndWorkaround() {
+    void aFeatureRequestAsksForGoalAudienceAndHowItIsSolvedToday() {
         var kind = new FeatureReport(drafter, reports);
 
         assertEquals(ReportType.FEATURE, kind.type());
         assertEquals(3, kind.flow().maxFollowUps());
-        assertTrue(kind.flow().followUpInstructions().contains("Wer braucht das"));
+        assertTrue(kind.flow().followUpInstructions().contains("Für wen soll das nützlich sein"));
         assertTrue(kind.flow().writerInstructions().contains("Wunsch"));
     }
 

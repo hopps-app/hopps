@@ -275,7 +275,9 @@ class HopplerChatServiceTest {
 
     @Test
     void aCorrectionAfterTheDraftGoesBackToTheAssistantAndAsksNoScreenshotAgain() {
-        writer.answer("{\"topic\":\"OTHER\",\"title\":\"Titel\",\"description\":\"Text\"}");
+        // One draft after the offer and a second one for the correction
+        String json = "{\"topic\":\"OTHER\",\"title\":\"Titel\",\"description\":\"Text\"}";
+        writer.answer(json, json);
         reportAssistantSays("Danke. [[report]]");
         Conversation conversation = start("de");
         report(conversation, "Der Upload geht nicht");
