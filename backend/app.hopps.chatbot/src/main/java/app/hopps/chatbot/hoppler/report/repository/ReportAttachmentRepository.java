@@ -16,6 +16,11 @@ public class ReportAttachmentRepository implements PanacheRepositoryBase<ReportA
         return count("conversationId = ?1 and reportId is null", conversationId);
     }
 
+    /** Screenshots of the conversation that no report has taken yet, oldest first. */
+    public List<ReportAttachment> listUnbound(UUID conversationId) {
+        return list("conversationId = ?1 and reportId is null order by createdAt", conversationId);
+    }
+
     /** Screenshots no report took, uploaded before {@code cutoff}. */
     public List<ReportAttachment> findUnboundBefore(Instant cutoff) {
         return list("reportId is null and createdAt < ?1", cutoff);

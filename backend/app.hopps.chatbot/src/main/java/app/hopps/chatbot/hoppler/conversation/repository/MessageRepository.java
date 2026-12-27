@@ -1,5 +1,6 @@
 package app.hopps.chatbot.hoppler.conversation.repository;
 
+import app.hopps.chatbot.hoppler.conversation.domain.AnswerKind;
 import app.hopps.chatbot.hoppler.conversation.domain.Message;
 import app.hopps.chatbot.hoppler.conversation.domain.MessageRole;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
@@ -21,6 +22,11 @@ public class MessageRepository implements PanacheRepository<Message> {
                 find("conversationId = ?1 order by id desc", conversationId).page(0, limit).list());
         Collections.reverse(latest);
         return latest;
+    }
+
+    /** Whether Hoppler gave an answer of this kind anywhere in the conversation, not only in the recent messages. */
+    public boolean hasAnswerOfKind(UUID conversationId, AnswerKind kind) {
+        return count("conversationId = ?1 and kind = ?2", conversationId, kind) > 0;
     }
 
     public long countOf(UUID conversationId) {

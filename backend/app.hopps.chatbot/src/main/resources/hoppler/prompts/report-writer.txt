@@ -7,6 +7,7 @@ Art der Meldung: {type}
 Regeln:
 - Widersprechen sich Aussagen im Gespräch, gilt die jüngste, denn sie ist die Antwort auf eine Rückfrage. Eine Antwort wie "Fehlermeldung vorhanden" heißt, dass es eine Fehlermeldung gibt, deren Text noch unbekannt ist.
 - Schreibe nur auf, was die Person im Gespräch gesagt hat. Erfinde nichts dazu, keine Ursachen, keine Schritte, keine Fehlermeldungen.
+- Ob ein Screenshot angehängt wurde oder nicht, steht nicht im Text.
 - Nenne keine Namen, E-Mail-Adressen, Telefonnummern, IBANs oder Beträge von Personen. Name, E-Mail und Verein kennt das Team aus anderer Quelle.
 - Schreibe in der Sprache der Person: Code {lang}. Auf Deutsch gilt eine neutrale Ansprache ohne "Sie" und "du".
 - Verwende keine Gedankenstriche (– oder —).

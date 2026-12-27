@@ -12,9 +12,12 @@ import io.vertx.core.http.HttpServerRequest;
 import jakarta.annotation.security.PermitAll;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
@@ -81,5 +84,25 @@ public class AttachmentResource {
         } catch (IOException e) {
             throw new BadRequestException("The file cannot be read");
         }
+    }
+
+    @DELETE
+    @Path("/{id}")
+    @Blocking
+    @ResponseStatus(204)
+    @Operation(operationId = "deleteAttachment", summary = "Remove a screenshot", description = "Removes a screenshot that no report has taken yet. Anonymous callers send the conversation token as header X-Hoppler-Conversation.")
+    @APIResponse(responseCode = "204", description = "The screenshot is removed")
+    @APIResponse(responseCode = "401", description = "The bearer token is invalid or expired")
+    @APIResponse(responseCode = "404", description = "The screenshot or the conversation does not exist, does not belong to the caller, or the screenshot is part of a report already")
+    public void remove(
+            @HeaderParam("X-Hoppler-Conversation") @Parameter(description = "Conversation token of an anonymous caller") String conversationToken,
+            @PathParam("id") @Parameter(description = "The screenshot") UUID id,
+            @QueryParam("conversationId") @Parameter(description = "The conversation the screenshot belongs to") UUID conversationId) {
+        if (conversationId == null) {
+            throw new BadRequestException("conversationId is required");
+        }
+        Conversation conversation = conversations.requireOwned(conversationId, CallerIdentity.from(identity),
+                conversationToken);
+        attachments.remove(conversation, id);
     }
 }

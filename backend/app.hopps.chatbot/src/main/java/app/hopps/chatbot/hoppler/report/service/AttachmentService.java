@@ -9,12 +9,14 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ClientErrorException;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 
 import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 
 /** Takes the screenshots of a conversation: checks them, writes them again as PNG and stores them. */
@@ -29,6 +31,28 @@ public class AttachmentService {
     public AttachmentService(ReportAttachmentRepository attachments, FileStorage storage) {
         this.attachments = attachments;
         this.storage = storage;
+    }
+
+    /** The screenshots of the conversation that no report has taken yet, oldest first. */
+    public List<UUID> unboundIds(UUID conversationId) {
+        return attachments.listUnbound(conversationId).stream().map(ReportAttachment::getId).toList();
+    }
+
+    /**
+     * Removes a screenshot that no report has taken yet.
+     *
+     * @throws NotFoundException
+     *             when it does not exist, belongs to another conversation or is part of a report already
+     */
+    @Transactional
+    public void remove(Conversation conversation, UUID attachmentId) {
+        ReportAttachment attachment = attachments.findById(attachmentId);
+        if (attachment == null || !attachment.getConversationId().equals(conversation.getId())
+                || attachment.getReportId() != null) {
+            throw new NotFoundException();
+        }
+        storage.delete(attachment.getStorageKey());
+        attachments.delete(attachment);
     }
 
     /**

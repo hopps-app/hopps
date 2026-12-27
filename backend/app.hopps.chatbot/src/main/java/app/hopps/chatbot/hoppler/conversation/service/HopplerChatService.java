@@ -22,6 +22,7 @@ import app.hopps.chatbot.hoppler.report.kind.ReportDraft;
 import app.hopps.chatbot.hoppler.report.kind.ReportKind;
 import app.hopps.chatbot.hoppler.report.kind.ReportKinds;
 import app.hopps.chatbot.hoppler.report.service.ReportAssistant;
+import app.hopps.chatbot.hoppler.report.service.AttachmentService;
 import app.hopps.chatbot.hoppler.report.service.ReportDraftException;
 import app.hopps.chatbot.hoppler.shared.budget.CallUsage;
 import app.hopps.chatbot.hoppler.shared.budget.LlmUnavailableException;
@@ -68,12 +69,13 @@ public class HopplerChatService {
     private final QuestionLogService questionLog;
     private final ReportKinds reportKinds;
     private final ReportAssistant reportAssistant;
+    private final AttachmentService attachments;
     private final Clock clock = Clock.systemUTC();
 
     public HopplerChatService(MessageRepository messages, HopplerLimits limits, TokenBudget budget,
             CallUsage usage, RoutingService routing, ContextAssembler assembler, HopplerAssistant assistant,
             KnowledgeCatalog catalog, QuestionLogService questionLog, ReportKinds reportKinds,
-            ReportAssistant reportAssistant) {
+            ReportAssistant reportAssistant, AttachmentService attachments) {
         this.messages = messages;
         this.limits = limits;
         this.budget = budget;
@@ -85,6 +87,7 @@ public class HopplerChatService {
         this.questionLog = questionLog;
         this.reportKinds = reportKinds;
         this.reportAssistant = reportAssistant;
+        this.attachments = attachments;
     }
 
     /**
@@ -207,6 +210,10 @@ public class HopplerChatService {
             ReportKind kind, List<Message> history) {
         // Follow-up questions after the first description. The first question only asks for that description, so it
         // does not count. Once the kind's limit is reached the next answer is the draft.
+        // Right after the screenshot offer the person has chosen, so the draft follows without another question
+        if (!history.isEmpty() && history.get(history.size() - 1).getKind() == AnswerKind.REPORT_SCREENSHOT) {
+            return draftAfterOffer(conversation, caller, text, kind, history);
+        }
         long questions = history.stream().filter(message -> message.getKind() == AnswerKind.REPORT_QUESTION).count();
         int asked = (int) Math.max(0, questions - 1);
         boolean lastQuestion = asked >= kind.flow().maxFollowUps();
@@ -232,23 +239,52 @@ public class HopplerChatService {
         Multi<ChatEvent> end = Uni.createFrom().item(() -> {
             String rest = parser.finish();
             answer.append(rest);
+            boolean draftDue = parser.reportRequested() || lastQuestion;
+            // A screenshot helps, so it is offered once before the draft, unless there is one already
+            boolean offerScreenshot = draftDue && kind.flow().acceptsScreenshots()
+                    && !messages.hasAnswerOfKind(conversation.getId(), AnswerKind.REPORT_SCREENSHOT)
+                    && attachments.unboundIds(conversation.getId()).isEmpty();
             // No draft also when the writer failed: the conversation then simply goes on
-            ReportDraft draft = parser.reportRequested() || lastQuestion
+            ReportDraft draft = draftDue && !offerScreenshot
                     ? draft(kind, conversation, caller, history, text, answer.toString())
                     : null;
-            AnswerKind answerKind = draft == null ? AnswerKind.REPORT_QUESTION : AnswerKind.REPORT_DRAFT;
+            AnswerKind answerKind = offerScreenshot ? AnswerKind.REPORT_SCREENSHOT
+                    : draft == null ? AnswerKind.REPORT_QUESTION : AnswerKind.REPORT_DRAFT;
             Instant now = clock.instant();
             messages.saveExchange(Message.question(conversation.getId(), text, now),
                     Message.answer(conversation.getId(), answer.toString(), answerKind, null, List.of(),
                             tokens(usage.inputTokens()), tokens(usage.outputTokens()), now),
                     now);
-            ChatEvent done = new ChatEvent.Done(answerKind, null, draft == null ? parser.choices() : List.of(), draft);
+            ChatEvent done = new ChatEvent.Done(answerKind, null,
+                    draft == null && !offerScreenshot ? parser.choices() : List.of(), draft);
             return rest.isEmpty() ? List.<ChatEvent> of(done) : List.<ChatEvent> of(new ChatEvent.Text(rest), done);
         })
                 .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
                 .onItem()
                 .transformToMulti(events -> Multi.createFrom().iterable(events));
         return Multi.createBy().concatenating().streams(chunks, end);
+    }
+
+    /**
+     * The person answered the screenshot offer, with or without screenshots: the draft is written from the
+     * conversation, no further question. The draft has no text of its own, the card says what it is.
+     */
+    private Multi<ChatEvent> draftAfterOffer(Conversation conversation, CallerIdentity caller, String text,
+            ReportKind kind, List<Message> history) {
+        return Uni.createFrom().item(() -> {
+            ReportDraft draft = draft(kind, conversation, caller, history, text, "");
+            if (draft == null) {
+                throw unavailable(new ReportDraftException("The writer gave no usable draft"));
+            }
+            Instant now = clock.instant();
+            messages.saveExchange(Message.question(conversation.getId(), text, now),
+                    Message.answer(conversation.getId(), "", AnswerKind.REPORT_DRAFT, null, List.of(),
+                            tokens(usage.inputTokens()), tokens(usage.outputTokens()), now),
+                    now);
+            return (ChatEvent) new ChatEvent.Done(AnswerKind.REPORT_DRAFT, null, List.of(), draft);
+        })
+                .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
+                .toMulti();
     }
 
     /** The draft of the kind from the conversation so far; {@code null} when the model gave no usable draft. */
@@ -261,7 +297,7 @@ public class HopplerChatService {
                 conversation.getOrgName(), conversation.getOrgId(), caller.sub());
         try {
             return kind.draft(new ReportContext(conversation.getId(), conversation.getChannel(),
-                    conversation.getLang(), transcript, contact, List.of(), null));
+                    conversation.getLang(), transcript, contact, attachments.unboundIds(conversation.getId()), null));
         } catch (ReportDraftException e) {
             LOG.warn("The draft of the report failed, the assistant asks again", e);
             return null;
@@ -280,6 +316,7 @@ public class HopplerChatService {
     /** The recent messages as text for a prompt, oldest first. */
     static String format(List<Message> history) {
         return history.stream()
+                .filter(message -> !message.getContent().isBlank())
                 .map(message -> (message.getRole() == MessageRole.USER ? "Person: " : "Hoppler: ")
                         + message.getContent())
                 .collect(Collectors.joining("\n"));

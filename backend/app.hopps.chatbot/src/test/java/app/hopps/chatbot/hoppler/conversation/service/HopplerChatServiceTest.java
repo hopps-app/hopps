@@ -8,6 +8,7 @@ import app.hopps.chatbot.hoppler.conversation.domain.AnswerKind;
 import app.hopps.chatbot.hoppler.report.FakeReportWriter;
 import app.hopps.chatbot.hoppler.report.kind.BugReport;
 import app.hopps.chatbot.hoppler.report.kind.ReportKinds;
+import app.hopps.chatbot.hoppler.report.service.AttachmentService;
 import app.hopps.chatbot.hoppler.report.service.ReportAssistant;
 import app.hopps.chatbot.hoppler.report.service.ReportDrafter;
 import app.hopps.chatbot.hoppler.report.service.ReportService;
@@ -77,6 +78,9 @@ class HopplerChatServiceTest {
     @Inject
     ReportService reportService;
 
+    @Inject
+    AttachmentService attachments;
+
     private final IntentRouter router = Mockito.mock(IntentRouter.class);
     private final HopplerAssistant assistant = Mockito.mock(HopplerAssistant.class);
     private final ReportAssistant reportAssistant = Mockito.mock(ReportAssistant.class);
@@ -93,7 +97,7 @@ class HopplerChatServiceTest {
         service = new HopplerChatService(messages, limits, budget, usage, new RoutingService(router, catalog, mapper),
                 new ContextAssembler(catalog, new SimpleMeterRegistry()), assistant, catalog, questionLog,
                 new ReportKinds(List.of(new BugReport(new ReportDrafter(writer, mapper), reportService))),
-                reportAssistant);
+                reportAssistant, attachments);
         Mockito.when(assistant.explain(Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(),
                 Mockito.anyBoolean())).thenReturn(Multi.createFrom().items("Eine Erklärung."));
     }
@@ -229,20 +233,32 @@ class HopplerChatServiceTest {
     }
 
     @Test
-    void theMarkerHandsOverTheDraftAndSendsNothing() {
+    void theMarkerFirstOffersAScreenshotAndThenHandsOverTheDraft() {
         writer.answer("{\"topic\":\"RECEIPTS\",\"title\":\"Upload geht nicht\",\"description\":\"Nichts passiert.\"}");
-        reportAssistantSays("Ich schreibe einen Entwurf. [[report]]");
+        reportAssistantSays("Danke. [[report]]");
+        Conversation conversation = start("de");
 
-        List<ChatEvent> events = report(start("de"), "Der Upload geht nicht, immer");
+        List<ChatEvent> offer = report(conversation, "Der Upload geht nicht, immer");
+
+        assertEquals(AnswerKind.REPORT_SCREENSHOT, done(offer).kind());
+        assertNull(done(offer).draft());
+        assertTrue(done(offer).choices().isEmpty());
+
+        // The answer to the offer leads to the draft without asking the assistant again
+        List<ChatEvent> events = report(conversation, "Ohne Screenshot");
 
         assertEquals(AnswerKind.REPORT_DRAFT, done(events).kind());
         assertEquals("Upload geht nicht", done(events).draft().title());
         assertEquals(Topic.RECEIPTS, done(events).draft().topic());
         assertTrue(done(events).choices().isEmpty());
+        assertEquals(1, events.size());
+        Mockito.verify(reportAssistant, Mockito.times(1))
+                .ask(Mockito.any(), Mockito.any(), Mockito.anyInt(),
+                        Mockito.anyInt(), Mockito.any(), Mockito.any(), Mockito.anyBoolean());
     }
 
     @Test
-    void afterTheLastFollowUpTheDraftComesWithoutAMarker() {
+    void afterTheLastFollowUpTheScreenshotIsOfferedBeforeTheDraft() {
         writer.answer("{\"topic\":\"OTHER\",\"title\":\"Titel\",\"description\":\"Text\"}");
         reportAssistantSays("Danke.");
         Conversation conversation = start("de");
@@ -252,20 +268,34 @@ class HopplerChatServiceTest {
         report(conversation, "Zwei");
         report(conversation, "Drei");
         report(conversation, "Vier");
-        List<ChatEvent> events = report(conversation, "Fünf");
+
+        assertEquals(AnswerKind.REPORT_SCREENSHOT, done(report(conversation, "Fünf")).kind());
+        assertEquals(AnswerKind.REPORT_DRAFT, done(report(conversation, "Ohne Screenshot")).kind());
+    }
+
+    @Test
+    void aCorrectionAfterTheDraftGoesBackToTheAssistantAndAsksNoScreenshotAgain() {
+        writer.answer("{\"topic\":\"OTHER\",\"title\":\"Titel\",\"description\":\"Text\"}");
+        reportAssistantSays("Danke. [[report]]");
+        Conversation conversation = start("de");
+        report(conversation, "Der Upload geht nicht");
+        report(conversation, "Ohne Screenshot");
+
+        List<ChatEvent> events = report(conversation, "Es passiert nur bei großen Dateien");
 
         assertEquals(AnswerKind.REPORT_DRAFT, done(events).kind());
     }
 
     @Test
-    void aFailedDraftLeavesTheConversationOpen() {
+    void aFailedDraftAfterTheOfferFailsTheAnswer() {
         writer.answer("kein json", "weiterhin kein json");
         reportAssistantSays("Danke. [[report]]");
+        Conversation conversation = start("de");
+        report(conversation, "Der Upload geht nicht");
 
-        List<ChatEvent> events = report(start("de"), "Der Upload geht nicht");
-
-        assertEquals(AnswerKind.REPORT_QUESTION, done(events).kind());
-        assertNull(done(events).draft());
+        org.junit.jupiter.api.Assertions.assertThrows(
+                app.hopps.chatbot.hoppler.shared.budget.LlmUnavailableException.class,
+                () -> report(conversation, "Ohne Screenshot"));
     }
 
     @Test
