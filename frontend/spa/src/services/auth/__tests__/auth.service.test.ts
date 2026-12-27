@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthService } from '@/services/auth/auth.service.ts';
+import { organizationSelection } from '@/services/organizationSelection';
 import { useStore } from '@/store/store';
 
 type MockUserManager = {
@@ -176,6 +177,15 @@ describe('AuthService', () => {
             state: '/?kc_idp_hint=kollicloud',
             extraQueryParams: { kc_idp_hint: 'kollicloud' },
         });
+    });
+
+    it('should forget the selected organization on logout, so the next account starts with its own', async () => {
+        organizationSelection.set('buehnefrei-ev');
+
+        await authService.logout();
+
+        expect(organizationSelection.get()).toBeUndefined();
+        expect(userManager.signoutRedirect).toHaveBeenCalled();
     });
 
     it('should fall back to a local logout when the provider has no end-session endpoint', async () => {

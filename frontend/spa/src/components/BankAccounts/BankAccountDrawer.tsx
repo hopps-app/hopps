@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ApiException, BankAccountResponse } from '@hopps/api-client';
+import { ApiException, BankAccountResponse, type BankAccountType } from '@hopps/api-client';
+import type { TFunction } from 'i18next';
 import { Archive, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Resolver, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
+import { AccountTypeIcon } from '@/components/BankAccounts/AccountTypeDialog';
 import { LoadingState } from '@/components/common/LoadingState';
 import Button from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -30,32 +32,45 @@ const ACCT_COLORS = ['#9955CC', '#2E9E6B', '#2A6FDB', '#C8385A', '#B47C18', '#5B
 
 const IBAN_FORMAT = /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/;
 
+/** Preselected for a new PayPal account: the blue of the swatches, close to PayPal's own. */
+const PAYPAL_COLOR = '#2A6FDB';
+
 /**
+ * A PayPal account (no IBAN) needs its PayPal email. For the others the IBAN is optional (a Pleo card account has none,
+ * and no import needs it); a given one is checked.
+ *
  * @param organizationCurrency accounts are kept in it (no conversion yet), so the IBAN has to fit it: CH/LI means CHF,
  *            everything else EUR.
  * @param storedIban the IBAN the account is saved with. The rule only applies to a new or changed IBAN (like in the
  *            backend), so an account created before the rule can still be edited.
  */
-function buildSchema(t: (k: string, o?: Record<string, unknown>) => string, organizationCurrency: CurrencyCode, storedIban?: string) {
+function buildSchema(t: TFunction, accountType: BankAccountType, organizationCurrency: CurrencyCode, storedIban?: string | null) {
     return z
         .object({
             name: z.string().min(1, t('bankAccounts.form.validation.nameRequired')),
             iban: z
                 .string()
-                .min(1, t('bankAccounts.form.validation.ibanRequired'))
                 .transform(normalizeIban)
-                .refine((v) => v.length >= 15, t('bankAccounts.form.validation.ibanTooShort'))
+                .refine((v) => v === '' || v.length >= 15, t('bankAccounts.form.validation.ibanTooShort'))
                 .refine((v) => v.length <= 34, t('bankAccounts.form.validation.ibanTooLong'))
-                .refine((v) => IBAN_FORMAT.test(v), t('bankAccounts.form.validation.ibanInvalidFormat')),
+                .refine((v) => v === '' || IBAN_FORMAT.test(v), t('bankAccounts.form.validation.ibanInvalidFormat')),
+            paypalEmail: z.string().trim(),
             bankName: z.string().optional(),
             openingBalance: z.preprocess((v) => (v === '' || v === null || v === undefined ? undefined : Number(v)), z.number().optional()),
             openingBalanceDate: z.string().optional(),
             color: z.string().optional(),
         })
         .superRefine((data, ctx) => {
-            const ibanCurrency = currencyForIban(data.iban);
-            const unchanged = storedIban !== undefined && normalizeIban(storedIban) === data.iban;
-            if (ibanCurrency !== organizationCurrency && !unchanged) {
+            if (accountType === 'PAYPAL') {
+                if (!data.paypalEmail) {
+                    ctx.addIssue({ code: z.ZodIssueCode.custom, message: t('bankAccounts.form.validation.paypalEmailRequired'), path: ['paypalEmail'] });
+                } else if (!z.string().email().safeParse(data.paypalEmail).success) {
+                    ctx.addIssue({ code: z.ZodIssueCode.custom, message: t('bankAccounts.form.validation.paypalEmailInvalid'), path: ['paypalEmail'] });
+                }
+            }
+            const ibanCurrency = data.iban ? currencyForIban(data.iban) : organizationCurrency;
+            const unchanged = storedIban != null && normalizeIban(storedIban) === data.iban;
+            if (accountType !== 'PAYPAL' && IBAN_FORMAT.test(data.iban) && ibanCurrency !== organizationCurrency && !unchanged) {
                 ctx.addIssue({
                     code: z.ZodIssueCode.custom,
                     message: t('bankAccounts.form.validation.ibanOtherCurrency', {
@@ -94,18 +109,25 @@ interface BankAccountDrawerProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     account?: BankAccountResponse;
+    /** Type of a new account, picked beforehand in the AccountTypeDialog. An existing account keeps its own. */
+    accountType?: BankAccountType;
+    /** Back to picking the type, offered while creating. */
+    onBack?: () => void;
     /** Called after saving, with the saved account (e.g. to select a newly created one). */
     onSuccess?: (account: BankAccountResponse) => void;
     /** Called after the account was deleted or archived. */
     onRemoved?: (accountId: number) => void;
 }
 
-export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRemoved }: BankAccountDrawerProps) {
+export function BankAccountDrawer({ open, onOpenChange, account, accountType: newAccountType = 'BANK', onBack, onSuccess, onRemoved }: BankAccountDrawerProps) {
     // Accounts are kept in the organization's currency; the backend sets it, the form only checks that the IBAN fits.
     const { currency: organizationCurrency } = useCurrency();
     const { t } = useTranslation();
-    const schema = buildSchema(t, organizationCurrency, account?.iban);
     const isEdit = !!account;
+    // Chosen before the form opens; afterwards it decides how the account is imported and stays as it is.
+    const accountType = account?.accountType ?? newAccountType;
+    const isPaypal = accountType === 'PAYPAL';
+    const schema = buildSchema(t, accountType, organizationCurrency, account?.iban);
 
     const createMutation = useCreateBankAccount();
     const updateMutation = useUpdateBankAccount();
@@ -129,7 +151,6 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
     // The archived account the typed IBAN belongs to, offered for restoring instead of a second account.
     const [archivedMatch, setArchivedMatch] = useState<number | null>(null);
     const restoreMutation = useRestoreBankAccount();
-
     const {
         register,
         handleSubmit,
@@ -145,6 +166,7 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
         defaultValues: {
             name: '',
             iban: '',
+            paypalEmail: '',
             bankName: '',
             openingBalance: undefined,
             openingBalanceDate: '',
@@ -160,6 +182,7 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
                     ? {
                           name: account.name ?? '',
                           iban: formatIban(account.iban ?? ''),
+                          paypalEmail: account.paypalEmail ?? '',
                           bankName: account.bankName ?? '',
                           openingBalance: account.openingBalance ?? undefined,
                           openingBalanceDate: account.openingBalanceDate
@@ -172,22 +195,30 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
                     : {
                           name: '',
                           iban: '',
-                          bankName: '',
+                          paypalEmail: '',
+                          bankName: newAccountType === 'PLEO' ? 'Pleo' : '',
                           openingBalance: undefined,
                           openingBalanceDate: '',
-                          color: ACCT_COLORS[0],
+                          // PayPal accounts start out blue.
+                          color: newAccountType === 'PAYPAL' ? PAYPAL_COLOR : ACCT_COLORS[0],
                       }
             );
         }
-    }, [open, account, reset]);
+    }, [open, account, newAccountType, reset]);
 
     const onSubmit = async (values: FormValues) => {
         setArchivedMatch(null);
         const openingBalanceDate = values.openingBalanceDate ? new Date(values.openingBalanceDate) : undefined;
-        const payload = { ...values, openingBalanceDate };
+        // Only the identifier of the account's type is sent: the email of a PayPal account, else the (optional) IBAN.
+        // An emptied IBAN is sent as "" when editing, so the backend removes it; a new account just has none.
+        const { iban, paypalEmail, ...rest } = values;
+        const identifier = accountType === 'PAYPAL' ? { paypalEmail } : { iban: iban === '' && !isEdit ? undefined : iban };
+        const payload = { ...rest, ...identifier, openingBalanceDate };
         try {
             const saved =
-                isEdit && account?.id ? await updateMutation.mutateAsync({ id: account.id, data: payload }) : await createMutation.mutateAsync(payload);
+                isEdit && account?.id
+                    ? await updateMutation.mutateAsync({ id: account.id, data: payload })
+                    : await createMutation.mutateAsync({ ...payload, accountType });
             onSuccess?.(saved);
         } catch (err) {
             if (ApiException.isApiException(err) && err.status === 409) {
@@ -247,7 +278,10 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
 
                 <DialogHeader>
                     <DialogTitle>{isEdit ? t('bankAccounts.form.editTitle') : t('bankAccounts.form.createTitle')}</DialogTitle>
-                    <p className="text-sm text-muted-foreground">{t('konten.form.subtitle')}</p>
+                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <AccountTypeIcon type={accountType} className="h-4 w-4 flex-shrink-0" />
+                        {t(`konten.accountType.${accountType === 'PLEO' ? 'pleo' : accountType === 'PAYPAL' ? 'paypal' : 'bank'}.title`)}
+                    </p>
                 </DialogHeader>
 
                 <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 pt-1">
@@ -258,46 +292,67 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
                         {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
                     </div>
 
+                    {/* PayPal email (PayPal accounts have no IBAN) */}
+                    {isPaypal && (
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="ba-paypalEmail">{t('bankAccounts.form.paypalEmail')}</Label>
+                            <BaseInput
+                                id="ba-paypalEmail"
+                                type="email"
+                                {...register('paypalEmail')}
+                                placeholder={t('bankAccounts.form.paypalEmailPlaceholder')}
+                            />
+                            <p className="text-xs text-muted-foreground">{t('bankAccounts.form.paypalEmailHint')}</p>
+                            {errors.paypalEmail && <p className="text-xs text-destructive">{errors.paypalEmail.message}</p>}
+                        </div>
+                    )}
+
                     {/* IBAN */}
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="ba-iban">{t('bankAccounts.form.iban')}</Label>
-                        <BaseInput
-                            id="ba-iban"
-                            {...register('iban', {
-                                // Group in fours while typing or pasting ("CH93 0076 2011 …"); the schema strips the
-                                // spaces again before saving. The caret stays behind the character just typed.
-                                onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
-                                    const input = e.target;
-                                    const charsBeforeCaret = normalizeIban(input.value.slice(0, input.selectionStart ?? input.value.length)).length;
-                                    const formatted = formatIban(input.value);
-                                    if (formatted !== input.value) {
-                                        setValue('iban', formatted);
-                                        const caret = caretAfterChars(formatted, charsBeforeCaret);
-                                        input.setSelectionRange(caret, caret);
-                                    }
-                                },
-                            })}
-                            placeholder="DE00 0000 0000 0000 0000 00"
-                            className="font-mono"
-                        />
-                        {errors.iban && <p className="text-xs text-destructive">{errors.iban.message}</p>}
-                        {archivedMatch != null && (
-                            <button
-                                type="button"
-                                onClick={restoreArchived}
-                                disabled={restoreMutation.isPending}
-                                className="w-fit text-xs font-bold text-primary hover:underline disabled:opacity-50"
-                            >
-                                {t('konten.accountActions.restoreAccount')}
-                            </button>
-                        )}
-                    </div>
+                    {!isPaypal && (
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="ba-iban">
+                                {t('bankAccounts.form.iban')} <span className="font-normal text-muted-foreground">{t('bankAccounts.form.optional')}</span>
+                            </Label>
+                            <BaseInput
+                                id="ba-iban"
+                                {...register('iban', {
+                                    // Group in fours while typing or pasting ("CH93 0076 2011 …"); the schema strips the
+                                    // spaces again before saving. The caret stays behind the character just typed.
+                                    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                                        const input = e.target;
+                                        const charsBeforeCaret = normalizeIban(input.value.slice(0, input.selectionStart ?? input.value.length)).length;
+                                        const formatted = formatIban(input.value);
+                                        if (formatted !== input.value) {
+                                            setValue('iban', formatted);
+                                            const caret = caretAfterChars(formatted, charsBeforeCaret);
+                                            input.setSelectionRange(caret, caret);
+                                        }
+                                    },
+                                })}
+                                placeholder="DE00 0000 0000 0000 0000 00"
+                                className="font-mono"
+                            />
+                            {errors.iban && <p className="text-xs text-destructive">{errors.iban.message}</p>}
+                            {archivedMatch != null && (
+                                <button
+                                    type="button"
+                                    onClick={restoreArchived}
+                                    disabled={restoreMutation.isPending}
+                                    className="w-fit text-xs font-bold text-primary hover:underline disabled:opacity-50"
+                                >
+                                    {t('konten.accountActions.restoreAccount')}
+                                </button>
+                            )}
+                        </div>
+                    )}
 
                     {/* Bank */}
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="ba-bankName">{t('bankAccounts.form.bankName')}</Label>
-                        <BaseInput id="ba-bankName" {...register('bankName')} placeholder={t('konten.form.bankPlaceholder')} />
-                    </div>
+                    {!isPaypal && (
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="ba-bankName">{t('bankAccounts.form.bankName')}</Label>
+                            <BaseInput id="ba-bankName" {...register('bankName')} placeholder={t('konten.form.bankPlaceholder')} />
+                        </div>
+                    )}
 
                     {/* Opening Balance + Date side by side */}
                     <div className="grid grid-cols-2 gap-3">
@@ -340,6 +395,11 @@ export function BankAccountDrawer({ open, onOpenChange, account, onSuccess, onRe
                     </div>
 
                     <DialogFooter className="pt-2">
+                        {!isEdit && onBack && (
+                            <Button type="button" variant="link" className="sm:mr-auto" onClick={onBack} disabled={isLoading}>
+                                {t('common.goBack')}
+                            </Button>
+                        )}
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
                             {t('common.cancel')}
                         </Button>

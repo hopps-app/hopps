@@ -9,6 +9,8 @@ const OverviewView = lazy(() => import('@/components/views/OverviewView'));
 const OrganizationsView = lazy(() => import('@/components/views/OrganizationsView'));
 const OrganizationDetailView = lazy(() => import('@/components/views/OrganizationDetailView'));
 const TemplatesView = lazy(() => import('@/components/views/TemplatesView'));
+const VerbaendeView = lazy(() => import('@/components/views/VerbaendeView'));
+const VerbandDetailView = lazy(() => import('@/components/views/VerbandDetailView'));
 
 function LazyRoute({ children }: { children: React.ReactNode }) {
     return <Suspense fallback={null}>{children}</Suspense>;
@@ -46,6 +48,22 @@ export default function AppRoutes() {
                     element={
                         <LazyRoute>
                             <OrganizationDetailView />
+                        </LazyRoute>
+                    }
+                />
+                <Route
+                    path="/verbaende"
+                    element={
+                        <LazyRoute>
+                            <VerbaendeView />
+                        </LazyRoute>
+                    }
+                />
+                <Route
+                    path="/verbaende/:slug"
+                    element={
+                        <LazyRoute>
+                            <VerbandDetailView />
                         </LazyRoute>
                     }
                 />

@@ -1,8 +1,8 @@
 ---
 title: Bommel und die Vereinsstruktur
-summary: Was ein Bommel ist, wie der Bommel-Baum angelegt wird, wofür Bommel gut sind und wie pro Bommel ein Upload-Link verwaltet wird.
+summary: Was ein Bommel ist, wie der Bommel-Baum angelegt und per Drag-and-drop umgebaut wird, wofür Bommel gut sind und wie pro Bommel ein Upload-Link verwaltet wird.
 topic: BOMMEL
-updated: 2026-12-22
+updated: 2026-12-27
 ---
 
 # Bommel
@@ -14,6 +14,10 @@ Ein Bommel ist ein Teil der Vereinsstruktur, zum Beispiel eine Abteilung, ein Pr
 Unter „Bommel Struktur“ auf „Bearbeiten“ klicken und unter dem obersten Bommel Ebenen anlegen, zum Beispiel Projekte, Events und Ressorts, darunter einzelne Anlässe wie „Sommerfest“ oder Ressorts wie „Verwaltung“. „Beispiel anzeigen“ zeigt eine Musterstruktur.
 
 **Faustregel:** Für alles, dessen Kosten man am Ende kennen möchte, bekommt es einen eigenen Bommel, etwa ein Fest, ein Wahlkampf oder eine Abteilung. Laufende Kosten wie die Kontoführung gehören in einen Bommel wie „Verwaltung“.
+
+## Bommel verschieben
+
+Die Struktur lässt sich unter „Bommel Struktur“ umbauen. Mit dem Schalter „Verschiebbar“ wird ein Bommel per Drag-and-drop auf einen anderen Bommel gezogen und ist danach diesem untergeordnet. Verschoben wird der Bommel zusammen mit seinen Unterbommeln. Buchungen und Belege gehören weiter zum selben Bommel.
 
 ## Was am Bommel hängt
 

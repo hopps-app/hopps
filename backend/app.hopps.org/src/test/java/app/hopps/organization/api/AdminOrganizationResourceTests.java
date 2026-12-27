@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
@@ -102,7 +103,7 @@ class AdminOrganizationResourceTests {
                 .body("slug", is("buehnefrei-ev"))
                 .body("belegeCount", is(33))
                 .body("bankImportCount", is(1))
-                .body("members", hasSize(9))
+                .body("members", hasSize(4))
                 .body("contactEmail", notNullValue())
                 .body("address.city", is("Rietberg"));
     }
@@ -113,13 +114,13 @@ class AdminOrganizationResourceTests {
     void shouldReturnLoginActivity() {
         LocalDate today = LocalDate.now();
         Instant base = Instant.parse("2026-07-30T09:00:00Z");
-        // buehnefrei-ev (org 4) has members 15..23. Each member's first signal only starts their clock; the seconds
-        // come from the gaps that follow. Today: member 15 accrues 60s, member 16 accrues 30s, so the organization
-        // total is 90s. Yesterday: member 15 alone accrues 120s.
+        // buehnefrei-ev (org 4) has members 15, 21, 22 and 23. Each member's first signal only starts their clock; the
+        // seconds come from the gaps that follow. Today: member 15 accrues 60s, member 23 accrues 30s, so the
+        // organization total is 90s. Yesterday: member 15 alone accrues 120s.
         memberActivityRepository.accumulate("00000000-0000-0000-0000-000000000015", today, base);
         memberActivityRepository.accumulate("00000000-0000-0000-0000-000000000015", today, base.plusSeconds(60));
-        memberActivityRepository.accumulate("00000000-0000-0000-0000-000000000016", today, base);
-        memberActivityRepository.accumulate("00000000-0000-0000-0000-000000000016", today, base.plusSeconds(30));
+        memberActivityRepository.accumulate("00000000-0000-0000-0000-000000000023", today, base);
+        memberActivityRepository.accumulate("00000000-0000-0000-0000-000000000023", today, base.plusSeconds(30));
         memberActivityRepository.accumulate("00000000-0000-0000-0000-000000000015", today.minusDays(1), base);
         memberActivityRepository.accumulate("00000000-0000-0000-0000-000000000015", today.minusDays(1),
                 base.plusSeconds(120));
@@ -129,7 +130,7 @@ class AdminOrganizationResourceTests {
                 .get(PATH + "/4/login-activity")
                 .then()
                 .statusCode(200)
-                .body("totalMembers", is(9))
+                .body("totalMembers", is(4))
                 .body("days", hasSize(7))
                 // oldest first: index 6 = today, 5 = yesterday, 0 = six days ago
                 .body("days[6].activeSeconds", is(90))
@@ -305,5 +306,101 @@ class AdminOrganizationResourceTests {
                 .delete(PATH + "/4")
                 .then()
                 .statusCode(403);
+    }
+
+    // --- search for organizations without an association (the "attach organization" dialog) -----------------------
+
+    @Test
+    @DisplayName("search without association is for the platform admin only")
+    @TestSecurity(user = "member@example.test", roles = { "user" })
+    void shouldRejectSearchForNonAdmin() {
+        given().get(PATH + "/without-verband").then().statusCode(403);
+    }
+
+    @Test
+    @DisplayName("without a search text, lists the organizations without association by name, with the total")
+    @TestSecurity(user = "admin@example.test", roles = { "admin" })
+    void shouldListOrganizationsWithoutAssociationByName() {
+        given().get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("total", is(3))
+                .body("organizations.slug", contains("kaeltekrieger", "gruenes-herz-ev", "buehnefrei-ev"))
+                .body("organizations[0].id", is(3))
+                .body("organizations[0].name", is("Eishockeyclub Kältekrieger e.V."));
+    }
+
+    @Test
+    @DisplayName("finds organizations by a part of the name or the slug, whatever the case")
+    @TestSecurity(user = "admin@example.test", roles = { "admin" })
+    void shouldSearchByNameOrSlug() {
+        given().queryParam("q", "KÄLTE")
+                .get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("total", is(1))
+                .body("organizations.slug", contains("kaeltekrieger"));
+        // only the slug spells it "buehne"
+        given().queryParam("q", " Buehne ")
+                .get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("organizations.slug", contains("buehnefrei-ev"));
+        given().queryParam("q", "gibt-es-nicht")
+                .get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("total", is(0))
+                .body("organizations", hasSize(0));
+    }
+
+    @Test
+    @DisplayName("search text is taken literally: % and _ are no wildcards")
+    @TestSecurity(user = "admin@example.test", roles = { "admin" })
+    void shouldNotTreatSearchTextAsPattern() {
+        given().queryParam("q", "%").get(PATH + "/without-verband").then().statusCode(200).body("total", is(0));
+        given().queryParam("q", "_").get(PATH + "/without-verband").then().statusCode(200).body("total", is(0));
+    }
+
+    @Test
+    @DisplayName("returns at most the asked number of organizations, and still the total")
+    @TestSecurity(user = "admin@example.test", roles = { "admin" })
+    void shouldLimitSearchResults() {
+        given().queryParam("limit", 2)
+                .get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("total", is(3))
+                .body("organizations", hasSize(2));
+        // nonsense limits fall back to sensible ones instead of failing
+        given().queryParam("limit", 0)
+                .get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("organizations", hasSize(1));
+        given().queryParam("limit", 100000)
+                .get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("organizations", hasSize(3));
+    }
+
+    @Test
+    @DisplayName("leaves out organizations that belong to an association, and deleted ones")
+    @TestSecurity(user = "admin@example.test", roles = { "admin" })
+    void shouldLeaveOutAttachedAndDeletedOrganizations() {
+        QuarkusTransaction.requiringNew().run(() -> {
+            entityManager.createNativeQuery(
+                    "insert into verband (id, name, slug) values (901, 'Landesverband Test', 'landesverband-test')")
+                    .executeUpdate();
+            entityManager.createNativeQuery("update organization set verband_id = 901 where id = 3").executeUpdate();
+            entityManager.createNativeQuery("update organization set deleted_at = now() where id = 2").executeUpdate();
+        });
+
+        given().get(PATH + "/without-verband")
+                .then()
+                .statusCode(200)
+                .body("total", is(1))
+                .body("organizations.slug", contains("buehnefrei-ev"));
     }
 }

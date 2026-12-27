@@ -31,6 +31,8 @@ export type AdminOrganizationRow = {
     lastActivityAt: string | null;
     /** When the org was registered in Hopps, ISO-8601. Null until the column exists. */
     createdAt: string | null;
+    /** Slug of the association (Verband) the org belongs to, null if none. */
+    verbandSlug: string | null;
 };
 
 export type AdminOrganizationsPage = {
@@ -147,7 +149,7 @@ export type MonthlySeries = {
  * Same caveat as the row: this is the contract for a future `GET /organization/{id}`
  * admin endpoint, not the raw entity.
  */
-export type OrganizationDetail = AdminOrganizationRow & {
+export type OrganizationDetail = Omit<AdminOrganizationRow, 'verbandSlug'> & {
     // Stammdaten (registration / legal)
     type: string | null;
     foundingDate: string | null;

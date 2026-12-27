@@ -14,11 +14,12 @@ public record CategoryGroupValueResponse(
         @Schema(description = "Whether this value itself is hidden") boolean hidden,
         @Schema(description = "Whether this value is hidden through its parent") boolean parentHidden,
         @Schema(description = "Whether a new booking can use this value") boolean selectable,
-        @Schema(description = "Number of values below this one") long childCount) {
+        @Schema(description = "Number of values below this one") long childCount,
+        @Schema(description = "Whether the category is preset: it can be hidden, but only whoever preset the group may change, move or delete it") boolean preset) {
     public static CategoryGroupValueResponse from(CategoryGroupValue v, long childCount) {
         CategoryGroupValue parent = v.getParent();
         return new CategoryGroupValueResponse(v.getId(), v.getValue(), v.getSortIndex(),
                 parent == null ? null : parent.getId(), parent == null ? null : parent.getValue(),
-                v.isBookable(), v.isHidden(), v.isParentHidden(), v.isSelectable(), childCount);
+                v.isBookable(), v.isHidden(), v.isParentHidden(), v.isSelectable(), childCount, v.isPreset());
     }
 }

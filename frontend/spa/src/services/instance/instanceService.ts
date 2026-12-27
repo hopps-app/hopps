@@ -14,12 +14,18 @@ export interface InstanceInfo {
     setupRequired: boolean;
     /** Name of the one organization of a single-tenant installation, once set up. */
     organizationName: string | null;
+    /** True while the pending setup is reserved for the owner account the operator configured; no public sign-up then. */
+    setupRestricted: boolean;
+    /** Whether the current visitor may do the pending setup; for a restricted setup only the configured owner, logged in. */
+    setupAllowed: boolean;
 }
 
 export const DEFAULT_INSTANCE: InstanceInfo = {
     tenancy: 'multi',
     setupRequired: false,
     organizationName: null,
+    setupRestricted: false,
+    setupAllowed: false,
 };
 
 export async function fetchInstanceInfo(): Promise<InstanceInfo> {
@@ -31,6 +37,8 @@ export async function fetchInstanceInfo(): Promise<InstanceInfo> {
             tenancy: info.tenancy === 'SINGLE' ? 'single' : 'multi',
             setupRequired: info.setupRequired === true,
             organizationName: info.organizationName ?? null,
+            setupRestricted: info.setupRestricted === true,
+            setupAllowed: info.setupAllowed === true,
         };
     } catch (error) {
         console.error('Failed to load instance info, assuming multi-tenant:', error);

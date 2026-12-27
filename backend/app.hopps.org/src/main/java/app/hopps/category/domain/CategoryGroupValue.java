@@ -48,6 +48,21 @@ public class CategoryGroupValue extends PanacheEntity {
     /** Taken out of the pickers for new bookings; existing bookings keep the value. */
     private boolean hidden;
 
+    /**
+     * Given by whoever preset the group: admins may hide it, but not delete, move or change it. Only meaningful while
+     * the group is a preset ({@link CategoryGroup#isPreset()}).
+     */
+    private boolean preset;
+
+    /**
+     * The value of an association's template this one was copied from, while the group is preset by an association
+     * ({@code verband_category_value}); null for an own value. Plain id: the category slice knows nothing of
+     * associations.
+     */
+    @Column(name = "source_value_id")
+    @JsonIgnore
+    private Long sourceValueId;
+
     public CategoryGroupValue() {
         // no args constructor
     }
@@ -108,6 +123,22 @@ public class CategoryGroupValue extends PanacheEntity {
 
     public void setHidden(boolean hidden) {
         this.hidden = hidden;
+    }
+
+    public boolean isPreset() {
+        return preset;
+    }
+
+    public void setPreset(boolean preset) {
+        this.preset = preset;
+    }
+
+    public Long getSourceValueId() {
+        return sourceValueId;
+    }
+
+    public void setSourceValueId(Long sourceValueId) {
+        this.sourceValueId = sourceValueId;
     }
 
     /** Hidden by its parent: hiding a parent hides its children with it. */

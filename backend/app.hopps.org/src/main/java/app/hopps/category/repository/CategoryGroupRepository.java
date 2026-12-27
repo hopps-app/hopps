@@ -68,6 +68,29 @@ public class CategoryGroupRepository implements PanacheRepository<CategoryGroup>
     }
 
     /**
+     * For each of the groups that an association presets, the name of that association. Other groups are absent from
+     * the map. A plain query, as the category slice knows nothing of associations otherwise.
+     */
+    public Map<Long, String> presetVerbandNames(Collection<Long> groupIds) {
+        Map<Long, String> names = new HashMap<>();
+        if (groupIds == null || groupIds.isEmpty()) {
+            return names;
+        }
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = getEntityManager()
+                .createNativeQuery("select g.id, v.name from category_group g"
+                        + " join verband_category_group t on t.source_key = g.source_key"
+                        + " join verband v on v.id = t.verband_id"
+                        + " where g.id in (:ids) and g.preset_source = 'VERBAND'")
+                .setParameter("ids", groupIds)
+                .getResultList();
+        for (Object[] row : rows) {
+            names.put(((Number) row[0]).longValue(), (String) row[1]);
+        }
+        return names;
+    }
+
+    /**
      * The value count per group in a single grouped query (avoids N+1 when building the lightweight list response).
      * Groups without values are absent from the map (callers should default to 0).
      */

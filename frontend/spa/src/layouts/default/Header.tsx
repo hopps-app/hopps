@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
+import LanguageSelector from '@/components/common/LanguageSelector/LanguageSelector';
 import Button from '@/components/ui/Button.tsx';
 import { useInstance } from '@/hooks/use-instance';
 import UserMenu from '@/layouts/default/UserMenu.tsx';
@@ -12,13 +13,14 @@ function Header() {
     const navigate = useNavigate();
     const location = useLocation();
     const { isAuthenticated } = useStore();
-    const { tenancy, setupRequired } = useInstance();
+    const { tenancy, setupRequired, setupRestricted } = useInstance();
 
     // On the registration page the auth buttons are redundant — the page itself is
     // the register action, and a "log in instead" link sits below the form.
     const isRegisterPage = location.pathname === '/register';
-    // A single-tenant installation has no sign-up, only the one-time initial setup.
-    const showRegister = tenancy !== 'single' || setupRequired;
+    // A single-tenant installation has no sign-up, only the one-time initial setup, unless that is reserved for the
+    // configured owner account, who does it after logging in.
+    const showRegister = tenancy !== 'single' || (setupRequired && !setupRestricted);
     const registerLabel = tenancy === 'single' ? t('home.setup') : t('header.register');
 
     const onClickLogin = () => {
@@ -44,14 +46,18 @@ function Header() {
                     {isAuthenticated ? (
                         <UserMenu />
                     ) : (
-                        !isRegisterPage && (
-                            <div className="flex flex-row gap-5 items-center mt-0 ps-5">
-                                <Button variant="link" className="px-0" onClick={onClickLogin}>
-                                    {t('header.login')}
-                                </Button>
-                                {showRegister && <Button onClick={onClickRegister}>{registerLabel}</Button>}
-                            </div>
-                        )
+                        <div className="flex flex-row gap-5 items-center mt-0 ps-5">
+                            {/* Logged-in accounts change it in their profile settings. */}
+                            <LanguageSelector />
+                            {!isRegisterPage && (
+                                <>
+                                    <Button variant="link" className="px-0" onClick={onClickLogin}>
+                                        {t('header.login')}
+                                    </Button>
+                                    {showRegister && <Button onClick={onClickRegister}>{registerLabel}</Button>}
+                                </>
+                            )}
+                        </div>
                     )}
                 </div>
             </nav>

@@ -6,6 +6,7 @@ import app.hopps.bankimport.domain.BankCsvSchema;
 import app.hopps.bankimport.domain.BankImport;
 import app.hopps.bankimport.domain.BankImportStatus;
 import app.hopps.bankimport.parser.Mt940Parser;
+import app.hopps.bankimport.parser.PaypalCsvParser;
 import app.hopps.bankimport.repository.BankImportRepository;
 import app.hopps.bankimport.repository.BankTransactionRepository;
 import app.hopps.shared.infrastructure.storage.StorageKeys;
@@ -63,6 +64,9 @@ public class BankImportService {
     @Inject
     ImportFileCheckService importFileCheckService;
 
+    @Inject
+    PleoImportService pleoImportService;
+
     /**
      * Reads the uploaded file, validates the request, archives the original to S3 and enqueues a {@link BankImport}
      * record in {@code QUEUED} state. The worker will pick it up within a few seconds.
@@ -84,10 +88,17 @@ public class BankImportService {
             throw new BadRequestException("Could not read uploaded file: " + e.getMessage());
         }
 
-        // Detect file type
+        // Detect file type. A PayPal export only fits a PayPal account, and a PayPal account takes nothing else.
         String fileType;
         BankCsvSchema schema = null;
-        if (Mt940Parser.isMt940(content)) {
+        boolean paypalFile = !Mt940Parser.isMt940(content) && PaypalCsvParser.isPaypal(content);
+        if (paypalFile != account.isPaypal()) {
+            throw paypalFile ? BankImportRejectedException.paypalFileForBankAccount()
+                    : BankImportRejectedException.bankFileForPaypalAccount();
+        }
+        if (paypalFile) {
+            fileType = PaypalImportService.FILE_TYPE;
+        } else if (Mt940Parser.isMt940(content)) {
             fileType = "MT940";
         } else {
             if (schemaId == null) {
@@ -158,6 +169,11 @@ public class BankImportService {
         BankImport job = get(id);
         if (job.getStatus() == BankImportStatus.PROCESSING || job.getStatus() == BankImportStatus.QUEUED) {
             throw new BadRequestException("Cannot rollback an import that is still in progress");
+        }
+        // A Pleo import created its own draft bookings; those go with it as long as nobody has confirmed them.
+        if (PleoImportService.FILE_TYPE.equals(job.getFileType())) {
+            pleoImportService.releaseDrafts(job);
+            job = get(id);
         }
         if (!transactionRepository.findImportsInUse(List.of(job.getId())).isEmpty()) {
             throw BankImportRejectedException.importInUse();

@@ -10,6 +10,11 @@ type AuthState = {
     user: User | null;
     organization: Organization | null;
     organizationError: boolean;
+    /**
+     * Slug of the association overview a person lands on who belongs to no organization but manages associations; null
+     * otherwise. While set, the app shows only association pages and asks nothing that needs an organization.
+     */
+    associationHome: string | null;
     /** Installation facts (tenancy mode, pending setup); null until loaded, see useInstance() for the fallback. */
     instance: InstanceInfo | null;
     identityProviderReachable: boolean | null;
@@ -22,6 +27,7 @@ type Actions = {
     setUser: (user: User | null) => void;
     setOrganization: (organisation: Organization | null) => void;
     setOrganizationError: (error: boolean) => void;
+    setAssociationHome: (slug: string | null) => void;
     setInstance: (instance: InstanceInfo | null) => void;
     setIdentityProviderReachable: (value: boolean | null) => void;
     setBackendReachable: (value: boolean | null) => void;
@@ -34,6 +40,7 @@ export const useStore = create<AuthState & Actions>()(
         user: null,
         organization: null,
         organizationError: false,
+        associationHome: null,
         instance: null,
         identityProviderReachable: null,
         backendReachable: null,
@@ -42,6 +49,7 @@ export const useStore = create<AuthState & Actions>()(
         setUser: (user: User | null) => set({ user }),
         setOrganization: (organization: Organization | null) => set({ organization }),
         setOrganizationError: (organizationError: boolean) => set({ organizationError }),
+        setAssociationHome: (associationHome: string | null) => set({ associationHome }),
         setInstance: (instance: InstanceInfo | null) => set({ instance }),
         setIdentityProviderReachable: (value: boolean | null) => set({ identityProviderReachable: value }),
         setBackendReachable: (value: boolean | null) => set({ backendReachable: value }),

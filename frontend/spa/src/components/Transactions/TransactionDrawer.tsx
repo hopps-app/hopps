@@ -29,6 +29,7 @@ import TextField from '@/components/ui/TextField';
 import { useBankTransactionsForTransaction } from '@/hooks/queries/useBankAccounts';
 import { useCategoryGroups } from '@/hooks/queries/useCategoryGroups';
 import { useDeleteDocument, useDocument } from '@/hooks/queries/useDocuments';
+import { useCanEditBookkeeping } from '@/hooks/queries/usePermissions';
 import { useTransaction, useDeleteTransaction, useUpdateTransaction, useConfirmTransaction, useReopenTransaction } from '@/hooks/queries/useTransactions';
 import { useCurrency } from '@/hooks/use-currency';
 import { useToast } from '@/hooks/use-toast';
@@ -43,7 +44,7 @@ import { useStore } from '@/store/store';
  */
 export function TransactionDrawer({ txId, onClose, onDeleted }: { txId: number | null; onClose: () => void; onDeleted: () => void }) {
     const { t } = useTranslation();
-    const { format, symbol } = useCurrency();
+    const { format, formatInput, symbol } = useCurrency();
     const navigate = useNavigate();
     const { data: tx, isLoading, isError } = useTransaction(txId ?? 0);
     // The id may come from the URL (reload, shared link) and point to a transaction that is gone: close instead of
@@ -61,6 +62,8 @@ export function TransactionDrawer({ txId, onClose, onDeleted }: { txId: number |
     const updateMutation = useUpdateTransaction();
     const confirmMutation = useConfirmTransaction();
     const reopenMutation = useReopenTransaction();
+    // Board members and auditors only see the transaction; editing, confirming and deleting are hidden (issue #959).
+    const canEdit = useCanEditBookkeeping();
     // The bank transaction(s) matched to this transaction — used to gate the confirm action on full coverage.
     const { data: linkedBankTxns = [] } = useBankTransactionsForTransaction(txId ?? undefined);
     const { organization } = useStore();
@@ -120,7 +123,7 @@ export function TransactionDrawer({ txId, onClose, onDeleted }: { txId: number |
         const total = tx.total != null ? Number(tx.total) : 0;
         setKind(total < 0 ? 'expense' : 'income');
         setName(tx.name ?? '');
-        setAmountStr(tx.total != null ? Math.abs(total).toFixed(2).replace('.', ',') : '');
+        setAmountStr(tx.total != null ? formatInput(Math.abs(total)) : '');
         setDate(tx.transactionTime ? new Date(tx.transactionTime).toISOString().slice(0, 10) : '');
         setSenderName(tx.senderName ?? '');
         // Keep the transaction's own bommel; if it has none, default to the last picked one (batch assignment).
@@ -589,7 +592,7 @@ export function TransactionDrawer({ txId, onClose, onDeleted }: { txId: number |
                 )}
 
                 {/* Sticky footer */}
-                {tx && !isLoading && (
+                {tx && !isLoading && canEdit && (
                     <div className="flex items-center gap-2.5 border-t border-border-soft px-6 py-4" style={{ background: 'var(--drawer-bg)' }}>
                         {editMode ? (
                             <>

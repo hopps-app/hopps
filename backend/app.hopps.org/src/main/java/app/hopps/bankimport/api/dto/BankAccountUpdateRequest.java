@@ -1,5 +1,6 @@
 package app.hopps.bankimport.api.dto;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -8,11 +9,12 @@ import java.time.LocalDate;
 
 /**
  * Request payload for updating a bank account. All fields are optional; only non-null fields are applied (PATCH
- * semantics).
+ * semantics). An empty {@code iban} removes it.
  */
 public record BankAccountUpdateRequest(
         String name,
-        @Size(min = 15, max = 34) String iban,
+        @Size(max = 42) String iban,
+        @Email @Size(max = 254) String paypalEmail,
         @Size(max = 11) String bic,
         String bankName,
         String accountHolder,

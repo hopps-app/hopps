@@ -17,6 +17,7 @@ const UserProfileFormFields = lazy(
 );
 
 const Login = lazy(() => import("./Login"));
+const LoginConfigTotp = lazy(() => import("./LoginConfigTotp"));
 
 const doMakeUserConfirmPassword = true;
 
@@ -30,11 +31,16 @@ const HoppsTemplate = ({
     ...props
 }: TemplateProps<KcContext, I18n>) => {
     const { msg } = i18n;
+    // The "Welcome back! Please enter your credentials" greeting only fits the
+    // login page. Every other page (update password, 2FA setup, ...) shows its
+    // own title here instead, since the theme hides the default page title.
+    const subtitle =
+        kcContext.pageId === "login.ftl" ? msg("loginSubtitle") : props.headerNode;
     return (
         <DefaultTemplate {...props} kcContext={kcContext} i18n={i18n}>
             <div id="kc-header-wrapper" className="custom-header">
-                <img src={hoppsLogo} alt="Hopps Logo" className="custom-logo" />
-                <p className="custom-subtitle">{msg("loginSubtitle")}</p>
+                <img src={hoppsLogo} alt="hopps Logo" className="custom-logo" />
+                {subtitle && <p className="custom-subtitle">{subtitle}</p>}
             </div>
             {children}
         </DefaultTemplate>
@@ -53,6 +59,16 @@ export default function KcPage(props: { kcContext: KcContext }) {
                     case "login.ftl":
                         return (
                             <Login
+                                kcContext={kcContext}
+                                i18n={i18n}
+                                classes={classes}
+                                Template={HoppsTemplate}
+                                doUseDefaultCss={true}
+                            />
+                        );
+                    case "login-config-totp.ftl":
+                        return (
+                            <LoginConfigTotp
                                 kcContext={kcContext}
                                 i18n={i18n}
                                 classes={classes}

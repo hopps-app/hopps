@@ -21,6 +21,8 @@ class InstanceResourceTest {
                 .statusCode(200)
                 .body("tenancy", is("MULTI"))
                 .body("setupRequired", is(false))
-                .body("organizationName", nullValue());
+                .body("organizationName", nullValue())
+                .body("setupRestricted", is(false))
+                .body("setupAllowed", is(false));
     }
 }

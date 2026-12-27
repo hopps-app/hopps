@@ -289,7 +289,7 @@ function Toggle({
 }) {
     return (
         <label className="flex items-center gap-3 cursor-pointer">
-            <input type="checkbox" className="h-4 w-4 accent-[var(--pp)]" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+            <input type="checkbox" className="h-4 w-4 accent-(--pp)" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
             <span className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink">
                 {label}
                 <InfoTip text={hint} />

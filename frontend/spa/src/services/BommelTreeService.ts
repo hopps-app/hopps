@@ -1,4 +1,4 @@
-import { Bommel, IBommel, TreeSearchBommel } from '@hopps/api-client';
+import { Bommel, IBommel, Member, TreeSearchBommel } from '@hopps/api-client';
 import * as _ from 'lodash';
 
 import { BommelTreeNodeModel } from '@/components/BommelTreeView/BommelTreeNodeModel';
@@ -6,6 +6,14 @@ import apiService from '@/services/ApiService.ts';
 
 // Emoji-mart id, rendered by the Emoji component. Users can change it in the structure editor.
 export const ROOT_BOMMEL_DEFAULT_EMOJI = 'house';
+
+/**
+ * The responsible member for the body of a bommel update. The update replaces every field, so it has to carry the
+ * current responsible member, otherwise it is cleared. Only the id is needed.
+ */
+export function responsibleMemberReference(memberId?: number | null): Member | undefined {
+    return memberId == null ? undefined : Member.fromJS({ id: memberId });
+}
 
 export class BommelTreeService {
     async getOrganizationBommels(organizationId: number): Promise<Bommel[]> {
@@ -38,7 +46,7 @@ export class BommelTreeService {
             parent: parentId || 0,
             text: bommel.name ?? '',
             droppable: !isRoot,
-            data: { emoji: bommel.emoji ?? '', id: bommel.id, isRoot },
+            data: { emoji: bommel.emoji ?? '', id: bommel.id, isRoot, responsibleMemberId: bommel.responsibleMember?.id },
         };
 
         return node;

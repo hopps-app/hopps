@@ -242,3 +242,13 @@
   group: ADDRESS
   text: Ich habe eine CSV von meiner Bank. Was muss ich damit machen?
   expect: { kindAnyOf: [FAQ, EXPLAIN, UNKNOWN] }
+
+# A "must I" question is no "can I" question: it gets an explanation, not the FAQ entry about assigning spheres
+- id: sphaeren-pflicht
+  group: EXPLAIN
+  text: Muss ich die 4 Sphären nutzen?
+  expect: { kind: EXPLAIN, containsAny: ["nicht vor", "Keine Vorlage", "entscheidet"], notContains: ["Bommel ist ein Teil"], notMatches: ["(?s).{650,}"] }
+- id: sphaeren-nachfrage
+  group: EXPLAIN
+  text: Ich meine nicht den Bommel, ich meine die Sphären, die man nutzen muss
+  expect: { kind: EXPLAIN, containsAny: ["nicht vor", "Keine Vorlage", "entscheidet"], notContains: ["Bommel ist ein Teil"] }

@@ -2,6 +2,7 @@ import { User } from '@hopps/api-client';
 import { ErrorResponse, UserManager, type User as OidcUser } from 'oidc-client-ts';
 
 import { oidcClientId, oidcProviderUrl, oidcScope } from '@/services/auth/auth.config.ts';
+import { organizationSelection } from '@/services/organizationSelection';
 import { useStore } from '@/store/store';
 
 // What a prompt=none request answers when the provider has no session it could use without showing a page. It only
@@ -110,11 +111,21 @@ export class AuthService {
     }
 
     /**
+     * Keycloak only: opens one of its account actions, such as the screen for a new password, in the regular login
+     * flow. Keycloak returns to the current page afterwards, also when the person cancels.
+     */
+    async startAccountAction(action: 'UPDATE_PASSWORD' | 'CONFIGURE_TOTP') {
+        await this.userManager.signinRedirect({ state: this.currentPath(), extraQueryParams: { kc_action: action } });
+    }
+
+    /**
      * Ends the session at the provider's end-session endpoint. The auth state is deliberately left alone until the page
      * unloads: flipping it would make AuthGuard start a new login that races this redirect and wins.
      */
     async logout() {
         this.loggedOutMarker('set');
+        // The next login in this tab may be another account; it starts with its own last selected organization.
+        organizationSelection.clear();
         try {
             await this.userManager.signoutRedirect();
         } catch (error) {

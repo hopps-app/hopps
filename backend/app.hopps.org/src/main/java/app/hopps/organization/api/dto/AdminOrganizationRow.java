@@ -17,5 +17,6 @@ public record AdminOrganizationRow(
         @Schema(description = "Owner's email, or any member's email, or null", examples = "kim@raketenfreunde.tld") String contactEmail,
         @Schema(description = "Number of uploaded documents (Belege) for this organization", examples = "128") long belegeCount,
         @Schema(description = "Most recent activity across all members, or null if never seen", examples = "2024-06-01T09:15:00Z") Instant lastActivityAt,
-        @Schema(description = "When the organization was registered", examples = "2024-01-15T10:30:00Z") Instant createdAt) {
+        @Schema(description = "When the organization was registered", examples = "2024-01-15T10:30:00Z") Instant createdAt,
+        @Schema(description = "Slug of the association the organization belongs to, or null if none", examples = "landesverband-beispiel", nullable = true) String verbandSlug) {
 }

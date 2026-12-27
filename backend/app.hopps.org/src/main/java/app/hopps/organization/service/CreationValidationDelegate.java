@@ -54,7 +54,7 @@ public class CreationValidationDelegate {
         // although its content is already in the database, ergo not unique
 
         Set<NonUniqueConstraintViolation> nonUniqueConstraintViolations = new HashSet<>();
-        boolean ownerUnique = (memberRepository.findByEmail(owner.getEmail()) == null);
+        boolean ownerUnique = (memberRepository.findByEmailIgnoreCase(owner.getEmail()) == null);
         if (!ownerUnique) {
             nonUniqueConstraintViolations.add(new NonUniqueConstraintViolation("email", owner));
         }

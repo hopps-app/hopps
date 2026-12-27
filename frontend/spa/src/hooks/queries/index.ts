@@ -5,3 +5,4 @@ export * from './useBankAccounts';
 export * from './usePermissions';
 export * from './useUploadLinks';
 export * from './useWhatsAppInvites';
+export * from './useProfile';

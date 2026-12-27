@@ -12,6 +12,9 @@ interface ImportMetaEnv {
     readonly VITE_API_ORG_URL: string;
     // Chatbot service of the Hoppler assistant. Empty or unset means the assistant is off.
     readonly VITE_HOPPLER_URL?: string;
+
+    // Address of the admin portal, for the way back from support access. Optional.
+    readonly VITE_ADMIN_URL?: string;
 }
 
 interface ImportMeta {

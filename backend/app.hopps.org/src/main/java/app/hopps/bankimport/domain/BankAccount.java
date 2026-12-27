@@ -1,10 +1,13 @@
 package app.hopps.bankimport.domain;
 
 import app.hopps.bommel.domain.Bommel;
+import app.hopps.category.domain.CategoryGroup;
 import app.hopps.organization.domain.Organization;
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -35,8 +38,20 @@ public class BankAccount extends PanacheEntity {
     @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false, length = 34)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "accounttype", nullable = false, length = 16)
+    private BankAccountType accountType = BankAccountType.BANK;
+
+    /**
+     * Optional for {@link BankAccountType#BANK} accounts (they can be imported without it), null for PayPal and Pleo
+     * accounts.
+     */
+    @Column(length = 34)
     private String iban;
+
+    /** The PayPal login email; set for {@link BankAccountType#PAYPAL} accounts only. */
+    @Column(name = "paypalemail", length = 254)
+    private String paypalEmail;
 
     @Column(length = 11)
     private String bic;
@@ -64,6 +79,11 @@ public class BankAccount extends PanacheEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "defaultschema_id")
     private BankCsvSchema defaultSchema;
+
+    /** The category group the last Pleo import filled; offered again for the next one. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "categorygroup_id")
+    private CategoryGroup categoryGroup;
 
     @Column(nullable = false)
     private boolean archived = false;
@@ -115,6 +135,38 @@ public class BankAccount extends PanacheEntity {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public BankAccountType getAccountType() {
+        return accountType;
+    }
+
+    public void setAccountType(BankAccountType accountType) {
+        this.accountType = accountType;
+    }
+
+    public boolean isPaypal() {
+        return accountType == BankAccountType.PAYPAL;
+    }
+
+    public String getPaypalEmail() {
+        return paypalEmail;
+    }
+
+    public void setPaypalEmail(String paypalEmail) {
+        this.paypalEmail = paypalEmail;
+    }
+
+    public boolean isPleo() {
+        return accountType == BankAccountType.PLEO;
+    }
+
+    public CategoryGroup getCategoryGroup() {
+        return categoryGroup;
+    }
+
+    public void setCategoryGroup(CategoryGroup categoryGroup) {
+        this.categoryGroup = categoryGroup;
     }
 
     public String getIban() {

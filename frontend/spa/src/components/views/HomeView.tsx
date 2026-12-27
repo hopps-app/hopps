@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import { ConnectivityBanner } from '@/components/common/ConnectivityBanner/ConnectivityBanner';
+import LanguageSelector from '@/components/common/LanguageSelector/LanguageSelector';
 import LegalFooter from '@/components/common/LegalFooter/LegalFooter';
 import Button from '@/components/ui/Button.tsx';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/shadecn/Tooltip';
@@ -13,18 +14,21 @@ import { useStore } from '@/store/store.ts';
 function HomeView() {
     const { t } = useTranslation();
     const { isAuthenticated, isInitialized, identityProviderReachable, backendReachable } = useStore();
-    const { tenancy, setupRequired, organizationName } = useInstance();
+    const { tenancy, setupRequired, setupRestricted, organizationName } = useInstance();
     const navigate = useNavigate();
 
     // A single-tenant installation has no public sign-up: it offers the one-time setup until the organization exists,
     // and only the login afterwards. The login stays during the setup, so an account the identity provider already
-    // knows can do the setup after logging in. The hosted SaaS always offers both.
+    // knows can do the setup after logging in. A setup reserved for the owner account the operator configured is only
+    // reachable by logging in with it. The hosted SaaS always offers both.
     const isSingle = tenancy === 'single';
-    const showRegister = !isSingle || setupRequired;
+    const showRegister = !isSingle || (setupRequired && !setupRestricted);
     const registerLabel = isSingle ? t('home.setup') : t('home.register');
     const subtitle = isSingle
         ? setupRequired
-            ? t('home.setupSubtitle')
+            ? setupRestricted
+                ? t('home.setupOwnerSubtitle')
+                : t('home.setupSubtitle')
             : organizationName
               ? t('home.singleTenantSubtitle', { organization: organizationName })
               : t('home.subtitle')
@@ -48,7 +52,9 @@ function HomeView() {
     const registerDisabled = identityProviderReachable === false || backendReachable === false;
 
     return (
-        <div className="flex flex-col min-h-screen">
+        <div className="relative flex flex-col min-h-screen">
+            {/* Top right like on the registration page; out of the flow, so the centered content stays centered. */}
+            <LanguageSelector className="absolute right-4 top-4 sm:right-10" />
             <div className="flex flex-1 flex-col items-center justify-center px-4">
                 <ConnectivityBanner />
                 <div className="flex flex-col md:flex-row items-center justify-center gap-8 md:gap-16 w-full max-w-4xl">

@@ -18,6 +18,8 @@ public class TestdataConfig {
     private List<BankAccountData> bankAccounts;
     private List<BankTransactionData> bankTransactions;
     private List<CategoryGroupData> categoryGroups;
+    private List<VerbandData> verbaende;
+    private List<VerbandCategoryGroupData> verbandCategoryGroups;
     private Map<String, Long> sequences;
 
     public List<OrganizationData> getOrganizations() {
@@ -84,6 +86,22 @@ public class TestdataConfig {
         this.categoryGroups = categoryGroups;
     }
 
+    public List<VerbandData> getVerbaende() {
+        return verbaende;
+    }
+
+    public void setVerbaende(List<VerbandData> verbaende) {
+        this.verbaende = verbaende;
+    }
+
+    public List<VerbandCategoryGroupData> getVerbandCategoryGroups() {
+        return verbandCategoryGroups;
+    }
+
+    public void setVerbandCategoryGroups(List<VerbandCategoryGroupData> verbandCategoryGroups) {
+        this.verbandCategoryGroups = verbandCategoryGroups;
+    }
+
     /**
      * Adds the entries of another configuration (e.g. the dev-only extras) to this one: lists are appended, sequence
      * values of {@code extra} win.
@@ -97,6 +115,8 @@ public class TestdataConfig {
         bankAccounts = concat(bankAccounts, extra.bankAccounts);
         bankTransactions = concat(bankTransactions, extra.bankTransactions);
         categoryGroups = concat(categoryGroups, extra.categoryGroups);
+        verbaende = concat(verbaende, extra.verbaende);
+        verbandCategoryGroups = concat(verbandCategoryGroups, extra.verbandCategoryGroups);
         if (extra.sequences != null) {
             Map<String, Long> merged = new HashMap<>(sequences != null ? sequences : Map.of());
             merged.putAll(extra.sequences);
@@ -187,6 +207,119 @@ public class TestdataConfig {
         }
     }
 
+    /**
+     * An association: the organizations that belong to it (their owners become admins, as in an organization that joins
+     * an association) and the members appointed as its managers. Associations above others come first.
+     */
+    public static class VerbandData {
+        private Long id;
+        private String slug;
+        private String name;
+        private Long parentId;
+        private List<Long> organizationIds;
+        private List<Long> managerIds;
+
+        public Long getId() {
+            return id;
+        }
+
+        public void setId(Long id) {
+            this.id = id;
+        }
+
+        public String getSlug() {
+            return slug;
+        }
+
+        public void setSlug(String slug) {
+            this.slug = slug;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public void setName(String name) {
+            this.name = name;
+        }
+
+        public Long getParentId() {
+            return parentId;
+        }
+
+        public void setParentId(Long parentId) {
+            this.parentId = parentId;
+        }
+
+        public List<Long> getOrganizationIds() {
+            return organizationIds;
+        }
+
+        public void setOrganizationIds(List<Long> organizationIds) {
+            this.organizationIds = organizationIds;
+        }
+
+        public List<Long> getManagerIds() {
+            return managerIds;
+        }
+
+        public void setManagerIds(List<Long> managerIds) {
+            this.managerIds = managerIds;
+        }
+    }
+
+    /**
+     * A category group an association presets for every organization below it, with its top-level categories. Created
+     * the way one of the association's managers would, so the organizations below get their copies.
+     */
+    public static class VerbandCategoryGroupData {
+        private Long verbandId;
+        private String name;
+        private boolean required;
+        private String extensionRule;
+        private List<String> values;
+
+        public Long getVerbandId() {
+            return verbandId;
+        }
+
+        public void setVerbandId(Long verbandId) {
+            this.verbandId = verbandId;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public void setName(String name) {
+            this.name = name;
+        }
+
+        public boolean isRequired() {
+            return required;
+        }
+
+        public void setRequired(boolean required) {
+            this.required = required;
+        }
+
+        public String getExtensionRule() {
+            return extensionRule;
+        }
+
+        public void setExtensionRule(String extensionRule) {
+            this.extensionRule = extensionRule;
+        }
+
+        public List<String> getValues() {
+            return values;
+        }
+
+        public void setValues(List<String> values) {
+            this.values = values;
+        }
+    }
+
     public static class AddressData {
         private String plz;
         private String city;
@@ -242,6 +375,8 @@ public class TestdataConfig {
         private String firstName;
         private String lastName;
         private List<Long> organizationIds;
+        /** Role in the organizations listed in {@link #organizationIds}: OWNER, ADMIN, TREASURER, VIEWER or AUDITOR. */
+        private String role;
 
         public Long getId() {
             return id;
@@ -289,6 +424,14 @@ public class TestdataConfig {
 
         public void setOrganizationIds(List<Long> organizationIds) {
             this.organizationIds = organizationIds;
+        }
+
+        public String getRole() {
+            return role;
+        }
+
+        public void setRole(String role) {
+            this.role = role;
         }
     }
 

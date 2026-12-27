@@ -1,10 +1,13 @@
 import {
     CategoryGroupCreateRequest,
     CategoryGroupImportRequest,
+    CategoryGroupPresetRequest,
     CategoryGroupResponse,
     CategoryGroupUpdateRequest,
     CategoryGroupValueCreateRequest,
+    CategoryGroupValuePresetRequest,
     CategoryGroupValueUpdateRequest,
+    ExtensionRule,
 } from '@hopps/api-client';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -190,6 +193,33 @@ export function useDeleteCategoryGroupValue() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: ({ id, valueId }: { id: number; valueId: number }) => apiService.orgService.valuesDELETE(id, valueId),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: categoryGroupKeys.all });
+        },
+    });
+}
+
+/**
+ * Presets a group with an extension rule, or releases it (then all of its categories become the organization's own).
+ * Only for whoever may preset categories (MANAGE_CATEGORY_PRESETS).
+ */
+export function useSetCategoryGroupPreset() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id, preset, extensionRule }: { id: number; preset: boolean; extensionRule?: ExtensionRule }) =>
+            apiService.orgService.setCategoryGroupPreset(id, new CategoryGroupPresetRequest({ preset, extensionRule })),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: categoryGroupKeys.all });
+        },
+    });
+}
+
+/** Marks a category of a preset group as preset (its parent with it) or releases it (its children with it). */
+export function useSetCategoryGroupValuePreset() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id, valueId, preset }: { id: number; valueId: number; preset: boolean }) =>
+            apiService.orgService.setCategoryGroupValuePreset(id, valueId, new CategoryGroupValuePresetRequest({ preset })),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: categoryGroupKeys.all });
         },

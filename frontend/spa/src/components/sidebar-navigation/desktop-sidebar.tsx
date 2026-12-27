@@ -1,18 +1,22 @@
-import { DoubleArrowLeftIcon, DoubleArrowRightIcon, PersonIcon } from '@radix-ui/react-icons';
+import { PersonIcon } from '@radix-ui/react-icons';
 import * as Tooltip from '@radix-ui/react-tooltip';
+import { ChevronUp } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
+import { CollapseToggle } from './collapse-toggle';
 import { SetupNavItem } from './setup-nav-item';
-import { menuConfig } from './shared/menu-config';
+import { menuConfig, userMenuConfig } from './shared/menu-config';
 import { MenuBadge } from './shared/MenuBadge';
+import { SidebarLegalLinks } from './shared/SidebarLegalLinks';
 import type { MenuItem } from './shared/types';
 import { useMenuBadges } from './shared/use-menu-badges';
 
+import { OrganizationSwitcher } from '@/components/OrganizationSwitcher';
 import DropdownMenu, { DropdownMenuItem } from '@/components/ui/DropdownMenu.tsx';
 import Icon from '@/components/ui/Icon';
-import { MoreVerticalIcon } from '@/components/ui/icons/lineIcons';
+import { useMyProfile } from '@/hooks/queries/useProfile';
 import { useGuardedNavigate } from '@/hooks/use-unsaved-changes-warning';
 import authService from '@/services/auth/auth.service.ts';
 import { useStore } from '@/store/store.ts';
@@ -29,10 +33,24 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
     const navigate = useGuardedNavigate();
     const { t } = useTranslation();
     const { user, isAuthenticated } = useStore();
+    // A manager of an association without organization sees only the association overviews (see AssociationOnlyGuard):
+    // no organization pages, and no request that needs an organization.
+    const associationOnly = useStore((state) => state.associationHome != null);
     const badges = useMenuBadges();
+    // The name members gave themselves in hopps; the token's name only until the profile has loaded.
+    const { data: profile } = useMyProfile({ enabled: !associationOnly });
+    const displayName = profile ? [profile.firstName, profile.lastName].filter(Boolean).join(' ') : (user?.name ?? '');
+    const initials = profile ? `${profile.firstName?.charAt(0) ?? ''}${profile.lastName?.charAt(0) ?? ''}`.toUpperCase() : user?.name?.charAt(0).toUpperCase();
 
     const userMenuItems = React.useMemo<DropdownMenuItem[]>(
         () => [
+            ...userMenuConfig
+                .filter((item) => !associationOnly || item.id !== 'profile')
+                .map((item) => ({
+                    title: t(item.label),
+                    onClick: () => navigate(item.path),
+                    icon: typeof item.icon === 'string' ? <Icon icon={item.icon} /> : <item.icon size={15} />,
+                })),
             {
                 title: t('header.logout'),
                 onClick: () => authService.logout().catch((e) => console.error('Failed to logout:', e)),
@@ -40,7 +58,7 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
                 variant: 'destructive',
             },
         ],
-        [t]
+        [t, navigate, associationOnly]
     );
 
     const isItemActive = (path: string) => {
@@ -48,8 +66,7 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
         return location.pathname === cleanPath || location.pathname.startsWith(cleanPath + '/');
     };
 
-    const mainItems = menuConfig.filter((item) => !item.isAdmin);
-    const adminItems = menuConfig.filter((item) => item.isAdmin);
+    const mainItems = associationOnly ? [] : menuConfig;
 
     const renderNavItem = (item: MenuItem) => {
         const active = isItemActive(item.path);
@@ -119,18 +136,17 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
                     )}
                 </div>
 
-                {/* Setup progress right under the logo while steps are open, then a divider before the menu. */}
+                {/* Organization switcher (with several organizations or an association) and setup progress right under the logo, then a
+                    divider before the menu. */}
                 <div className="flex-shrink-0 px-2">
-                    <SetupNavItem collapsed={collapsed} />
+                    <OrganizationSwitcher collapsed={collapsed} />
+                    {!associationOnly && <SetupNavItem collapsed={collapsed} />}
                     <div className="mx-1 mt-2 border-t border-separator" />
                 </div>
 
                 <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-1">{mainItems.map(renderNavItem)}</nav>
 
                 <div className="flex-shrink-0 px-2 pb-3 space-y-1">
-                    <div className="border-t border-separator mb-2" />
-                    {adminItems.map(renderNavItem)}
-
                     <div className="border-t border-separator my-2" />
 
                     {/* User profile */}
@@ -138,53 +154,27 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
                         <DropdownMenu items={userMenuItems} className="w-52" side="top">
                             <button
                                 type="button"
-                                className={`w-full flex items-center gap-2.5 rounded-[10px] transition-colors hover:bg-hover-effect dark:hover:bg-purple-200 ${collapsed ? 'justify-center p-2' : 'px-2 py-2'}`}
+                                className={`w-full flex items-center gap-2.5 rounded-[10px] transition-colors hover:bg-hover-effect dark:hover:bg-purple-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${collapsed ? 'justify-center p-2' : 'px-2 py-2'}`}
                             >
-                                <div
-                                    className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-sm"
-                                    style={{ background: 'linear-gradient(135deg,#7E3FB4,#9955CC)' }}
-                                >
-                                    {user?.name ? user.name.charAt(0).toUpperCase() : <PersonIcon className="w-4 h-4" />}
+                                <div className="flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center bg-purple-100 dark:bg-purple-300 text-primary dark:text-purple-950 text-xs font-bold">
+                                    {initials || <PersonIcon className="w-4 h-4" />}
                                 </div>
                                 {!collapsed && (
                                     <>
-                                        <div className="flex flex-col min-w-0 text-left">
-                                            <span className="text-[13px] font-semibold text-[#1B1B1F] dark:text-white truncate leading-tight">
-                                                {user?.name ?? 'User'}
-                                            </span>
-                                            <span className="text-[11px] text-[#9A9AA3] truncate leading-tight">{user?.email ?? ''}</span>
-                                        </div>
-                                        <MoreVerticalIcon size={16} className="ml-auto flex-shrink-0 text-grey-700" />
+                                        <span className="min-w-0 flex-1 truncate text-left text-sm font-semibold text-grey-900 dark:text-grey-800">
+                                            {displayName || 'User'}
+                                        </span>
+                                        <ChevronUp size={16} className="flex-shrink-0 text-grey-700" aria-hidden="true" />
                                     </>
                                 )}
                             </button>
                         </DropdownMenu>
                     )}
 
-                    {/* Collapse toggle */}
-                    <button
-                        type="button"
-                        onClick={onToggle}
-                        aria-label={collapsed ? t('menu.expand') : t('menu.collapse')}
-                        className={`
-                            w-full flex items-center gap-3 rounded-lg text-sm
-                            text-grey-800 dark:text-grey-700
-                            hover:bg-hover-effect dark:hover:bg-purple-200
-                            transition-colors duration-150
-                            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1
-                            ${collapsed ? 'justify-center p-2.5' : 'px-3 py-2'}
-                        `}
-                    >
-                        {collapsed ? (
-                            <DoubleArrowRightIcon className="w-4 h-4" />
-                        ) : (
-                            <>
-                                <DoubleArrowLeftIcon className="w-4 h-4" />
-                                <span>{t('menu.collapse')}</span>
-                            </>
-                        )}
-                    </button>
+                    <SidebarLegalLinks collapsed={collapsed} />
                 </div>
+
+                <CollapseToggle collapsed={collapsed} onToggle={onToggle} />
             </aside>
         </Tooltip.Provider>
     );
