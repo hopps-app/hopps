@@ -19,20 +19,20 @@ export class Client {
 
     /**
      * List the questions
-     * @param from (optional) Only questions asked on or after this day (UTC)
+     * @param from (optional) Only questions asked on or after this day (UTC), like 2026-12-20
      * @param kind (optional) Only questions answered this way, for example UNKNOWN
      * @param page (optional) Index of the page, counted from 0
      * @param size (optional) Questions per page, 1 to 100
-     * @param to (optional) Only questions asked on or before this day (UTC)
+     * @param to (optional) Only questions asked on or before this day (UTC), like 2026-12-20
      * @param topic (optional) Only questions about this topic
      * @return The page
      */
-    listQuestions(from: Date | undefined, kind: AnswerKind | undefined, page: number | undefined, size: number | undefined, to: Date | undefined, topic: Topic | undefined): Promise<Page> {
+    listQuestions(from: string | undefined, kind: AnswerKind | undefined, page: number | undefined, size: number | undefined, to: string | undefined, topic: Topic | undefined): Promise<Page> {
         let url_ = this.baseUrl + "/admin/questions?";
         if (from === null)
             throw new globalThis.Error("The parameter 'from' cannot be null.");
         else if (from !== undefined)
-            url_ += "from=" + encodeURIComponent(from ? "" + from.toISOString() : "") + "&";
+            url_ += "from=" + encodeURIComponent("" + from) + "&";
         if (kind === null)
             throw new globalThis.Error("The parameter 'kind' cannot be null.");
         else if (kind !== undefined)
@@ -48,7 +48,7 @@ export class Client {
         if (to === null)
             throw new globalThis.Error("The parameter 'to' cannot be null.");
         else if (to !== undefined)
-            url_ += "to=" + encodeURIComponent(to ? "" + to.toISOString() : "") + "&";
+            url_ += "to=" + encodeURIComponent("" + to) + "&";
         if (topic === null)
             throw new globalThis.Error("The parameter 'topic' cannot be null.");
         else if (topic !== undefined)
@@ -99,20 +99,20 @@ export class Client {
 
     /**
      * Count the questions by topic
-     * @param from (optional) Only questions asked on or after this day (UTC)
-     * @param to (optional) Only questions asked on or before this day (UTC)
+     * @param from (optional) Only questions asked on or after this day (UTC), like 2026-12-20
+     * @param to (optional) Only questions asked on or before this day (UTC), like 2026-12-20
      * @return The counts
      */
-    getQuestionStats(from: Date | undefined, to: Date | undefined): Promise<QuestionStats> {
+    getQuestionStats(from: string | undefined, to: string | undefined): Promise<QuestionStats> {
         let url_ = this.baseUrl + "/admin/questions/stats?";
         if (from === null)
             throw new globalThis.Error("The parameter 'from' cannot be null.");
         else if (from !== undefined)
-            url_ += "from=" + encodeURIComponent(from ? "" + from.toISOString() : "") + "&";
+            url_ += "from=" + encodeURIComponent("" + from) + "&";
         if (to === null)
             throw new globalThis.Error("The parameter 'to' cannot be null.");
         else if (to !== undefined)
-            url_ += "to=" + encodeURIComponent(to ? "" + to.toISOString() : "") + "&";
+            url_ += "to=" + encodeURIComponent("" + to) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -155,7 +155,7 @@ export class Client {
 
     /**
      * List the reports
-     * @param from (optional) Only reports created on or after this day (UTC)
+     * @param from (optional) Only reports created on or after this day (UTC), like 2026-12-20
      * @param org (optional) Part of the name of the Verein, case-insensitive
      * @param page (optional) Index of the page, counted from 0
      * @param q (optional) Part of the title or the description, case-insensitive
@@ -163,17 +163,17 @@ export class Client {
      * @param sort (optional) Field and direction, for example createdAt,desc. Fields: createdAt, type, topic, status, title, reporterOrgName
      * @param source (optional) Only reports sent from the app (LOGIN) or from the website (WEBSITE)
      * @param status (optional) Only reports in this status
-     * @param to (optional) Only reports created on or before this day (UTC)
+     * @param to (optional) Only reports created on or before this day (UTC), like 2026-12-20
      * @param topic (optional) Only reports about this topic
      * @param type (optional) Only reports of this type
      * @return The page
      */
-    listReports(from: Date | undefined, org: string | undefined, page: number | undefined, q: string | undefined, size: number | undefined, sort: string | undefined, source: ReportSource | undefined, status: ReportStatus | undefined, to: Date | undefined, topic: Topic | undefined, type: ReportType | undefined): Promise<AdminReportPage> {
+    listReports(from: string | undefined, org: string | undefined, page: number | undefined, q: string | undefined, size: number | undefined, sort: string | undefined, source: ReportSource | undefined, status: ReportStatus | undefined, to: string | undefined, topic: Topic | undefined, type: ReportType | undefined): Promise<AdminReportPage> {
         let url_ = this.baseUrl + "/admin/reports?";
         if (from === null)
             throw new globalThis.Error("The parameter 'from' cannot be null.");
         else if (from !== undefined)
-            url_ += "from=" + encodeURIComponent(from ? "" + from.toISOString() : "") + "&";
+            url_ += "from=" + encodeURIComponent("" + from) + "&";
         if (org === null)
             throw new globalThis.Error("The parameter 'org' cannot be null.");
         else if (org !== undefined)
@@ -205,7 +205,7 @@ export class Client {
         if (to === null)
             throw new globalThis.Error("The parameter 'to' cannot be null.");
         else if (to !== undefined)
-            url_ += "to=" + encodeURIComponent(to ? "" + to.toISOString() : "") + "&";
+            url_ += "to=" + encodeURIComponent("" + to) + "&";
         if (topic === null)
             throw new globalThis.Error("The parameter 'topic' cannot be null.");
         else if (topic !== undefined)
@@ -260,22 +260,22 @@ export class Client {
 
     /**
      * Export the reports as CSV
-     * @param from (optional) Only reports created on or after this day (UTC)
+     * @param from (optional) Only reports created on or after this day (UTC), like 2026-12-20
      * @param org (optional) Part of the name of the Verein, case-insensitive
      * @param q (optional) Part of the title or the description, case-insensitive
      * @param source (optional) Only reports sent from the app (LOGIN) or from the website (WEBSITE)
      * @param status (optional) Only reports in this status
-     * @param to (optional) Only reports created on or before this day (UTC)
+     * @param to (optional) Only reports created on or before this day (UTC), like 2026-12-20
      * @param topic (optional) Only reports about this topic
      * @param type (optional) Only reports of this type
      * @return The CSV file
      */
-    exportReports(from: Date | undefined, org: string | undefined, q: string | undefined, source: ReportSource | undefined, status: ReportStatus | undefined, to: Date | undefined, topic: Topic | undefined, type: ReportType | undefined): Promise<string> {
+    exportReports(from: string | undefined, org: string | undefined, q: string | undefined, source: ReportSource | undefined, status: ReportStatus | undefined, to: string | undefined, topic: Topic | undefined, type: ReportType | undefined): Promise<string> {
         let url_ = this.baseUrl + "/admin/reports/export.csv?";
         if (from === null)
             throw new globalThis.Error("The parameter 'from' cannot be null.");
         else if (from !== undefined)
-            url_ += "from=" + encodeURIComponent(from ? "" + from.toISOString() : "") + "&";
+            url_ += "from=" + encodeURIComponent("" + from) + "&";
         if (org === null)
             throw new globalThis.Error("The parameter 'org' cannot be null.");
         else if (org !== undefined)
@@ -295,7 +295,7 @@ export class Client {
         if (to === null)
             throw new globalThis.Error("The parameter 'to' cannot be null.");
         else if (to !== undefined)
-            url_ += "to=" + encodeURIComponent(to ? "" + to.toISOString() : "") + "&";
+            url_ += "to=" + encodeURIComponent("" + to) + "&";
         if (topic === null)
             throw new globalThis.Error("The parameter 'topic' cannot be null.");
         else if (topic !== undefined)
@@ -347,22 +347,22 @@ export class Client {
 
     /**
      * Count the reports by type and topic
-     * @param from (optional) Only reports created on or after this day (UTC)
+     * @param from (optional) Only reports created on or after this day (UTC), like 2026-12-20
      * @param org (optional) Part of the name of the Verein, case-insensitive
      * @param q (optional) Part of the title or the description, case-insensitive
      * @param source (optional) Only reports sent from the app (LOGIN) or from the website (WEBSITE)
      * @param status (optional) Only reports in this status
-     * @param to (optional) Only reports created on or before this day (UTC)
+     * @param to (optional) Only reports created on or before this day (UTC), like 2026-12-20
      * @param topic (optional) Only reports about this topic
      * @param type (optional) Only reports of this type
      * @return The counts
      */
-    summarizeReports(from: Date | undefined, org: string | undefined, q: string | undefined, source: ReportSource | undefined, status: ReportStatus | undefined, to: Date | undefined, topic: Topic | undefined, type: ReportType | undefined): Promise<AdminReportSummary> {
+    summarizeReports(from: string | undefined, org: string | undefined, q: string | undefined, source: ReportSource | undefined, status: ReportStatus | undefined, to: string | undefined, topic: Topic | undefined, type: ReportType | undefined): Promise<AdminReportSummary> {
         let url_ = this.baseUrl + "/admin/reports/summary?";
         if (from === null)
             throw new globalThis.Error("The parameter 'from' cannot be null.");
         else if (from !== undefined)
-            url_ += "from=" + encodeURIComponent(from ? "" + from.toISOString() : "") + "&";
+            url_ += "from=" + encodeURIComponent("" + from) + "&";
         if (org === null)
             throw new globalThis.Error("The parameter 'org' cannot be null.");
         else if (org !== undefined)
@@ -382,7 +382,7 @@ export class Client {
         if (to === null)
             throw new globalThis.Error("The parameter 'to' cannot be null.");
         else if (to !== undefined)
-            url_ += "to=" + encodeURIComponent(to ? "" + to.toISOString() : "") + "&";
+            url_ += "to=" + encodeURIComponent("" + to) + "&";
         if (topic === null)
             throw new globalThis.Error("The parameter 'topic' cannot be null.");
         else if (topic !== undefined)
