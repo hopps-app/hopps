@@ -149,7 +149,7 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
 
                 <div className="flex-shrink-0 px-2 pb-3 space-y-1">
                     <HelpButton collapsed={collapsed} />
-                    <div className="border-t border-separator my-2" />
+                    <div className="mx-1 border-t border-separator my-2" />
 
                     {/* User profile */}
                     {isAuthenticated && (

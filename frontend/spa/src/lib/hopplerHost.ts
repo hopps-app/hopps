@@ -12,7 +12,7 @@ export function registerHopplerWidget(element: HopplerWidgetElement | null) {
 
 /** Opens the panel of the widget, if it is on the page. */
 export function openHoppler() {
-    widget?.open();
+    widget?.open({ starters: false });
 }
 
 /** Whether the widget is on the page, so a button that opens it only shows up when there is something to open. */

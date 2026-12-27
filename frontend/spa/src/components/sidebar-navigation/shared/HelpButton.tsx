@@ -17,19 +17,22 @@ export function HelpButton({ collapsed = false, onOpen }: HelpButtonProps) {
         return null;
     }
     return (
-        <div className={`flex ${collapsed ? 'justify-center' : 'px-1'}`}>
-            <button
-                type="button"
-                title={t('header.help')}
-                aria-label={t('header.help')}
-                onClick={() => {
-                    onOpen?.();
-                    openHoppler();
-                }}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-grey-700 transition-colors hover:bg-hover-effect hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 dark:hover:bg-purple-200"
-            >
-                <CircleHelp size={18} aria-hidden="true" />
-            </button>
-        </div>
+        <>
+            <div className="-mx-2 my-2 border-t border-separator" />
+            <div className={`flex ${collapsed ? 'justify-center' : 'px-1'}`}>
+                <button
+                    type="button"
+                    title={t('header.help')}
+                    aria-label={t('header.help')}
+                    onClick={() => {
+                        onOpen?.();
+                        openHoppler();
+                    }}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-grey-700 transition-colors hover:bg-hover-effect hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 dark:hover:bg-purple-200"
+                >
+                    <CircleHelp size={18} aria-hidden="true" />
+                </button>
+            </div>
+        </>
     );
 }

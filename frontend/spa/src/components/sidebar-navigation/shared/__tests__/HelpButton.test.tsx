@@ -22,7 +22,7 @@ describe('HelpButton', () => {
         act(() => registerHopplerWidget({ open } as unknown as HopplerWidgetElement));
         fireEvent.click(screen.getByRole('button', { name: /help|hilfe/i }));
 
-        expect(open).toHaveBeenCalledOnce();
+        expect(open).toHaveBeenCalledWith({ starters: false });
         expect(onOpen).toHaveBeenCalledOnce();
     });
 
