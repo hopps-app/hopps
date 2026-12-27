@@ -4,6 +4,7 @@ import app.hopps.chatbot.hoppler.report.domain.ReportAttachment;
 import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import jakarta.enterprise.context.ApplicationScoped;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -13,6 +14,11 @@ public class ReportAttachmentRepository implements PanacheRepositoryBase<ReportA
     /** Screenshots of the conversation that no report has taken yet. */
     public long countUnbound(UUID conversationId) {
         return count("conversationId = ?1 and reportId is null", conversationId);
+    }
+
+    /** Screenshots no report took, uploaded before {@code cutoff}. */
+    public List<ReportAttachment> findUnboundBefore(Instant cutoff) {
+        return list("reportId is null and createdAt < ?1", cutoff);
     }
 
     public List<ReportAttachment> listByIds(List<UUID> ids) {

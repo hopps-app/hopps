@@ -43,7 +43,9 @@ class ImageSanitizerTest {
         assertEquals(40, result.width());
         assertEquals(30, result.height());
         assertEquals("PNG", ImageIO.getImageReaders(
-                ImageIO.createImageInputStream(new ByteArrayInputStream(result.png()))).next().getFormatName()
+                ImageIO.createImageInputStream(new ByteArrayInputStream(result.png())))
+                .next()
+                .getFormatName()
                 .toUpperCase());
     }
 

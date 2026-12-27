@@ -8,8 +8,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 
 /**
- * Checks a screenshot and writes it again as PNG. Decoding and encoding drops EXIF and every other metadata, the
- * file type comes from the first bytes and not from the name or the header of the request.
+ * Checks a screenshot and writes it again as PNG. Decoding and encoding drops EXIF and every other metadata, the file
+ * type comes from the first bytes and not from the name or the header of the request.
  */
 final class ImageSanitizer {
 

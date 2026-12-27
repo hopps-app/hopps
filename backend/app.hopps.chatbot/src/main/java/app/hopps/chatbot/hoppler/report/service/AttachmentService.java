@@ -64,7 +64,8 @@ public class AttachmentService {
         String key = "attachments/%d/%02d/%s.png".formatted(date.getYear(), date.getMonthValue(), UUID.randomUUID());
         storage.put(key, image.png(), "image/png");
         var attachment = new ReportAttachment(conversation.getId(), key, "image/png", image.png().length,
-                image.width(), image.height(), caller.isAuthenticated() ? caller.sub() : conversation.getId().toString(),
+                image.width(), image.height(),
+                caller.isAuthenticated() ? caller.sub() : conversation.getId().toString(),
                 now);
         attachments.persist(attachment);
         return attachment;

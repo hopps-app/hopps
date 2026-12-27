@@ -47,15 +47,19 @@ public class ReportService {
         return new ReportSubmitted(report.getId());
     }
 
-    /** Hands the screenshots of the conversation over to the report. They must exist, be free and be this conversation's. */
+    /**
+     * Hands the screenshots of the conversation over to the report. They must exist, be free and be this
+     * conversation's.
+     */
     private void bind(ReportDraft draft, ReportContext context, Report report) {
         if (draft.attachmentIds().isEmpty()) {
             return;
         }
         var found = attachments.listByIds(draft.attachmentIds());
         boolean usable = context.conversationId() != null && found.size() == draft.attachmentIds().size()
-                && found.stream().allMatch(a -> a.getReportId() == null
-                        && a.getConversationId().equals(context.conversationId()));
+                && found.stream()
+                        .allMatch(a -> a.getReportId() == null
+                                && a.getConversationId().equals(context.conversationId()));
         if (!usable) {
             throw new InvalidReportException("A screenshot is unknown or already used");
         }
