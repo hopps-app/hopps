@@ -33,7 +33,6 @@ Frontend:
 
 - [x] T030 `faq.yaml` from `docs/wissensdatenbank/05-faq.md` and `faq-draft.md`, neutral German, `de` required (53 entries; the 14 questions of 05-faq.md are all covered; entries that are how-to guides moved to the articles)
 - [x] T031 Articles: `erste-schritte`, `belege-und-upload-links`, `transaktionen`, `bankkonten-und-import`, `kategorien`, `bommel`, `mitglieder-und-rollen`, `login-und-konto`, `auswertungen`, `roadmap`, `glossar`
-- [ ] T032 Review by the team (no internal information)
 
 ## 3. #938 Answer questions · `feat/938-hoppler-answers`
 
@@ -101,4 +100,4 @@ Needs the "Meldungen" skeleton from T073.
 - [ ] T091 Helm: chatbot values for database, OIDC, SMTP, storage, Hoppler off by default; chart version bump
 - [ ] T092 hopps.cloud: database, SOPS secrets, ingress only `/chat/*` and `/admin/*`, HelmRelease version, frontend env vars
 - [ ] T093 `docs/wissensdatenbank/`: RegioAI and SMTP as sub-processors, Hoppler rows in `02-funktionsumfang.md`
-- [ ] T094 Merge `hoppler` into `main`
+- [ ] T094 Merge `hoppler` into `main`, after the team has reviewed the knowledge articles and the FAQ (no internal information, the repo is public)
