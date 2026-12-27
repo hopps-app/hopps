@@ -1,6 +1,7 @@
 package app.hopps.chatbot.invitation.api;
 
 import app.hopps.chatbot.invitation.service.InvitationSender;
+import jakarta.annotation.security.PermitAll;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
@@ -13,6 +14,7 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
  * Called by org when a member invites a phone number to a bommel. Protected by the internal API token.
  */
 @Path("/internal/invitations")
+@PermitAll
 public class InternalInvitationResource {
 
     private final InvitationSender sender;

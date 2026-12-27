@@ -7,6 +7,7 @@ import app.hopps.chatbot.invitation.service.DebugOutbox;
 import app.hopps.chatbot.org.client.dto.OrgConnection;
 import app.hopps.chatbot.org.service.OrgGateway;
 import io.quarkus.arc.profile.UnlessBuildProfile;
+import jakarta.annotation.security.PermitAll;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -32,6 +33,7 @@ import java.util.List;
  * prod builds: it has no authentication.
  */
 @Path("/debug/chat")
+@PermitAll
 @UnlessBuildProfile("prod")
 public class DebugChatResource {
 

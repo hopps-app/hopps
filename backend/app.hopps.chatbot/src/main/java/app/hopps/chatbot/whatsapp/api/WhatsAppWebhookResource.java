@@ -6,6 +6,7 @@ import app.hopps.chatbot.whatsapp.config.WhatsAppConfig;
 import app.hopps.chatbot.whatsapp.service.WhatsAppChatHandler;
 import app.hopps.chatbot.whatsapp.service.WhatsAppSignatureVerifier;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.security.PermitAll;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HeaderParam;
@@ -30,6 +31,7 @@ import java.util.Objects;
  * Webhook the WhatsApp Cloud API calls for every message sent to the Hopps business number.
  */
 @Path("/webhooks/whatsapp")
+@PermitAll
 public class WhatsAppWebhookResource {
 
     private static final Logger LOG = LoggerFactory.getLogger(WhatsAppWebhookResource.class);

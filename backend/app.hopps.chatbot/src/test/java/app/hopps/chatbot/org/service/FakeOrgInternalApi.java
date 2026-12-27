@@ -1,5 +1,6 @@
 package app.hopps.chatbot.org.service;
 
+import jakarta.annotation.security.PermitAll;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -23,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * profile). Mirrors the status codes org answers with.
  */
 @Path("/internal/whatsapp")
+@PermitAll
 public class FakeOrgInternalApi {
     static final String VALID_TOKEN = "valid-token";
     static final String EXPIRED_TOKEN = "expired-token";
