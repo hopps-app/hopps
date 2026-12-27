@@ -20,6 +20,22 @@ export function MessageList() {
         }
     }, [blocks]);
 
+    // The text field or the drop zone appearing takes room from the list. If the person was at the bottom, the end of
+    // the conversation stays in view instead of sliding under the field.
+    useEffect(() => {
+        const list = listRef.current;
+        if (!list) {
+            return;
+        }
+        const observer = new ResizeObserver(() => {
+            if (atBottom.current) {
+                list.scrollTop = list.scrollHeight;
+            }
+        });
+        observer.observe(list);
+        return () => observer.disconnect();
+    }, []);
+
     return (
         <div
             ref={listRef}

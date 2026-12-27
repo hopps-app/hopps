@@ -97,7 +97,7 @@
     all: initial;
     font-family: var(--hpl-font);
     color: var(--hpl-ink);
-    font-size: 14px;
+    font-size: 0.875rem;
     line-height: 1.5;
 }
 
@@ -121,6 +121,42 @@
         opacity: 1;
         transform: none;
     }
+}
+
+/* The text field folds away first, then the options of a question fade in. */
+.hpl-fold {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 0.18s ease;
+}
+
+.hpl-fold[data-folded='true'] {
+    grid-template-rows: 0fr;
+}
+
+.hpl-fold > div {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.hpl-choices {
+    animation: hpl-in 0.2s ease 0.18s both;
+}
+
+@keyframes hpl-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes hpl-pulse {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+.hpl-busy {
+    animation: hpl-spin 0.8s linear infinite;
 }
 
 @keyframes hpl-peek {
@@ -200,5 +236,10 @@
         animation: none !important;
         transition: none !important;
         scroll-behavior: auto !important;
+    }
+
+    /* A spinner that stands still says nothing, so it pulses instead of turning. */
+    .hpl-busy {
+        animation: hpl-pulse 1.6s ease-in-out infinite !important;
     }
 }

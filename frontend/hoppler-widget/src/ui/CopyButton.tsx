@@ -42,7 +42,7 @@ export function CopyButton({ text, align }: { text: string; align: 'start' | 'en
                 aria-label={label}
                 title={label}
                 onClick={() => void copy()}
-                className="grid size-6 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-ink-2 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-surface-3 hover:text-ink focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-pp-tint2 focus-visible:outline-none [@media(hover:none)]:opacity-100"
+                className="grid size-6 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-ink-2 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-surface-3 hover:text-ink focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-pp focus-visible:outline-none [@media(hover:none)]:opacity-100"
             >
                 {copied ? <Check aria-hidden="true" size={14} /> : <Copy aria-hidden="true" size={14} />}
                 <span role="status" className="sr-only">

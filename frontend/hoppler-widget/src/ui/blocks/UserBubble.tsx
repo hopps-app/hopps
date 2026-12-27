@@ -7,7 +7,7 @@ export function UserBubble({ block }: { block: UserBlock }) {
     return (
         <div data-hoppler-user="" className="group flex justify-end">
             <div className="max-w-[86%] min-w-0">
-                <div className="rounded-[14px] rounded-tr-[5px] bg-pp px-3 py-[9px] text-[14px] leading-normal font-medium [overflow-wrap:anywhere] whitespace-pre-wrap text-on-pp">
+                <div className="rounded-[14px] rounded-tr-[5px] bg-pp px-3 py-[9px] text-[0.875rem] leading-normal font-medium [overflow-wrap:anywhere] whitespace-pre-wrap text-on-pp">
                     <span className="sr-only">{t('message.from.person')}: </span>
                     {block.text}
                 </div>

@@ -12,7 +12,7 @@ export function NoticeBubble({ block }: { block: NoticeBlock }) {
     return (
         <div className="flex items-start gap-2">
             <Avatar size="small" />
-            <div role="status" className="max-w-[86%] min-w-0 rounded-[14px] rounded-tl-[5px] bg-surface-2 px-3 py-[9px] text-[14px] leading-normal">
+            <div className="max-w-[86%] min-w-0 rounded-[14px] rounded-tl-[5px] bg-surface-2 px-3 py-[9px] text-[0.875rem] leading-normal">
                 <span className="sr-only">{t('message.from.hoppler')}: </span>
                 {t(TEXTS[block.notice])}
             </div>

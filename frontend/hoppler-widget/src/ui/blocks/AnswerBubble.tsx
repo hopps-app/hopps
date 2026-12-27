@@ -18,22 +18,30 @@ export function AnswerBubble({ block }: { block: AnswerBlock }) {
         return next?.kind === 'user' ? next.text : undefined;
     });
     const isLast = useWidgetState(s => s.blocks[s.blocks.length - 1]?.id === block.id);
-    const choices = block.status === 'done' ? block.answer?.choices : undefined;
+    // The offer of a screenshot has two fixed answers of its own, everything else comes with the answer.
+    const offer = block.status === 'done' && block.answer?.kind === 'REPORT_SCREENSHOT';
+    const choices = offer ? [t('report.screenshot.yes'), t('report.screenshot.no')] : block.status === 'done' ? block.answer?.choices : undefined;
+
+    // The draft comes without text of its own: the card is the answer.
+    if (block.status === 'done' && !block.text && !offer && !choices?.length) {
+        return null;
+    }
 
     return (
         <div className="group flex items-start gap-2">
             <Avatar size="small" />
             <div className="max-w-[86%] min-w-0">
-            <div className="rounded-[14px] rounded-tl-[5px] bg-surface-2 px-3 py-[9px] text-[14px] leading-normal [overflow-wrap:anywhere]">
+            <div className="rounded-[14px] rounded-tl-[5px] bg-surface-2 px-3 py-[9px] text-[0.875rem] leading-normal [overflow-wrap:anywhere]">
                 <span className="sr-only">{t('message.from.hoppler')}: </span>
                 {thinking ? (
-                    <span className="text-[13.5px] text-ink-2">{t('message.thinking')}</span>
+                    <span className="text-[0.8438rem] text-ink-2">{t('message.thinking')}</span>
                 ) : (
                     block.text && <Markdown>{block.text}</Markdown>
                 )}
 
+                {offer && <p className={`m-0 ${block.text ? 'mt-1.5' : ''}`}>{t('report.screenshot.offer')}</p>}
                 {failure && <Failure block={block} reason={failure} />}
-                {choices && choices.length > 0 && <Choices choices={choices} open={isLast} chosen={reply} />}
+                {choices && choices.length > 0 && <Choices choices={choices} open={isLast} chosen={reply} offer={offer} />}
             </div>
             {block.status === 'done' && block.text && <CopyButton text={block.text} align="start" />}
             </div>
@@ -64,14 +72,14 @@ function Failure({ block, reason }: { block: AnswerBlock; reason: NonNullable<An
  * The options of a question in report mode, inside the answer. While the question is the last message, a tap sends the
  * option. Afterwards they stay as a record: the chosen one is filled and checked, the others are faded and disabled.
  */
-function Choices({ choices, open, chosen }: { choices: string[]; open: boolean; chosen?: string }) {
+function Choices({ choices, open, chosen, offer }: { choices: string[]; open: boolean; chosen?: string; offer: boolean }) {
     const { t } = useTranslation();
     const { store, controller } = useWidget();
     const freeAnswer = useWidgetState(s => s.freeAnswer);
     const answered = !open;
 
     return (
-        <ul aria-label={t('report.choices')} className="m-0 mt-2.5 flex list-none flex-col gap-1.5 p-0">
+        <ul data-hoppler-choices="" aria-label={t('report.choices')} className={`m-0 mt-2.5 flex list-none flex-col gap-1.5 p-0 ${open ? 'hpl-choices' : ''}`}>
             {choices.map(choice => {
                 const selected = answered && choice === chosen;
                 return (
@@ -80,13 +88,13 @@ function Choices({ choices, open, chosen }: { choices: string[]; open: boolean; 
                             type="button"
                             disabled={answered}
                             aria-pressed={answered ? selected : undefined}
-                            onClick={() => controller.send(choice)}
-                            className={`flex w-full items-center gap-2 rounded-[10px] border px-3 py-2 text-left text-[13.5px] leading-[1.35] font-semibold focus-visible:ring-3 focus-visible:ring-pp-tint2 focus-visible:outline-none ${
+                            onClick={() => (offer && choice === choices[0] ? controller.openScreenshots(choice) : controller.send(choice))}
+                            className={`flex w-full items-center gap-2 rounded-[10px] border px-3 py-2 text-left max-md:min-h-11 text-[0.8438rem] leading-[1.35] font-semibold focus-visible:ring-3 focus-visible:ring-pp focus-visible:outline-none ${
                                 selected
-                                    ? 'border-pp/60 bg-pp-tint text-pp-ink'
+                                    ? 'border-pp bg-pp-tint text-pp-ink'
                                     : answered
-                                      ? 'border-pp/40 bg-surface text-pp-ink opacity-50'
-                                      : 'cursor-pointer border-pp/40 bg-surface text-pp-ink hover:bg-pp-tint active:bg-pp-tint'
+                                      ? 'border-pp/80 bg-surface text-pp-ink opacity-50'
+                                      : 'cursor-pointer border-pp/80 bg-surface text-pp-ink hover:bg-pp-tint active:bg-pp-tint'
                             }`}
                         >
                             <span className="min-w-0 flex-1">{choice}</span>
@@ -95,12 +103,12 @@ function Choices({ choices, open, chosen }: { choices: string[]; open: boolean; 
                     </li>
                 );
             })}
-            {open && !freeAnswer && (
+            {open && !freeAnswer && !offer && (
                 <li>
                     <button
                         type="button"
                         onClick={() => store.getState().setFreeAnswer(true)}
-                        className="w-full cursor-pointer rounded-[10px] border border-dashed border-line-2 bg-transparent px-3 py-2 text-left text-[13.5px] leading-[1.35] text-ink-2 hover:border-pp hover:text-pp-ink focus-visible:ring-3 focus-visible:ring-pp-tint2 focus-visible:outline-none"
+                        className="w-full cursor-pointer rounded-[10px] border border-dashed border-ink-2/80 bg-transparent px-3 py-2 text-left max-md:min-h-11 text-[0.8438rem] leading-[1.35] text-ink-2 hover:border-pp hover:text-pp-ink focus-visible:ring-3 focus-visible:ring-pp focus-visible:outline-none"
                     >
                         {t('report.other')}
                     </button>

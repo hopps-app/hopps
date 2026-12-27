@@ -12,14 +12,14 @@ export function ReportStartLine({ block }: { block: ReportStartBlock }) {
     const current = useWidgetState(s => s.mode !== null && [...s.blocks].reverse().find(b => b.kind === 'reportStart')?.id === block.id);
 
     return (
-        <div role="separator" aria-label={t(`report.start.${block.mode}`)} className="flex items-center gap-2.5 py-1 text-[12px] font-semibold text-ink-2">
+        <div className="flex items-center gap-2.5 py-1 text-[0.75rem] font-semibold text-ink-2">
             <span aria-hidden="true" className="h-px flex-1 bg-line-2" />
             <span>{t(`report.start.${block.mode}`)}</span>
             {current && (
                 <button
                     type="button"
                     onClick={() => controller.cancelReport()}
-                    className="cursor-pointer border-0 bg-transparent p-0 text-[12px] font-semibold text-ink-2 underline hover:text-ink focus-visible:ring-3 focus-visible:ring-pp-tint2 focus-visible:outline-none"
+                    className="cursor-pointer border-0 bg-transparent p-0 text-[0.75rem] font-semibold text-ink-2 underline hover:text-ink focus-visible:ring-3 focus-visible:ring-pp focus-visible:outline-none"
                 >
                     {t('report.mode.cancel')}
                 </button>

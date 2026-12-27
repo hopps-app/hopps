@@ -17,7 +17,11 @@
     },
     "welcome": {
         "named": "Hi {{name}}, ich bin **Hoppler**, die KI-Hilfe zu hopps. Womit kann ich helfen?",
-        "anonymous": "Hi, ich bin **Hoppler**, die KI-Hilfe zu hopps. Womit kann ich helfen?"
+        "anonymous": "Hi, ich bin **Hoppler**, die KI-Hilfe zu hopps. Womit kann ich helfen?",
+        "divider": {
+            "questions": "Häufige Fragen",
+            "team": "Oder dem Team melden"
+        }
     },
     "starter": {
         "gettingStarted": "Wie gehe ich in hopps vor?",
@@ -83,6 +87,27 @@
             "cancel": "Abbrechen"
         },
         "other": "Etwas anderes …",
+        "screenshot": {
+            "offer": "Ein Screenshot hilft dem Team. Soll einer angehängt werden?",
+            "yes": "Ja, Screenshot anhängen",
+            "no": "Nein, ohne Screenshot",
+            "drop": "Screenshot hierher ziehen oder auswählen",
+            "without": "Ohne Screenshot weiter",
+            "continue": "Weiter",
+            "remove": "Screenshot entfernen",
+            "preview": "Screenshot {{n}} von {{total}}",
+            "uploading": "Screenshot wird hochgeladen …",
+            "added_one": "{{count}} Screenshot hochgeladen",
+            "added_other": "{{count}} Screenshots hochgeladen",
+            "skipped": "Ohne Screenshot.",
+            "attached": "Screenshot angehängt.",
+            "error": {
+                "type": "Nur PNG, JPEG oder WebP sind möglich.",
+                "size": "Das Bild ist größer als 5 MB.",
+                "limit": "Es sind höchstens 3 Screenshots möglich.",
+                "failed": "Das Bild konnte nicht hochgeladen werden."
+            }
+        },
         "choices": "Antworten zur Auswahl",
         "forward": "An das hopps-Team weitergeben",
         "draft": {

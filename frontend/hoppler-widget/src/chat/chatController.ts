@@ -4,6 +4,12 @@ import type { ReportMode } from '../store/types';
 import type { AnswerBlock, FailureReason, ReportBlock } from './blocks';
 
 export const MAX_MESSAGE_CHARS = 2000;
+export const MAX_SCREENSHOTS = 3;
+export const MAX_SCREENSHOT_BYTES = 5 * 1024 * 1024;
+export const SCREENSHOT_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+
+/** Why a screenshot was not added. */
+export type ScreenshotError = 'type' | 'size' | 'limit' | 'failed';
 
 export interface ChatController {
     /** Sends a question. Ignored while an answer is streaming or when the text is empty. */
@@ -16,6 +22,16 @@ export interface ChatController {
     submitReport(reportId: string): Promise<void>;
     /** Leaves report mode and closes the open drafts. */
     cancelReport(): void;
+    /** The person wants to attach a screenshot: the drop zone replaces the text field. `label` is shown as their answer. */
+    openScreenshots(label: string): void;
+    /** Leaves the drop zone for the text field without answering the offer. */
+    closeScreenshots(): void;
+    /** Checks and uploads a screenshot. Resolves with the reason when it was not added. */
+    addScreenshot(file: File): Promise<ScreenshotError | null>;
+    /** Removes a screenshot again. */
+    removeScreenshot(key: string): Promise<void>;
+    /** Ends the screenshot step: sends `text` as the answer, so the draft follows with the screenshots. */
+    finishScreenshots(text: string): void;
     /** Loads what is known about the person, for the greeting. */
     loadContext(): Promise<void>;
     /** Stops a running answer. */
@@ -33,6 +49,12 @@ interface Dependencies {
 /** The chat logic without any UI: sends messages, streams answers into the store and maps errors to what is shown. */
 export function createChatController({ store, transport, newId = () => crypto.randomUUID() }: Dependencies): ChatController {
     let running: AbortController | null = null;
+
+    /** Drops the previews and the drop zone. The screenshots stay on the server for the draft. */
+    function forgetScreenshots() {
+        store.getState().screenshots.forEach(shot => URL.revokeObjectURL(shot.previewUrl));
+        store.setState({ screenshots: [], screenshotsOpen: false });
+    }
 
     const isBusy = () => store.getState().blocks.some(block => block.kind === 'answer' && block.status === 'streaming');
 
@@ -150,8 +172,71 @@ export function createChatController({ store, transport, newId = () => crypto.ra
         },
 
         cancelReport() {
+            forgetScreenshots();
             store.getState().closeDrafts();
             store.getState().setMode(null);
+        },
+
+        openScreenshots(label) {
+            if (isBusy()) {
+                return;
+            }
+            store.getState().addBlocks({ kind: 'user', id: newId(), text: label });
+            store.getState().setScreenshotsOpen(true);
+        },
+
+        closeScreenshots() {
+            store.getState().setScreenshotsOpen(false);
+        },
+
+        async addScreenshot(file) {
+            if (!SCREENSHOT_TYPES.includes(file.type)) {
+                return 'type';
+            }
+            if (file.size > MAX_SCREENSHOT_BYTES) {
+                return 'size';
+            }
+            if (store.getState().screenshots.length >= MAX_SCREENSHOTS) {
+                return 'limit';
+            }
+            const key = newId();
+            const previewUrl = URL.createObjectURL(file);
+            store.getState().addScreenshot({ key, previewUrl, status: 'uploading' });
+            try {
+                const conversation = await ensureConversation();
+                const created = await transport.uploadAttachment(conversation, file);
+                store.getState().updateScreenshot(key, { id: created.id, status: 'ready' });
+                return null;
+            } catch (error) {
+                store.getState().removeScreenshot(key);
+                URL.revokeObjectURL(previewUrl);
+                return error instanceof TransportError && error.status === 429 ? 'limit' : 'failed';
+            }
+        },
+
+        async removeScreenshot(key) {
+            const shot = store.getState().screenshots.find(s => s.key === key);
+            const conversation = store.getState().conversation;
+            if (!shot) {
+                return;
+            }
+            store.getState().removeScreenshot(key);
+            URL.revokeObjectURL(shot.previewUrl);
+            if (shot.id && conversation) {
+                try {
+                    await transport.deleteAttachment(conversation, shot.id);
+                } catch {
+                    // The service removes screenshots that no report took after a day.
+                }
+            }
+        },
+
+        finishScreenshots(text) {
+            if (isBusy()) {
+                return;
+            }
+            forgetScreenshots();
+            ask(text, { text, mode: store.getState().mode ?? 'ASK' });
         },
 
         retry(answerId) {
@@ -181,6 +266,7 @@ export function createChatController({ store, transport, newId = () => crypto.ra
         reset() {
             running?.abort();
             running = null;
+            forgetScreenshots();
             store.getState().clearConversation();
             // The greeting waits for the context, which the reset just forgot.
             void controller.loadContext();

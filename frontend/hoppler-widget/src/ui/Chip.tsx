@@ -20,7 +20,7 @@ export function Chip({ tone = 'plain', icon, children, className = '', ...rest }
     return (
         <button
             type="button"
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-[11px] py-1.5 text-left text-[13px] leading-[1.35] font-semibold focus-visible:ring-3 focus-visible:ring-pp-tint2 focus-visible:outline-none disabled:cursor-default disabled:opacity-50 ${TONES[tone]} ${className}`}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-[11px] py-1.5 max-md:min-h-11 text-left text-[0.8125rem] leading-[1.35] font-semibold focus-visible:ring-3 focus-visible:ring-pp focus-visible:outline-none disabled:cursor-default disabled:opacity-50 ${TONES[tone]} ${className}`}
             {...rest}
         >
             {icon}

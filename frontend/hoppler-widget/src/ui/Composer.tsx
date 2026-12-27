@@ -52,7 +52,7 @@ export function Composer({ busy, inputRef }: { busy: boolean; inputRef: React.Re
 
     return (
         <div className="px-3.5 pt-3 pb-1.5">
-            <div className="flex items-end gap-1 rounded-xl border border-line-2 bg-surface p-1 focus-within:border-pp focus-within:ring-3 focus-within:ring-pp-tint focus-within:shadow-[0_2px_8px_rgba(120,60,180,0.15)]">
+            <div className="flex items-end gap-1 rounded-xl border border-line-2 bg-surface p-1 focus-within:border-pp focus-within:ring-3 focus-within:ring-pp-tint focus-within:shadow-[0_2px_8px_color-mix(in_srgb,var(--hpl-pp)_20%,transparent)]">
                 <textarea
                     ref={inputRef}
                     value={draft}
@@ -64,7 +64,7 @@ export function Composer({ busy, inputRef }: { busy: boolean; inputRef: React.Re
                     onKeyDown={onKeyDown}
                     onCompositionStart={() => (composing.current = true)}
                     onCompositionEnd={() => (composing.current = false)}
-                    className="h-10 max-h-[110px] min-w-0 flex-1 resize-none border-0 bg-transparent px-3 py-[9px] text-[14px] leading-[1.4] text-ink placeholder:text-ink-2 focus:outline-none"
+                    className="h-10 max-h-[110px] min-w-0 flex-1 resize-none border-0 bg-transparent px-3 py-[9px] text-[0.875rem] leading-[1.4] text-ink placeholder:text-ink-2 focus:outline-none"
                 />
                 {draft.trim() && (
                     <button
@@ -72,14 +72,14 @@ export function Composer({ busy, inputRef }: { busy: boolean; inputRef: React.Re
                         aria-label={t('composer.send')}
                         disabled={busy}
                         onClick={submit}
-                        className="mr-1 mb-1 grid size-8 flex-none cursor-pointer place-items-center rounded-lg border-0 bg-pp text-on-pp shadow-[0_1px_2px_rgba(120,60,180,0.25)] hover:bg-pp-deep focus-visible:ring-3 focus-visible:ring-pp-tint2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                        className="mr-1 mb-1 grid size-8 flex-none max-md:size-10 cursor-pointer place-items-center rounded-lg border-0 bg-pp text-on-pp shadow-[0_1px_2px_rgba(120,60,180,0.25)] hover:bg-pp-deep focus-visible:ring-3 focus-visible:ring-pp focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <ArrowUp aria-hidden="true" size={18} />
                     </button>
                 )}
             </div>
             {draft.length >= COUNTER_FROM && (
-                <p className="mt-1 text-right text-[12px] text-ink-2" aria-live="polite">
+                <p className="mt-1 text-right text-[0.75rem] text-ink-2" aria-live="polite">
                     {t('composer.remaining', { count: left })}
                 </p>
             )}

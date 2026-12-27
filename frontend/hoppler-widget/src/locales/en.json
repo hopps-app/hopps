@@ -17,7 +17,11 @@
     },
     "welcome": {
         "named": "Hi {{name}}, I’m **Hoppler**, the AI help for hopps. What can I help with?",
-        "anonymous": "Hi, I’m **Hoppler**, the AI help for hopps. What can I help with?"
+        "anonymous": "Hi, I’m **Hoppler**, the AI help for hopps. What can I help with?",
+        "divider": {
+            "questions": "Common questions",
+            "team": "Or tell the team"
+        }
     },
     "starter": {
         "gettingStarted": "How do I get started with hopps?",
@@ -83,6 +87,27 @@
             "cancel": "Cancel"
         },
         "other": "Something else …",
+        "screenshot": {
+            "offer": "A screenshot helps the team. Attach one?",
+            "yes": "Yes, attach a screenshot",
+            "no": "No, without a screenshot",
+            "drop": "Drag a screenshot here or choose one",
+            "without": "Continue without a screenshot",
+            "continue": "Continue",
+            "remove": "Remove screenshot",
+            "preview": "Screenshot {{n}} of {{total}}",
+            "uploading": "Uploading screenshot …",
+            "added_one": "{{count}} screenshot uploaded",
+            "added_other": "{{count}} screenshots uploaded",
+            "skipped": "Without a screenshot.",
+            "attached": "Screenshot attached.",
+            "error": {
+                "type": "Only PNG, JPEG or WebP are possible.",
+                "size": "The image is larger than 5 MB.",
+                "limit": "At most 3 screenshots are possible.",
+                "failed": "The image could not be uploaded."
+            }
+        },
         "choices": "Suggested answers",
         "forward": "Forward to the hopps team",
         "draft": {

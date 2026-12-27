@@ -83,6 +83,19 @@ export function createApiClientTransport(settings: Settings): ChatTransport {
                 return { id: submitted.id };
             });
         },
+
+        async uploadAttachment(conversation, file) {
+            const { client } = await prepare();
+            return guard(async () => {
+                const created = await client.uploadAttachment(conversation.token, conversation.id, { data: file, fileName: file.name });
+                return { id: created.id };
+            });
+        },
+
+        async deleteAttachment(conversation, id) {
+            const { client } = await prepare();
+            return guard(() => client.deleteAttachment(id, conversation.id, conversation.token));
+        },
     };
 }
 

@@ -4,7 +4,7 @@ import { TransportError, type ChatContext, type ChatTransport, type Conversation
 export type MockScenario = 'faq' | 'explain' | 'unknown' | 'slow' | 'lost' | '401' | '429' | '503';
 
 const REPORT_QUESTION = 'Wie oft passiert das?';
-const REPORT_DRAFT_TEXT = 'Danke, ich schreibe einen Entwurf.';
+const REPORT_OFFER_TEXT = 'Danke.';
 
 export interface MockOptions {
     scenario?: () => MockScenario;
@@ -80,21 +80,30 @@ export function createMockTransport(options: MockOptions = {}): ChatTransport {
             await new Promise(resolve => setTimeout(resolve, 400));
             return { id: crypto.randomUUID() };
         },
+
+        async uploadAttachment() {
+            await new Promise(resolve => setTimeout(resolve, 400));
+            return { id: crypto.randomUUID() };
+        },
+
+        async deleteAttachment() {},
     };
 }
 
-/** The first message of a report gets a question with choices, the second the draft. */
+/** The first message of a report gets a question with choices, the second the offer of a screenshot, the third the draft. */
 async function* reportAnswer(input: SendInput, count: number, signal: AbortSignal): AsyncGenerator<StreamEvent> {
-    const draft = count >= 2;
     await wait(300, signal);
-    yield { type: 'chunk', text: draft ? REPORT_DRAFT_TEXT : REPORT_QUESTION };
-    yield draft
-        ? {
-              type: 'done',
-              kind: 'REPORT_DRAFT',
-              report: { type: input.mode as 'BUG', topic: 'RECEIPTS', title: 'Beleg lässt sich nicht hochladen', description: 'Beim Hochladen eines PDF passiert nichts.', attachmentIds: [] },
-          }
-        : { type: 'done', kind: 'REPORT_QUESTION', choices: ['Immer', 'Manchmal', 'Nur einmal'] };
+    if (count >= 3) {
+        // The draft has no text of its own, the card says what it is.
+        yield {
+            type: 'done',
+            kind: 'REPORT_DRAFT',
+            report: { type: input.mode as 'BUG', topic: 'RECEIPTS', title: 'Beleg lässt sich nicht hochladen', description: 'Beim Hochladen eines PDF passiert nichts.', attachmentIds: [] },
+        };
+        return;
+    }
+    yield { type: 'chunk', text: count === 2 ? REPORT_OFFER_TEXT : REPORT_QUESTION };
+    yield count === 2 ? { type: 'done', kind: 'REPORT_SCREENSHOT' } : { type: 'done', kind: 'REPORT_QUESTION', choices: ['Immer', 'Manchmal', 'Nur einmal'] };
 }
 
 function wait(milliseconds: number, signal: AbortSignal): Promise<void> {

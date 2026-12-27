@@ -18,6 +18,15 @@ export interface WidgetConfig {
     clientMeta?: () => object;
 }
 
+/** A screenshot the person adds to a report: shown as a preview while it uploads and afterwards. */
+export interface Screenshot {
+    /** Known to the widget from the start, the server id only after the upload. */
+    key: string;
+    id?: string;
+    previewUrl: string;
+    status: 'uploading' | 'ready';
+}
+
 export interface WidgetState {
     channel: HopplerChannel;
     language: HopplerLanguage;
@@ -38,6 +47,10 @@ export interface WidgetState {
     draft: string;
     /** The person chose "something else" for an open question, so the text field is shown. Not kept over a reload. */
     freeAnswer: boolean;
+    /** The screenshots added so far. Not kept over a reload: the server still holds them and attaches them to the draft. */
+    screenshots: Screenshot[];
+    /** The drop zone replaces the text field while the person adds screenshots. */
+    screenshotsOpen: boolean;
 
     setSettings(settings: Partial<Pick<WidgetState, 'channel' | 'language' | 'theme' | 'apiUrl' | 'privacyUrl' | 'launcher'>>): void;
     configure(config: WidgetConfig): void;
@@ -53,6 +66,10 @@ export interface WidgetState {
     setMode(mode: ReportMode | null): void;
     setDraft(draft: string): void;
     setFreeAnswer(free: boolean): void;
+    setScreenshotsOpen(open: boolean): void;
+    addScreenshot(screenshot: Screenshot): void;
+    updateScreenshot(key: string, change: Partial<Screenshot>): void;
+    removeScreenshot(key: string): void;
     /** Forgets the conversation and everything shown, e.g. on logout or when the organization changes. */
     clearConversation(): void;
 }
@@ -86,6 +103,8 @@ export function createWidgetStore(session: SafeStorage = safeStorage('session'))
         blocks: restored.blocks,
         draft: '',
         freeAnswer: false,
+        screenshots: [],
+        screenshotsOpen: false,
 
         setSettings: settings => set(settings),
         configure: config => set({ config }),
@@ -111,7 +130,11 @@ export function createWidgetStore(session: SafeStorage = safeStorage('session'))
         setMode: mode => set({ mode }),
         setDraft: draft => set({ draft }),
         setFreeAnswer: freeAnswer => set({ freeAnswer }),
-        clearConversation: () => set({ conversation: null, blocks: [], draft: '', context: null, mode: null, freeAnswer: false }),
+        setScreenshotsOpen: screenshotsOpen => set({ screenshotsOpen }),
+        addScreenshot: screenshot => set(state => ({ screenshots: [...state.screenshots, screenshot] })),
+        updateScreenshot: (key, change) => set(state => ({ screenshots: state.screenshots.map(shot => (shot.key === key ? { ...shot, ...change } : shot)) })),
+        removeScreenshot: key => set(state => ({ screenshots: state.screenshots.filter(shot => shot.key !== key) })),
+        clearConversation: () => set({ conversation: null, blocks: [], draft: '', context: null, mode: null, freeAnswer: false, screenshots: [], screenshotsOpen: false }),
     }));
 
     // A reload keeps the chat: the conversation and the texts live in sessionStorage, never in the URL or on a server.

@@ -3,8 +3,11 @@ import type { HopplerChannel, HopplerLanguage, ReportMode } from '../store/types
 /** What a message is meant for. Reports (FEATURE, BUG, COMPLAINT) follow with the report feature. */
 export type Mode = 'ASK' | 'FEATURE' | 'BUG' | 'COMPLAINT';
 
-/** How Hoppler answered: a stored FAQ answer, an explanation, "I do not know", or in report mode a question or the draft. */
-export type AnswerKind = 'FAQ' | 'EXPLAIN' | 'UNKNOWN' | 'REPORT_QUESTION' | 'REPORT_DRAFT';
+/**
+ * How Hoppler answered: a stored FAQ answer, an explanation, "I do not know", or in report mode a question, the offer
+ * to attach a screenshot, or the draft.
+ */
+export type AnswerKind = 'FAQ' | 'EXPLAIN' | 'UNKNOWN' | 'REPORT_QUESTION' | 'REPORT_SCREENSHOT' | 'REPORT_DRAFT';
 
 export type ReportType = ReportMode | 'QUESTION';
 
@@ -48,6 +51,10 @@ export interface ChatTransport {
     sendMessage(conversation: Conversation, input: SendInput, signal: AbortSignal): AsyncIterable<StreamEvent>;
     /** Sends the confirmed draft to the team. */
     submitReport(conversation: Conversation, draft: ReportDraft, clientMeta: Record<string, string>): Promise<{ id: string }>;
+    /** Uploads a screenshot; it belongs to the conversation until a report is sent. */
+    uploadAttachment(conversation: Conversation, file: File): Promise<{ id: string }>;
+    /** Removes a screenshot that no report has taken yet. */
+    deleteAttachment(conversation: Conversation, id: string): Promise<void>;
 }
 
 /** The service answered with an error status, or the connection broke (`status` 0). */
