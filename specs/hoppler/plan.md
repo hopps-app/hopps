@@ -563,7 +563,7 @@ Screenshots:
 |---|---|
 | `ReportTiles` | one card per entry of `reportKinds` ("Bug", "Wunsch", "Beschwerde"), built from `/chat/context`; in the welcome below the common questions, under the line "Oder dem Team melden" |
 | `DropZone` | kinds with `acceptsScreenshots`: replaces the text field after "Ja, Screenshot anhängen"; drop, paste, file picker, preview, remove, max 3, "Ohne Screenshot weiter"; the hint about sensitive data and "replace" are not built yet |
-| `ContactPrompt` | website only, once when a report mode starts: name, Verein, e-mail, all optional, "Überspringen", privacy link |
+| `ContactPrompt` | own sub-issue #1054; website only, once when a report mode starts: name, Verein, e-mail, all optional, "Überspringen", privacy link |
 | `ChoiceCards` | when `done.choices` is set: the options are listed inside the answer and the text field folds away; a tap sends the option, "Etwas anderes …" brings the field back |
 | `ReportOffer` | after `done.kind = REPORT_SUGGESTION`: question with "Ja, melden" and "Nein, nur eine Frage" |
 | `ReportDraft` | after `done.kind = REPORT_DRAFT`: card with type, topic, title, description and screenshots; "Senden" and "Ändern" |

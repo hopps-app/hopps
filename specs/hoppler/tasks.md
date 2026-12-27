@@ -50,7 +50,6 @@ Backend:
 Frontend:
 - [x] T048 [P] Widget UI: `Launcher`, `Panel`, `MessageList`, `Composer`, `FallbackNotice` built on a `ChatTransport` (api-client adapter and `MockTransport`), typed message blocks, design tokens, starter questions by route, teaser, full screen below 768 px. There is no "Ausführlicher erklären" button; questions without a FAQ match are explained from the articles anyway. Hoppler face is the plush bunny (upper body) on the launcher and in the avatars, not the hopps logo; the launcher and desktop panel scale up on big screens (1.15× from 1600 px, 1.3× from 2200 px)
 - [x] T049 [P] SPA: `VITE_HOPPLER_URL` (off when unset, placeholder-safe check in `lib/hopplerUrl.ts`), `HopplerMount` in `AuthLayout` (lazy import of `@hopps/hoppler-widget`, token, language, theme, reset on leave), standalone bundle copied to `dist/hoppler/v1/hoppler.js` by `scripts/copy-hoppler.mjs`, Dockerfile, `replaceEnvs.sh`, `frontend.yml` (widget build, path filters). Not wired yet: organization slug (the `/v/{slug}` prefix is not on this branch)
-- [ ] T050 [P] Website: script tag, JSX types, privacy section (`landing-page` repo), tracked in hopps-app/landing-page#41
 - [x] T051 Widget and SPA tests (widget 49, `HopplerMount` and `hopplerUrl` 7; `streamMessage` test in api-client does not run yet, vitest is missing there)
 
 ## 4. #939 Reports · `feat/939-hoppler-reports`
@@ -60,17 +59,22 @@ Frontend:
 - [x] T068 `ReportKind` interface, `ReportFlow`, `ReportContext`, `AbstractReportKind` and `ReportKinds` registry, with a fake kind in tests
 - [x] T069 `BugReport`, `FeatureReport`, `ComplaintReport` with their prompt files; `reportKinds[]` in `/chat/context` (`QuestionReport` moved to T080)
 - [x] T060 `V1.0.2__reports.sql`, domain and repositories (plus `V1.0.3` and `V1.0.4` for the screenshot offer)
-- [ ] T061 `ReportWriter`, `[[report]]`, `[[choices]]` and `[[suggest]]` markers, `ReportService` (contact from token and org or stored website contact) (done: `ReportWriter`, `[[report]]`, `[[choices]]`, `ReportService`; `[[suggest]]`; open: stored website contact)
+- [x] T061 `ReportWriter`, `[[report]]`, `[[choices]]` and `[[suggest]]` markers, `ReportService` (contact from token and org or stored website contact) (done: `ReportWriter`, `[[report]]`, `[[choices]]`, `ReportService`; `[[suggest]]`; the stored website contact moved to T087)
 - [x] T062 `AttachmentService` (validation, re-encoding, bound to the conversation) and `POST /chat/attachments`, plus `DELETE /chat/attachments/{id}` and the screenshot offer before the draft
-- [ ] T063 `PUT /chat/conversations/{id}/contact`, fallback `POST /chat/reports` with honeypot (done: `POST /chat/reports` with honeypot and rate limit; open: `PUT /chat/conversations/{id}/contact`)
-- [ ] T064 Backend tests
-- [ ] T065 [P] Widget: `ReportTiles`, `DropZone`, `ChoiceCards`, `ReportOffer`, `ReportDraft`, `ContactPrompt`, `ReportNotice`, `FallbackReportForm`, tests (done: report cards in the welcome, choices in the answer, `DropZone`, draft card, report start line, confirmation, tests; `ReportOffer`; open: `ContactPrompt`; `FallbackReportForm` moved to T086)
+- [x] T063 `PUT /chat/conversations/{id}/contact`, fallback `POST /chat/reports` with honeypot (done: `POST /chat/reports` with honeypot and rate limit; `PUT /chat/conversations/{id}/contact` moved to T087)
+- [x] T064 Backend tests (for everything built; tests for T086 and T087 come with them)
+- [x] T065 [P] Widget: `ReportTiles`, `DropZone`, `ChoiceCards`, `ReportOffer`, `ReportDraft`, `ContactPrompt`, `ReportNotice`, `FallbackReportForm`, tests (done: report cards in the welcome, choices in the answer, `DropZone`, draft card, report start line, confirmation, tests; `ReportOffer`; `ContactPrompt` moved to T087, `FallbackReportForm` to T086)
 - [x] T066 [P] SPA: help button (question mark icon) above the name in both sidebars, opens the widget, hidden when it is off
 - [x] T067 Report quality checked on 10 sample conversations per type (scripted against the real model in dev, 30 conversations; prompts tightened and 17 repeated; open: Hoppler sometimes still asks for an area that is clear)
 
 ## 4b. Fallback form · [#1053](https://github.com/hopps-app/hopps/issues/1053) (sub-issue of #939)
 
 - [ ] T086 `FallbackReportForm` in the widget on `503` and when the conversation cannot be started, entry from the failure message and the report cards; uses `POST /chat/reports`; tests
+
+## 4c. Website · [#1054](https://github.com/hopps-app/hopps/issues/1054) (sub-issue of #936)
+
+- [ ] T050 [P] Website: script tag, JSX types, privacy section (`landing-page` repo), tracked in hopps-app/landing-page#41
+- [ ] T087 Website contact: `PUT /chat/conversations/{id}/contact` (stored on the conversation, used by `ReportResource` when the body has none), `ContactPrompt` once when a report starts on the website (name, Verein, e-mail, all optional, "Überspringen", privacy link), tests
 
 ## 5. #941 Team view · `feat/941-hoppler-team-view`
 
