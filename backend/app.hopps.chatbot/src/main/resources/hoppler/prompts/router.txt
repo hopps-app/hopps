@@ -13,6 +13,7 @@ Letzte Nachrichten:
 
 Entscheide so:
 - kind ist "FAQ", wenn die Frage zu genau einem FAQ-Eintrag passt und nicht nach Details fragt. Dann ist faqId die id dieses Eintrags.
+- kind ist immer "EXPLAIN", wenn die Person eine vorherige Antwort korrigiert oder nachfragt (zum Beispiel „ich meine nicht …“), und wenn sie fragt, ob sie etwas muss oder darf, der FAQ-Eintrag aber nur beantwortet, ob es geht.
 - kind ist "EXPLAIN" in allen anderen Fällen, auch dann, wenn kein Eintrag passt. faqId ist dann null.
 - articleIds enthält bis zu 3 ids aus der Artikelliste, die für die Antwort am wichtigsten sind, die wichtigste zuerst. Ist kein Artikel passend, ist die Liste leer.
 - topic ist genau eines von: RECEIPTS, TRANSACTIONS, BANK_ACCOUNTS, CATEGORIES, BOMMEL, MEMBERS, LOGIN, REPORTS, SETUP, OTHER.

@@ -1,8 +1,8 @@
 ---
 title: Kategorien und Kategoriegruppen einrichten
-summary: Wie Kategorien in Gruppen organisiert werden, die Vorlage Sphäre, Pflicht-Gruppen, für welche Bommel sie gelten und wie sie exportiert oder importiert werden.
+summary: Wie Kategorien in Gruppen organisiert werden, die Vorlage Sphäre und ob man sie nutzen muss, Pflicht-Gruppen, für welche Bommel sie gelten und wie sie exportiert oder importiert werden.
 topic: CATEGORIES
-updated: 2026-12-22
+updated: 2026-12-27
 ---
 
 # Kategorien
@@ -18,11 +18,17 @@ Die übliche Pflicht-Gruppe ist die **Sphäre** mit den vier steuerlichen Bereic
 ## Einrichten
 
 1. „Kategorien“ öffnen. Ein neuer Verein sieht „Kategorien einrichten“ mit der Vorlage „Sphäre“, „Aus Datei importieren“ und „Keine Vorlage“.
-2. „Sphäre“ wählen und „Vorlage übernehmen“ klicken. Es öffnet sich ein Dialog mit Name, Pflichtfeld und den vier Kategorien.
+2. „Sphäre“ wählen und „Vorlage übernehmen“ klicken. Es öffnet sich ein Fenster mit Name, Pflichtfeld und den vier Kategorien.
 3. Unter „Gilt für Bommel“ den obersten Bommel ankreuzen und „Speichern“ klicken. „Speichern“ bleibt grau, solange kein Bommel gewählt ist.
 4. Weitere Gruppen später mit „Neue Gruppe“ oder „Importieren“ anlegen, zum Beispiel „Förderung“ als optionale Gruppe.
 
 Vorlagen sind kein Zwang. Sie lassen sich später über „Aus Vorlage übernehmen“ holen und danach frei anpassen. Kategoriegruppen lassen sich auch als Datei exportieren und in einem anderen Verein importieren.
+
+## Muss ich die vier Sphären nutzen?
+
+hopps schreibt die Sphären nicht vor. „Sphäre“ ist eine Vorlage mit den vier Bereichen Ideeller Bereich, Vermögensverwaltung, Zweckbetrieb und Wirtschaftlicher Geschäftsbetrieb. Ob ein Verein sie braucht, entscheidet er selbst. Die Vorlage ist als Pflichtfeld voreingestellt. Beim Bearbeiten der Gruppe lässt sich „Pflichtfeld“ ausschalten. Es geht auch ganz ohne („Keine Vorlage“), mit eigenen Kategoriegruppen oder mit einer Gruppe, die nur optional ist.
+
+Ist die Gruppe Pflicht, lässt sich eine Transaktion erst bestätigen, wenn ein Bereich gewählt ist. Ohne die Gruppe fehlen Auswertungen nach Sphären.
 
 ## Verbände
 
