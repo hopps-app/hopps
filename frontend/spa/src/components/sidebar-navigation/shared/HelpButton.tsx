@@ -18,8 +18,8 @@ export function HelpButton({ collapsed = false, onOpen }: HelpButtonProps) {
     }
     return (
         <>
-            <div className="-mx-2 my-2 border-t border-separator" />
-            <div className={`flex ${collapsed ? 'justify-center' : 'px-1'}`}>
+            <div className="-mx-2 mt-2 mb-1 border-t border-separator" />
+            <div className={`!m-0 flex ${collapsed ? 'justify-center' : 'px-1'}`}>
                 <button
                     type="button"
                     title={t('header.help')}
