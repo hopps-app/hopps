@@ -14,7 +14,76 @@ export class Client {
 
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         this.http = http ? http : window as any;
-        this.baseUrl = baseUrl ?? "http://localhost:8104";
+        this.baseUrl = baseUrl ?? "http://localhost:8080";
+    }
+
+    /**
+     * Upload a screenshot
+     * @param x_Hoppler_Conversation (optional) Conversation token of an anonymous caller
+     * @param conversationId (optional) 
+     * @param file (optional) 
+     * @return The screenshot is stored
+     */
+    uploadAttachment(x_Hoppler_Conversation: string | undefined, conversationId: string | undefined, file: FileParameter | undefined): Promise<AttachmentCreatedResponse> {
+        let url_ = this.baseUrl + "/chat/attachments";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = new FormData();
+        if (conversationId === null || conversationId === undefined)
+            throw new globalThis.Error("The parameter 'conversationId' cannot be null.");
+        else
+            content_.append("conversationId", conversationId.toString());
+        if (file === null || file === undefined)
+            throw new globalThis.Error("The parameter 'file' cannot be null.");
+        else
+            content_.append("file", file.data, file.fileName ? file.fileName : "file");
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "X-Hoppler-Conversation": x_Hoppler_Conversation !== undefined && x_Hoppler_Conversation !== null ? "" + x_Hoppler_Conversation : "",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUploadAttachment(_response);
+        });
+    }
+
+    protected processUploadAttachment(response: Response): Promise<AttachmentCreatedResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = AttachmentCreatedResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The file is missing, empty, larger than 5 MB or not a PNG, JPEG or WebP image", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("The conversation does not exist or does not belong to the caller", status, _responseText, _headers);
+            });
+        } else if (status === 429) {
+            return response.text().then((_responseText) => {
+            return throwException("Too many uploads, or the conversation already holds 3 screenshots", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AttachmentCreatedResponse>(null as any);
     }
 
     /**
@@ -151,7 +220,7 @@ export class Client {
             });
         } else if (status === 400) {
             return response.text().then((_responseText) => {
-            return throwException("The text is missing or too long, or the mode is not available", status, _responseText, _headers);
+            return throwException("The text is missing or too long, or the mode has no report kind", status, _responseText, _headers);
             });
         } else if (status === 401) {
             return response.text().then((_responseText) => {
@@ -176,22 +245,318 @@ export class Client {
         }
         return Promise.resolve<OutboundSseEvent>(null as any);
     }
+
+    /**
+     * Send a report to the team
+     * @param x_Hoppler_Conversation (optional) Conversation token of an anonymous caller
+     * @return The report is stored
+     */
+    submitReport(x_Hoppler_Conversation: string | undefined, body: SubmitReportRequest): Promise<ReportSubmittedResponse> {
+        let url_ = this.baseUrl + "/chat/reports";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "X-Hoppler-Conversation": x_Hoppler_Conversation !== undefined && x_Hoppler_Conversation !== null ? "" + x_Hoppler_Conversation : "",
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processSubmitReport(_response);
+        });
+    }
+
+    protected processSubmitReport(response: Response): Promise<ReportSubmittedResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = ReportSubmittedResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The kind is unknown or a limit is broken: title, description, e-mail address or screenshots", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("The conversation does not exist or does not belong to the caller", status, _responseText, _headers);
+            });
+        } else if (status === 429) {
+            return response.text().then((_responseText) => {
+            return throwException("Too many reports from this address", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<ReportSubmittedResponse>(null as any);
+    }
+
+    /**
+     * Get
+     * @return OK
+     */
+    contactsGET(phone: string): Promise<any> {
+        let url_ = this.baseUrl + "/internal/whatsapp/contacts/{phone}";
+        if (phone === undefined || phone === null)
+            throw new globalThis.Error("The parameter 'phone' must be defined.");
+        url_ = url_.replace("{phone}", encodeURIComponent("" + phone));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processContactsGET(_response);
+        });
+    }
+
+    protected processContactsGET(response: Response): Promise<any> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result200 = resultData200 !== undefined ? resultData200 : null as any;
+    
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<any>(null as any);
+    }
+
+    /**
+     * Disconnect
+     * @return No Content
+     */
+    contactsDELETE(phone: string): Promise<void> {
+        let url_ = this.baseUrl + "/internal/whatsapp/contacts/{phone}";
+        if (phone === undefined || phone === null)
+            throw new globalThis.Error("The parameter 'phone' must be defined.");
+        url_ = url_.replace("{phone}", encodeURIComponent("" + phone));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processContactsDELETE(_response);
+        });
+    }
+
+    protected processContactsDELETE(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * Receipt
+     * @param file (optional) 
+     * @param caption (optional) 
+     * @return OK
+     */
+    receipts(phone: string, file: FileParameter | undefined, caption: string | undefined): Promise<any> {
+        let url_ = this.baseUrl + "/internal/whatsapp/contacts/{phone}/receipts";
+        if (phone === undefined || phone === null)
+            throw new globalThis.Error("The parameter 'phone' must be defined.");
+        url_ = url_.replace("{phone}", encodeURIComponent("" + phone));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = new FormData();
+        if (file === null || file === undefined)
+            throw new globalThis.Error("The parameter 'file' cannot be null.");
+        else
+            content_.append("file", file.data, file.fileName ? file.fileName : "file");
+        if (caption === null || caption === undefined)
+            throw new globalThis.Error("The parameter 'caption' cannot be null.");
+        else
+            content_.append("caption", caption.toString());
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processReceipts(_response);
+        });
+    }
+
+    protected processReceipts(response: Response): Promise<any> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result200 = resultData200 !== undefined ? resultData200 : null as any;
+    
+            return result200;
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<any>(null as any);
+    }
+
+    /**
+     * Accept
+     * @param x_Hopps_Internal_Token (optional) 
+     * @return OK
+     */
+    accept(token: string, x_Hopps_Internal_Token: string | undefined, body: { [key: string]: string; }): Promise<any> {
+        let url_ = this.baseUrl + "/internal/whatsapp/invitations/{token}/accept";
+        if (token === undefined || token === null)
+            throw new globalThis.Error("The parameter 'token' must be defined.");
+        url_ = url_.replace("{token}", encodeURIComponent("" + token));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "X-Hopps-Internal-Token": x_Hopps_Internal_Token !== undefined && x_Hopps_Internal_Token !== null ? "" + x_Hopps_Internal_Token : "",
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processAccept(_response);
+        });
+    }
+
+    protected processAccept(response: Response): Promise<any> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result200 = resultData200 !== undefined ? resultData200 : null as any;
+    
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Bad Request", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<any>(null as any);
+    }
+
+    /**
+     * Decline
+     * @return OK
+     */
+    decline(token: string, body: { [key: string]: string; }): Promise<any> {
+        let url_ = this.baseUrl + "/internal/whatsapp/invitations/{token}/decline";
+        if (token === undefined || token === null)
+            throw new globalThis.Error("The parameter 'token' must be defined.");
+        url_ = url_.replace("{token}", encodeURIComponent("" + token));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processDecline(_response);
+        });
+    }
+
+    protected processDecline(response: Response): Promise<any> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result200 = resultData200 !== undefined ? resultData200 : null as any;
+    
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Bad Request", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<any>(null as any);
+    }
 }
 
-export type AnswerKind = "FAQ" | "EXPLAIN" | "UNKNOWN";
+export type AnswerKind = "FAQ" | "EXPLAIN" | "UNKNOWN" | "REPORT_QUESTION" | "REPORT_DRAFT";
 
-/** What Hoppler knows about the caller, for the greeting */
-export class ChatContextResponse implements IChatContextResponse {
-    /** True when the caller is not logged in */
-    anonymous!: boolean;
-    /** First name of the logged-in user, empty when the account has no name */
-    displayName?: string | undefined;
-    /** Name of the user's organization, empty without one */
-    organizationName?: string | undefined;
+/** The screenshot is stored for the conversation */
+export class AttachmentCreatedResponse implements IAttachmentCreatedResponse {
+    /** Id to send with the report */
+    id!: string;
+    /** Width in pixels after scaling */
+    width!: number;
+    /** Height in pixels after scaling */
+    height!: number;
 
     [key: string]: any;
 
-    constructor(data?: IChatContextResponse) {
+    constructor(data?: IAttachmentCreatedResponse) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -206,9 +571,90 @@ export class ChatContextResponse implements IChatContextResponse {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
+            this.id = _data["id"];
+            this.width = _data["width"];
+            this.height = _data["height"];
+        }
+    }
+
+    static fromJS(data: any): AttachmentCreatedResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new AttachmentCreatedResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["width"] = this.width;
+        data["height"] = this.height;
+        return data;
+    }
+
+    clone(): AttachmentCreatedResponse {
+        const json = this.toJSON();
+        let result = new AttachmentCreatedResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The screenshot is stored for the conversation */
+export interface IAttachmentCreatedResponse {
+    /** Id to send with the report */
+    id: string;
+    /** Width in pixels after scaling */
+    width: number;
+    /** Height in pixels after scaling */
+    height: number;
+
+    [key: string]: any;
+}
+
+/** What Hoppler knows about the caller, for the greeting */
+export class ChatContextResponse implements IChatContextResponse {
+    /** True when the caller is not logged in */
+    anonymous!: boolean;
+    /** First name of the logged-in user, empty when the account has no name */
+    displayName?: string | undefined;
+    /** Name of the user's organization, empty without one */
+    organizationName?: string | undefined;
+    /** Kinds of reports the person can start, one tile each */
+    reportKinds!: ReportType[];
+
+    [key: string]: any;
+
+    constructor(data?: IChatContextResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.reportKinds = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
             this.anonymous = _data["anonymous"];
             this.displayName = _data["displayName"];
             this.organizationName = _data["organizationName"];
+            if (Array.isArray(_data["reportKinds"])) {
+                this.reportKinds = [] as any;
+                for (let item of _data["reportKinds"])
+                    this.reportKinds!.push(item);
+            }
         }
     }
 
@@ -228,6 +674,11 @@ export class ChatContextResponse implements IChatContextResponse {
         data["anonymous"] = this.anonymous;
         data["displayName"] = this.displayName;
         data["organizationName"] = this.organizationName;
+        if (Array.isArray(this.reportKinds)) {
+            data["reportKinds"] = [];
+            for (let item of this.reportKinds)
+                data["reportKinds"].push(item);
+        }
         return data;
     }
 
@@ -247,6 +698,8 @@ export interface IChatContextResponse {
     displayName?: string | undefined;
     /** Name of the user's organization, empty without one */
     organizationName?: string | undefined;
+    /** Kinds of reports the person can start, one tile each */
+    reportKinds: ReportType[];
 
     [key: string]: any;
 }
@@ -411,6 +864,10 @@ export class MessageDoneResponse implements IMessageDoneResponse {
     kind?: AnswerKind;
     /** The FAQ entry, only for kind FAQ */
     faqId?: string | undefined;
+    /** Answers to offer as cards, at most four, report mode only */
+    choices!: string[];
+    /** The report to check, only for kind REPORT_DRAFT */
+    report?: Report;
 
     [key: string]: any;
 
@@ -420,6 +877,9 @@ export class MessageDoneResponse implements IMessageDoneResponse {
                 if (data.hasOwnProperty(property))
                     (this as any)[property] = (data as any)[property];
             }
+        }
+        if (!data) {
+            this.choices = [];
         }
     }
 
@@ -431,6 +891,12 @@ export class MessageDoneResponse implements IMessageDoneResponse {
             }
             this.kind = _data["kind"];
             this.faqId = _data["faqId"];
+            if (Array.isArray(_data["choices"])) {
+                this.choices = [] as any;
+                for (let item of _data["choices"])
+                    this.choices!.push(item);
+            }
+            this.report = _data["report"] ? Report.fromJS(_data["report"]) : undefined as any;
         }
     }
 
@@ -449,6 +915,12 @@ export class MessageDoneResponse implements IMessageDoneResponse {
         }
         data["kind"] = this.kind;
         data["faqId"] = this.faqId;
+        if (Array.isArray(this.choices)) {
+            data["choices"] = [];
+            for (let item of this.choices)
+                data["choices"].push(item);
+        }
+        data["report"] = this.report ? this.report.toJSON() : undefined as any;
         return data;
     }
 
@@ -466,6 +938,10 @@ export interface IMessageDoneResponse {
     kind?: AnswerKind;
     /** The FAQ entry, only for kind FAQ */
     faqId?: string | undefined;
+    /** Answers to offer as cards, at most four, report mode only */
+    choices: string[];
+    /** The report to check, only for kind REPORT_DRAFT */
+    report?: Report;
 
     [key: string]: any;
 }
@@ -558,6 +1034,232 @@ export interface IOutboundSseEvent {
 
     [key: string]: any;
 }
+
+/** What a website visitor gave about themselves; every value is optional */
+export class ReportContactRequest implements IReportContactRequest {
+    /** Name */
+    name?: string | undefined;
+    /** Name of the Verein */
+    organization?: string | undefined;
+    /** E-mail address for a reply */
+    email?: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IReportContactRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.name = _data["name"];
+            this.organization = _data["organization"];
+            this.email = _data["email"];
+        }
+    }
+
+    static fromJS(data: any): ReportContactRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new ReportContactRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["name"] = this.name;
+        data["organization"] = this.organization;
+        data["email"] = this.email;
+        return data;
+    }
+
+    clone(): ReportContactRequest {
+        const json = this.toJSON();
+        let result = new ReportContactRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** What a website visitor gave about themselves; every value is optional */
+export interface IReportContactRequest {
+    /** Name */
+    name?: string | undefined;
+    /** Name of the Verein */
+    organization?: string | undefined;
+    /** E-mail address for a reply */
+    email?: string | undefined;
+
+    [key: string]: any;
+}
+
+/** The draft of a report, for the person to check before it is sent */
+export class ReportDraftResponse implements IReportDraftResponse {
+    /** What the report is about */
+    type!: ReportType;
+    /** Subject area, one of the fixed codes */
+    topic!: Topic;
+    /** Short title */
+    title!: string;
+    /** What the person told, in short sentences */
+    description!: string;
+    /** Screenshots uploaded in this conversation */
+    attachmentIds!: string[];
+
+    [key: string]: any;
+
+    constructor(data?: IReportDraftResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.attachmentIds = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.type = _data["type"];
+            this.topic = _data["topic"];
+            this.title = _data["title"];
+            this.description = _data["description"];
+            if (Array.isArray(_data["attachmentIds"])) {
+                this.attachmentIds = [] as any;
+                for (let item of _data["attachmentIds"])
+                    this.attachmentIds!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): ReportDraftResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new ReportDraftResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["type"] = this.type;
+        data["topic"] = this.topic;
+        data["title"] = this.title;
+        data["description"] = this.description;
+        if (Array.isArray(this.attachmentIds)) {
+            data["attachmentIds"] = [];
+            for (let item of this.attachmentIds)
+                data["attachmentIds"].push(item);
+        }
+        return data;
+    }
+
+    clone(): ReportDraftResponse {
+        const json = this.toJSON();
+        let result = new ReportDraftResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The draft of a report, for the person to check before it is sent */
+export interface IReportDraftResponse {
+    /** What the report is about */
+    type: ReportType;
+    /** Subject area, one of the fixed codes */
+    topic: Topic;
+    /** Short title */
+    title: string;
+    /** What the person told, in short sentences */
+    description: string;
+    /** Screenshots uploaded in this conversation */
+    attachmentIds: string[];
+
+    [key: string]: any;
+}
+
+/** The report is with the hopps team */
+export class ReportSubmittedResponse implements IReportSubmittedResponse {
+    /** Id of the stored report */
+    id!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IReportSubmittedResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+        }
+    }
+
+    static fromJS(data: any): ReportSubmittedResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new ReportSubmittedResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        return data;
+    }
+
+    clone(): ReportSubmittedResponse {
+        const json = this.toJSON();
+        let result = new ReportSubmittedResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The report is with the hopps team */
+export interface IReportSubmittedResponse {
+    /** Id of the stored report */
+    id: string;
+
+    [key: string]: any;
+}
+
+export type ReportType = "BUG" | "FEATURE" | "COMPLAINT" | "QUESTION";
 
 /** A message of the person to Hoppler */
 export class SendMessageRequest implements ISendMessageRequest {
@@ -687,6 +1389,242 @@ export interface IStartConversationRequest {
     lang?: string | undefined;
 
     [key: string]: any;
+}
+
+/** A report the person confirmed, or the plain form when Hoppler is not available */
+export class SubmitReportRequest implements ISubmitReportRequest {
+    /** The conversation the draft came from; empty for the plain form */
+    conversationId?: string | undefined;
+    /** What the report is about */
+    type!: ReportType;
+    /** Subject area */
+    topic!: Topic;
+    /** Short title, 3 to 140 characters */
+    title!: string;
+    /** What happened, up to 5000 characters */
+    description!: string;
+    /** Screenshots of the conversation, at most 3 */
+    attachmentIds?: string[] | undefined;
+    /** Contact of a website visitor. Ignored for logged-in callers */
+    contact?: Contact | undefined;
+    /** Route, app version, browser and viewport; only the team sees it */
+    clientMeta?: { [key: string]: string; } | undefined;
+    /** Hidden form field; a filled value marks a bot */
+    honeypot?: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: ISubmitReportRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.conversationId = _data["conversationId"];
+            this.type = _data["type"];
+            this.topic = _data["topic"];
+            this.title = _data["title"];
+            this.description = _data["description"];
+            if (Array.isArray(_data["attachmentIds"])) {
+                this.attachmentIds = [] as any;
+                for (let item of _data["attachmentIds"])
+                    this.attachmentIds!.push(item);
+            }
+            this.contact = _data["contact"] ? Contact.fromJS(_data["contact"]) : undefined as any;
+            if (_data["clientMeta"]) {
+                this.clientMeta = {} as any;
+                for (let key in _data["clientMeta"]) {
+                    if (_data["clientMeta"].hasOwnProperty(key))
+                        (this.clientMeta as any)![key] = _data["clientMeta"][key];
+                }
+            }
+            this.honeypot = _data["honeypot"];
+        }
+    }
+
+    static fromJS(data: any): SubmitReportRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new SubmitReportRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["conversationId"] = this.conversationId;
+        data["type"] = this.type;
+        data["topic"] = this.topic;
+        data["title"] = this.title;
+        data["description"] = this.description;
+        if (Array.isArray(this.attachmentIds)) {
+            data["attachmentIds"] = [];
+            for (let item of this.attachmentIds)
+                data["attachmentIds"].push(item);
+        }
+        data["contact"] = this.contact ? this.contact.toJSON() : undefined as any;
+        if (this.clientMeta) {
+            data["clientMeta"] = {};
+            for (let key in this.clientMeta) {
+                if (this.clientMeta.hasOwnProperty(key))
+                    (data["clientMeta"] as any)[key] = (this.clientMeta as any)[key];
+            }
+        }
+        data["honeypot"] = this.honeypot;
+        return data;
+    }
+
+    clone(): SubmitReportRequest {
+        const json = this.toJSON();
+        let result = new SubmitReportRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A report the person confirmed, or the plain form when Hoppler is not available */
+export interface ISubmitReportRequest {
+    /** The conversation the draft came from; empty for the plain form */
+    conversationId?: string | undefined;
+    /** What the report is about */
+    type: ReportType;
+    /** Subject area */
+    topic: Topic;
+    /** Short title, 3 to 140 characters */
+    title: string;
+    /** What happened, up to 5000 characters */
+    description: string;
+    /** Screenshots of the conversation, at most 3 */
+    attachmentIds?: string[] | undefined;
+    /** Contact of a website visitor. Ignored for logged-in callers */
+    contact?: Contact | undefined;
+    /** Route, app version, browser and viewport; only the team sees it */
+    clientMeta?: { [key: string]: string; } | undefined;
+    /** Hidden form field; a filled value marks a bot */
+    honeypot?: string | undefined;
+
+    [key: string]: any;
+}
+
+export type Topic = "RECEIPTS" | "TRANSACTIONS" | "BANK_ACCOUNTS" | "CATEGORIES" | "BOMMEL" | "MEMBERS" | "LOGIN" | "REPORTS" | "SETUP" | "OTHER";
+
+export class Report implements IReport {
+
+    [key: string]: any;
+
+    constructor(data?: IReport) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+        }
+    }
+
+    static fromJS(data: any): Report {
+        data = typeof data === 'object' ? data : {};
+        let result = new Report();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        return data;
+    }
+
+    clone(): Report {
+        const json = this.toJSON();
+        let result = new Report();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IReport {
+
+    [key: string]: any;
+}
+
+export class Contact implements IContact {
+
+    [key: string]: any;
+
+    constructor(data?: IContact) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+        }
+    }
+
+    static fromJS(data: any): Contact {
+        data = typeof data === 'object' ? data : {};
+        let result = new Contact();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        return data;
+    }
+
+    clone(): Contact {
+        const json = this.toJSON();
+        let result = new Contact();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IContact {
+
+    [key: string]: any;
+}
+
+export interface FileParameter {
+    data: any;
+    fileName: string;
 }
 
 export class ApiException extends Error {
