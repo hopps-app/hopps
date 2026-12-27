@@ -1,4 +1,4 @@
-import { Client } from '@hopps/api-client';
+import { Client, Hoppler } from '@hopps/api-client';
 
 import authService from '@/services/auth/auth.service';
 
@@ -29,3 +29,12 @@ const authenticatedHttp = {
 
 /** Single shared api-client instance pointed at the org service. */
 export const apiClient = new Client(import.meta.env.VITE_API_ORG_URL, authenticatedHttp);
+
+/** Where the Hoppler chatbot service runs. Without it the reports feature is off and its menu entry hidden. */
+export const HOPPLER_API_URL = import.meta.env.VITE_HOPPLER_API_URL?.trim() ?? '';
+
+/** Whether the reports feature is configured. */
+export const hopplerEnabled = HOPPLER_API_URL !== '';
+
+/** Api-client instance for the Hoppler chatbot service, with the same token handling as the org client. */
+export const hopplerClient = new Hoppler.Client(HOPPLER_API_URL, authenticatedHttp);

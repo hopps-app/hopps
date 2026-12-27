@@ -4,6 +4,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import HomeView from '@/components/views/HomeView';
 import AdminGuard from '@/guards/AdminGuard';
 import AdminLayout from '@/layouts/AdminLayout';
+import { hopplerEnabled } from '@/services/apiClient';
 
 const OverviewView = lazy(() => import('@/components/views/OverviewView'));
 const OrganizationsView = lazy(() => import('@/components/views/OrganizationsView'));
@@ -11,6 +12,7 @@ const OrganizationDetailView = lazy(() => import('@/components/views/Organizatio
 const TemplatesView = lazy(() => import('@/components/views/TemplatesView'));
 const VerbaendeView = lazy(() => import('@/components/views/VerbaendeView'));
 const VerbandDetailView = lazy(() => import('@/components/views/VerbandDetailView'));
+const ReportsView = lazy(() => import('@/components/views/ReportsView'));
 
 function LazyRoute({ children }: { children: React.ReactNode }) {
     return <Suspense fallback={null}>{children}</Suspense>;
@@ -75,6 +77,16 @@ export default function AppRoutes() {
                         </LazyRoute>
                     }
                 />
+                {hopplerEnabled && (
+                    <Route
+                        path="/reports"
+                        element={
+                            <LazyRoute>
+                                <ReportsView />
+                            </LazyRoute>
+                        }
+                    />
+                )}
                 {/* Unmatched paths fall through to HomeView rather than the org list,
                     so a typo'd URL is visible instead of silently landing somewhere real. */}
                 <Route path="*" element={<HomeView />} />

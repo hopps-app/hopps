@@ -247,12 +247,15 @@
         font-size: 13.5px;
         font-weight: 600;
         padding: 8px 14px;
-        border-radius: 999px;
+        border-radius: var(--r-sm);
         background: var(--surface);
         border: 1px solid var(--line-2);
         color: var(--ink-2);
         cursor: pointer;
-        transition: transform 0.12s ease;
+        transition:
+            background 0.12s ease,
+            border-color 0.12s ease,
+            color 0.12s ease;
         white-space: nowrap;
     }
     .chip:hover {
@@ -263,6 +266,16 @@
         background: var(--pp-tint2);
         border-color: transparent;
         color: var(--pp-ink);
+    }
+    .chip--on:hover {
+        background: var(--pp-tint2);
+        border-color: transparent;
+        color: var(--pp-ink);
+        filter: brightness(0.96);
+    }
+    .chip:focus-visible {
+        outline: 2px solid var(--purple-400);
+        outline-offset: 2px;
     }
 
     /* segmented */

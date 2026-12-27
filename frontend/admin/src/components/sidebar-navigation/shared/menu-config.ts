@@ -1,6 +1,8 @@
-import { Building2, LayoutDashboard, LayoutTemplate, Network } from 'lucide-react';
+import { Building2, LayoutDashboard, LayoutTemplate, MessageSquareText, Network } from 'lucide-react';
 
 import type { MenuItem } from './types';
+
+import { hopplerEnabled } from '@/services/apiClient';
 
 export const menuConfig: MenuItem[] = [
     {
@@ -32,4 +34,16 @@ export const menuConfig: MenuItem[] = [
         lucideIcon: LayoutTemplate,
         path: '/templates',
     },
+    // Needs the Hoppler service; without VITE_HOPPLER_API_URL there is nothing to show.
+    ...(hopplerEnabled
+        ? [
+              {
+                  id: 'reports',
+                  label: 'menu.reports',
+                  icon: 'ChatBubble' as const,
+                  lucideIcon: MessageSquareText,
+                  path: '/reports',
+              },
+          ]
+        : []),
 ];

@@ -12,7 +12,8 @@
         "logout": "Abmelden",
         "userMenu": "Benutzermenü",
         "userFallback": "Benutzer",
-        "verbaende": "Verbände"
+        "verbaende": "Verbände",
+        "reports": "Hoppler-Meldungen"
     },
     "common": {
         "loading": "Wird geladen…",
@@ -366,6 +367,120 @@
         "forbidden": {
             "title": "Zugriff verweigert",
             "description": "Ihr Konto hat keine Berechtigung für das Admin-Dashboard. Wenden Sie sich an eine Administratorin oder einen Administrator, falls dies ein Fehler ist."
+        }
+    },
+    "reports": {
+        "title": "Hoppler-Meldungen",
+        "subtitle": "Was Nutzer:innen im Hilfe-Chat gefragt und gemeldet haben · letzte {{days}} Tage",
+        "loadError": "Die Meldungen konnten nicht geladen werden.",
+        "statusOf": "Status von {{title}}",
+        "status": {
+            "all": "Alle",
+            "NEW": "Neu",
+            "IN_PROGRESS": "In Arbeit",
+            "DONE": "Erledigt"
+        },
+        "types": {
+            "BUG": "Bug",
+            "FEATURE": "Feature-Wunsch",
+            "COMPLAINT": "Beschwerde",
+            "QUESTION": "Frage"
+        },
+        "typesPlural": {
+            "BUG": "Bugs",
+            "FEATURE": "Wünsche",
+            "COMPLAINT": "Beschwerden",
+            "QUESTION": "Fragen"
+        },
+        "source": {
+            "LOGIN": "Login",
+            "WEBSITE": "Website"
+        },
+        "topics": {
+            "RECEIPTS": "Belege",
+            "TRANSACTIONS": "Transaktionen",
+            "BANK_ACCOUNTS": "Bankkonto & Import",
+            "CATEGORIES": "Kategorien",
+            "BOMMEL": "Bommel & Struktur",
+            "MEMBERS": "Mitglieder & Rechte",
+            "LOGIN": "Login & Zugang",
+            "REPORTS": "Berichte & Export",
+            "SETUP": "Einrichtung",
+            "OTHER": "Sonstiges"
+        },
+        "kpi": {
+            "BUG": "Bugs",
+            "FEATURE": "Feature-Wünsche",
+            "COMPLAINT": "Beschwerden",
+            "QUESTION": "Fragen",
+            "newCount_one": "{{count}} neu",
+            "newCount_other": "{{count}} neu",
+            "unansweredCount_one": "{{count}} ohne Antwort",
+            "unansweredCount_other": "{{count}} ohne Antwort"
+        },
+        "matrix": {
+            "eyebrow": "Themen",
+            "title": "Meldungen nach Thema und Typ",
+            "hint": "Je dunkler das Feld, desto mehr Meldungen · letzte {{days}} Tage",
+            "topic": "Thema",
+            "BUG": "Bug",
+            "FEATURE": "Wunsch",
+            "COMPLAINT": "Beschwerde",
+            "QUESTION": "Frage",
+            "empty": "In diesem Zeitraum gibt es noch keine Meldungen oder Fragen.",
+            "pick": "{{count}} {{type}} zum Thema {{topic}} in der Liste zeigen"
+        },
+        "questions": {
+            "eyebrow": "Hilfe verbessern",
+            "title": "Fragen ohne Antwort",
+            "hint": "Hoppler hatte keine passende Antwort · letzte {{days}} Tage",
+            "openCount_one": "{{count}} offen",
+            "openCount_other": "{{count}} offen",
+            "empty": "Alle Fragen konnten beantwortet werden."
+        },
+        "list": {
+            "title": "Alle Meldungen",
+            "empty": "Keine Meldungen für diesen Filter.",
+            "withScreenshot": "mit Screenshot",
+            "anonymous": "Ohne Angaben",
+            "pageOf": "Seite {{page}} von {{pages}}",
+            "previous": "Zurück",
+            "next": "Weiter"
+        },
+        "filter": {
+            "status": "Nach Status filtern",
+            "allTypes": "Alle",
+            "removeTopic": "Themenfilter entfernen",
+            "removeDays": "Zeitraumfilter entfernen",
+            "days_one": "Letzter Tag",
+            "days_other": "Letzte {{count}} Tage",
+            "reset": "Filter zurücksetzen",
+            "searchLabel": "Verein suchen",
+            "searchPlaceholder": "Verein suchen"
+        },
+        "drawer": {
+            "title": "Meldung",
+            "type": "Art",
+            "description": "Beschreibung",
+            "topic": "Thema",
+            "source": "Quelle",
+            "loadError": "Die Meldung konnte nicht geladen werden.",
+            "statusError": "Der Status konnte nicht geändert werden.",
+            "deleteError": "Die Meldung konnte nicht gelöscht werden.",
+            "contact": "Kontakt",
+            "name": "Name",
+            "verein": "Verein",
+            "email": "E-Mail",
+            "sent": "Gesendet",
+            "screenshots": "Screenshots",
+            "screenshotAlt": "Screenshot der Meldung",
+            "screenshotError": "Der Screenshot konnte nicht geladen werden.",
+            "client": "Gerät und Seite",
+            "history": "Verlauf",
+            "noHistory": "Der Status wurde noch nicht geändert.",
+            "created": "Eingegangen",
+            "delete": "Löschen",
+            "deleteConfirm": "Meldung wirklich löschen"
         }
     }
 }

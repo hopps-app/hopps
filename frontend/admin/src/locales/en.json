@@ -12,7 +12,8 @@
         "logout": "Log out",
         "userMenu": "User menu",
         "userFallback": "User",
-        "verbaende": "Associations"
+        "verbaende": "Associations",
+        "reports": "Hoppler reports"
     },
     "common": {
         "loading": "Loading…",
@@ -366,6 +367,120 @@
         "forbidden": {
             "title": "Access denied",
             "description": "Your account does not have permission to use the admin dashboard. Contact an administrator if you believe this is a mistake."
+        }
+    },
+    "reports": {
+        "title": "Hoppler reports",
+        "subtitle": "What people asked and reported in the help chat · last {{days}} days",
+        "loadError": "The reports could not be loaded.",
+        "statusOf": "Status of {{title}}",
+        "status": {
+            "all": "All",
+            "NEW": "New",
+            "IN_PROGRESS": "In progress",
+            "DONE": "Done"
+        },
+        "types": {
+            "BUG": "Bug",
+            "FEATURE": "Feature request",
+            "COMPLAINT": "Complaint",
+            "QUESTION": "Question"
+        },
+        "typesPlural": {
+            "BUG": "Bugs",
+            "FEATURE": "Requests",
+            "COMPLAINT": "Complaints",
+            "QUESTION": "Questions"
+        },
+        "source": {
+            "LOGIN": "Login",
+            "WEBSITE": "Website"
+        },
+        "topics": {
+            "RECEIPTS": "Receipts",
+            "TRANSACTIONS": "Transactions",
+            "BANK_ACCOUNTS": "Bank account & import",
+            "CATEGORIES": "Categories",
+            "BOMMEL": "Bommel & structure",
+            "MEMBERS": "Members & permissions",
+            "LOGIN": "Login & access",
+            "REPORTS": "Reports & export",
+            "SETUP": "Setup",
+            "OTHER": "Other"
+        },
+        "kpi": {
+            "BUG": "Bugs",
+            "FEATURE": "Feature requests",
+            "COMPLAINT": "Complaints",
+            "QUESTION": "Questions",
+            "newCount_one": "{{count}} new",
+            "newCount_other": "{{count}} new",
+            "unansweredCount_one": "{{count}} unanswered",
+            "unansweredCount_other": "{{count}} unanswered"
+        },
+        "matrix": {
+            "eyebrow": "Topics",
+            "title": "Reports by topic and type",
+            "hint": "The darker the field, the more reports · last {{days}} days",
+            "topic": "Topic",
+            "BUG": "Bug",
+            "FEATURE": "Request",
+            "COMPLAINT": "Complaint",
+            "QUESTION": "Question",
+            "empty": "There are no reports or questions in this period yet.",
+            "pick": "Show {{count}} {{type}} about {{topic}} in the list"
+        },
+        "questions": {
+            "eyebrow": "Improve the help",
+            "title": "Questions without an answer",
+            "hint": "Hoppler had no fitting answer · last {{days}} days",
+            "openCount_one": "{{count}} open",
+            "openCount_other": "{{count}} open",
+            "empty": "Every question could be answered."
+        },
+        "list": {
+            "title": "All reports",
+            "empty": "No reports for this filter.",
+            "withScreenshot": "with screenshot",
+            "anonymous": "No details",
+            "pageOf": "Page {{page}} of {{pages}}",
+            "previous": "Previous",
+            "next": "Next"
+        },
+        "filter": {
+            "status": "Filter by status",
+            "allTypes": "All",
+            "removeTopic": "Remove the topic filter",
+            "removeDays": "Remove the period filter",
+            "days_one": "Last day",
+            "days_other": "Last {{count}} days",
+            "reset": "Reset filters",
+            "searchLabel": "Search for a Verein",
+            "searchPlaceholder": "Search for a Verein"
+        },
+        "drawer": {
+            "title": "Report",
+            "description": "Description",
+            "type": "Type",
+            "topic": "Topic",
+            "source": "Source",
+            "loadError": "The report could not be loaded.",
+            "statusError": "The status could not be changed.",
+            "deleteError": "The report could not be deleted.",
+            "contact": "Contact",
+            "name": "Name",
+            "verein": "Verein",
+            "email": "E-mail",
+            "sent": "Sent",
+            "screenshots": "Screenshots",
+            "screenshotAlt": "Screenshot of the report",
+            "screenshotError": "The screenshot could not be loaded.",
+            "client": "Device and page",
+            "history": "History",
+            "noHistory": "The status has not been changed yet.",
+            "created": "Received",
+            "delete": "Delete",
+            "deleteConfirm": "Really delete report"
         }
     }
 }
