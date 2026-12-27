@@ -188,11 +188,11 @@ class MessageResourceTest {
     }
 
     @Test
-    void emptyTextAndReportModesAreRejected() {
+    void emptyTextAndModesWithoutAReportKindAreRejected() {
         Started conversation = start(ConversationChannel.WEBSITE);
 
         post(conversation, "{\"text\":\"  \"}").post(path(conversation)).then().statusCode(400);
-        post(conversation, "{\"text\":\"Ein Fehler\",\"mode\":\"BUG\"}").post(path(conversation))
+        post(conversation, "{\"text\":\"Ein Fehler\",\"mode\":\"COMPLAINT\"}").post(path(conversation))
                 .then()
                 .statusCode(400);
     }

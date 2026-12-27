@@ -5,6 +5,12 @@ import app.hopps.chatbot.hoppler.assistant.HopplerAssistant;
 import app.hopps.chatbot.hoppler.assistant.IntentRouter;
 import app.hopps.chatbot.hoppler.assistant.RoutingService;
 import app.hopps.chatbot.hoppler.conversation.domain.AnswerKind;
+import app.hopps.chatbot.hoppler.report.FakeReportWriter;
+import app.hopps.chatbot.hoppler.report.kind.BugReport;
+import app.hopps.chatbot.hoppler.report.kind.ReportKinds;
+import app.hopps.chatbot.hoppler.report.service.ReportAssistant;
+import app.hopps.chatbot.hoppler.report.service.ReportDrafter;
+import app.hopps.chatbot.hoppler.report.service.ReportService;
 import app.hopps.chatbot.hoppler.conversation.domain.Conversation;
 import app.hopps.chatbot.hoppler.conversation.repository.MessageRepository;
 import app.hopps.chatbot.hoppler.knowledge.Article;
@@ -37,6 +43,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -67,8 +74,13 @@ class HopplerChatServiceTest {
     @Inject
     ObjectMapper mapper;
 
+    @Inject
+    ReportService reportService;
+
     private final IntentRouter router = Mockito.mock(IntentRouter.class);
     private final HopplerAssistant assistant = Mockito.mock(HopplerAssistant.class);
+    private final ReportAssistant reportAssistant = Mockito.mock(ReportAssistant.class);
+    private final FakeReportWriter writer = new FakeReportWriter();
     private HopplerChatService service;
 
     @BeforeEach
@@ -79,7 +91,9 @@ class HopplerChatServiceTest {
                 List.of(article("a-belege", Topic.RECEIPTS), article("a-bommel", Topic.BOMMEL),
                         article("a-mitglieder", Topic.MEMBERS))));
         service = new HopplerChatService(messages, limits, budget, usage, new RoutingService(router, catalog, mapper),
-                new ContextAssembler(catalog, new SimpleMeterRegistry()), assistant, catalog, questionLog);
+                new ContextAssembler(catalog, new SimpleMeterRegistry()), assistant, catalog, questionLog,
+                new ReportKinds(List.of(new BugReport(new ReportDrafter(writer, mapper), reportService))),
+                reportAssistant);
         Mockito.when(assistant.explain(Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(),
                 Mockito.anyBoolean())).thenReturn(Multi.createFrom().items("Eine Erklärung."));
     }
@@ -178,5 +192,77 @@ class HopplerChatServiceTest {
         assertTrue(lastHistory.contains("Person: Erste Frage"));
         assertTrue(lastHistory.contains("Hoppler: Eine Erklärung."));
         assertFalse(lastHistory.contains("Geheime"));
+    }
+
+    private List<ChatEvent> report(Conversation conversation, String text) {
+        return service.answer(conversation, CallerIdentity.anonymous(), "10.0.0.1", text, MessageMode.BUG)
+                .collect()
+                .asList()
+                .await()
+                .indefinitely();
+    }
+
+    private void reportAssistantSays(String... chunks) {
+        Mockito.when(reportAssistant.ask(Mockito.any(), Mockito.any(), Mockito.anyInt(), Mockito.anyInt(),
+                Mockito.any(), Mockito.any(), Mockito.anyBoolean())).thenReturn(Multi.createFrom().items(chunks));
+    }
+
+    private static ChatEvent.Done done(List<ChatEvent> events) {
+        return (ChatEvent.Done) events.get(events.size() - 1);
+    }
+
+    @Test
+    void aReportAsksAFollowUpQuestionWithChoicesAndHidesTheMarker() {
+        reportAssistantSays("Wie oft passiert das? [[choices: immer | manch", "mal | einmal]]");
+
+        List<ChatEvent> events = report(start("de"), "Der Upload geht nicht");
+
+        assertEquals("Wie oft passiert das?",
+                events.stream()
+                        .filter(ChatEvent.Text.class::isInstance)
+                        .map(e -> ((ChatEvent.Text) e).text())
+                        .collect(java.util.stream.Collectors.joining()));
+        assertEquals(AnswerKind.REPORT_QUESTION, done(events).kind());
+        assertEquals(List.of("immer", "manchmal", "einmal"), done(events).choices());
+        assertNull(done(events).draft());
+        Mockito.verifyNoInteractions(router, assistant);
+    }
+
+    @Test
+    void theMarkerHandsOverTheDraftAndSendsNothing() {
+        writer.answer("{\"topic\":\"RECEIPTS\",\"title\":\"Upload geht nicht\",\"description\":\"Nichts passiert.\"}");
+        reportAssistantSays("Ich schreibe einen Entwurf. [[report]]");
+
+        List<ChatEvent> events = report(start("de"), "Der Upload geht nicht, immer");
+
+        assertEquals(AnswerKind.REPORT_DRAFT, done(events).kind());
+        assertEquals("Upload geht nicht", done(events).draft().title());
+        assertEquals(Topic.RECEIPTS, done(events).draft().topic());
+        assertTrue(done(events).choices().isEmpty());
+    }
+
+    @Test
+    void afterTheLastFollowUpTheDraftComesWithoutAMarker() {
+        writer.answer("{\"topic\":\"OTHER\",\"title\":\"Titel\",\"description\":\"Text\"}");
+        reportAssistantSays("Danke.");
+        Conversation conversation = start("de");
+
+        report(conversation, "Eins");
+        report(conversation, "Zwei");
+        report(conversation, "Drei");
+        List<ChatEvent> events = report(conversation, "Vier");
+
+        assertEquals(AnswerKind.REPORT_DRAFT, done(events).kind());
+    }
+
+    @Test
+    void aFailedDraftLeavesTheConversationOpen() {
+        writer.answer("kein json", "weiterhin kein json");
+        reportAssistantSays("Danke. [[report]]");
+
+        List<ChatEvent> events = report(start("de"), "Der Upload geht nicht");
+
+        assertEquals(AnswerKind.REPORT_QUESTION, done(events).kind());
+        assertNull(done(events).draft());
     }
 }
