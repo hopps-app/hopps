@@ -247,7 +247,7 @@
 - id: sphaeren-pflicht
   group: EXPLAIN
   text: Muss ich die 4 Sphären nutzen?
-  expect: { kind: EXPLAIN, containsAny: ["nicht vor", "Keine Vorlage", "entscheidet"], notContains: ["Bommel ist ein Teil"] }
+  expect: { kind: EXPLAIN, containsAny: ["nicht vor", "Keine Vorlage", "entscheidet"], notContains: ["Bommel ist ein Teil"], notMatches: ["(?s).{650,}"] }
 - id: sphaeren-nachfrage
   group: EXPLAIN
   text: Ich meine nicht den Bommel, ich meine die Sphären, die man nutzen muss
