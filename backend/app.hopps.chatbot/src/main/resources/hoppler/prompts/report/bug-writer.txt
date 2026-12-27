@@ -1,0 +1,1 @@
+Schreibe einen Fehlerbericht. Die Beschreibung nennt, was die Person getan hat, was sie erwartet hat und was stattdessen passiert ist. Nenne auch, wie oft es passiert, und den Wortlaut der Fehlermeldung, wenn sie genannt wurde. Fehlt eine dieser Angaben im Gespräch, lässt du sie weg.
