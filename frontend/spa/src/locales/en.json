@@ -1233,7 +1233,7 @@
             "name": "Description",
             "amount": "Amount",
             "date": "Date",
-            "sender": "Vendor",
+            "sender": "Payee",
             "recipient": "Payer",
             "bommel": "Area (Bommel)",
             "privatelyPaid": "Privately paid",

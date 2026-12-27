@@ -1045,7 +1045,7 @@
             "name": "Description",
             "amount": "Montant",
             "date": "Date",
-            "sender": "Fournisseur",
+            "sender": "Bénéficiaire",
             "recipient": "Payeur",
             "bommel": "Zone (Bommel)",
             "privatelyPaid": "Payé à titre privé",

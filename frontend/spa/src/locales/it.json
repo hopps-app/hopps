@@ -1045,7 +1045,7 @@
             "name": "Descrizione",
             "amount": "Importo",
             "date": "Data",
-            "sender": "Fornitore",
+            "sender": "Beneficiario",
             "recipient": "Pagatore",
             "bommel": "Ambito (Bommel)",
             "privatelyPaid": "Pagato privatamente",

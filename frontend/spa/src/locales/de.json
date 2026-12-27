@@ -1097,7 +1097,7 @@
             "name": "Bezeichnung",
             "amount": "Betrag",
             "date": "Datum",
-            "sender": "Aussteller",
+            "sender": "Zahlungsempfänger",
             "recipient": "Zahlender",
             "bommel": "Bereich (Bommel)",
             "privatelyPaid": "Privat bezahlt",
