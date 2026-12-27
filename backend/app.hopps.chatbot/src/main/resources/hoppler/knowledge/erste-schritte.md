@@ -11,7 +11,7 @@ In hopps läuft alles auf eine bestätigte Transaktion hinaus: Jede Einnahme und
 
 ## Die Reihenfolge
 
-1. **Verein registrieren.** Auf hopps.cloud/register Vereinsname, Name und E-Mail angeben und die Sicherheitsprüfung abschließen. Per Mail das Passwort setzen und anmelden.
+1. **Verein registrieren** (entfällt für alle, die schon angemeldet sind). Auf hopps.cloud/register Vereinsname, Name und E-Mail angeben und die Sicherheitsprüfung abschließen. Per Mail das Passwort setzen und anmelden.
 2. **Organisationsdetails ausfüllen.** Oben links auf den Vereinsnamen klicken. Dort stehen Organisationstyp, Adresse, Steuernummer, Logo und die Währung (Euro oder Schweizer Franken). Die Währung vor dem ersten Konto wählen, denn danach ist sie gesperrt.
 3. **Vereinsstruktur anlegen.** Unter „Bommel Struktur“ auf „Bearbeiten“ klicken und Abteilungen, Projekte oder Veranstaltungen als Bommel anlegen. „Beispiel anzeigen“ zeigt eine Musterstruktur.
 4. **Kategorien einrichten.** Unter „Kategorien“ die Vorlage „Sphäre“ wählen, „Vorlage übernehmen“ klicken, den obersten Bommel ankreuzen und speichern.
