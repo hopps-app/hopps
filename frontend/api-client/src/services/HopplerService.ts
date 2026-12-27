@@ -360,7 +360,7 @@ export class Client {
     }
 }
 
-export type AnswerKind = "FAQ" | "EXPLAIN" | "UNKNOWN" | "REPORT_QUESTION" | "REPORT_SCREENSHOT" | "REPORT_DRAFT";
+export type AnswerKind = "FAQ" | "EXPLAIN" | "UNKNOWN" | "REPORT_SUGGESTION" | "REPORT_QUESTION" | "REPORT_SCREENSHOT" | "REPORT_DRAFT";
 
 /** The screenshot is stored for the conversation */
 export class AttachmentCreatedResponse implements IAttachmentCreatedResponse {
@@ -685,6 +685,8 @@ export class MessageDoneResponse implements IMessageDoneResponse {
     choices!: string[];
     /** The report to check, only for kind REPORT_DRAFT */
     report?: Report;
+    /** The kind of report to offer, only for kind REPORT_SUGGESTION */
+    suggest?: string | undefined;
 
     [key: string]: any;
 
@@ -714,6 +716,7 @@ export class MessageDoneResponse implements IMessageDoneResponse {
                     this.choices!.push(item);
             }
             this.report = _data["report"] ? Report.fromJS(_data["report"]) : undefined as any;
+            this.suggest = _data["suggest"];
         }
     }
 
@@ -738,6 +741,7 @@ export class MessageDoneResponse implements IMessageDoneResponse {
                 data["choices"].push(item);
         }
         data["report"] = this.report ? this.report.toJSON() : undefined as any;
+        data["suggest"] = this.suggest;
         return data;
     }
 
@@ -759,6 +763,8 @@ export interface IMessageDoneResponse {
     choices: string[];
     /** The report to check, only for kind REPORT_DRAFT */
     report?: Report;
+    /** The kind of report to offer, only for kind REPORT_SUGGESTION */
+    suggest?: string | undefined;
 
     [key: string]: any;
 }

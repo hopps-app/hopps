@@ -1,5 +1,7 @@
 package app.hopps.chatbot.hoppler.assistant;
 
+import app.hopps.chatbot.hoppler.shared.domain.ReportType;
+
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -7,8 +9,9 @@ import java.util.Locale;
 
 /**
  * Removes the markers of report mode from a streamed answer: {@code [[report]]} when the assistant has enough for a
- * draft, and {@code [[choices: a | b | c]]} with the answers to offer as cards. The person never sees them. A marker
- * can arrive split over several chunks, so the end of the text is held back while it could still become a marker.
+ * draft, {@code [[choices: a | b | c]]} with the answers to offer as cards and, in a normal answer,
+ * {@code [[suggest:BUG]]} when the message sounds like something to report. The person never sees them. A marker can
+ * arrive split over several chunks, so the end of the text is held back while it could still become a marker.
  */
 public final class ReportMarkerParser {
 
@@ -20,6 +23,7 @@ public final class ReportMarkerParser {
     private final StringBuilder pending = new StringBuilder();
     private final LinkedHashSet<String> choices = new LinkedHashSet<>();
     private boolean report;
+    private ReportType suggested;
 
     /** Takes the next chunk and returns the text that is safe to send now. */
     public String accept(String chunk) {
@@ -73,6 +77,11 @@ public final class ReportMarkerParser {
         return report;
     }
 
+    /** The kind of report the assistant suggests, {@code null} when it did not. Open questions are never suggested. */
+    public ReportType suggested() {
+        return suggested;
+    }
+
     /** The answers to offer, at most four plain strings. */
     public List<String> choices() {
         return new ArrayList<>(choices);
@@ -80,12 +89,21 @@ public final class ReportMarkerParser {
 
     private static boolean isMarker(String body) {
         String lower = body.toLowerCase(Locale.ROOT);
-        return lower.equals("report") || lower.startsWith("choices:");
+        return lower.equals("report") || lower.startsWith("choices:") || lower.startsWith("suggest:");
     }
 
     private void take(String body) {
         if (body.equalsIgnoreCase("report")) {
             report = true;
+            return;
+        }
+        if (body.toLowerCase(Locale.ROOT).startsWith("suggest:")) {
+            String name = body.substring("suggest:".length()).strip().toUpperCase(Locale.ROOT);
+            for (ReportType type : new ReportType[] { ReportType.BUG, ReportType.FEATURE, ReportType.COMPLAINT }) {
+                if (type.name().equals(name)) {
+                    suggested = type;
+                }
+            }
             return;
         }
         for (String choice : body.substring("choices:".length()).split("\\|")) {

@@ -1,5 +1,6 @@
 package app.hopps.chatbot.hoppler.assistant;
 
+import app.hopps.chatbot.hoppler.shared.domain.ReportType;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -26,6 +27,28 @@ class ReportMarkerParserTest {
 
         assertEquals("Ich schreibe einen Entwurf.", text);
         assertTrue(parser.reportRequested());
+    }
+
+    @Test
+    void aSuggestionIsRemovedAndTheKindIsKept() {
+        var parser = new ReportMarkerParser();
+
+        String text = run(parser, "Das lässt sich prüfen. [[sugg", "est:bug]]");
+
+        assertEquals("Das lässt sich prüfen.", text);
+        assertEquals(ReportType.BUG, parser.suggested());
+    }
+
+    @Test
+    void anOpenQuestionOrAnUnknownKindIsNeverSuggested() {
+        var question = new ReportMarkerParser();
+        var unknown = new ReportMarkerParser();
+
+        assertEquals("Text", run(question, "Text [[suggest:QUESTION]]"));
+        assertEquals("Text", run(unknown, "Text [[suggest:PRAISE]]"));
+
+        assertEquals(null, question.suggested());
+        assertEquals(null, unknown.suggested());
     }
 
     @Test

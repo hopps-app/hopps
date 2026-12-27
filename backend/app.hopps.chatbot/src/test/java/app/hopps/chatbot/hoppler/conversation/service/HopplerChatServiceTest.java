@@ -6,6 +6,7 @@ import app.hopps.chatbot.hoppler.assistant.IntentRouter;
 import app.hopps.chatbot.hoppler.assistant.RoutingService;
 import app.hopps.chatbot.hoppler.conversation.domain.AnswerKind;
 import app.hopps.chatbot.hoppler.report.FakeReportWriter;
+import app.hopps.chatbot.hoppler.shared.domain.ReportType;
 import app.hopps.chatbot.hoppler.report.kind.BugReport;
 import app.hopps.chatbot.hoppler.report.kind.ReportKinds;
 import app.hopps.chatbot.hoppler.report.service.AttachmentService;
@@ -298,6 +299,49 @@ class HopplerChatServiceTest {
         org.junit.jupiter.api.Assertions.assertThrows(
                 app.hopps.chatbot.hoppler.shared.budget.LlmUnavailableException.class,
                 () -> report(conversation, "Ohne Screenshot"));
+    }
+
+    private void explanationSays(String... chunks) {
+        Mockito.when(assistant.explain(Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(),
+                Mockito.anyBoolean())).thenReturn(Multi.createFrom().items(chunks));
+    }
+
+    private static String textOf(List<ChatEvent> events) {
+        return events.stream()
+                .filter(ChatEvent.Text.class::isInstance)
+                .map(e -> ((ChatEvent.Text) e).text())
+                .collect(java.util.stream.Collectors.joining());
+    }
+
+    @Test
+    void aProblemEndsWithTheOfferToReportItOnlyOncePerConversation() {
+        routerAnswers("{\"kind\":\"EXPLAIN\",\"articleIds\":[\"a-belege\"],\"topic\":\"RECEIPTS\",\"summary\":\"s\"}");
+        Conversation conversation = start("de");
+
+        explanationSays("Das lässt sich prüfen. [[sug", "gest:BUG]]");
+        List<ChatEvent> first = ask(conversation, "Der Upload geht nicht");
+
+        assertEquals("Das lässt sich prüfen.", textOf(first));
+        assertEquals(AnswerKind.REPORT_SUGGESTION, done(first).kind());
+        assertEquals(ReportType.BUG, done(first).suggest());
+
+        explanationSays("Noch ein Versuch. [[suggest:BUG]]");
+        List<ChatEvent> second = ask(conversation, "Es geht immer noch nicht");
+
+        assertEquals("Noch ein Versuch.", textOf(second));
+        assertEquals(AnswerKind.EXPLAIN, done(second).kind());
+        assertNull(done(second).suggest());
+    }
+
+    @Test
+    void anAnswerThatDoesNotKnowIsNeverTurnedIntoAnOffer() {
+        routerAnswers("{\"kind\":\"EXPLAIN\",\"articleIds\":[],\"topic\":\"OTHER\",\"summary\":\"s\"}");
+        explanationSays("Dazu liegen keine Informationen vor. [[unknown]] [[suggest:FEATURE]]");
+
+        List<ChatEvent> events = ask(start("de"), "Kann hopps Kaffee kochen?");
+
+        assertEquals(AnswerKind.UNKNOWN, done(events).kind());
+        assertNull(done(events).suggest());
     }
 
     @Test

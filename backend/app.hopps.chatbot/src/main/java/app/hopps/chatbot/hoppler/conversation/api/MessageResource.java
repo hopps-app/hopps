@@ -84,13 +84,18 @@ public class MessageResource {
                 .map(event -> toSse(sse, event));
     }
 
+    /**
+     * Turns a chat event into a server-sent event. Text becomes an unnamed event with the chunk as data. The end of the
+     * answer becomes the event {@code done}, whose data is the JSON of a {@link MessageDoneResponse}: the answer kind
+     * and, depending on it, the choices, the report draft or the kind of report to suggest.
+     */
     private OutboundSseEvent toSse(Sse sse, ChatEvent event) {
         return switch (event) {
             case ChatEvent.Text text -> sse.newEvent(spaced(text.text()));
             case ChatEvent.Done done -> sse.newEventBuilder()
                     .name("done")
                     .data(String.class, json(new MessageDoneResponse(done.kind(), done.faqId(), done.choices(),
-                            done.draft() == null ? null : ReportDraftResponse.of(done.draft()))))
+                            done.draft() == null ? null : ReportDraftResponse.of(done.draft()), done.suggest())))
                     .build();
         };
     }
