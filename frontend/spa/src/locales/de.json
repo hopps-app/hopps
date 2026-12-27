@@ -1685,6 +1685,8 @@
             "schemaTitle": "Import-Schema auswählen",
             "schemaSelect": "Schema",
             "schemaPlaceholder": "Schema auswählen",
+            "includePending": "Vorgemerkte Umsätze mit importieren ({{count}})",
+            "includePendingHint": "Ändert die Bank beim Buchen das Datum, erscheint der Umsatz doppelt.",
             "schemaGroupOrg": "Meine Schemata",
             "schemaGroupTemplates": "Vorlagen",
             "previewButton": "Vorschau anzeigen",
@@ -1722,6 +1724,7 @@
             "imported": "Importierte Zeilen",
             "duplicates": "Duplikate",
             "errors": "Fehler",
+            "pending": "Übersprungen",
             "backToAccount": "Zurück zum Konto",
             "viewTransactions": "Transaktionen anzeigen"
         },

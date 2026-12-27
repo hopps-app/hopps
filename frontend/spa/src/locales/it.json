@@ -1454,6 +1454,8 @@
             "schemaTitle": "Seleziona schema di importazione",
             "schemaSelect": "Schema",
             "schemaPlaceholder": "Seleziona uno schema",
+            "includePending": "Importa anche le transazioni in attesa ({{count}})",
+            "includePendingHint": "Se la banca cambia la data al momento della contabilizzazione, la transazione appare due volte.",
             "schemaGroupOrg": "I miei schemi",
             "schemaGroupTemplates": "Modelli",
             "previewButton": "Mostra anteprima",
@@ -1491,6 +1493,7 @@
             "imported": "Righe importate",
             "duplicates": "Duplicati",
             "errors": "Errori",
+            "pending": "Saltate",
             "backToAccount": "Torna al conto",
             "viewTransactions": "Visualizza transazioni"
         },

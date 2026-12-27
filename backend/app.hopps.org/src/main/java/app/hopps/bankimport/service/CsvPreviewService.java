@@ -13,6 +13,7 @@ import org.apache.commons.csv.CSVRecord;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
@@ -83,14 +84,7 @@ public class CsvPreviewService {
 
         List<List<String>> sampleRows = new ArrayList<>();
         List<String> headerColumns = List.of();
-        try (CSVParser parser = CSVFormat.DEFAULT.builder()
-                .setDelimiter(delimiter)
-                .setQuote('"')
-                .setIgnoreSurroundingSpaces(true)
-                .setIgnoreEmptyLines(true)
-                .setAllowMissingColumnNames(true)
-                .build()
-                .parse(new StringReader(String.join("\n", rawLines)))) {
+        try (CSVParser parser = csvFormat(delimiter).parse(new StringReader(String.join("\n", rawLines)))) {
             int row = 0;
             for (CSVRecord record : parser) {
                 List<String> values = new ArrayList<>(record.size());
@@ -107,16 +101,51 @@ public class CsvPreviewService {
             warning = (warning == null ? "" : warning + " ") + "CSV parsing failed: " + e.getMessage();
         }
 
+        RowCounts counts = countRows(text, delimiter, allLines.size());
         return new CsvPreviewResponse(
                 charset.name(),
                 String.valueOf(delimiter),
                 encodingValid,
                 warning,
-                allLines.size(),
+                counts.total(),
                 rawLines,
                 headerColumns,
                 sampleRows,
-                "CSV");
+                "CSV",
+                counts.pending());
+    }
+
+    /**
+     * Counts over the whole file, not just the sample. A cell may hold line breaks, so rows are counted, not lines;
+     * only a file that cannot be parsed to the end falls back to its lines.
+     */
+    private static RowCounts countRows(String text, char delimiter, int lines) {
+        int total = 0;
+        int pending = 0;
+        try (CSVParser parser = csvFormat(delimiter).parse(new StringReader(text))) {
+            for (CSVRecord record : parser) {
+                total++;
+                if (CsvImportService.isPending(record.toList())) {
+                    pending++;
+                }
+            }
+        } catch (IOException | UncheckedIOException e) {
+            return new RowCounts(lines, 0);
+        }
+        return new RowCounts(total, pending);
+    }
+
+    private record RowCounts(int total, int pending) {
+    }
+
+    private static CSVFormat csvFormat(char delimiter) {
+        return CSVFormat.DEFAULT.builder()
+                .setDelimiter(delimiter)
+                .setQuote('"')
+                .setIgnoreSurroundingSpaces(true)
+                .setIgnoreEmptyLines(true)
+                .setAllowMissingColumnNames(true)
+                .build();
     }
 
     /**
@@ -163,7 +192,8 @@ public class CsvPreviewService {
                 List.of(),
                 headerColumns,
                 sampleRows,
-                PaypalImportService.FILE_TYPE);
+                PaypalImportService.FILE_TYPE,
+                0);
     }
 
     private CsvPreviewResponse previewMt940(byte[] content) {
@@ -223,7 +253,8 @@ public class CsvPreviewService {
                 List.of(),
                 headerColumns,
                 sampleRows,
-                "MT940");
+                "MT940",
+                0);
     }
 
     private static List<String> splitLines(String text) {

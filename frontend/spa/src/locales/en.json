@@ -1675,6 +1675,8 @@
             "schemaTitle": "Select import schema",
             "schemaSelect": "Schema",
             "schemaPlaceholder": "Select a schema",
+            "includePending": "Also import pending transactions ({{count}})",
+            "includePendingHint": "If the bank changes the date when booking, the transaction appears twice.",
             "schemaGroupOrg": "My schemas",
             "schemaGroupTemplates": "Templates",
             "previewButton": "Show preview",
@@ -1712,6 +1714,7 @@
             "imported": "Imported rows",
             "duplicates": "Duplicates",
             "errors": "Errors",
+            "pending": "Skipped",
             "backToAccount": "Back to account",
             "viewTransactions": "View transactions"
         },

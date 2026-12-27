@@ -1454,6 +1454,8 @@
             "schemaTitle": "Sélectionner un schéma d'import",
             "schemaSelect": "Schéma",
             "schemaPlaceholder": "Sélectionner un schéma",
+            "includePending": "Importer aussi les transactions en attente ({{count}})",
+            "includePendingHint": "Si la banque modifie la date lors de la comptabilisation, la transaction apparaît en double.",
             "schemaGroupOrg": "Mes schémas",
             "schemaGroupTemplates": "Modèles",
             "previewButton": "Afficher l'aperçu",
@@ -1491,6 +1493,7 @@
             "imported": "Lignes importées",
             "duplicates": "Doublons",
             "errors": "Erreurs",
+            "pending": "Ignorées",
             "backToAccount": "Retour au compte",
             "viewTransactions": "Voir les transactions"
         },

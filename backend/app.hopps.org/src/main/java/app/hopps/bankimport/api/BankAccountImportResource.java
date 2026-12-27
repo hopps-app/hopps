@@ -17,6 +17,7 @@ import io.quarkus.security.PermissionsAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -109,7 +110,8 @@ public class BankAccountImportResource {
     public Response createImport(
             @PathParam("accountId") @Parameter(description = "Bank account ID") Long accountId,
             @RestForm("file") FileUpload file,
-            @QueryParam("schemaId") @Parameter(description = "ID of the BankCsvSchema to apply; omit for MT940 files") Long schemaId) {
+            @QueryParam("schemaId") @Parameter(description = "ID of the BankCsvSchema to apply; omit for MT940 files") Long schemaId,
+            @QueryParam("includePending") @DefaultValue("false") @Parameter(description = "Whether to import movements the bank has only announced (CSV rows marked \"Umsatz vorgemerkt\") instead of skipping them") boolean includePending) {
         if (file == null || file.fileName() == null || file.fileName().isBlank()) {
             throw new BadRequestException("File is required");
         }
@@ -119,7 +121,8 @@ public class BankAccountImportResource {
                 file.fileName(),
                 file.size(),
                 file.contentType(),
-                file.uploadedFile());
+                file.uploadedFile(),
+                includePending);
         return Response.status(Response.Status.ACCEPTED)
                 .entity(BankImportResponse.from(job))
                 .build();

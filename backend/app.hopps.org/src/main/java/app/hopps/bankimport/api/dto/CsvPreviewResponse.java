@@ -15,5 +15,7 @@ public record CsvPreviewResponse(
         List<String> rawLines,
         List<String> headerColumns,
         List<List<String>> sampleRows,
-        String fileType) {
+        String fileType,
+        // Rows of the whole CSV file the bank has only announced, not booked yet.
+        int pendingRows) {
 }

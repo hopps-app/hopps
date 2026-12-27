@@ -48,6 +48,11 @@ public class CsvImportService {
     private static final int MAX_REPORTED_ERRORS = 500;
     /** Hard ceiling for one import (Q risk table — large jahresabzüge). */
     private static final int MAX_ROWS = 5000;
+    /**
+     * Cell a Sparkasse export puts into its "Info" column for a movement that is announced but not booked yet (booked
+     * ones say "Umsatz gebucht").
+     */
+    private static final String PENDING_MARKER = "Umsatz vorgemerkt";
 
     @Inject
     BankTransactionRepository transactionRepository;
@@ -80,6 +85,7 @@ public class CsvImportService {
         int importedRows = 0;
         int duplicateRows = 0;
         int errorRows = 0;
+        int pendingRows = 0;
 
         try {
             byte[] bytes = fileStorage.readImportFile(job.getS3FileKey());
@@ -104,6 +110,13 @@ public class CsvImportService {
             for (int i = 0; i < rows.size(); i++) {
                 int rowNumber = i + 1 + (schema.isHasHeader() ? 1 : 0) + schema.getSkipLines();
                 List<String> row = rows.get(i);
+                // The bank can still change the booking date of a pending movement. Imported now, it would come in a
+                // second time once it is booked, because the dedupe hash includes that date. So it is only imported on
+                // request.
+                if (!job.isIncludePending() && isPending(row)) {
+                    pendingRows++;
+                    continue;
+                }
                 try {
                     parsed[i] = parseRow(row, schema, mappingByField, positiveIndicators);
                     parsed[i] = parsed[i].withDedupeHash(dedupeHashService.computeHash(
@@ -157,9 +170,9 @@ public class CsvImportService {
                 tx.persist();
                 importedRows++;
 
-                if ((importedRows + duplicateRows + errorRows) % checkpointInterval == 0) {
-                    bankImportService.reportProgress(importId,
-                            percent(importedRows + duplicateRows + errorRows, totalRows),
+                int doneRows = importedRows + duplicateRows + errorRows + pendingRows;
+                if (doneRows % checkpointInterval == 0) {
+                    bankImportService.reportProgress(importId, percent(doneRows, totalRows),
                             importedRows, duplicateRows, errorRows);
                 }
             }
@@ -168,6 +181,7 @@ public class CsvImportService {
             job.setImportedRows(importedRows);
             job.setDuplicateRows(duplicateRows);
             job.setErrorRows(errorRows);
+            job.setPendingRows(pendingRows);
             job.setProgress(100);
             job.setFinishedAt(Instant.now());
             if (errors.size() > 0) {
@@ -176,8 +190,8 @@ public class CsvImportService {
                 job.setErrorReport(report.toString());
             }
             job.setStatus(errorRows > 0 ? BankImportStatus.PARTIAL : BankImportStatus.COMPLETED);
-            LOG.info("Import {} done: total={}, imported={}, duplicate={}, error={}",
-                    importId, totalRows, importedRows, duplicateRows, errorRows);
+            LOG.info("Import {} done: total={}, imported={}, duplicate={}, error={}, pending={}",
+                    importId, totalRows, importedRows, duplicateRows, errorRows, pendingRows);
 
         } catch (RuntimeException fatal) {
             LOG.error("Import {} failed", importId, fatal);
@@ -211,6 +225,11 @@ public class CsvImportService {
             }
         }
         return set;
+    }
+
+    /** Whether the bank marks the row as announced but not booked yet. Only a cell holding just the marker counts. */
+    static boolean isPending(List<String> row) {
+        return row.stream().anyMatch(cell -> cell != null && PENDING_MARKER.equalsIgnoreCase(cell.trim()));
     }
 
     static String decode(byte[] bytes, String encoding) {

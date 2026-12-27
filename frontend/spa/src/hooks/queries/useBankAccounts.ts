@@ -327,8 +327,8 @@ export function useStartImport() {
 
     return useMutation({
         meta: { errorMessage: 'bankImport.toast.startError' },
-        mutationFn: ({ accountId, file, schemaId }: { accountId: number; file: File; schemaId?: number }) =>
-            apiService.orgService.importsPOST(accountId, schemaId, { data: file, fileName: file.name }),
+        mutationFn: ({ accountId, file, schemaId, includePending }: { accountId: number; file: File; schemaId?: number; includePending?: boolean }) =>
+            apiService.orgService.importsPOST(accountId, includePending, schemaId, { data: file, fileName: file.name }),
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({ queryKey: SETUP_PROGRESS_KEY });
             queryClient.invalidateQueries({ queryKey: bankImportKeys.byAccount(variables.accountId) });

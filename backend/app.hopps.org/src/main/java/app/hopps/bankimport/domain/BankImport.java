@@ -79,6 +79,14 @@ public class BankImport extends PanacheEntity {
     @Column(name = "errorrows", nullable = false)
     private int errorRows = 0;
 
+    /** Rows skipped because the bank had only announced the movement, not booked it yet. */
+    @Column(name = "pendingrows", nullable = false)
+    private int pendingRows = 0;
+
+    /** Whether the user asked to import movements the bank has only announced, instead of skipping them. */
+    @Column(name = "includepending", nullable = false)
+    private boolean includePending = false;
+
     @Column(name = "errorreport", columnDefinition = "text")
     private String errorReport;
 
@@ -231,6 +239,22 @@ public class BankImport extends PanacheEntity {
 
     public void setErrorRows(int errorRows) {
         this.errorRows = errorRows;
+    }
+
+    public int getPendingRows() {
+        return pendingRows;
+    }
+
+    public void setPendingRows(int pendingRows) {
+        this.pendingRows = pendingRows;
+    }
+
+    public boolean isIncludePending() {
+        return includePending;
+    }
+
+    public void setIncludePending(boolean includePending) {
+        this.includePending = includePending;
     }
 
     public String getErrorReport() {

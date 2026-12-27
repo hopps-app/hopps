@@ -6,6 +6,7 @@ import { useDropzone } from 'react-dropzone';
 import { useTranslation } from 'react-i18next';
 
 import { isCurrencyMismatch, previewCurrencies } from '@/components/BankAccounts/importCurrency';
+import { rowsToImport, transactionRows } from '@/components/BankAccounts/importRows';
 import { FONT } from '@/components/Transactions/layout';
 import Button from '@/components/ui/Button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/Dialog';
@@ -55,6 +56,8 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
     const [preview, setPreview] = useState<CsvPreviewResponse | null>(null);
     // schemaId is "org:123" | "tpl:sparkasse-camt-v8" | "" (not yet chosen)
     const [schemaId, setSchemaId] = useState<string>('');
+    // Movements the bank has only announced are left out unless the user asks for them.
+    const [includePending, setIncludePending] = useState(false);
     const [importId, setImportId] = useState<number | null>(null);
     // Why the last start was rejected (wrong currency, server error); shown above the import button.
     const [startError, setStartError] = useState<{ title?: string; message: string } | null>(null);
@@ -128,6 +131,7 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
         async (f: File) => {
             setState('previewing');
             setSchemaId('');
+            setIncludePending(false);
             createdSchemaRef.current = null;
             try {
                 const result = await previewMutation.mutateAsync({ accountId, file: f });
@@ -189,7 +193,7 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
                     resolvedSchemaId = Number(schemaId.replace('org:', ''));
                 }
             }
-            const result = await startImportMutation.mutateAsync({ accountId, file, schemaId: resolvedSchemaId });
+            const result = await startImportMutation.mutateAsync({ accountId, file, schemaId: resolvedSchemaId, includePending });
             setImportId(result.id ?? null);
         } catch (error) {
             // The backend checks the file before queueing it; back to the preview to explain.
@@ -254,7 +258,8 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
 
     // ── Preview ───────────────────────────────────────────────────────────────────
     if (state === 'preview' && preview) {
-        const totalRows = preview.totalLines ?? 0;
+        const totalRows = transactionRows(preview, needsSchema ? (selectedSchema ?? selectedTemplate ?? {}) : undefined);
+        const pendingRows = preview.pendingRows ?? 0;
 
         return (
             <div className="flex flex-col gap-3 min-w-0">
@@ -402,6 +407,22 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
                         );
                     })()}
 
+                {/* Announced but not booked yet: skipped by default, as the bank can still change them */}
+                {pendingRows > 0 && (
+                    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border-soft px-4 py-3">
+                        <input
+                            type="checkbox"
+                            checked={includePending}
+                            onChange={(e) => setIncludePending(e.target.checked)}
+                            className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[var(--primary)]"
+                        />
+                        <span className="flex flex-col gap-0.5">
+                            <span className="text-sm font-semibold">{t('bankImport.wizard.includePending', { count: pendingRows })}</span>
+                            <span className="text-[12.5px] text-muted-foreground">{t('bankImport.wizard.includePendingHint')}</span>
+                        </span>
+                    </label>
+                )}
+
                 {/* The preview already shows amounts in another currency than the account */}
                 {previewCurrencyMismatch && (
                     <div role="alert" className="flex items-start gap-2 text-sm text-destructive bg-destructive/10 rounded-xl p-3">
@@ -457,7 +478,7 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
                         onClick={() => handleImport()}
                         disabled={(needsSchema && !schemaId) || isDetecting || previewCurrencyMismatch || wrongAccountType || paypalUnreadable}
                     >
-                        {t('bankImport.wizard.importBtn', { count: totalRows })}
+                        {t('bankImport.wizard.importBtn', { count: rowsToImport(totalRows, pendingRows, includePending) })}
                     </Button>
                 </div>
             </div>
@@ -518,6 +539,12 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
                         <span className="text-muted-foreground">{t('bankImport.result.errors')}</span>
                         <span className={cn('font-semibold', importStatus?.errorRows ? 'text-red-500' : '')}>{importStatus?.errorRows ?? 0}</span>
                     </div>
+                    {(importStatus?.pendingRows ?? 0) > 0 && (
+                        <div className="flex justify-between items-center px-4 py-3 text-sm">
+                            <span className="text-muted-foreground">{t('bankImport.result.pending')}</span>
+                            <span className="font-semibold">{importStatus?.pendingRows}</span>
+                        </div>
+                    )}
                 </div>
 
                 {isFailed && importStatus?.failureReason && (

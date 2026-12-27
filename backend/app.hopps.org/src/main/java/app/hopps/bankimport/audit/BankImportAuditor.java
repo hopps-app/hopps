@@ -57,6 +57,7 @@ public class BankImportAuditor implements EntityAuditor<BankImport> {
         snapshot.put("totalRows", job.getTotalRows());
         snapshot.put("importedRows", job.getImportedRows());
         snapshot.put("duplicateRows", job.getDuplicateRows());
+        snapshot.put("pendingRows", job.getPendingRows());
         return snapshot;
     }
 
