@@ -514,7 +514,7 @@ zone come from that list, so no widget code is specific to one type.
    shows the draft card. A correction is a normal message in report mode and produces a new draft.
 5. Report offer from the normal chat: when a message in mode `ASK` looks like a bug, feature request or complaint, the
    assistant ends with `[[suggest:BUG]]` (or `FEATURE`, `COMPLAINT`). The final event is
-   `done { kind: SUGGEST_REPORT, type }` and the widget asks "Soll das als Bug gemeldet werden?" with "Ja, melden" and
+   `done { kind: REPORT_SUGGESTION, type }` and the widget asks "Soll das als Bug gemeldet werden?" with "Ja, melden" and
    "Nein, nur eine Frage". "Ja" continues in report mode, "Nein" as a normal question; the assistant does not suggest
    again for the same topic in this conversation.
 6. "Senden" calls `POST /chat/reports` with the draft; `ReportService` stores it together with the screenshots of this
@@ -565,13 +565,12 @@ Screenshots:
 | `DropZone` | kinds with `acceptsScreenshots`: replaces the text field after "Ja, Screenshot anhängen"; drop, paste, file picker, preview, remove, max 3, "Ohne Screenshot weiter"; the hint about sensitive data and "replace" are not built yet |
 | `ContactPrompt` | website only, once when a report mode starts: name, Verein, e-mail, all optional, "Überspringen", privacy link |
 | `ChoiceCards` | when `done.choices` is set: the options are listed inside the answer and the text field folds away; a tap sends the option, "Etwas anderes …" brings the field back |
-| `ReportOffer` | after `done.kind = SUGGEST_REPORT`: question with "Ja, melden" and "Nein, nur eine Frage" |
+| `ReportOffer` | after `done.kind = REPORT_SUGGESTION`: question with "Ja, melden" and "Nein, nur eine Frage" |
 | `ReportDraft` | after `done.kind = REPORT_DRAFT`: card with type, topic, title, description and screenshots; "Senden" and "Ändern" |
 | `ReportNotice` | after `201 ReportSubmitted`: "An das hopps-Team weitergegeben" with type, topic, title and description |
 | `FallbackReportForm` | only on `503`: type, topic, title, description, screenshots, hidden honeypot |
 
-Logged in, the widget never asks for contact data. SPA: sidebar entry "Hilfe" in
-`components/sidebar-navigation/shared/menu-config.ts`, hidden when the widget is off; click calls `open()`.
+Logged in, the widget never asks for contact data. The SPA has no menu entry for Hoppler: the launcher is enough.
 
 ### 5.3 Tests and done
 

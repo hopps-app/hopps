@@ -60,12 +60,11 @@ Frontend:
 - [x] T068 `ReportKind` interface, `ReportFlow`, `ReportContext`, `AbstractReportKind` and `ReportKinds` registry, with a fake kind in tests
 - [x] T069 `BugReport`, `FeatureReport`, `ComplaintReport` with their prompt files; `reportKinds[]` in `/chat/context` (`QuestionReport` moved to T080)
 - [x] T060 `V1.0.2__reports.sql`, domain and repositories (plus `V1.0.3` and `V1.0.4` for the screenshot offer)
-- [ ] T061 `ReportWriter`, `[[report]]`, `[[choices]]` and `[[suggest]]` markers, `ReportService` (contact from token and org or stored website contact) (done: `ReportWriter`, `[[report]]`, `[[choices]]`, `ReportService`; open: `[[suggest]]`, stored website contact)
+- [ ] T061 `ReportWriter`, `[[report]]`, `[[choices]]` and `[[suggest]]` markers, `ReportService` (contact from token and org or stored website contact) (done: `ReportWriter`, `[[report]]`, `[[choices]]`, `ReportService`; `[[suggest]]`; open: stored website contact)
 - [x] T062 `AttachmentService` (validation, re-encoding, bound to the conversation) and `POST /chat/attachments`, plus `DELETE /chat/attachments/{id}` and the screenshot offer before the draft
 - [ ] T063 `PUT /chat/conversations/{id}/contact`, fallback `POST /chat/reports` with honeypot (done: `POST /chat/reports` with honeypot and rate limit; open: `PUT /chat/conversations/{id}/contact`)
 - [ ] T064 Backend tests
-- [ ] T065 [P] Widget: `ReportTiles`, `DropZone`, `ChoiceCards`, `ReportOffer`, `ReportDraft`, `ContactPrompt`, `ReportNotice`, `FallbackReportForm`, tests (done: report cards in the welcome, choices in the answer, `DropZone`, draft card, report start line, confirmation, tests; open: `ReportOffer`, `ContactPrompt`, `FallbackReportForm`)
-- [ ] T066 [P] SPA: sidebar entry "Hilfe"
+- [ ] T065 [P] Widget: `ReportTiles`, `DropZone`, `ChoiceCards`, `ReportOffer`, `ReportDraft`, `ContactPrompt`, `ReportNotice`, `FallbackReportForm`, tests (done: report cards in the welcome, choices in the answer, `DropZone`, draft card, report start line, confirmation, tests; `ReportOffer`; open: `ContactPrompt`, `FallbackReportForm`)
 - [ ] T067 Report quality checked on 10 sample conversations per type
 
 ## 5. #941 Team view · `feat/941-hoppler-team-view`
@@ -80,7 +79,7 @@ Frontend:
 
 Needs the "Meldungen" skeleton from T073.
 
-- [ ] T080 `QuestionReport` with its prompt files, `V1.0.5__report_answers.sql` (V1.0.3 and V1.0.4 are taken by the screenshot offer), `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
+- [ ] T080 `QuestionReport` with its prompt files, `V1.0.6__report_answers.sql` (V1.0.3 to V1.0.5 are taken by the screenshot offer and the report suggestion), `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
 - [ ] T081 `/admin/reports/counts`, `AnswerService`, `AnswerMailer`, Qute templates
 - [ ] T082 Backend tests with `MockMailbox`
 - [ ] T083 [P] Widget: forward button after `UNKNOWN`, website contact hint, reuses `ReportNotice` from T065
