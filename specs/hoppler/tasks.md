@@ -77,9 +77,9 @@ Frontend:
 
 ## 5. #941 Team view · `feat/941-hoppler-team-view`
 
-- [ ] T070 `/admin/reports` list, summary, detail, status, delete, attachment, `export.csv`, retention of done reports and their screenshots (extends `RetentionJob`)
-- [ ] T071 `/admin/questions/stats`, `/admin/questions`
-- [ ] T072 Backend tests (role, filters, CSV)
+- [ ] T070 `/admin/reports` list, summary, detail, status, delete, attachment, `export.csv` (done: endpoints; open: retention of done reports and their screenshots, extends `RetentionJob` with T018)
+- [x] T071 `/admin/questions/stats`, `/admin/questions`
+- [x] T072 Backend tests (role, filters, CSV)
 - [ ] T073 [P] Admin app: env, client, route and menu "Meldungen", `features/reports/` skeleton (list and drawer)
 - [ ] T074 Admin app: overview matrix, question stats, filter bar, export, Vitest
 
