@@ -29,7 +29,7 @@ Product decisions for #938 to #941:
 | D3 | **The LLM writes reports, only in report mode.** It writes a draft; the person checks, changes and confirms it, then it is stored; the team keeps or deletes it in the admin app | The person sees and controls what is sent (#939); the team still filters. A fallback form keeps reporting possible when the LLM is down |
 | D4 | **The chat has no access to report data.** No AI tools; chat and admin endpoints are separate | Structural answer to "Keine internen Daten oder Team-Infos im Chat sichtbar" |
 | D5 | **The team sees full contact data.** Everyone with the realm role `admin` sees name, Verein and e-mail | Decided when cutting #941 |
-| D6 | **Answers to open questions are written in the admin app and sent as e-mail** by the chatbot service | Hoppler knows the answer, so it can later also show it in the chat |
+| D6 | **Answers to open questions are written in the admin app and stored with the report.** No e-mail; showing reports and answers to the person in the hopps app comes later | Hoppler knows the answer, so it can later also show it in the app |
 | D7 | **Off by default.** Chart value `chatbot.hoppler.enabled: false`; SPA loads the widget only when `VITE_HOPPLER_URL` is set | Self-hosted installations must not send anything to the hopps team |
 | D8 | Mobile app out of scope | Still a prototype on mock data |
 
@@ -55,7 +55,6 @@ New extensions:
 |---|---|
 | `quarkus-hibernate-orm-panache`, `quarkus-jdbc-postgresql`, `quarkus-flyway` | persistence |
 | `quarkus-oidc`, `quarkus-rest-client-oidc-token-propagation` | bearer tokens, forwarding them to org |
-| `quarkus-mailer`, `quarkus-qute` | answer e-mails (#940) |
 | `quarkus-amazon-s3` | screenshots when `hoppler.storage.type=s3` |
 | `quarkus-scheduler` | retention, cleanup |
 | `quarkus-micrometer-registry-prometheus` | metrics, ServiceMonitor |
@@ -79,7 +78,7 @@ app/hopps/chatbot/hoppler/
   question/    domain/ (QuestionLogEntry; kind is AnswerKind)  repository/  service/ (QuestionLogService)
   shared/      domain/ (ConversationChannel, Topic)  security/ (CallerIdentity)  config/  ratelimit/  budget/
                storage/ (FileStorage s3|local)
-               org/ (OrgUserClient)  mail/ (AnswerMailer)  retention/ (RetentionJob, UnboundAttachmentCleanup)
+               org/ (OrgUserClient)  retention/ (RetentionJob, UnboundAttachmentCleanup)
 ```
 
 `FileStorage` and the rate limiter are copied from `org` (`shared/infrastructure/storage`,
@@ -147,15 +146,6 @@ quarkus.langchain4j.openai.hoppler.chat-model.temperature=0.3
 quarkus.langchain4j.openai.hoppler.chat-model.max-completion-tokens=800
 quarkus.langchain4j.openai.hoppler.timeout=30s
 quarkus.langchain4j.openai.hoppler.log-requests=false
-
-# Mail (#940)
-quarkus.mailer.from=${HOPPLER_MAIL_FROM}
-quarkus.mailer.host=${HOPPLER_SMTP_HOST}
-quarkus.mailer.port=${HOPPLER_SMTP_PORT:587}
-quarkus.mailer.start-tls=REQUIRED
-quarkus.mailer.username=${HOPPLER_SMTP_USERNAME}
-quarkus.mailer.password=${HOPPLER_SMTP_PASSWORD}
-%dev,test.quarkus.mailer.mock=true
 
 # Storage
 hoppler.storage.type=${HOPPLER_STORAGE_TYPE:s3}
@@ -596,40 +586,35 @@ SPA and a feature request from the local website arrive with the right contact d
 - Trigger: `done.kind = UNKNOWN`; the widget offers to forward.
 - `POST /chat/conversations/{id}/forward`: `ReportWriter` turns the open question into a report of type `QUESTION`,
   stored right away; the matching question log row gets `forwarded = true`. Response like `done.kind = REPORT`.
-- Website without e-mail: stored, the widget says no answer is possible without one.
+- Website without login: stored the same way. The person gets no answer, because answers are shown in the hopps app
+  (later), so the widget says the team has the question but cannot reply to a visitor.
 
 | Method | Path | Notes |
 |---|---|---|
 | POST | `/chat/conversations/{id}/forward` | creates the `QUESTION` report, returns `ReportSubmitted` with the written content |
 | GET | `/admin/reports/counts` | `{ newReports, openQuestions }` for the menu badge |
-| POST | `/admin/reports/{id}/answer` | `{ text }`; only `QUESTION`; `409` if answered; `422` without e-mail and `user_sub` |
-| GET | `/chat/answers` | optional, authenticated: answered questions of this `user_sub` not yet seen |
-| POST | `/chat/answers/{reportId}/seen` | optional: sets `answer_seen_at` |
+| POST | `/admin/reports/{id}/answer` | `{ text }`; only `QUESTION`; `409` if answered |
 
-`AnswerService`: renders the mail with Qute (`templates/hoppler/answer-mail.{de,en}.txt` by conversation
-language) with question, answer and a footer; sends it with `AnswerMailer` (`Reply-To` the team address); only after a
-successful send stores `answer_text`, `answered_by`, `answered_at`, sets `DONE` and writes the history. On failure
-`502 HOPPLER_MAIL_FAILED`, nothing stored.
+`AnswerService` stores `answer_text`, `answered_by` and `answered_at`, sets `DONE` and writes the history in one
+transaction. Showing the answer to the person is not part of #940.
 
 ### 6.2 Frontend
 
-Widget: button "An das hopps-Team weitergeben" after `UNKNOWN`; on the website without e-mail the `ContactPrompt`
-first, with a note that no answer is possible without one; then `forward` and the `ReportNotice` "An das hopps-Team
-weitergegeben, das Team meldet sich per E-Mail". Optional: new answers at the top of the chat when the panel
-opens, then `seen`.
+Widget: button "An das hopps-Team weitergeben" after `UNKNOWN`; then `forward` and the `ReportNotice` "An das
+hopps-Team weitergegeben".
 
 Admin app (on the "Meldungen" skeleton from #941): badge with `openQuestions`, refreshed on focus and every 60
-seconds; filter preset "Offene Fragen"; `AnswerForm` in the `ReportDrawer` for `QUESTION`, disabled without e-mail,
-text kept on `502`, read-only answer and status "erledigt" after success.
+seconds; filter preset "Offene Fragen"; `AnswerForm` in the `ReportDrawer` for `QUESTION`,
+text kept on an error, read-only answer and status "erledigt" after success.
 
 ### 6.3 Tests and done
 
-Backend: forwarding sets `forwarded`; answer with `MockMailbox` (content per language, recipient, `Reply-To`), `409`,
-`422`, mail failure stores nothing; counts; optional answers only for the own `user_sub`.
-Widget and admin: forward button only after `UNKNOWN`; notice after forwarding; website hint; `api.ts` mapping.
+Backend: forwarding sets `forwarded`; answer stores text, author and time and sets `DONE`, `409` on a second answer;
+counts.
+Widget and admin: forward button only after `UNKNOWN`; notice after forwarding; `api.ts` mapping.
 
-Done when: locally a question is forwarded in the SPA, answered in the admin app, the mail shows in the mock mailer
-log, the report is `DONE` and the badge count goes down.
+Done when: locally a question is forwarded in the SPA, answered in the admin app, the report is `DONE` with the answer
+stored and the badge count goes down.
 
 ---
 
@@ -694,15 +679,14 @@ change, CSV download.
 | Item | Change |
 |---|---|
 | CI | `backend.yml`: chatbot already in the matrix; Sonar and Dependency-Track as for the other services |
-| Helm | chatbot templates get database, OIDC, SMTP, storage and `HOPPLER_*` values; Hoppler off by default (D7); chart version bump |
+| Helm | chatbot templates get database, OIDC, storage and `HOPPLER_*` values; Hoppler off by default (D7); chart version bump |
 | hopps.cloud | database `chatbot`, SOPS secrets (`HOPPS_LLM_*`, `HOPPLER_*`), ingress only for `/chat/*` and `/admin/*`, HelmRelease with the new chart version |
 | Frontend | `VITE_HOPPLER_URL` and `VITE_HOPPLER_API_URL` via `frontend.envVars` and `admin.envVars` |
-| Docs | `docs/wissensdatenbank/03-technik-hosting-datenschutz.md`: RegioAI and the SMTP provider as sub-processors; `02-funktionsumfang.md`: Hoppler rows |
+| Docs | `docs/wissensdatenbank/03-technik-hosting-datenschutz.md`: RegioAI as sub-processor; `02-funktionsumfang.md`: Hoppler rows |
 
 ## 9. Privacy (DSGVO)
 
 - Processor for the chat: RegioAI (ADR 0002); its `memory` and `server_tools` stay off.
-- New processor: the SMTP provider for answer e-mails, added to the privacy policy.
 - Data minimization: personal data only on reports, and only what the login or the visitor provides. The question log
   is anonymous. Name and e-mail never go into a prompt.
 - Transparency: info line in the widget with a link to the privacy policy; the website privacy page gets a chat section.

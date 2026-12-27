@@ -15,7 +15,7 @@ Status: **planned**. The chatbot service it builds on is in draft PR
 | Phase | Capability | Issues |
 | --- | --- | --- |
 | 1 | Answer questions in the SPA and on the website from a curated FAQ and knowledge articles only | #938 |
-| 2 | In report mode Hoppler writes and stores reports (bug, feature, complaint, open question) itself; team view "Meldungen" in the admin app, where the team keeps or deletes them; answers to open questions by e-mail | #939, #940, #941 |
+| 2 | In report mode Hoppler writes and stores reports (bug, feature, complaint, open question) itself; team view "Meldungen" in the admin app, where the team keeps or deletes them; answers to open questions are stored with the report, shown in the hopps app later | #939, #940, #941 |
 
 Out of scope for now: merging the WhatsApp receipt bot into Hoppler. Both live in the same service but stay separate
 flows until that is decided.
@@ -71,7 +71,5 @@ flows until that is decided.
   validation (T003). A one-line prompt reports about 1000 prompt tokens, so check what RegioAI adds to requests.
 - Retention. Proposal: transcripts 30 days, question log 12 months, reports 12 months after "erledigt", screenshots
   with their report.
-- Mail sender for answers: SMTP provider and address. Proposal: the provider Keycloak uses, sender like
-  `hilfe@hopps.app`.
 - Who checks the "Meldungen" page regularly. There is no notification by design, so it needs a clear owner.
 - Deployment details for hopps.cloud; a deployment view follows once they are settled.

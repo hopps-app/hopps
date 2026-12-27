@@ -88,16 +88,15 @@ Frontend:
 Needs the "Meldungen" skeleton from T073.
 
 - [ ] T080 `QuestionReport` with its prompt files, `V1.0.6__report_answers.sql` (V1.0.3 to V1.0.5 are taken by the screenshot offer and the report suggestion), `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
-- [ ] T081 `/admin/reports/counts`, `AnswerService`, `AnswerMailer`, Qute templates
-- [ ] T082 Backend tests with `MockMailbox`
-- [ ] T083 [P] Widget: forward button after `UNKNOWN`, website contact hint, reuses `ReportNotice` from T065
+- [ ] T081 `/admin/reports/counts`, `AnswerService` (stores the answer, sets `DONE`)
+- [ ] T082 Backend tests (forward, answer, counts)
+- [ ] T083 [P] Widget: forward button after `UNKNOWN`, reuses `ReportNotice` from T065
 - [ ] T084 [P] Admin app: badge, filter preset, `AnswerForm`
-- [ ] T085 Optional: `/chat/answers`, `seen`, answers shown in the widget
 
 ## 7. Done and rollout · `feat/hoppler-rollout`
 
 - [ ] T090 E2E with Playwright against the local stack (#938 to #941): FAQ answer, explanation, 503 fallback, report with screenshot (includes the former T052)
-- [ ] T091 Helm: chatbot values for database, OIDC, SMTP, storage, Hoppler off by default; chart version bump
+- [ ] T091 Helm: chatbot values for database, OIDC, storage, Hoppler off by default; chart version bump
 - [ ] T092 hopps.cloud: database, SOPS secrets, ingress only `/chat/*` and `/admin/*`, HelmRelease version, frontend env vars
-- [ ] T093 `docs/wissensdatenbank/`: RegioAI and SMTP as sub-processors, Hoppler rows in `02-funktionsumfang.md`
+- [ ] T093 `docs/wissensdatenbank/`: RegioAI as sub-processor, Hoppler rows in `02-funktionsumfang.md`
 - [ ] T094 Merge `hoppler` into `main`, after the team has reviewed the knowledge articles and the FAQ (no internal information, the repo is public)

@@ -50,7 +50,6 @@ erDiagram
         text answer_text "QUESTION only"
         string answered_by
         timestamptz answered_at
-        timestamptz answer_seen_at "optional in-chat display"
         timestamptz created_at
         timestamptz updated_at
         timestamptz done_at
@@ -113,4 +112,4 @@ erDiagram
 | `V1.0.3__report_screenshot_offer.sql` | allows the answer kind `REPORT_SCREENSHOT` in `chat_message` | #939 |
 | `V1.0.4__widen_message_kind.sql` | `chat_message.kind` from 16 to 32 characters | #939 |
 | `V1.0.5__report_suggestion.sql` | allows the answer kind `REPORT_SUGGESTION` in `chat_message` | #939 |
-| `V1.0.6__report_answers.sql` | `answer_text`, `answered_by`, `answered_at`, `answer_seen_at` on `report` | #940 |
+| `V1.0.6__report_answers.sql` | `answer_text`, `answered_by`, `answered_at` on `report` | #940 |
