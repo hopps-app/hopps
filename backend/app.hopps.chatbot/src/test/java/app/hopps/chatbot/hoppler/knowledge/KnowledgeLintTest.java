@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -15,25 +14,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class KnowledgeLintTest {
 
-    private static final List<Pattern> INTERNAL = List.of(Pattern.compile("feat/"), Pattern.compile("fix/"),
-            Pattern.compile("\\.java\\b"), Pattern.compile("\\.tsx?\\b"), Pattern.compile("\\bsrc/"),
-            Pattern.compile("[\\w.+-]+@[\\w-]+\\.[\\w.-]+"), Pattern.compile("OneDrive", Pattern.CASE_INSENSITIVE),
-            Pattern.compile("Kundenanfrage", Pattern.CASE_INSENSITIVE),
-            Pattern.compile("\\bintern\\w*", Pattern.CASE_INSENSITIVE));
-
-    /** The public contact address may appear in answers, every other address may not. */
-    private static final String PUBLIC_CONTACT = "info@hopps.app";
-
     static List<String> violations(KnowledgeSource source) {
         List<String> found = new ArrayList<>();
         for (String name : source.fileNames()) {
-            String text = source.read(name).orElse("").replace(PUBLIC_CONTACT, "");
-            for (Pattern pattern : INTERNAL) {
-                var matcher = pattern.matcher(text);
-                if (matcher.find()) {
-                    found.add(name + ": '" + matcher.group() + "'");
-                }
-            }
+            ContentRules.internalContent(source.read(name).orElse("")).forEach(match -> found.add(name + ": '" + match + "'"));
         }
         return found;
     }

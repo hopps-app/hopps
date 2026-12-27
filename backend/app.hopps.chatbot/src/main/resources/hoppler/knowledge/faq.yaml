@@ -1,4 +1,6 @@
 # FAQ of Hoppler: prepared answers, sent word for word to the person (see specs/hoppler/plan.md, section 4.1).
+# This file is the starting set. At startup entries whose id the database does not know yet are imported; the FAQ is
+# edited in the admin app, a change here does not reach an entry that is already imported (ADR 0007).
 # Rules for the texts:
 # - German is neutral: no "Sie", no "du", instructions in the infinitive or with "man".
 # - Every answer must stand on its own: no instructions to Hoppler, no notes for the team, no dates for planned work.

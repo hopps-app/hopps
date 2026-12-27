@@ -53,23 +53,37 @@ public class KnowledgeLoader {
         this.limits = limits;
     }
 
-    /** Loads and validates everything. */
+    /** Loads and validates everything: the FAQ from {@code faq.yaml} and the articles. */
     public Knowledge load() {
         List<String> problems = new ArrayList<>();
         List<FaqEntry> faq = loadFaq(problems);
+        return build(faq, problems);
+    }
+
+    /** Loads the articles and combines them with a FAQ that comes from somewhere else, the database. */
+    public Knowledge loadWith(List<FaqEntry> faq) {
+        return build(faq, new ArrayList<>());
+    }
+
+    private Knowledge build(List<FaqEntry> faq, List<String> problems) {
         List<Article> articles = loadArticles(problems);
         Knowledge knowledge = new Knowledge(faq, articles);
+        problems.addAll(budgetProblems(knowledge));
+        if (!problems.isEmpty()) {
+            throw new KnowledgeException(problems);
+        }
+        return knowledge;
+    }
 
+    /** The lists the router reads must stay within their token budget in every channel. */
+    public List<String> budgetProblems(Knowledge knowledge) {
+        List<String> problems = new ArrayList<>();
         for (ConversationChannel channel : ConversationChannel.values()) {
             KnowledgeIndex index = KnowledgeIndex.of(knowledge, channel);
             checkIndex("FAQ index for " + channel, index.faq(), limits.faqIndexMaxTokens(), problems);
             checkIndex("Article index for " + channel, index.articles(), limits.articleIndexMaxTokens(), problems);
         }
-
-        if (!problems.isEmpty()) {
-            throw new KnowledgeException(problems);
-        }
-        return knowledge;
+        return problems;
     }
 
     private List<FaqEntry> loadFaq(List<String> problems) {
