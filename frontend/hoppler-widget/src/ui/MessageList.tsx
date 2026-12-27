@@ -24,7 +24,7 @@ export function MessageList() {
     // the conversation stays in view instead of sliding under the field.
     useEffect(() => {
         const list = listRef.current;
-        if (!list) {
+        if (!list || typeof ResizeObserver === 'undefined') {
             return;
         }
         const observer = new ResizeObserver(() => {

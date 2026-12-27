@@ -112,25 +112,49 @@ describe('<hoppler-widget>', () => {
             const tile = Array.from(element.shadowRoot!.querySelectorAll<HTMLButtonElement>('[data-hoppler-welcome] button')).find(b => b.textContent === 'Bug')!;
             await act(async () => tile.click());
             await waitFor(() => expect(text(element)).toContain('Wie oft passiert das?'));
-            // While the options are open there is no text field; "Etwas anderes" brings it back.
-            expect(element.shadowRoot!.querySelector('textarea')).toBeNull();
+            // While the options are open the text field is folded away and out of use; "Etwas anderes" brings it back.
+            expect(element.shadowRoot!.querySelector('textarea')!.closest('[inert]')).not.toBeNull();
             await act(async () => Array.from(element.shadowRoot!.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent === 'Etwas anderes …')!.click());
-            expect(element.shadowRoot!.querySelector('textarea')).not.toBeNull();
+            expect(element.shadowRoot!.querySelector('textarea')!.closest('[inert]')).toBeNull();
             await act(async () => Array.from(element.shadowRoot!.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent === 'Manchmal')!.click());
+
+            // The screenshot is offered before the draft; without one the draft follows.
+            await waitFor(() => expect(text(element)).toContain('Soll einer angehängt werden?'));
+            await act(async () => Array.from(element.shadowRoot!.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent === 'Nein, ohne Screenshot')!.click());
 
             await waitFor(() => expect(text(element)).toContain('Entwurf der Meldung'));
             // The options stay as a record: the chosen one is marked, the others cannot be tapped any more.
-            expect(element.shadowRoot!.querySelector('textarea')).not.toBeNull();
-            const options = Array.from(element.shadowRoot!.querySelectorAll<HTMLButtonElement>('ul[aria-label] button'));
+            expect(element.shadowRoot!.querySelector('textarea')!.closest('[inert]')).toBeNull();
+            const options = Array.from(element.shadowRoot!.querySelector('ul[aria-label]')!.querySelectorAll<HTMLButtonElement>('button'));
             expect(options.map(b => [b.textContent, b.disabled, b.getAttribute('aria-pressed')])).toEqual([
                 ['Immer', true, 'false'],
                 ['Manchmal', true, 'true'],
                 ['Nur einmal', true, 'false'],
             ]);
             expect(text(element)).toContain('Beleg lässt sich nicht hochladen');
-            await act(async () => Array.from(element.shadowRoot!.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent === 'An das Team senden')!.click());
+            await act(async () => Array.from(element.shadowRoot!.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent === 'Senden')!.click());
 
-            await waitFor(() => expect(text(element)).toContain('An das hopps-Team weitergegeben'));
+            await waitFor(() => expect(text(element)).toContain('Danke, das hopps-Team hat die Meldung erhalten.'));
+        });
+
+        it('replaces the text field with a drop zone when a screenshot is wanted', async () => {
+            const element = await openWith('faq', { lang: 'de' });
+            await waitFor(() => expect(text(element)).toContain('Beschwerde'));
+            const click = async (label: string) =>
+                act(async () => Array.from(element.shadowRoot!.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent === label)!.click());
+
+            await click('Bug');
+            await waitFor(() => expect(text(element)).toContain('Wie oft passiert das?'));
+            await click('Manchmal');
+            await waitFor(() => expect(text(element)).toContain('Soll einer angehängt werden?'));
+            await click('Ja, Screenshot anhängen');
+
+            expect(text(element)).toContain('Screenshot hierher ziehen oder auswählen');
+            expect(element.shadowRoot!.querySelector('textarea')).toBeNull();
+
+            await click('Ohne Screenshot weiter');
+            await waitFor(() => expect(text(element)).toContain('Entwurf der Meldung'));
+            expect(text(element)).not.toContain('Screenshot hierher ziehen');
         });
 
         it('streams an answer into the list and empties the text field', async () => {

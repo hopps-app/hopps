@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWidgetStore } from '../../store/widgetStore';
 import { TransportError, type ChatTransport, type ReportDraft, type StreamEvent } from '../../transport/ChatTransport';
 import { createChatController } from '../chatController';
@@ -6,15 +6,27 @@ import { createChatController } from '../chatController';
 const noStorage = { get: () => null, set: () => {}, remove: () => {} };
 
 function setup(
-    sendMessage: ChatTransport['sendMessage'],
+    // eslint-disable-next-line require-yield
+    sendMessage: ChatTransport['sendMessage'] = async function* () {},
     startConversation: ChatTransport['startConversation'] = async () => ({ id: 'c-1', token: 't' }),
     submitReport: ChatTransport['submitReport'] = async () => ({ id: 'r-1' })
 ) {
     const store = createWidgetStore(noStorage);
     let counter = 0;
-    const transport: ChatTransport = { getContext: async () => ({ anonymous: true }), startConversation, sendMessage, submitReport };
+    const uploaded: string[] = [];
+    const transport: ChatTransport = {
+        getContext: async () => ({ anonymous: true }),
+        startConversation,
+        sendMessage,
+        submitReport,
+        uploadAttachment: async (_conversation, file) => {
+            uploaded.push(file.name);
+            return { id: `a-${uploaded.length}` };
+        },
+        deleteAttachment: async () => {},
+    };
     const controller = createChatController({ store, transport, newId: () => `id-${++counter}` });
-    return { store, controller };
+    return { store, controller, uploaded };
 }
 
 async function* events(...list: Array<StreamEvent | Error>): AsyncGenerator<StreamEvent> {
@@ -151,7 +163,9 @@ describe('chat controller', () => {
 
             expect(seen).toEqual(['BUG', 'BUG']);
             expect(store.getState().mode).toBe('BUG');
-            expect(store.getState().blocks[1]).toMatchObject({ kind: 'answer', answer: { kind: 'REPORT_QUESTION', choices: ['Immer', 'Manchmal'] } });
+            expect(store.getState().blocks.find(block => block.kind === 'answer')).toMatchObject({ answer: { kind: 'REPORT_QUESTION', choices: ['Immer', 'Manchmal'] } });
+            // The report starts with a line in the conversation.
+            expect(store.getState().blocks[0]).toMatchObject({ kind: 'reportStart', mode: 'BUG' });
         });
 
         it('shows the draft as a block and a newer draft closes the older one', async () => {
@@ -242,5 +256,56 @@ describe('chat controller', () => {
         await settle();
 
         expect(store.getState().context).toEqual({ anonymous: true });
+    });
+
+    describe('screenshots', () => {
+        const draft: ReportDraft = { type: 'BUG', topic: 'RECEIPTS', title: 'Upload geht nicht', description: 'Nichts passiert.', attachmentIds: [] };
+
+        beforeEach(() => {
+            URL.createObjectURL = vi.fn(() => 'blob:preview');
+            URL.revokeObjectURL = vi.fn();
+        });
+        const image = (name = 'a.png', type = 'image/png', size = 10) => new File([new Uint8Array(size)], name, { type });
+
+        it('uploads an image, shows its preview and removes it again', async () => {
+            const { store, controller, uploaded } = setup();
+
+            expect(await controller.addScreenshot(image())).toBeNull();
+            expect(uploaded).toEqual(['a.png']);
+            expect(store.getState().screenshots).toMatchObject([{ id: 'a-1', status: 'ready' }]);
+
+            await controller.removeScreenshot(store.getState().screenshots[0].key);
+            expect(store.getState().screenshots).toEqual([]);
+        });
+
+        it('refuses a wrong type, a large file and a fourth image before uploading', async () => {
+            const { controller, uploaded } = setup();
+
+            expect(await controller.addScreenshot(image('a.gif', 'image/gif'))).toBe('type');
+            expect(await controller.addScreenshot(image('big.png', 'image/png', 5 * 1024 * 1024 + 1))).toBe('size');
+            for (const name of ['1.png', '2.png', '3.png']) {
+                expect(await controller.addScreenshot(image(name))).toBeNull();
+            }
+            expect(await controller.addScreenshot(image('4.png'))).toBe('limit');
+            expect(uploaded).toEqual(['1.png', '2.png', '3.png']);
+        });
+
+        it('answers the offer with the drop zone, and finishing it sends the answer in the report mode', async () => {
+            const seen: Array<[string, string | undefined]> = [];
+            const { store, controller } = setup(async function* (_conversation, input) {
+                seen.push([input.text, input.mode]);
+                yield { type: 'done', kind: 'REPORT_DRAFT', report: draft } as const;
+            });
+            store.getState().setMode('BUG');
+
+            controller.openScreenshots('Ja, Screenshot anhängen');
+            expect(store.getState().screenshotsOpen).toBe(true);
+            await controller.addScreenshot(image());
+            controller.finishScreenshots('Screenshot angehängt.');
+            await settle();
+
+            expect(seen).toEqual([['Screenshot angehängt.', 'BUG']]);
+            expect(store.getState()).toMatchObject({ screenshotsOpen: false, screenshots: [] });
+        });
     });
 });
