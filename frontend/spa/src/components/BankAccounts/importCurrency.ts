@@ -6,8 +6,8 @@ type SchemaLike = { skipLines?: number; hasHeader?: boolean; columnMappings?: Ba
 const CURRENCY_CODE = /^[A-Z]{3}$/;
 
 /**
- * The currencies in the preview's sample rows: the CSV column the schema maps to CURRENCY, or the currency column of an
- * MT940 or PayPal preview (a PayPal preview only holds the movements in the account currency). Only covers the sample (the first lines of the file); the backend checks the whole file on import.
+ * The currencies in the preview's rows: the CSV column the schema maps to CURRENCY, or the currency column of an
+ * MT940 or PayPal preview (a PayPal preview only holds the movements in the account currency). The backend checks the file again on import.
  * Returns an empty list when the currency cannot be told yet (no schema chosen, no currency column).
  */
 export function previewCurrencies(preview: CsvPreviewResponse | null, schema: SchemaLike | undefined): string[] {
@@ -20,7 +20,7 @@ export function previewCurrencies(preview: CsvPreviewResponse | null, schema: Sc
         dataRows = preview.sampleRows;
     } else {
         column = schema?.columnMappings?.find((m) => m.targetField === 'CURRENCY')?.sourceColumnIndex;
-        // The sample starts at the first line of the file: skip the schema's banner lines and its header line.
+        // The rows start at the first line of the file: skip the schema's banner lines and its header line.
         dataRows = preview.sampleRows.slice((schema?.skipLines ?? 0) + (schema?.hasHeader === false ? 0 : 1));
     }
     if (column == null || column < 0) return [];

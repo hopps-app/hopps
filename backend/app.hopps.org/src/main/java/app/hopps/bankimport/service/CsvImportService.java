@@ -86,6 +86,7 @@ public class CsvImportService {
         int duplicateRows = 0;
         int errorRows = 0;
         int pendingRows = 0;
+        int zeroRows = 0;
 
         try {
             byte[] bytes = fileStorage.readImportFile(job.getS3FileKey());
@@ -119,6 +120,13 @@ public class CsvImportService {
                 }
                 try {
                     parsed[i] = parseRow(row, schema, mappingByField, positiveIndicators);
+                    // Notices of the bank (account closing, interest rates) come as rows of 0.00: no money moves, so
+                    // there is nothing to book.
+                    if (parsed[i].amount().signum() == 0) {
+                        parsed[i] = null;
+                        zeroRows++;
+                        continue;
+                    }
                     parsed[i] = parsed[i].withDedupeHash(dedupeHashService.computeHash(
                             parsed[i].bookingDate(),
                             parsed[i].amount(),
@@ -170,7 +178,7 @@ public class CsvImportService {
                 tx.persist();
                 importedRows++;
 
-                int doneRows = importedRows + duplicateRows + errorRows + pendingRows;
+                int doneRows = importedRows + duplicateRows + errorRows + pendingRows + zeroRows;
                 if (doneRows % checkpointInterval == 0) {
                     bankImportService.reportProgress(importId, percent(doneRows, totalRows),
                             importedRows, duplicateRows, errorRows);
@@ -182,6 +190,7 @@ public class CsvImportService {
             job.setDuplicateRows(duplicateRows);
             job.setErrorRows(errorRows);
             job.setPendingRows(pendingRows);
+            job.setZeroRows(zeroRows);
             job.setProgress(100);
             job.setFinishedAt(Instant.now());
             if (errors.size() > 0) {
@@ -190,8 +199,9 @@ public class CsvImportService {
                 job.setErrorReport(report.toString());
             }
             job.setStatus(errorRows > 0 ? BankImportStatus.PARTIAL : BankImportStatus.COMPLETED);
-            LOG.info("Import {} done: total={}, imported={}, duplicate={}, error={}, pending={}",
-                    importId, totalRows, importedRows, duplicateRows, errorRows, pendingRows);
+            LOG.info("Import {} done: total={}, imported={}, duplicate={}, error={}, pending={}, zero={}",
+                    importId, totalRows, importedRows, duplicateRows, errorRows, pendingRows,
+                    zeroRows);
 
         } catch (RuntimeException fatal) {
             LOG.error("Import {} failed", importId, fatal);

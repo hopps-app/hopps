@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.charset.Charset;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -115,6 +116,34 @@ class CsvImportPendingRowsTest {
     }
 
     @Test
+    void skipsAndCountsRowsOfZero() {
+        BankImport job = runImport("first.csv",
+                row("10.12.26", "Miete", "-500,00", "Umsatz gebucht"),
+                row("11.12.26", "Abrechnung 30.11.2026", "0,00", "Umsatz gebucht"),
+                row("12.12.26", "Entgelt", "-0,01", "Umsatz gebucht"));
+
+        assertEquals(BankImportStatus.COMPLETED, job.getStatus());
+        assertEquals(2, job.getImportedRows());
+        assertEquals(1, job.getZeroRows());
+        assertEquals(0, job.getPendingRows());
+        assertEquals(0, job.getErrorRows());
+        assertEquals(Set.of("Miete", "Entgelt"), Set.copyOf(purposes()));
+    }
+
+    @Test
+    void previewCountsRowsOfZeroPerColumn() {
+        String file = HEADER + row("10.12.26", "Miete", "-500,00", "Umsatz gebucht")
+                + row("11.12.26", "Abrechnung", "0,00", "Umsatz gebucht")
+                + row("12.12.26", "Vorgemerkt", "0,00", "Umsatz vorgemerkt");
+
+        List<Integer> zeroRows = new CsvPreviewService().preview(file.getBytes(Charset.forName("windows-1252")))
+                .zeroRowsByColumn();
+
+        // Betrag is column 8; the pending row counts as pending only.
+        assertEquals(List.of(0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0), zeroRows);
+    }
+
+    @Test
     void previewCountsPendingRowsOfTheWholeFile() {
         // More rows than the preview's sample shows, with the pending one last.
         String file = HEADER + row("10.12.26", "Miete", "-500,00", "Umsatz gebucht").repeat(30)
@@ -125,6 +154,7 @@ class CsvImportPendingRowsTest {
         assertEquals(1, preview.pendingRows());
         // Header, 30 booked rows and the pending one.
         assertEquals(32, preview.totalLines());
+        assertEquals(32, preview.sampleRows().size());
     }
 
     @Test

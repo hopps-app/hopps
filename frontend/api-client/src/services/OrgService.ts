@@ -11322,6 +11322,7 @@ export class BankImportResponse implements IBankImportResponse {
     duplicateRows?: number;
     errorRows?: number;
     pendingRows?: number;
+    zeroRows?: number;
     errorReport?: string;
     failureReason?: string;
     totalTransactions?: number;
@@ -11364,6 +11365,7 @@ export class BankImportResponse implements IBankImportResponse {
             this.duplicateRows = _data["duplicateRows"];
             this.errorRows = _data["errorRows"];
             this.pendingRows = _data["pendingRows"];
+            this.zeroRows = _data["zeroRows"];
             this.errorReport = _data["errorReport"];
             this.failureReason = _data["failureReason"];
             this.totalTransactions = _data["totalTransactions"];
@@ -11404,6 +11406,7 @@ export class BankImportResponse implements IBankImportResponse {
         data["duplicateRows"] = this.duplicateRows;
         data["errorRows"] = this.errorRows;
         data["pendingRows"] = this.pendingRows;
+        data["zeroRows"] = this.zeroRows;
         data["errorReport"] = this.errorReport;
         data["failureReason"] = this.failureReason;
         data["totalTransactions"] = this.totalTransactions;
@@ -11440,6 +11443,7 @@ export interface IBankImportResponse {
     duplicateRows?: number;
     errorRows?: number;
     pendingRows?: number;
+    zeroRows?: number;
     errorReport?: string;
     failureReason?: string;
     totalTransactions?: number;
@@ -13761,6 +13765,7 @@ export class CsvPreviewResponse implements ICsvPreviewResponse {
     sampleRows?: string[][];
     fileType?: string;
     pendingRows?: number;
+    zeroRowsByColumn?: number[];
 
     [key: string]: any;
 
@@ -13801,6 +13806,11 @@ export class CsvPreviewResponse implements ICsvPreviewResponse {
             }
             this.fileType = _data["fileType"];
             this.pendingRows = _data["pendingRows"];
+            if (Array.isArray(_data["zeroRowsByColumn"])) {
+                this.zeroRowsByColumn = [] as any;
+                for (let item of _data["zeroRowsByColumn"])
+                    this.zeroRowsByColumn!.push(item);
+            }
         }
     }
 
@@ -13839,6 +13849,11 @@ export class CsvPreviewResponse implements ICsvPreviewResponse {
         }
         data["fileType"] = this.fileType;
         data["pendingRows"] = this.pendingRows;
+        if (Array.isArray(this.zeroRowsByColumn)) {
+            data["zeroRowsByColumn"] = [];
+            for (let item of this.zeroRowsByColumn)
+                data["zeroRowsByColumn"].push(item);
+        }
         return data;
     }
 
@@ -13861,6 +13876,7 @@ export interface ICsvPreviewResponse {
     sampleRows?: string[][];
     fileType?: string;
     pendingRows?: number;
+    zeroRowsByColumn?: number[];
 
     [key: string]: any;
 }

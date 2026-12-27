@@ -83,6 +83,10 @@ public class BankImport extends PanacheEntity {
     @Column(name = "pendingrows", nullable = false)
     private int pendingRows = 0;
 
+    /** Rows skipped because their amount is zero: notices of the bank, not movements. */
+    @Column(name = "zerorows", nullable = false)
+    private int zeroRows = 0;
+
     /** Whether the user asked to import movements the bank has only announced, instead of skipping them. */
     @Column(name = "includepending", nullable = false)
     private boolean includePending = false;
@@ -247,6 +251,14 @@ public class BankImport extends PanacheEntity {
 
     public void setPendingRows(int pendingRows) {
         this.pendingRows = pendingRows;
+    }
+
+    public int getZeroRows() {
+        return zeroRows;
+    }
+
+    public void setZeroRows(int zeroRows) {
+        this.zeroRows = zeroRows;
     }
 
     public boolean isIncludePending() {
