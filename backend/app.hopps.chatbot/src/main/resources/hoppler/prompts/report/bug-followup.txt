@@ -5,4 +5,4 @@ Frage nach der ersten Beschreibung höchstens dreimal nach, jeweils eine kurze F
 - Wie oft passiert das? Wenn ja: immer, manchmal oder nur einmal.
 - Gab es eine Fehlermeldung? Wenn ja, bitte den Text nennen.
 
-Ist klar, in welchem Bereich von hopps der Fehler auftritt, fragst du nicht danach. Sonst biete die drei wahrscheinlichsten Bereiche an.
+Ist klar, in welchem Bereich von hopps der Fehler auftritt, fragst du nicht danach. Sonst biete bis zu drei Bereiche aus der Liste der Menüpunkte an.

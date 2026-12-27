@@ -6,6 +6,9 @@ import app.hopps.chatbot.hoppler.conversation.api.dto.StartConversationRequest;
 import app.hopps.chatbot.hoppler.conversation.domain.Conversation;
 import app.hopps.chatbot.hoppler.conversation.service.ConversationService;
 import app.hopps.chatbot.hoppler.conversation.service.ConversationTokens;
+import app.hopps.chatbot.hoppler.report.kind.ReportKind;
+import app.hopps.chatbot.hoppler.report.kind.ReportKinds;
+import app.hopps.chatbot.hoppler.shared.domain.ReportType;
 import app.hopps.chatbot.hoppler.shared.org.OrgUserGateway;
 import app.hopps.chatbot.hoppler.shared.org.UserOrganization;
 import app.hopps.chatbot.hoppler.shared.security.CallerIdentity;
@@ -25,6 +28,7 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.resteasy.reactive.ResponseStatus;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -44,13 +48,15 @@ public class ChatResource {
     private final OrgUserGateway org;
     private final ConversationService conversations;
     private final ConversationTokens tokens;
+    private final ReportKinds reportKinds;
 
     public ChatResource(SecurityIdentity identity, OrgUserGateway org, ConversationService conversations,
-            ConversationTokens tokens) {
+            ConversationTokens tokens, ReportKinds reportKinds) {
         this.identity = identity;
         this.org = org;
         this.conversations = conversations;
         this.tokens = tokens;
+        this.reportKinds = reportKinds;
     }
 
     @GET
@@ -62,10 +68,10 @@ public class ChatResource {
     public ChatContextResponse getContext() {
         CallerIdentity caller = CallerIdentity.from(identity);
         if (!caller.isAuthenticated()) {
-            return new ChatContextResponse(true, null, null);
+            return new ChatContextResponse(true, null, null, tiles());
         }
         return new ChatContextResponse(false, firstName(caller.name()),
-                organizationOf(caller).map(UserOrganization::name).orElse(null));
+                organizationOf(caller).map(UserOrganization::name).orElse(null), tiles());
     }
 
     @POST
@@ -91,6 +97,13 @@ public class ChatResource {
         Conversation conversation = conversations.start(request.channel(), lang, caller, organizationOf(caller));
         String token = caller.isAuthenticated() ? null : tokens.sign(conversation.getId());
         return new ConversationResponse(conversation.getId(), token);
+    }
+
+    /**
+     * A tile for every kind the person starts themselves. A question is forwarded from an answer, so it has no tile.
+     */
+    private List<ReportType> tiles() {
+        return reportKinds.all().stream().map(ReportKind::type).filter(type -> type != ReportType.QUESTION).toList();
     }
 
     private Optional<UserOrganization> organizationOf(CallerIdentity caller) {

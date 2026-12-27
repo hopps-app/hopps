@@ -205,8 +205,10 @@ public class HopplerChatService {
      */
     private Multi<ChatEvent> reportAnswer(Conversation conversation, CallerIdentity caller, String text,
             ReportKind kind, List<Message> history) {
-        // Follow-up questions already asked; once the kind's limit is reached the next answer is the draft
-        int asked = (int) history.stream().filter(message -> message.getKind() == AnswerKind.REPORT_QUESTION).count();
+        // Follow-up questions after the first description. The first question only asks for that description, so it
+        // does not count. Once the kind's limit is reached the next answer is the draft.
+        long questions = history.stream().filter(message -> message.getKind() == AnswerKind.REPORT_QUESTION).count();
+        int asked = (int) Math.max(0, questions - 1);
         boolean lastQuestion = asked >= kind.flow().maxFollowUps();
         ReportMarkerParser parser = new ReportMarkerParser();
         StringBuilder answer = new StringBuilder();

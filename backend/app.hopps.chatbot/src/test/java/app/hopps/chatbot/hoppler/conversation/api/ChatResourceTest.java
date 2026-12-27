@@ -37,7 +37,8 @@ class ChatResourceTest {
                 .statusCode(200)
                 .body("anonymous", equalTo(true))
                 .body("displayName", nullValue())
-                .body("organizationName", nullValue());
+                .body("organizationName", nullValue())
+                .body("reportKinds", org.hamcrest.Matchers.contains("BUG", "FEATURE", "COMPLAINT"));
     }
 
     @Test

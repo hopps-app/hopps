@@ -96,7 +96,7 @@ class ReportResourceTest {
         submit(null, body(null, "").replace("Upload geht nicht", "ab")).then().statusCode(400);
         submit(null, body(null, ",\"contact\":{\"email\":\"keine-mail\"}")).then().statusCode(400);
         submit(null, body(null, ",\"attachmentIds\":[\"" + UUID.randomUUID() + "\"]")).then().statusCode(400);
-        submit(null, body(null, "").replace("\"BUG\"", "\"FEATURE\"")).then().statusCode(400);
+        submit(null, body(null, "").replace("\"BUG\"", "\"QUESTION\"")).then().statusCode(400);
         submit(null, "{\"title\":\"x\"}").then().statusCode(400);
     }
 }

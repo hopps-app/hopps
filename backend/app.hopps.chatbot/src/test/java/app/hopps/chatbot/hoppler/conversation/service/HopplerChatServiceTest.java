@@ -247,10 +247,12 @@ class HopplerChatServiceTest {
         reportAssistantSays("Danke.");
         Conversation conversation = start("de");
 
+        // The first answer only asks for the description, then come three follow-up questions
         report(conversation, "Eins");
         report(conversation, "Zwei");
         report(conversation, "Drei");
-        List<ChatEvent> events = report(conversation, "Vier");
+        report(conversation, "Vier");
+        List<ChatEvent> events = report(conversation, "Fünf");
 
         assertEquals(AnswerKind.REPORT_DRAFT, done(events).kind());
     }
@@ -264,5 +266,15 @@ class HopplerChatServiceTest {
 
         assertEquals(AnswerKind.REPORT_QUESTION, done(events).kind());
         assertNull(done(events).draft());
+    }
+
+    @Test
+    void aModeWithoutAReportKindIsRefused() {
+        var conversation = start("de");
+
+        org.junit.jupiter.api.Assertions.assertThrows(jakarta.ws.rs.BadRequestException.class,
+                () -> service.answer(conversation, CallerIdentity.anonymous(), "10.0.0.1", "Ich habe eine Beschwerde",
+                        MessageMode.COMPLAINT));
+        Mockito.verifyNoInteractions(reportAssistant);
     }
 }
