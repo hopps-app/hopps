@@ -104,9 +104,17 @@ export default function AnswerPanel({ report, onAnswered, onNested }: AnswerPane
         }
     };
 
-    const openOther = (id: string, variant: string) => {
-        const entry = entries.find((candidate) => candidate.id === id);
-        if (entry) setEditing({ entry, variant });
+    // The list of entries is loaded when it is first needed: the way 'new' has not asked for it yet
+    const openOther = async (id: string, variant: string) => {
+        try {
+            const all = entries.length > 0 ? entries : await fetchFaq({ active: true });
+            setEntries(all);
+            const entry = all.find((candidate) => candidate.id === id);
+            if (entry) setEditing({ entry, variant });
+        } catch (e) {
+            console.error('Failed to load the FAQ entry:', e);
+            setError(t('reports.answer.error'));
+        }
     };
 
     const ways: { way: Way; icon: ReactNode }[] = [

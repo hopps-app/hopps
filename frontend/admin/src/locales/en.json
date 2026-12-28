@@ -476,7 +476,8 @@
             "BUG": "Bug",
             "FEATURE": "Feature request",
             "COMPLAINT": "Complaint",
-            "QUESTION": "Question"
+            "QUESTION": "Question",
+            "QUESTION_OPEN": "Open question"
         },
         "typesPlural": {
             "BUG": "Bugs",
@@ -485,7 +486,7 @@
             "QUESTION": "Questions"
         },
         "source": {
-            "LOGIN": "Login",
+            "LOGIN": "App",
             "WEBSITE": "Website"
         },
         "topics": {
