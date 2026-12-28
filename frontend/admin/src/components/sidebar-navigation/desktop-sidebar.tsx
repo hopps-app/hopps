@@ -11,7 +11,6 @@ import AdminBadge from '@/components/ui/AdminBadge';
 import DropdownMenu, { DropdownMenuItem } from '@/components/ui/DropdownMenu';
 import Icon from '@/components/ui/Icon';
 import { useReportCounts } from '@/features/reports/useReportCounts';
-import { hopplerEnabled } from '@/services/apiClient';
 import authService from '@/services/auth/auth.service';
 import { useStore } from '@/store/store';
 
@@ -27,7 +26,7 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
     const { user, isAuthenticated } = useStore();
 
     // Forwarded questions nobody answered yet, as a badge at the reports entry
-    const openQuestions = useReportCounts(hopplerEnabled)?.openQuestions ?? 0;
+    const openQuestions = useReportCounts(true)?.openQuestions ?? 0;
 
     const activeLang = i18n.language?.split('-')[0];
 

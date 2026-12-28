@@ -1,4 +1,10 @@
-import { Hoppler } from '@hopps/api-client';
+import {
+    AdminReportDetail as OrgReportDetail,
+    AdminReportItem as OrgReportItem,
+    AdminReportSummary as OrgReportSummary,
+    Hoppler,
+    UpdateReportStatusRequest,
+} from '@hopps/api-client';
 
 import { toQuery, dayBefore, OVERVIEW_DAYS } from './filters';
 import type {
@@ -9,6 +15,7 @@ import type {
     ReportFilters,
     ReportItem,
     ReportsPage,
+    ReportType,
     ReportStatus,
     ReportSummary,
     StatusChange,
@@ -16,10 +23,40 @@ import type {
 } from './types';
 import { REPORT_STATUSES } from './types';
 
-import { hopplerClient } from '@/services/apiClient';
+import { apiClient, hopplerClient, hopplerEnabled } from '@/services/apiClient';
 
 /**
- * Adapter between the generated Hoppler client and the app's own view types.
+ * Bugs, feature requests and complaints are kept by the org service, forwarded questions by the chatbot service.
+ * A question has its own filter in the list; every other filter means the reports of org.
+ */
+const questionIds = new Set<string>();
+
+type OrgType = Parameters<typeof apiClient.listReports>[10];
+type AnyDetail = Hoppler.AdminReportDetail | OrgReportDetail;
+
+function isQuestionFilter(type: ReportType | undefined): boolean {
+    return type === 'QUESTION';
+}
+
+/** The client that keeps the report: a question the list or the detail showed before is the chatbot's. */
+async function withOwner<T>(id: string, onOrg: () => Promise<T>, onQuestion: () => Promise<T>): Promise<T> {
+    if (questionIds.has(id)) {
+        return onQuestion();
+    }
+    try {
+        return await onOrg();
+    } catch (error) {
+        if (hopplerEnabled && typeof error === 'object' && error !== null && 'status' in error && (error as { status: unknown }).status === 404) {
+            const result = await onQuestion();
+            questionIds.add(id);
+            return result;
+        }
+        throw error;
+    }
+}
+
+/**
+ * Adapter between the generated clients and the app's own view types.
  *
  * The generated DTOs are the wire contract: dates are `Date` and empty values are missing. This module maps them onto
  * the stricter view types (ISO strings, `null` for nothing) so the components never deal with the wire shape. Every
@@ -32,7 +69,7 @@ function toIso(date: Date | undefined): string | null {
     return date ? new Date(date).toISOString() : null;
 }
 
-export function mapItem(item: Hoppler.AdminReportItem): ReportItem {
+export function mapItem(item: Hoppler.AdminReportItem | OrgReportItem): ReportItem {
     return {
         id: item.id,
         type: item.type,
@@ -49,7 +86,7 @@ export function mapItem(item: Hoppler.AdminReportItem): ReportItem {
     };
 }
 
-function mapAttachment(attachment: Hoppler.Attachment): ReportAttachment {
+function mapAttachment(attachment: { id: string; contentType: string; sizeBytes: number; width: number; height: number }): ReportAttachment {
     return {
         id: attachment.id,
         contentType: attachment.contentType,
@@ -59,7 +96,7 @@ function mapAttachment(attachment: Hoppler.Attachment): ReportAttachment {
     };
 }
 
-function mapChange(change: Hoppler.StatusChange): StatusChange {
+function mapChange(change: { fromStatus?: ReportStatus; toStatus: ReportStatus; changedBy: string; changedAt: Date }): StatusChange {
     return {
         fromStatus: change.fromStatus ?? null,
         toStatus: change.toStatus,
@@ -68,7 +105,8 @@ function mapChange(change: Hoppler.StatusChange): StatusChange {
     };
 }
 
-export function mapDetail(detail: Hoppler.AdminReportDetail): ReportDetail {
+export function mapDetail(detail: Hoppler.AdminReportDetail | OrgReportDetail): ReportDetail {
+    const question = 'answeredAt' in detail ? detail : undefined;
     return {
         id: detail.id,
         type: detail.type,
@@ -86,12 +124,12 @@ export function mapDetail(detail: Hoppler.AdminReportDetail): ReportDetail {
         createdAt: new Date(detail.createdAt).toISOString(),
         updatedAt: new Date(detail.updatedAt).toISOString(),
         doneAt: toIso(detail.doneAt),
-        answer: detail.answeredAt
+        answer: question?.answeredAt
             ? {
-                  faqEntryId: detail.answerFaqEntryId ?? null,
-                  text: detail.answerText ?? null,
-                  answeredBy: detail.answeredBy ?? '',
-                  answeredAt: new Date(detail.answeredAt).toISOString(),
+                  faqEntryId: question.answerFaqEntryId ?? null,
+                  text: question.answerText ?? null,
+                  answeredBy: question.answeredBy ?? '',
+                  answeredAt: new Date(question.answeredAt).toISOString(),
               }
             : null,
         attachments: detail.attachments.map(mapAttachment),
@@ -99,7 +137,7 @@ export function mapDetail(detail: Hoppler.AdminReportDetail): ReportDetail {
     };
 }
 
-export function mapSummary(summary: Hoppler.AdminReportSummary): ReportSummary {
+export function mapSummary(summary: Hoppler.AdminReportSummary | OrgReportSummary): ReportSummary {
     // Every status is present, also without reports
     const totalsByStatus = Object.fromEntries(REPORT_STATUSES.map((status) => [status, summary.totalsByStatus[status] ?? 0])) as Record<ReportStatus, number>;
     return {
@@ -112,35 +150,45 @@ export function mapSummary(summary: Hoppler.AdminReportSummary): ReportSummary {
 /** One page of the reports matching the filters, newest first. */
 export async function fetchReports(filters: ReportFilters, page: number, now: Date = new Date()): Promise<ReportsPage> {
     const q = toQuery(filters, now);
-    const result = await hopplerClient.listReports(
-        q.from,
-        q.org,
-        page,
-        undefined,
-        PAGE_SIZE,
-        'createdAt,desc',
-        undefined,
-        q.status,
-        undefined,
-        q.topic,
-        q.type
-    );
+    const args = [q.from, q.org, page, undefined, PAGE_SIZE, 'createdAt,desc', undefined, q.status, undefined, q.topic] as const;
+    if (isQuestionFilter(q.type)) {
+        const result = await hopplerClient.listReports(...args, 'QUESTION');
+        result.items.forEach((item) => questionIds.add(item.id));
+        return { items: result.items.map(mapItem), page: result.page, size: result.size, total: result.total };
+    }
+    const result = await apiClient.listReports(...args, q.type as OrgType);
     return { items: result.items.map(mapItem), page: result.page, size: result.size, total: result.total };
 }
 
 /** How many reports there are for each type and topic, and in each status. */
 export async function fetchSummary(filters: ReportFilters, now: Date = new Date()): Promise<ReportSummary> {
     const q = toQuery(filters, now);
-    return mapSummary(await hopplerClient.summarizeReports(q.from, q.org, undefined, undefined, q.status, undefined, q.topic, q.type));
+    const args = [q.from, q.org, undefined, undefined, q.status, undefined, q.topic] as const;
+    if (isQuestionFilter(q.type)) {
+        return mapSummary(await hopplerClient.summarizeReports(...args, 'QUESTION'));
+    }
+    return mapSummary(await apiClient.summarizeReports(...args, q.type as OrgType));
 }
 
 export async function fetchReport(id: string): Promise<ReportDetail> {
-    return mapDetail(await hopplerClient.getReport(id));
+    return mapDetail(
+        await withOwner<AnyDetail>(
+            id,
+            () => apiClient.getReport(id),
+            () => hopplerClient.getReport(id)
+        )
+    );
 }
 
 /** Moves a report to another status and returns it as it is now. */
 export async function changeReportStatus(id: string, status: ReportStatus): Promise<ReportDetail> {
-    return mapDetail(await hopplerClient.updateReportStatus(id, new Hoppler.UpdateReportStatusRequest({ status })));
+    return mapDetail(
+        await withOwner<AnyDetail>(
+            id,
+            () => apiClient.updateReportStatus(id, new UpdateReportStatusRequest({ status })),
+            () => hopplerClient.updateReportStatus(id, new Hoppler.UpdateReportStatusRequest({ status }))
+        )
+    );
 }
 
 /** Answers a forwarded question by a FAQ entry (it stays as it is) or by a text only for this question. */
@@ -150,17 +198,25 @@ export async function answerReport(id: string, answer: { faqEntryId: string } | 
 
 /** What waits for the team: reports nobody opened yet and forwarded questions without an answer. */
 export async function fetchReportCounts(): Promise<ReportCounts> {
-    const counts = await hopplerClient.countOpenReports();
-    return { newReports: counts.newReports, openQuestions: counts.openQuestions };
+    const reports = await apiClient.countOpenReports();
+    if (!hopplerEnabled) {
+        return { newReports: reports.newReports, openQuestions: 0 };
+    }
+    const questions = await hopplerClient.countOpenReports().catch(() => undefined);
+    return { newReports: reports.newReports + (questions?.newReports ?? 0), openQuestions: questions?.openQuestions ?? 0 };
 }
 
 export async function removeReport(id: string): Promise<void> {
-    await hopplerClient.deleteReport(id);
+    await withOwner<void>(
+        id,
+        () => apiClient.deleteReport(id),
+        () => hopplerClient.deleteReport(id)
+    );
 }
 
 /** The image of a screenshot. The route needs the bearer token, so it cannot be an img source on its own. */
 export async function fetchAttachment(reportId: string, attachmentId: string): Promise<Blob> {
-    return (await hopplerClient.getReportAttachment(attachmentId, reportId)).data;
+    return (await apiClient.getReportAttachment(attachmentId, reportId)).data;
 }
 
 /** The questions of the last {@code days} days, per topic. */

@@ -1,24 +1,36 @@
 import { Hoppler } from '@hopps/api-client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const client = vi.hoisted(() => ({
+const orgClient = vi.hoisted(() => ({
     listReports: vi.fn(),
     summarizeReports: vi.fn(),
     getReport: vi.fn(),
     updateReportStatus: vi.fn(),
     deleteReport: vi.fn(),
     getReportAttachment: vi.fn(),
+    countOpenReports: vi.fn(),
+}));
+
+const client = vi.hoisted(() => ({
+    listReports: vi.fn(),
+    summarizeReports: vi.fn(),
+    getReport: vi.fn(),
+    updateReportStatus: vi.fn(),
+    deleteReport: vi.fn(),
+    countOpenReports: vi.fn(),
     getQuestionStats: vi.fn(),
     listQuestions: vi.fn(),
 }));
 
-vi.mock('@/services/apiClient', () => ({ hopplerClient: client }));
+vi.mock('@/services/apiClient', () => ({ apiClient: orgClient, hopplerClient: client, hopplerEnabled: true }));
 
 import {
     changeReportStatus,
     fetchAttachment,
     fetchOpenQuestions,
     fetchQuestionStats,
+    fetchReport,
+    fetchReportCounts,
     fetchReports,
     fetchSummary,
     mapDetail,
@@ -98,12 +110,24 @@ describe('mapSummary', () => {
 
 describe('fetchReports', () => {
     it('asks for the page, newest first, with the filters', async () => {
-        client.listReports.mockResolvedValue(new Hoppler.AdminReportPage({ items: [item()], page: 1, size: 25, total: 31 }));
+        orgClient.listReports.mockResolvedValue(new Hoppler.AdminReportPage({ items: [item()], page: 1, size: 25, total: 31 }));
 
         const page = await fetchReports({ status: 'NEW', type: 'BUG', topic: 'LOGIN', org: 'Sport', days: 7 }, 1, NOW);
 
         // from, org, page, q, size, sort, source, status, to, topic, type
-        expect(client.listReports).toHaveBeenCalledWith('2026-12-21', 'Sport', 1, undefined, 25, 'createdAt,desc', undefined, 'NEW', undefined, 'LOGIN', 'BUG');
+        expect(orgClient.listReports).toHaveBeenCalledWith(
+            '2026-12-21',
+            'Sport',
+            1,
+            undefined,
+            25,
+            'createdAt,desc',
+            undefined,
+            'NEW',
+            undefined,
+            'LOGIN',
+            'BUG'
+        );
         expect(page.total).toBe(31);
         expect(page.items[0].id).toBe('r1');
     });
@@ -111,45 +135,45 @@ describe('fetchReports', () => {
 
 describe('fetchSummary', () => {
     it('passes the filters on', async () => {
-        client.summarizeReports.mockResolvedValue(new Hoppler.AdminReportSummary({ cells: [], totalsByStatus: {}, total: 0 }));
+        orgClient.summarizeReports.mockResolvedValue(new Hoppler.AdminReportSummary({ cells: [], totalsByStatus: {}, total: 0 }));
 
         await fetchSummary({ status: 'NEW', days: 7 }, NOW);
 
         // from, org, q, source, status, to, topic, type
-        expect(client.summarizeReports).toHaveBeenCalledWith('2026-12-21', undefined, undefined, undefined, 'NEW', undefined, undefined, undefined);
+        expect(orgClient.summarizeReports).toHaveBeenCalledWith('2026-12-21', undefined, undefined, undefined, 'NEW', undefined, undefined, undefined);
     });
 });
 
 describe('changeReportStatus', () => {
     it('sends the status and returns the report as it is now', async () => {
-        client.updateReportStatus.mockResolvedValue(
+        orgClient.updateReportStatus.mockResolvedValue(
             new Hoppler.AdminReportDetail({ ...item({ status: 'DONE' }), hasConversation: false, updatedAt: NOW, attachments: [], history: [] })
         );
 
         const detail = await changeReportStatus('r1', 'DONE');
 
-        expect(client.updateReportStatus.mock.calls[0][0]).toBe('r1');
-        expect(client.updateReportStatus.mock.calls[0][1].status).toBe('DONE');
+        expect(orgClient.updateReportStatus.mock.calls[0][0]).toBe('r1');
+        expect(orgClient.updateReportStatus.mock.calls[0][1].status).toBe('DONE');
         expect(detail.status).toBe('DONE');
     });
 });
 
 describe('removeReport and fetchAttachment', () => {
     it('deletes by id', async () => {
-        client.deleteReport.mockResolvedValue(undefined);
+        orgClient.deleteReport.mockResolvedValue(undefined);
 
         await removeReport('r1');
 
-        expect(client.deleteReport).toHaveBeenCalledWith('r1');
+        expect(orgClient.deleteReport).toHaveBeenCalledWith('r1');
     });
 
     it('asks for the screenshot of the report and returns the image', async () => {
         const data = new Blob(['x'], { type: 'image/png' });
-        client.getReportAttachment.mockResolvedValue({ data, status: 200 });
+        orgClient.getReportAttachment.mockResolvedValue({ data, status: 200 });
 
         expect(await fetchAttachment('r1', 'a1')).toBe(data);
         // The generated method takes the screenshot first, then the report
-        expect(client.getReportAttachment).toHaveBeenCalledWith('a1', 'r1');
+        expect(orgClient.getReportAttachment).toHaveBeenCalledWith('a1', 'r1');
     });
 });
 
@@ -190,5 +214,59 @@ describe('questions', () => {
         // from, kind, page, size, to, topic
         expect(client.listQuestions).toHaveBeenCalledWith('2026-12-21', 'UNKNOWN', 0, 5, undefined, undefined);
         expect(open).toEqual([{ id: 9, topic: 'SETUP', summary: 'Gibt es DATEV?', createdAt: '2026-12-27T08:00:00.000Z' }]);
+    });
+});
+
+describe('where a report lives', () => {
+    const page = (items: Hoppler.AdminReportItem[]) => ({ items, page: 0, size: 25, total: items.length });
+
+    it('asks org for every filter except the questions', async () => {
+        orgClient.listReports.mockResolvedValue(page([item()]));
+
+        await fetchReports({}, 0, NOW);
+
+        expect(orgClient.listReports).toHaveBeenCalledTimes(1);
+        expect(client.listReports).not.toHaveBeenCalled();
+    });
+
+    it('asks the chatbot service for the questions', async () => {
+        client.listReports.mockResolvedValue(page([item({ id: 'q1', type: 'QUESTION' })]));
+
+        const result = await fetchReports({ type: 'QUESTION' }, 0, NOW);
+
+        expect(client.listReports).toHaveBeenCalledTimes(1);
+        expect(orgClient.listReports).not.toHaveBeenCalled();
+        expect(result.items[0].id).toBe('q1');
+    });
+
+    it('falls back to the chatbot service when org does not know the id', async () => {
+        orgClient.getReport.mockRejectedValue({ status: 404 });
+        client.getReport.mockResolvedValue(
+            new Hoppler.AdminReportDetail({
+                id: 'q1',
+                type: 'QUESTION',
+                topic: 'RECEIPTS',
+                status: 'NEW',
+                source: 'LOGIN',
+                title: 'Frage',
+                description: 'Wie?',
+                hasConversation: false,
+                createdAt: new Date('2026-12-26T08:00:00Z'),
+                updatedAt: new Date('2026-12-26T08:00:00Z'),
+                attachments: [],
+                history: [],
+            })
+        );
+
+        const detail = await fetchReport('q1');
+
+        expect(detail.type).toBe('QUESTION');
+    });
+
+    it('adds up what waits in org and in the chatbot service', async () => {
+        orgClient.countOpenReports.mockResolvedValue({ newReports: 2 });
+        client.countOpenReports.mockResolvedValue({ newReports: 1, openQuestions: 4 });
+
+        expect(await fetchReportCounts()).toEqual({ newReports: 3, openQuestions: 4 });
     });
 });

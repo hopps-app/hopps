@@ -78,16 +78,14 @@ export default function AppRoutes() {
                         </LazyRoute>
                     }
                 />
-                {hopplerEnabled && (
-                    <Route
-                        path="/reports"
-                        element={
-                            <LazyRoute>
-                                <ReportsView />
-                            </LazyRoute>
-                        }
-                    />
-                )}
+                <Route
+                    path="/reports"
+                    element={
+                        <LazyRoute>
+                            <ReportsView />
+                        </LazyRoute>
+                    }
+                />
                 {hopplerEnabled && (
                     <Route
                         path="/faq"

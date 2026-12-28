@@ -27,16 +27,16 @@ export const menuConfig: MenuItem[] = [
         lucideIcon: Network,
         path: '/verbaende',
     },
-    // Needs the Hoppler service; without VITE_HOPPLER_API_URL there is nothing to show.
+    {
+        id: 'reports',
+        label: 'menu.reports',
+        icon: 'ChatBubble' as const,
+        lucideIcon: MessageSquareText,
+        path: '/reports',
+    },
+    // The FAQ belongs to the Hoppler service; without VITE_HOPPLER_API_URL there is nothing to show.
     ...(hopplerEnabled
         ? [
-              {
-                  id: 'reports',
-                  label: 'menu.reports',
-                  icon: 'ChatBubble' as const,
-                  lucideIcon: MessageSquareText,
-                  path: '/reports',
-              },
               {
                   id: 'faq',
                   label: 'menu.faq',
