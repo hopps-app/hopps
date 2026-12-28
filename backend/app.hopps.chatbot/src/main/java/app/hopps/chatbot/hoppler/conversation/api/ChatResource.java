@@ -17,11 +17,13 @@ import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.annotation.security.PermitAll;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -30,6 +32,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.resteasy.reactive.ResponseStatus;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -86,6 +89,7 @@ public class ChatResource {
     @APIResponse(responseCode = "201", description = "Conversation started", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ConversationResponse.class)))
     @APIResponse(responseCode = "400", description = "Channel missing or language not supported")
     @APIResponse(responseCode = "401", description = "The bearer token is invalid or expired")
+    @APIResponse(responseCode = "403", description = "The caller's organization has switched Hoppler off (code HOPPLER_DISABLED)")
     public ConversationResponse startConversation(StartConversationRequest request) {
         if (request == null || request.channel() == null) {
             throw new BadRequestException("channel is required");
@@ -97,7 +101,14 @@ public class ChatResource {
         }
 
         CallerIdentity caller = CallerIdentity.from(identity);
-        Conversation conversation = conversations.start(request.channel(), lang, caller, organizationOf(caller));
+        Optional<UserOrganization> organization = organizationOf(caller);
+        if (organization.isPresent() && !organization.get().offersHoppler()) {
+            throw new ForbiddenException(Response.status(Response.Status.FORBIDDEN)
+                    .type(MediaType.APPLICATION_JSON)
+                    .entity(Map.of("code", "HOPPLER_DISABLED"))
+                    .build());
+        }
+        Conversation conversation = conversations.start(request.channel(), lang, caller, organization);
         String token = caller.isAuthenticated() ? null : tokens.sign(conversation.getId());
         return new ConversationResponse(conversation.getId(), token);
     }

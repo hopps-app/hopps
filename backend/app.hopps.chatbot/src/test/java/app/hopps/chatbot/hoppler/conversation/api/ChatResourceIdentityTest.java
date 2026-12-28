@@ -20,7 +20,9 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -75,6 +77,30 @@ class ChatResourceIdentityTest {
 
         assertTrue(resource.getContext().anonymous());
         Mockito.verifyNoInteractions(org);
+    }
+
+    @Test
+    void organizationThatSwitchedHopplerOffGetsNoConversation() {
+        loginAs("user-1", "anna@example.org", "Anna Beispiel");
+        Mockito.when(org.findMyOrganization()).thenReturn(Optional.of(new UserOrganization(7L, "Testverein", false)));
+
+        var refused = assertThrows(jakarta.ws.rs.ForbiddenException.class,
+                () -> resource.startConversation(new StartConversationRequest(ConversationChannel.APP, null)));
+
+        assertEquals(403, refused.getResponse().getStatus());
+        Mockito.verifyNoInteractions(conversations);
+    }
+
+    @Test
+    void organizationWithoutTheFlagStillGetsConversations() {
+        loginAs("user-1", "anna@example.org", "Anna Beispiel");
+        Mockito.when(org.findMyOrganization()).thenReturn(Optional.of(new UserOrganization(7L, "Testverein", null)));
+        Mockito.when(conversations.start(Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any()))
+                .thenReturn(new Conversation(ConversationChannel.APP, "de", Instant.now()));
+
+        var created = resource.startConversation(new StartConversationRequest(ConversationChannel.APP, null));
+
+        assertNotNull(created);
     }
 
     @Test
