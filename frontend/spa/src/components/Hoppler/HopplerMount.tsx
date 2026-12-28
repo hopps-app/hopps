@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import i18n from '@/i18n';
 import { CreateReportDrawer } from '@/components/MyReports/CreateReportDrawer';
 import { openReportDrawer, registerHopplerWidget } from '@/lib/hopplerHost';
+import { useHopplerEnabled } from '@/lib/hopplerPreference';
 import { hopplerUrl } from '@/lib/hopplerUrl';
 import { useStore } from '@/store/store';
 import authService from '@/services/auth/auth.service';
@@ -15,12 +16,15 @@ interface HopplerMountProps {
 
 /**
  * Puts the Hoppler assistant on the page. Renders nothing when `VITE_HOPPLER_URL` is not set, and nothing when the
- * widget cannot be loaded: the app works the same without it.
+ * widget cannot be loaded: the app works the same without it. Whoever switched Hoppler off in the settings gets no
+ * widget; the report form of the app stays.
  */
 export function HopplerMount({ onActiveChange }: HopplerMountProps) {
     const configured = hopplerUrl();
-    // An organization can switch the assistant off; reports to the team stay possible.
-    const enabled = useStore((state) => state.organization?.hopplerEnabled !== false);
+    // Off when the organization switched the assistant off, or when the person did in their own settings.
+    const organizationEnabled = useStore((state) => state.organization?.hopplerEnabled !== false);
+    const personEnabled = useHopplerEnabled();
+    const enabled = organizationEnabled && personEnabled;
     const url = enabled ? configured : undefined;
     const host = useRef<HTMLDivElement>(null);
     const notify = useRef(onActiveChange);

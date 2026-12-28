@@ -593,7 +593,11 @@
             "settings": "Settings",
             "myReports": "My reports"
         },
-        "description": "Language and appearance, saved in this browser."
+        "description": "Language and appearance, saved in this browser.",
+        "hoppler": {
+            "title": "Hoppler",
+            "label": "Show Hoppler"
+        }
     },
     "reports": {
         "title": "Reports",
