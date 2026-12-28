@@ -335,6 +335,10 @@ public record Route(Kind kind, String faqId, List<String> articleIds, Topic topi
 ```
 
 - Input: the question, the last 4 messages and both indexes. Never article bodies or FAQ answers.
+- The FAQ index lists each entry under a number (`FAQ01: question | variants`), not under its id, and `faqId` of the
+  route is such a number. `KnowledgeIndex` maps the number back to the entry; an unknown number or an entry of another
+  channel becomes `EXPLAIN`. The ids of the FAQ are free to change: a new entry gets a UUID when the editor gives none,
+  the 53 entries from `faq.yaml` keep their readable ids.
 - `FAQ` when the question matches an entry and the person does not ask for details; `EXPLAIN` otherwise, in particular
   when no entry fits (the router then picks the articles).
 - `articleIds`: up to 3, most relevant first; empty when none fits.

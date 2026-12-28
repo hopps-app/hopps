@@ -26,6 +26,10 @@ what matters: "Konto hinzufügen" and "Konto anlegen" share no word, "erstelle" 
   (down to 0.47) and leaves out related but different questions (0.38). The value is a setting, and the editor shows
   the score with each hint, so the team can judge it. It is checked against the pairs of the real FAQ.
 
+A new entry gets a UUID from the service, and the router reads entries by a number (`FAQ01`), so neither the similarity
+search nor the router depends on how an id is spelled. Choosing a similar entry in the editor opens that entry with the
+typed question as a new variant, not saved yet.
+
 ## Measured
 A spike with the quantized model, German phrases:
 

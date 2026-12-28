@@ -93,7 +93,7 @@ Order: the FAQ first (T080 to T082, T089, T083), the forwarding builds on it ("f
 - [x] T081 `/admin/faq` endpoints (list, create, change, withdraw, restore, history)
 - [x] T082 Backend tests (import, catalog reload, history, budget, content check, similar entries)
 - [ ] T089 Similar FAQ entries with a local embedding model and pgvector ([ADR 0008](../../architecture/hoppler/adr/0008-similar-faq-entries-with-local-embeddings.md)): pgvector image for dev and tests, `V1.0.7__faq_phrase.sql`, `EmbeddingService` in `shared/embedding` for any feature (ONNX, `langchain4j-embeddings`), vector on save and at startup, `FaqSimilarity` on the database, download script and Docker build step for the model file, tests (replaces the word comparison used until then). Open: the Docker build step that puts the model file into the image
-- [ ] T083 [P] Admin app: FAQ menu with list, editor, history and similar entries
+- [x] T083 [P] Admin app: FAQ menu with list (columns question, topic, channel, variants, status; filters topic, channel, status, search), editor drawer (similar entries while typing, adds the typed question as a variant), history as a table, dialog before withdrawing, message after saving
 - [ ] T084 `QuestionReport` with its prompt files, `V1.0.8__report_answers.sql`, `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
 - [ ] T085 `/admin/reports/counts`, `AnswerService` (stores the answer, sets `DONE`, `releaseForAll` creates the FAQ entry)
 - [ ] T086 Backend tests (forward, answer, release, counts)
