@@ -43,9 +43,9 @@ export function useMyReports() {
             const hoppler = createHopplerClient();
             const [reports, questions] = await Promise.all([
                 apiService.orgService.listMyReports(),
-                hoppler ? hoppler.listMyReports().catch((): Hoppler.MyReportItem[] => []) : Promise.resolve<Hoppler.MyReportItem[]>([]),
+                hoppler ? hoppler.listMyQuestions().catch((): Hoppler.MyQuestionItem[] => []) : Promise.resolve<Hoppler.MyQuestionItem[]>([]),
             ]);
-            const rows: MyReportRow[] = [...reports.map((r) => ({ ...r, answered: false })), ...questions.map((q) => ({ ...q }))];
+            const rows: MyReportRow[] = [...reports.map((r) => ({ ...r, answered: false })), ...questions.map((q) => ({ ...q, type: 'QUESTION' }))];
             return rows.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
         },
     });
@@ -64,8 +64,8 @@ export function useMyReport(id: string | undefined, lang: string) {
                 if (!isNotFound(error) || !hoppler) {
                     throw error;
                 }
-                const question = await hoppler.getMyReport(id!, lang.startsWith('en') ? 'en' : 'de');
-                return { ...question, answered: !!question.answer };
+                const question = await hoppler.getMyQuestion(id!, lang.startsWith('en') ? 'en' : 'de');
+                return { ...question, type: 'QUESTION', answered: !!question.answer };
             }
         },
         enabled: !!id,

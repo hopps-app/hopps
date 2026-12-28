@@ -32,7 +32,7 @@ import { apiClient, hopplerClient, hopplerEnabled } from '@/services/apiClient';
 const questionIds = new Set<string>();
 
 type OrgType = Parameters<typeof apiClient.listReports>[10];
-type AnyDetail = Hoppler.AdminReportDetail | OrgReportDetail;
+type AnyDetail = Hoppler.AdminQuestionDetail | OrgReportDetail;
 
 function isQuestionFilter(type: ReportType | undefined): boolean {
     return type === 'QUESTION';
@@ -69,10 +69,10 @@ function toIso(date: Date | undefined): string | null {
     return date ? new Date(date).toISOString() : null;
 }
 
-export function mapItem(item: Hoppler.AdminReportItem | OrgReportItem): ReportItem {
+export function mapItem(item: Hoppler.AdminQuestionItem | OrgReportItem): ReportItem {
     return {
         id: item.id,
-        type: item.type,
+        type: 'type' in item ? item.type : 'QUESTION',
         topic: item.topic,
         status: item.status,
         source: item.source,
@@ -81,7 +81,7 @@ export function mapItem(item: Hoppler.AdminReportItem | OrgReportItem): ReportIt
         reporterName: item.reporterName ?? null,
         reporterOrgName: item.reporterOrgName ?? null,
         reporterEmail: item.reporterEmail ?? null,
-        attachmentCount: item.attachmentCount,
+        attachmentCount: 'attachmentCount' in item ? item.attachmentCount : 0,
         createdAt: new Date(item.createdAt).toISOString(),
     };
 }
@@ -105,11 +105,11 @@ function mapChange(change: { fromStatus?: ReportStatus; toStatus: ReportStatus; 
     };
 }
 
-export function mapDetail(detail: Hoppler.AdminReportDetail | OrgReportDetail): ReportDetail {
+export function mapDetail(detail: Hoppler.AdminQuestionDetail | OrgReportDetail): ReportDetail {
     const question = 'answeredAt' in detail ? detail : undefined;
     return {
         id: detail.id,
-        type: detail.type,
+        type: 'type' in detail ? detail.type : 'QUESTION',
         topic: detail.topic,
         status: detail.status,
         source: detail.source,
@@ -119,7 +119,7 @@ export function mapDetail(detail: Hoppler.AdminReportDetail | OrgReportDetail): 
         reporterOrgName: detail.reporterOrgName ?? null,
         reporterOrgId: detail.reporterOrgId ?? null,
         reporterEmail: detail.reporterEmail ?? null,
-        clientMeta: detail.clientMeta ?? null,
+        clientMeta: 'clientMeta' in detail ? (detail.clientMeta ?? null) : null,
         hasConversation: detail.hasConversation,
         createdAt: new Date(detail.createdAt).toISOString(),
         updatedAt: new Date(detail.updatedAt).toISOString(),
@@ -132,16 +132,16 @@ export function mapDetail(detail: Hoppler.AdminReportDetail | OrgReportDetail): 
                   answeredAt: new Date(question.answeredAt).toISOString(),
               }
             : null,
-        attachments: detail.attachments.map(mapAttachment),
+        attachments: 'attachments' in detail ? detail.attachments.map(mapAttachment) : [],
         history: detail.history.map(mapChange),
     };
 }
 
-export function mapSummary(summary: Hoppler.AdminReportSummary | OrgReportSummary): ReportSummary {
+export function mapSummary(summary: Hoppler.AdminQuestionSummary | OrgReportSummary): ReportSummary {
     // Every status is present, also without reports
     const totalsByStatus = Object.fromEntries(REPORT_STATUSES.map((status) => [status, summary.totalsByStatus[status] ?? 0])) as Record<ReportStatus, number>;
     return {
-        cells: summary.cells.map((cell) => ({ type: cell.type, topic: cell.topic, count: cell.count })),
+        cells: summary.cells.map((cell) => ({ type: 'type' in cell ? cell.type : 'QUESTION', topic: cell.topic, count: cell.count })),
         totalsByStatus,
         total: summary.total,
     };
@@ -152,7 +152,7 @@ export async function fetchReports(filters: ReportFilters, page: number, now: Da
     const q = toQuery(filters, now);
     const args = [q.from, q.org, page, undefined, PAGE_SIZE, 'createdAt,desc', undefined, q.status, undefined, q.topic] as const;
     if (isQuestionFilter(q.type)) {
-        const result = await hopplerClient.listReports(...args, 'QUESTION');
+        const result = await hopplerClient.listForwardedQuestions(...args);
         result.items.forEach((item) => questionIds.add(item.id));
         return { items: result.items.map(mapItem), page: result.page, size: result.size, total: result.total };
     }
@@ -165,7 +165,7 @@ export async function fetchSummary(filters: ReportFilters, now: Date = new Date(
     const q = toQuery(filters, now);
     const args = [q.from, q.org, undefined, undefined, q.status, undefined, q.topic] as const;
     if (isQuestionFilter(q.type)) {
-        return mapSummary(await hopplerClient.summarizeReports(...args, 'QUESTION'));
+        return mapSummary(await hopplerClient.summarizeForwardedQuestions(...args));
     }
     return mapSummary(await apiClient.summarizeReports(...args, q.type as OrgType));
 }
@@ -175,7 +175,7 @@ export async function fetchReport(id: string): Promise<ReportDetail> {
         await withOwner<AnyDetail>(
             id,
             () => apiClient.getReport(id),
-            () => hopplerClient.getReport(id)
+            () => hopplerClient.getForwardedQuestion(id)
         )
     );
 }
@@ -186,14 +186,14 @@ export async function changeReportStatus(id: string, status: ReportStatus): Prom
         await withOwner<AnyDetail>(
             id,
             () => apiClient.updateReportStatus(id, new UpdateReportStatusRequest({ status })),
-            () => hopplerClient.updateReportStatus(id, new Hoppler.UpdateReportStatusRequest({ status }))
+            () => hopplerClient.updateForwardedQuestionStatus(id, new Hoppler.UpdateQuestionStatusRequest({ status }))
         )
     );
 }
 
 /** Answers a forwarded question by a FAQ entry (it stays as it is) or by a text only for this question. */
 export async function answerReport(id: string, answer: { faqEntryId: string } | { text: string }): Promise<ReportDetail> {
-    return mapDetail(await hopplerClient.answerReport(id, new Hoppler.AnswerReportRequest(answer)));
+    return mapDetail(await hopplerClient.answerForwardedQuestion(id, new Hoppler.AnswerQuestionRequest(answer)));
 }
 
 /** What waits for the team: reports nobody opened yet and forwarded questions without an answer. */
@@ -202,15 +202,15 @@ export async function fetchReportCounts(): Promise<ReportCounts> {
     if (!hopplerEnabled) {
         return { newReports: reports.newReports, openQuestions: 0 };
     }
-    const questions = await hopplerClient.countOpenReports().catch(() => undefined);
-    return { newReports: reports.newReports + (questions?.newReports ?? 0), openQuestions: questions?.openQuestions ?? 0 };
+    const questions = await hopplerClient.countOpenForwardedQuestions().catch(() => undefined);
+    return { newReports: reports.newReports + (questions?.newQuestions ?? 0), openQuestions: questions?.openQuestions ?? 0 };
 }
 
 export async function removeReport(id: string): Promise<void> {
     await withOwner<void>(
         id,
         () => apiClient.deleteReport(id),
-        () => hopplerClient.deleteReport(id)
+        () => hopplerClient.deleteForwardedQuestion(id)
     );
 }
 

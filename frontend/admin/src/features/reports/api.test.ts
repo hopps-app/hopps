@@ -12,12 +12,12 @@ const orgClient = vi.hoisted(() => ({
 }));
 
 const client = vi.hoisted(() => ({
-    listReports: vi.fn(),
-    summarizeReports: vi.fn(),
-    getReport: vi.fn(),
-    updateReportStatus: vi.fn(),
-    deleteReport: vi.fn(),
-    countOpenReports: vi.fn(),
+    listForwardedQuestions: vi.fn(),
+    summarizeForwardedQuestions: vi.fn(),
+    getForwardedQuestion: vi.fn(),
+    updateForwardedQuestionStatus: vi.fn(),
+    deleteForwardedQuestion: vi.fn(),
+    countOpenForwardedQuestions: vi.fn(),
     getQuestionStats: vi.fn(),
     listQuestions: vi.fn(),
 }));
@@ -41,8 +41,8 @@ import {
 
 const NOW = new Date('2026-12-27T10:00:00Z');
 
-function item(overrides: Partial<Hoppler.IAdminReportItem> = {}): Hoppler.AdminReportItem {
-    return new Hoppler.AdminReportItem({
+function item(overrides: Record<string, unknown> = {}): any {
+    return {
         id: 'r1',
         type: 'BUG',
         topic: 'RECEIPTS',
@@ -53,7 +53,7 @@ function item(overrides: Partial<Hoppler.IAdminReportItem> = {}): Hoppler.AdminR
         attachmentCount: 2,
         createdAt: new Date('2026-12-26T08:00:00Z'),
         ...overrides,
-    });
+    };
 }
 
 beforeEach(() => vi.resetAllMocks());
@@ -78,16 +78,14 @@ describe('mapItem', () => {
 
 describe('mapDetail', () => {
     it('maps the screenshots and the history', () => {
-        const detail = mapDetail(
-            new Hoppler.AdminReportDetail({
-                ...item(),
-                hasConversation: false,
-                updatedAt: new Date('2026-12-27T09:00:00Z'),
-                doneAt: new Date('2026-12-27T09:00:00Z'),
-                attachments: [new Hoppler.Attachment({ id: 'a1', contentType: 'image/png', sizeBytes: 10, width: 4, height: 3 })],
-                history: [new Hoppler.StatusChange({ toStatus: 'DONE', changedBy: 'team@hopps.app', changedAt: new Date('2026-12-27T09:00:00Z') })],
-            })
-        );
+        const detail = mapDetail({
+            ...item(),
+            hasConversation: false,
+            updatedAt: new Date('2026-12-27T09:00:00Z'),
+            doneAt: new Date('2026-12-27T09:00:00Z'),
+            attachments: [{ id: 'a1', contentType: 'image/png', sizeBytes: 10, width: 4, height: 3 }],
+            history: [{ toStatus: 'DONE', changedBy: 'team@hopps.app', changedAt: new Date('2026-12-27T09:00:00Z') }],
+        });
 
         expect(detail.attachments).toEqual([{ id: 'a1', contentType: 'image/png', sizeBytes: 10, width: 4, height: 3 }]);
         expect(detail.history).toEqual([{ fromStatus: null, toStatus: 'DONE', changedBy: 'team@hopps.app', changedAt: '2026-12-27T09:00:00.000Z' }]);
@@ -99,9 +97,7 @@ describe('mapDetail', () => {
 
 describe('mapSummary', () => {
     it('has every status, also the ones the backend left out', () => {
-        const summary = mapSummary(
-            new Hoppler.AdminReportSummary({ cells: [new Hoppler.Cell({ type: 'BUG', topic: 'LOGIN', count: 2 })], totalsByStatus: { NEW: 2 }, total: 2 })
-        );
+        const summary = mapSummary({ cells: [{ type: 'BUG', topic: 'LOGIN', count: 2 }], totalsByStatus: { NEW: 2 }, total: 2 });
 
         expect(summary.totalsByStatus).toEqual({ NEW: 2, IN_PROGRESS: 0, DONE: 0 });
         expect(summary.cells).toEqual([{ type: 'BUG', topic: 'LOGIN', count: 2 }]);
@@ -110,7 +106,7 @@ describe('mapSummary', () => {
 
 describe('fetchReports', () => {
     it('asks for the page, newest first, with the filters', async () => {
-        orgClient.listReports.mockResolvedValue(new Hoppler.AdminReportPage({ items: [item()], page: 1, size: 25, total: 31 }));
+        orgClient.listReports.mockResolvedValue({ items: [item()], page: 1, size: 25, total: 31 });
 
         const page = await fetchReports({ status: 'NEW', type: 'BUG', topic: 'LOGIN', org: 'Sport', days: 7 }, 1, NOW);
 
@@ -135,7 +131,7 @@ describe('fetchReports', () => {
 
 describe('fetchSummary', () => {
     it('passes the filters on', async () => {
-        orgClient.summarizeReports.mockResolvedValue(new Hoppler.AdminReportSummary({ cells: [], totalsByStatus: {}, total: 0 }));
+        orgClient.summarizeReports.mockResolvedValue({ cells: [], totalsByStatus: {}, total: 0 });
 
         await fetchSummary({ status: 'NEW', days: 7 }, NOW);
 
@@ -146,9 +142,7 @@ describe('fetchSummary', () => {
 
 describe('changeReportStatus', () => {
     it('sends the status and returns the report as it is now', async () => {
-        orgClient.updateReportStatus.mockResolvedValue(
-            new Hoppler.AdminReportDetail({ ...item({ status: 'DONE' }), hasConversation: false, updatedAt: NOW, attachments: [], history: [] })
-        );
+        orgClient.updateReportStatus.mockResolvedValue({ ...item({ status: 'DONE' }), hasConversation: false, updatedAt: NOW, attachments: [], history: [] });
 
         const detail = await changeReportStatus('r1', 'DONE');
 
@@ -218,7 +212,7 @@ describe('questions', () => {
 });
 
 describe('where a report lives', () => {
-    const page = (items: Hoppler.AdminReportItem[]) => ({ items, page: 0, size: 25, total: items.length });
+    const page = (items: any[]) => ({ items, page: 0, size: 25, total: items.length });
 
     it('asks org for every filter except the questions', async () => {
         orgClient.listReports.mockResolvedValue(page([item()]));
@@ -226,25 +220,24 @@ describe('where a report lives', () => {
         await fetchReports({}, 0, NOW);
 
         expect(orgClient.listReports).toHaveBeenCalledTimes(1);
-        expect(client.listReports).not.toHaveBeenCalled();
+        expect(client.listForwardedQuestions).not.toHaveBeenCalled();
     });
 
     it('asks the chatbot service for the questions', async () => {
-        client.listReports.mockResolvedValue(page([item({ id: 'q1', type: 'QUESTION' })]));
+        client.listForwardedQuestions.mockResolvedValue(page([item({ id: 'q1', type: 'QUESTION' })]));
 
         const result = await fetchReports({ type: 'QUESTION' }, 0, NOW);
 
-        expect(client.listReports).toHaveBeenCalledTimes(1);
+        expect(client.listForwardedQuestions).toHaveBeenCalledTimes(1);
         expect(orgClient.listReports).not.toHaveBeenCalled();
         expect(result.items[0].id).toBe('q1');
     });
 
     it('falls back to the chatbot service when org does not know the id', async () => {
         orgClient.getReport.mockRejectedValue({ status: 404 });
-        client.getReport.mockResolvedValue(
-            new Hoppler.AdminReportDetail({
+        client.getForwardedQuestion.mockResolvedValue(
+            new Hoppler.AdminQuestionDetail({
                 id: 'q1',
-                type: 'QUESTION',
                 topic: 'RECEIPTS',
                 status: 'NEW',
                 source: 'LOGIN',
@@ -253,7 +246,6 @@ describe('where a report lives', () => {
                 hasConversation: false,
                 createdAt: new Date('2026-12-26T08:00:00Z'),
                 updatedAt: new Date('2026-12-26T08:00:00Z'),
-                attachments: [],
                 history: [],
             })
         );
@@ -265,7 +257,7 @@ describe('where a report lives', () => {
 
     it('adds up what waits in org and in the chatbot service', async () => {
         orgClient.countOpenReports.mockResolvedValue({ newReports: 2 });
-        client.countOpenReports.mockResolvedValue({ newReports: 1, openQuestions: 4 });
+        client.countOpenForwardedQuestions.mockResolvedValue({ newQuestions: 1, openQuestions: 4 });
 
         expect(await fetchReportCounts()).toEqual({ newReports: 3, openQuestions: 4 });
     });

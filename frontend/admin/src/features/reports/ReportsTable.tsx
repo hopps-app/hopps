@@ -79,7 +79,9 @@ function Row({ report, now, locale, busy, onOpen, onStatus }: RowProps) {
             <span className="self-stretch rounded-r-[4px]" style={{ background: TYPE_STRIPE[report.type] }} />
             <div className="min-w-0">
                 <div className="flex gap-1.5 flex-wrap items-center">
-                    <span className={`badge badge--${TYPE_TONE[report.type]} text-[11.5px] px-[9px] py-[3px]`}>{t(report.type === 'QUESTION' && report.status !== 'DONE' ? 'reports.types.QUESTION_OPEN' : `reports.types.${report.type}`)}</span>
+                    <span className={`badge badge--${TYPE_TONE[report.type]} text-[11.5px] px-[9px] py-[3px]`}>
+                        {t(report.type === 'QUESTION' && report.status !== 'DONE' ? 'reports.types.QUESTION_OPEN' : `reports.types.${report.type}`)}
+                    </span>
                     <span className="badge badge--neutral text-[11.5px] px-[9px] py-[3px]">{t(`reports.topics.${report.topic}`)}</span>
                     {report.attachmentCount > 0 && (
                         <span className="badge badge--purple text-[11.5px] px-[9px] py-[3px]">{t('reports.list.withScreenshot')}</span>
