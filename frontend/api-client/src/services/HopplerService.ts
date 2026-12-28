@@ -1601,6 +1601,118 @@ export class Client {
         }
         return Promise.resolve<ReportSubmittedResponse>(null as any);
     }
+
+    /**
+     * List the reports of the caller
+     * @return The reports
+     */
+    listMyReports(): Promise<MyReportItem[]> {
+        let url_ = this.baseUrl + "/chat/reports/mine";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processListMyReports(_response);
+        });
+    }
+
+    protected processListMyReports(response: Response): Promise<MyReportItem[]> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(MyReportItem.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("Not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Allowed", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<MyReportItem[]>(null as any);
+    }
+
+    /**
+     * Show a report of the caller
+     * @param id The report
+     * @param lang (optional) Language of the answer: de or en, default de
+     * @return The report
+     */
+    getMyReport(id: string, lang: string | undefined): Promise<MyReportDetail> {
+        let url_ = this.baseUrl + "/chat/reports/mine/{id}?";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (lang === null)
+            throw new globalThis.Error("The parameter 'lang' cannot be null.");
+        else if (lang !== undefined)
+            url_ += "lang=" + encodeURIComponent("" + lang) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetMyReport(_response);
+        });
+    }
+
+    protected processGetMyReport(response: Response): Promise<MyReportDetail> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MyReportDetail.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("Not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Allowed", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("There is no such report, or it belongs to someone else", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<MyReportDetail>(null as any);
+    }
 }
 
 /** What waits for the team, for the badge of the menu */
@@ -3212,6 +3324,202 @@ export interface IMessageDoneResponse {
 }
 
 export type MessageMode = "ASK" | "FEATURE" | "BUG" | "COMPLAINT";
+
+/** A report of the caller with what the person may see about it: no contact data of others, no team notes */
+export class MyReportDetail implements IMyReportDetail {
+    id!: string;
+    type!: ReportType;
+    topic!: Topic;
+    status!: ReportStatus;
+    title!: string;
+    description!: string;
+    /** The answer of the team to a question, in the language asked for; empty while there is none */
+    answer?: string;
+    createdAt!: Date;
+    updatedAt!: Date;
+    /** When the report became done, empty while it is not */
+    doneAt?: Date;
+    /** When the team answered the question */
+    answeredAt?: Date;
+
+    [key: string]: any;
+
+    constructor(data?: IMyReportDetail) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.type = _data["type"];
+            this.topic = _data["topic"];
+            this.status = _data["status"];
+            this.title = _data["title"];
+            this.description = _data["description"];
+            this.answer = _data["answer"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : undefined as any;
+            this.doneAt = _data["doneAt"] ? new Date(_data["doneAt"].toString()) : undefined as any;
+            this.answeredAt = _data["answeredAt"] ? new Date(_data["answeredAt"].toString()) : undefined as any;
+        }
+    }
+
+    static fromJS(data: any): MyReportDetail {
+        data = typeof data === 'object' ? data : {};
+        let result = new MyReportDetail();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["type"] = this.type;
+        data["topic"] = this.topic;
+        data["status"] = this.status;
+        data["title"] = this.title;
+        data["description"] = this.description;
+        data["answer"] = this.answer;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : undefined as any;
+        data["doneAt"] = this.doneAt ? this.doneAt.toISOString() : undefined as any;
+        data["answeredAt"] = this.answeredAt ? this.answeredAt.toISOString() : undefined as any;
+        return data;
+    }
+
+    clone(): MyReportDetail {
+        const json = this.toJSON();
+        let result = new MyReportDetail();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A report of the caller with what the person may see about it: no contact data of others, no team notes */
+export interface IMyReportDetail {
+    id: string;
+    type: ReportType;
+    topic: Topic;
+    status: ReportStatus;
+    title: string;
+    description: string;
+    /** The answer of the team to a question, in the language asked for; empty while there is none */
+    answer?: string;
+    createdAt: Date;
+    updatedAt: Date;
+    /** When the report became done, empty while it is not */
+    doneAt?: Date;
+    /** When the team answered the question */
+    answeredAt?: Date;
+
+    [key: string]: any;
+}
+
+/** A report of the caller, as a row of the list */
+export class MyReportItem implements IMyReportItem {
+    id!: string;
+    type!: ReportType;
+    topic!: Topic;
+    status!: ReportStatus;
+    title!: string;
+    /** The beginning of the description, on one line, for the list */
+    excerpt!: string;
+    /** Whether the team has answered the question */
+    answered!: boolean;
+    createdAt!: Date;
+    updatedAt!: Date;
+
+    [key: string]: any;
+
+    constructor(data?: IMyReportItem) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.type = _data["type"];
+            this.topic = _data["topic"];
+            this.status = _data["status"];
+            this.title = _data["title"];
+            this.excerpt = _data["excerpt"];
+            this.answered = _data["answered"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : undefined as any;
+        }
+    }
+
+    static fromJS(data: any): MyReportItem {
+        data = typeof data === 'object' ? data : {};
+        let result = new MyReportItem();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["type"] = this.type;
+        data["topic"] = this.topic;
+        data["status"] = this.status;
+        data["title"] = this.title;
+        data["excerpt"] = this.excerpt;
+        data["answered"] = this.answered;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : undefined as any;
+        return data;
+    }
+
+    clone(): MyReportItem {
+        const json = this.toJSON();
+        let result = new MyReportItem();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A report of the caller, as a row of the list */
+export interface IMyReportItem {
+    id: string;
+    type: ReportType;
+    topic: Topic;
+    status: ReportStatus;
+    title: string;
+    /** The beginning of the description, on one line, for the list */
+    excerpt: string;
+    /** Whether the team has answered the question */
+    answered: boolean;
+    createdAt: Date;
+    updatedAt: Date;
+
+    [key: string]: any;
+}
 
 export class OutboundSseEvent implements IOutboundSseEvent {
     id?: string;
