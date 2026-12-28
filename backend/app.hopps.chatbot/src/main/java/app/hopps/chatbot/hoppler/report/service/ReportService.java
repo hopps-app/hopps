@@ -1,11 +1,11 @@
 package app.hopps.chatbot.hoppler.report.service;
 
-import app.hopps.chatbot.hoppler.report.domain.Report;
+import app.hopps.chatbot.hoppler.forward.domain.ForwardedQuestion;
 import app.hopps.chatbot.hoppler.report.kind.ReportContact;
 import app.hopps.chatbot.hoppler.report.kind.ReportContext;
 import app.hopps.chatbot.hoppler.report.kind.ReportDraft;
 import app.hopps.chatbot.hoppler.report.kind.ReportSubmitted;
-import app.hopps.chatbot.hoppler.report.repository.ReportRepository;
+import app.hopps.chatbot.hoppler.forward.repository.ForwardedQuestionRepository;
 import app.hopps.chatbot.hoppler.shared.domain.ReportType;
 import app.hopps.chatbot.org.client.dto.OrgReportRequest;
 import app.hopps.chatbot.org.service.OrgReportGateway;
@@ -31,12 +31,12 @@ public class ReportService {
     static final int ATTACHMENTS_MAX = 3;
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
-    private final ReportRepository reports;
+    private final ForwardedQuestionRepository reports;
     private final OrgReportGateway org;
     private final ObjectMapper mapper;
     private final Clock clock = Clock.systemUTC();
 
-    public ReportService(ReportRepository reports, OrgReportGateway org, ObjectMapper mapper) {
+    public ReportService(ForwardedQuestionRepository reports, OrgReportGateway org, ObjectMapper mapper) {
         this.reports = reports;
         this.org = org;
         this.mapper = mapper;
@@ -51,12 +51,12 @@ public class ReportService {
 
     private ReportSubmitted storeQuestion(ReportDraft draft, ReportContext context) {
         ReportContact contact = context.contact();
-        var report = new Report(draft.type(), draft.topic(), draft.title().strip(), draft.description().strip(),
+        var report = new ForwardedQuestion(draft.topic(), draft.title().strip(),
+                draft.description().strip(),
                 contact.source(), clock.instant());
         report.setReporter(blankToNull(contact.name()), blankToNull(contact.email()),
                 blankToNull(contact.organizationName()), contact.organizationId(), contact.userSub());
         report.setConversationId(context.conversationId());
-        report.setClientMeta(blankToNull(context.clientMeta()));
         reports.persist(report);
         return new ReportSubmitted(report.getId());
     }

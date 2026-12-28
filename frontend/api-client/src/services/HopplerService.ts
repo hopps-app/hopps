@@ -14,7 +14,7 @@ export class Client {
 
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         this.http = http ? http : window as any;
-        this.baseUrl = baseUrl ?? "";
+        this.baseUrl = baseUrl ?? "http://localhost:8080";
     }
 
     /**
@@ -448,6 +448,547 @@ export class Client {
 
     /**
      * List the questions
+     * @param from (optional) Only reports created on or after this day (UTC), like 2026-12-20
+     * @param org (optional) Part of the name of the Verein, case-insensitive
+     * @param page (optional) Index of the page, counted from 0
+     * @param q (optional) Part of the title or the description, case-insensitive
+     * @param size (optional) Questions per page, 1 to 100
+     * @param sort (optional) Field and direction, for example createdAt,desc. Fields: createdAt, topic, status, title, reporterOrgName
+     * @param source (optional) Only reports sent from the app (LOGIN) or from the website (WEBSITE)
+     * @param status (optional) Only reports in this status
+     * @param to (optional) Only reports created on or before this day (UTC), like 2026-12-20
+     * @param topic (optional) Only reports about this topic
+     * @return The page
+     */
+    listForwardedQuestions(from: string | undefined, org: string | undefined, page: number | undefined, q: string | undefined, size: number | undefined, sort: string | undefined, source: ReportSource | undefined, status: QuestionStatus | undefined, to: string | undefined, topic: Topic | undefined): Promise<AdminQuestionPage> {
+        let url_ = this.baseUrl + "/admin/forwarded-questions?";
+        if (from === null)
+            throw new globalThis.Error("The parameter 'from' cannot be null.");
+        else if (from !== undefined)
+            url_ += "from=" + encodeURIComponent("" + from) + "&";
+        if (org === null)
+            throw new globalThis.Error("The parameter 'org' cannot be null.");
+        else if (org !== undefined)
+            url_ += "org=" + encodeURIComponent("" + org) + "&";
+        if (page === null)
+            throw new globalThis.Error("The parameter 'page' cannot be null.");
+        else if (page !== undefined)
+            url_ += "page=" + encodeURIComponent("" + page) + "&";
+        if (q === null)
+            throw new globalThis.Error("The parameter 'q' cannot be null.");
+        else if (q !== undefined)
+            url_ += "q=" + encodeURIComponent("" + q) + "&";
+        if (size === null)
+            throw new globalThis.Error("The parameter 'size' cannot be null.");
+        else if (size !== undefined)
+            url_ += "size=" + encodeURIComponent("" + size) + "&";
+        if (sort === null)
+            throw new globalThis.Error("The parameter 'sort' cannot be null.");
+        else if (sort !== undefined)
+            url_ += "sort=" + encodeURIComponent("" + sort) + "&";
+        if (source === null)
+            throw new globalThis.Error("The parameter 'source' cannot be null.");
+        else if (source !== undefined)
+            url_ += "source=" + encodeURIComponent("" + source) + "&";
+        if (status === null)
+            throw new globalThis.Error("The parameter 'status' cannot be null.");
+        else if (status !== undefined)
+            url_ += "status=" + encodeURIComponent("" + status) + "&";
+        if (to === null)
+            throw new globalThis.Error("The parameter 'to' cannot be null.");
+        else if (to !== undefined)
+            url_ += "to=" + encodeURIComponent("" + to) + "&";
+        if (topic === null)
+            throw new globalThis.Error("The parameter 'topic' cannot be null.");
+        else if (topic !== undefined)
+            url_ += "topic=" + encodeURIComponent("" + topic) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processListForwardedQuestions(_response);
+        });
+    }
+
+    protected processListForwardedQuestions(response: Response): Promise<AdminQuestionPage> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = AdminQuestionPage.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The page, the size or the sort is not valid", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller does not have the role admin", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AdminQuestionPage>(null as any);
+    }
+
+    /**
+     * Count what waits for the team
+     * @return The counts
+     */
+    countOpenForwardedQuestions(): Promise<AdminQuestionCounts> {
+        let url_ = this.baseUrl + "/admin/forwarded-questions/counts";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processCountOpenForwardedQuestions(_response);
+        });
+    }
+
+    protected processCountOpenForwardedQuestions(response: Response): Promise<AdminQuestionCounts> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = AdminQuestionCounts.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller does not have the role admin", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AdminQuestionCounts>(null as any);
+    }
+
+    /**
+     * Export the questions as CSV
+     * @param from (optional) Only reports created on or after this day (UTC), like 2026-12-20
+     * @param org (optional) Part of the name of the Verein, case-insensitive
+     * @param q (optional) Part of the title or the description, case-insensitive
+     * @param source (optional) Only reports sent from the app (LOGIN) or from the website (WEBSITE)
+     * @param status (optional) Only reports in this status
+     * @param to (optional) Only reports created on or before this day (UTC), like 2026-12-20
+     * @param topic (optional) Only reports about this topic
+     * @return The CSV file
+     */
+    exportForwardedQuestions(from: string | undefined, org: string | undefined, q: string | undefined, source: ReportSource | undefined, status: QuestionStatus | undefined, to: string | undefined, topic: Topic | undefined): Promise<string> {
+        let url_ = this.baseUrl + "/admin/forwarded-questions/export.csv?";
+        if (from === null)
+            throw new globalThis.Error("The parameter 'from' cannot be null.");
+        else if (from !== undefined)
+            url_ += "from=" + encodeURIComponent("" + from) + "&";
+        if (org === null)
+            throw new globalThis.Error("The parameter 'org' cannot be null.");
+        else if (org !== undefined)
+            url_ += "org=" + encodeURIComponent("" + org) + "&";
+        if (q === null)
+            throw new globalThis.Error("The parameter 'q' cannot be null.");
+        else if (q !== undefined)
+            url_ += "q=" + encodeURIComponent("" + q) + "&";
+        if (source === null)
+            throw new globalThis.Error("The parameter 'source' cannot be null.");
+        else if (source !== undefined)
+            url_ += "source=" + encodeURIComponent("" + source) + "&";
+        if (status === null)
+            throw new globalThis.Error("The parameter 'status' cannot be null.");
+        else if (status !== undefined)
+            url_ += "status=" + encodeURIComponent("" + status) + "&";
+        if (to === null)
+            throw new globalThis.Error("The parameter 'to' cannot be null.");
+        else if (to !== undefined)
+            url_ += "to=" + encodeURIComponent("" + to) + "&";
+        if (topic === null)
+            throw new globalThis.Error("The parameter 'topic' cannot be null.");
+        else if (topic !== undefined)
+            url_ += "topic=" + encodeURIComponent("" + topic) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "text/csv"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processExportForwardedQuestions(_response);
+        });
+    }
+
+    protected processExportForwardedQuestions(response: Response): Promise<string> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+                result200 = resultData200 !== undefined ? resultData200 : null as any;
+    
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller does not have the role admin", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<string>(null as any);
+    }
+
+    /**
+     * Count the questions by topic
+     * @param from (optional) Only reports created on or after this day (UTC), like 2026-12-20
+     * @param org (optional) Part of the name of the Verein, case-insensitive
+     * @param q (optional) Part of the title or the description, case-insensitive
+     * @param source (optional) Only reports sent from the app (LOGIN) or from the website (WEBSITE)
+     * @param status (optional) Only reports in this status
+     * @param to (optional) Only reports created on or before this day (UTC), like 2026-12-20
+     * @param topic (optional) Only reports about this topic
+     * @return The counts
+     */
+    summarizeForwardedQuestions(from: string | undefined, org: string | undefined, q: string | undefined, source: ReportSource | undefined, status: QuestionStatus | undefined, to: string | undefined, topic: Topic | undefined): Promise<AdminQuestionSummary> {
+        let url_ = this.baseUrl + "/admin/forwarded-questions/summary?";
+        if (from === null)
+            throw new globalThis.Error("The parameter 'from' cannot be null.");
+        else if (from !== undefined)
+            url_ += "from=" + encodeURIComponent("" + from) + "&";
+        if (org === null)
+            throw new globalThis.Error("The parameter 'org' cannot be null.");
+        else if (org !== undefined)
+            url_ += "org=" + encodeURIComponent("" + org) + "&";
+        if (q === null)
+            throw new globalThis.Error("The parameter 'q' cannot be null.");
+        else if (q !== undefined)
+            url_ += "q=" + encodeURIComponent("" + q) + "&";
+        if (source === null)
+            throw new globalThis.Error("The parameter 'source' cannot be null.");
+        else if (source !== undefined)
+            url_ += "source=" + encodeURIComponent("" + source) + "&";
+        if (status === null)
+            throw new globalThis.Error("The parameter 'status' cannot be null.");
+        else if (status !== undefined)
+            url_ += "status=" + encodeURIComponent("" + status) + "&";
+        if (to === null)
+            throw new globalThis.Error("The parameter 'to' cannot be null.");
+        else if (to !== undefined)
+            url_ += "to=" + encodeURIComponent("" + to) + "&";
+        if (topic === null)
+            throw new globalThis.Error("The parameter 'topic' cannot be null.");
+        else if (topic !== undefined)
+            url_ += "topic=" + encodeURIComponent("" + topic) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processSummarizeForwardedQuestions(_response);
+        });
+    }
+
+    protected processSummarizeForwardedQuestions(response: Response): Promise<AdminQuestionSummary> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = AdminQuestionSummary.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller does not have the role admin", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AdminQuestionSummary>(null as any);
+    }
+
+    /**
+     * Show a question
+     * @param id The question
+     * @return The question
+     */
+    getForwardedQuestion(id: string): Promise<AdminQuestionDetail> {
+        let url_ = this.baseUrl + "/admin/forwarded-questions/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetForwardedQuestion(_response);
+        });
+    }
+
+    protected processGetForwardedQuestion(response: Response): Promise<AdminQuestionDetail> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = AdminQuestionDetail.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller does not have the role admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("The question does not exist", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AdminQuestionDetail>(null as any);
+    }
+
+    /**
+     * Delete a question
+     * @param id The question
+     * @return The question is deleted
+     */
+    deleteForwardedQuestion(id: string): Promise<void> {
+        let url_ = this.baseUrl + "/admin/forwarded-questions/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processDeleteForwardedQuestion(_response);
+        });
+    }
+
+    protected processDeleteForwardedQuestion(response: Response): Promise<void> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 204) {
+            return response.text().then((_responseText) => {
+            return;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller does not have the role admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("The question does not exist", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<void>(null as any);
+    }
+
+    /**
+     * Answer a forwarded question
+     * @param id The question
+     * @return The answered question
+     */
+    answerForwardedQuestion(id: string, body: AnswerQuestionRequest): Promise<AdminQuestionDetail> {
+        let url_ = this.baseUrl + "/admin/forwarded-questions/{id}/answer";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processAnswerForwardedQuestion(_response);
+        });
+    }
+
+    protected processAnswerForwardedQuestion(response: Response): Promise<AdminQuestionDetail> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = AdminQuestionDetail.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("Both or none of faqEntryId and text is given, the text is too long, the FAQ entry is withdrawn", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller does not have the role admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("The question or the FAQ entry does not exist", status, _responseText, _headers);
+            });
+        } else if (status === 409) {
+            return response.text().then((_responseText) => {
+            return throwException("The question is already answered (code ALREADY_ANSWERED)", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AdminQuestionDetail>(null as any);
+    }
+
+    /**
+     * Change the status of a question
+     * @param id The question
+     * @return The question with its new status
+     */
+    updateForwardedQuestionStatus(id: string, body: UpdateQuestionStatusRequest): Promise<AdminQuestionDetail> {
+        let url_ = this.baseUrl + "/admin/forwarded-questions/{id}/status";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateForwardedQuestionStatus(_response);
+        });
+    }
+
+    protected processUpdateForwardedQuestionStatus(response: Response): Promise<AdminQuestionDetail> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = AdminQuestionDetail.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The status is missing or unknown", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller does not have the role admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("The question does not exist", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AdminQuestionDetail>(null as any);
+    }
+
+    /**
+     * List the questions
      * @param from (optional) Only questions asked on or after this day (UTC), like 2026-12-20
      * @param kind (optional) Only questions answered this way, for example UNKNOWN
      * @param page (optional) Index of the page, counted from 0
@@ -583,624 +1124,6 @@ export class Client {
     }
 
     /**
-     * List the reports
-     * @param from (optional) Only reports created on or after this day (UTC), like 2026-12-20
-     * @param org (optional) Part of the name of the Verein, case-insensitive
-     * @param page (optional) Index of the page, counted from 0
-     * @param q (optional) Part of the title or the description, case-insensitive
-     * @param size (optional) Reports per page, 1 to 100
-     * @param sort (optional) Field and direction, for example createdAt,desc. Fields: createdAt, type, topic, status, title, reporterOrgName
-     * @param source (optional) Only reports sent from the app (LOGIN) or from the website (WEBSITE)
-     * @param status (optional) Only reports in this status
-     * @param to (optional) Only reports created on or before this day (UTC), like 2026-12-20
-     * @param topic (optional) Only reports about this topic
-     * @param type (optional) Only reports of this type
-     * @return The page
-     */
-    listReports(from: string | undefined, org: string | undefined, page: number | undefined, q: string | undefined, size: number | undefined, sort: string | undefined, source: ReportSource | undefined, status: ReportStatus | undefined, to: string | undefined, topic: Topic | undefined, type: ReportType | undefined): Promise<AdminReportPage> {
-        let url_ = this.baseUrl + "/admin/reports?";
-        if (from === null)
-            throw new globalThis.Error("The parameter 'from' cannot be null.");
-        else if (from !== undefined)
-            url_ += "from=" + encodeURIComponent("" + from) + "&";
-        if (org === null)
-            throw new globalThis.Error("The parameter 'org' cannot be null.");
-        else if (org !== undefined)
-            url_ += "org=" + encodeURIComponent("" + org) + "&";
-        if (page === null)
-            throw new globalThis.Error("The parameter 'page' cannot be null.");
-        else if (page !== undefined)
-            url_ += "page=" + encodeURIComponent("" + page) + "&";
-        if (q === null)
-            throw new globalThis.Error("The parameter 'q' cannot be null.");
-        else if (q !== undefined)
-            url_ += "q=" + encodeURIComponent("" + q) + "&";
-        if (size === null)
-            throw new globalThis.Error("The parameter 'size' cannot be null.");
-        else if (size !== undefined)
-            url_ += "size=" + encodeURIComponent("" + size) + "&";
-        if (sort === null)
-            throw new globalThis.Error("The parameter 'sort' cannot be null.");
-        else if (sort !== undefined)
-            url_ += "sort=" + encodeURIComponent("" + sort) + "&";
-        if (source === null)
-            throw new globalThis.Error("The parameter 'source' cannot be null.");
-        else if (source !== undefined)
-            url_ += "source=" + encodeURIComponent("" + source) + "&";
-        if (status === null)
-            throw new globalThis.Error("The parameter 'status' cannot be null.");
-        else if (status !== undefined)
-            url_ += "status=" + encodeURIComponent("" + status) + "&";
-        if (to === null)
-            throw new globalThis.Error("The parameter 'to' cannot be null.");
-        else if (to !== undefined)
-            url_ += "to=" + encodeURIComponent("" + to) + "&";
-        if (topic === null)
-            throw new globalThis.Error("The parameter 'topic' cannot be null.");
-        else if (topic !== undefined)
-            url_ += "topic=" + encodeURIComponent("" + topic) + "&";
-        if (type === null)
-            throw new globalThis.Error("The parameter 'type' cannot be null.");
-        else if (type !== undefined)
-            url_ += "type=" + encodeURIComponent("" + type) + "&";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_: RequestInit = {
-            method: "GET",
-            headers: {
-                "Accept": "application/json"
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processListReports(_response);
-        });
-    }
-
-    protected processListReports(response: Response): Promise<AdminReportPage> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 200) {
-            return response.text().then((_responseText) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = AdminReportPage.fromJS(resultData200);
-            return result200;
-            });
-        } else if (status === 400) {
-            return response.text().then((_responseText) => {
-            return throwException("The page, the size or the sort is not valid", status, _responseText, _headers);
-            });
-        } else if (status === 401) {
-            return response.text().then((_responseText) => {
-            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
-            });
-        } else if (status === 403) {
-            return response.text().then((_responseText) => {
-            return throwException("The caller does not have the role admin", status, _responseText, _headers);
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<AdminReportPage>(null as any);
-    }
-
-    /**
-     * Count what waits for the team
-     * @return The counts
-     */
-    countOpenReports(): Promise<AdminReportCounts> {
-        let url_ = this.baseUrl + "/admin/reports/counts";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_: RequestInit = {
-            method: "GET",
-            headers: {
-                "Accept": "application/json"
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processCountOpenReports(_response);
-        });
-    }
-
-    protected processCountOpenReports(response: Response): Promise<AdminReportCounts> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 200) {
-            return response.text().then((_responseText) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = AdminReportCounts.fromJS(resultData200);
-            return result200;
-            });
-        } else if (status === 401) {
-            return response.text().then((_responseText) => {
-            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
-            });
-        } else if (status === 403) {
-            return response.text().then((_responseText) => {
-            return throwException("The caller does not have the role admin", status, _responseText, _headers);
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<AdminReportCounts>(null as any);
-    }
-
-    /**
-     * Export the reports as CSV
-     * @param from (optional) Only reports created on or after this day (UTC), like 2026-12-20
-     * @param org (optional) Part of the name of the Verein, case-insensitive
-     * @param q (optional) Part of the title or the description, case-insensitive
-     * @param source (optional) Only reports sent from the app (LOGIN) or from the website (WEBSITE)
-     * @param status (optional) Only reports in this status
-     * @param to (optional) Only reports created on or before this day (UTC), like 2026-12-20
-     * @param topic (optional) Only reports about this topic
-     * @param type (optional) Only reports of this type
-     * @return The CSV file
-     */
-    exportReports(from: string | undefined, org: string | undefined, q: string | undefined, source: ReportSource | undefined, status: ReportStatus | undefined, to: string | undefined, topic: Topic | undefined, type: ReportType | undefined): Promise<string> {
-        let url_ = this.baseUrl + "/admin/reports/export.csv?";
-        if (from === null)
-            throw new globalThis.Error("The parameter 'from' cannot be null.");
-        else if (from !== undefined)
-            url_ += "from=" + encodeURIComponent("" + from) + "&";
-        if (org === null)
-            throw new globalThis.Error("The parameter 'org' cannot be null.");
-        else if (org !== undefined)
-            url_ += "org=" + encodeURIComponent("" + org) + "&";
-        if (q === null)
-            throw new globalThis.Error("The parameter 'q' cannot be null.");
-        else if (q !== undefined)
-            url_ += "q=" + encodeURIComponent("" + q) + "&";
-        if (source === null)
-            throw new globalThis.Error("The parameter 'source' cannot be null.");
-        else if (source !== undefined)
-            url_ += "source=" + encodeURIComponent("" + source) + "&";
-        if (status === null)
-            throw new globalThis.Error("The parameter 'status' cannot be null.");
-        else if (status !== undefined)
-            url_ += "status=" + encodeURIComponent("" + status) + "&";
-        if (to === null)
-            throw new globalThis.Error("The parameter 'to' cannot be null.");
-        else if (to !== undefined)
-            url_ += "to=" + encodeURIComponent("" + to) + "&";
-        if (topic === null)
-            throw new globalThis.Error("The parameter 'topic' cannot be null.");
-        else if (topic !== undefined)
-            url_ += "topic=" + encodeURIComponent("" + topic) + "&";
-        if (type === null)
-            throw new globalThis.Error("The parameter 'type' cannot be null.");
-        else if (type !== undefined)
-            url_ += "type=" + encodeURIComponent("" + type) + "&";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_: RequestInit = {
-            method: "GET",
-            headers: {
-                "Accept": "text/csv"
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processExportReports(_response);
-        });
-    }
-
-    protected processExportReports(response: Response): Promise<string> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 200) {
-            return response.text().then((_responseText) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-                result200 = resultData200 !== undefined ? resultData200 : null as any;
-    
-            return result200;
-            });
-        } else if (status === 401) {
-            return response.text().then((_responseText) => {
-            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
-            });
-        } else if (status === 403) {
-            return response.text().then((_responseText) => {
-            return throwException("The caller does not have the role admin", status, _responseText, _headers);
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<string>(null as any);
-    }
-
-    /**
-     * Count the reports by type and topic
-     * @param from (optional) Only reports created on or after this day (UTC), like 2026-12-20
-     * @param org (optional) Part of the name of the Verein, case-insensitive
-     * @param q (optional) Part of the title or the description, case-insensitive
-     * @param source (optional) Only reports sent from the app (LOGIN) or from the website (WEBSITE)
-     * @param status (optional) Only reports in this status
-     * @param to (optional) Only reports created on or before this day (UTC), like 2026-12-20
-     * @param topic (optional) Only reports about this topic
-     * @param type (optional) Only reports of this type
-     * @return The counts
-     */
-    summarizeReports(from: string | undefined, org: string | undefined, q: string | undefined, source: ReportSource | undefined, status: ReportStatus | undefined, to: string | undefined, topic: Topic | undefined, type: ReportType | undefined): Promise<AdminReportSummary> {
-        let url_ = this.baseUrl + "/admin/reports/summary?";
-        if (from === null)
-            throw new globalThis.Error("The parameter 'from' cannot be null.");
-        else if (from !== undefined)
-            url_ += "from=" + encodeURIComponent("" + from) + "&";
-        if (org === null)
-            throw new globalThis.Error("The parameter 'org' cannot be null.");
-        else if (org !== undefined)
-            url_ += "org=" + encodeURIComponent("" + org) + "&";
-        if (q === null)
-            throw new globalThis.Error("The parameter 'q' cannot be null.");
-        else if (q !== undefined)
-            url_ += "q=" + encodeURIComponent("" + q) + "&";
-        if (source === null)
-            throw new globalThis.Error("The parameter 'source' cannot be null.");
-        else if (source !== undefined)
-            url_ += "source=" + encodeURIComponent("" + source) + "&";
-        if (status === null)
-            throw new globalThis.Error("The parameter 'status' cannot be null.");
-        else if (status !== undefined)
-            url_ += "status=" + encodeURIComponent("" + status) + "&";
-        if (to === null)
-            throw new globalThis.Error("The parameter 'to' cannot be null.");
-        else if (to !== undefined)
-            url_ += "to=" + encodeURIComponent("" + to) + "&";
-        if (topic === null)
-            throw new globalThis.Error("The parameter 'topic' cannot be null.");
-        else if (topic !== undefined)
-            url_ += "topic=" + encodeURIComponent("" + topic) + "&";
-        if (type === null)
-            throw new globalThis.Error("The parameter 'type' cannot be null.");
-        else if (type !== undefined)
-            url_ += "type=" + encodeURIComponent("" + type) + "&";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_: RequestInit = {
-            method: "GET",
-            headers: {
-                "Accept": "application/json"
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processSummarizeReports(_response);
-        });
-    }
-
-    protected processSummarizeReports(response: Response): Promise<AdminReportSummary> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 200) {
-            return response.text().then((_responseText) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = AdminReportSummary.fromJS(resultData200);
-            return result200;
-            });
-        } else if (status === 401) {
-            return response.text().then((_responseText) => {
-            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
-            });
-        } else if (status === 403) {
-            return response.text().then((_responseText) => {
-            return throwException("The caller does not have the role admin", status, _responseText, _headers);
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<AdminReportSummary>(null as any);
-    }
-
-    /**
-     * Show a report
-     * @param id The report
-     * @return The report
-     */
-    getReport(id: string): Promise<AdminReportDetail> {
-        let url_ = this.baseUrl + "/admin/reports/{id}";
-        if (id === undefined || id === null)
-            throw new globalThis.Error("The parameter 'id' must be defined.");
-        url_ = url_.replace("{id}", encodeURIComponent("" + id));
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_: RequestInit = {
-            method: "GET",
-            headers: {
-                "Accept": "application/json"
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processGetReport(_response);
-        });
-    }
-
-    protected processGetReport(response: Response): Promise<AdminReportDetail> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 200) {
-            return response.text().then((_responseText) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = AdminReportDetail.fromJS(resultData200);
-            return result200;
-            });
-        } else if (status === 401) {
-            return response.text().then((_responseText) => {
-            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
-            });
-        } else if (status === 403) {
-            return response.text().then((_responseText) => {
-            return throwException("The caller does not have the role admin", status, _responseText, _headers);
-            });
-        } else if (status === 404) {
-            return response.text().then((_responseText) => {
-            return throwException("The report does not exist", status, _responseText, _headers);
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<AdminReportDetail>(null as any);
-    }
-
-    /**
-     * Delete a report
-     * @param id The report
-     * @return The report is deleted
-     */
-    deleteReport(id: string): Promise<void> {
-        let url_ = this.baseUrl + "/admin/reports/{id}";
-        if (id === undefined || id === null)
-            throw new globalThis.Error("The parameter 'id' must be defined.");
-        url_ = url_.replace("{id}", encodeURIComponent("" + id));
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_: RequestInit = {
-            method: "DELETE",
-            headers: {
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processDeleteReport(_response);
-        });
-    }
-
-    protected processDeleteReport(response: Response): Promise<void> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 204) {
-            return response.text().then((_responseText) => {
-            return;
-            });
-        } else if (status === 401) {
-            return response.text().then((_responseText) => {
-            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
-            });
-        } else if (status === 403) {
-            return response.text().then((_responseText) => {
-            return throwException("The caller does not have the role admin", status, _responseText, _headers);
-            });
-        } else if (status === 404) {
-            return response.text().then((_responseText) => {
-            return throwException("The report does not exist", status, _responseText, _headers);
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<void>(null as any);
-    }
-
-    /**
-     * Answer a forwarded question
-     * @param id The report
-     * @return The answered report
-     */
-    answerReport(id: string, body: AnswerReportRequest): Promise<AdminReportDetail> {
-        let url_ = this.baseUrl + "/admin/reports/{id}/answer";
-        if (id === undefined || id === null)
-            throw new globalThis.Error("The parameter 'id' must be defined.");
-        url_ = url_.replace("{id}", encodeURIComponent("" + id));
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_: RequestInit = {
-            body: content_,
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processAnswerReport(_response);
-        });
-    }
-
-    protected processAnswerReport(response: Response): Promise<AdminReportDetail> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 200) {
-            return response.text().then((_responseText) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = AdminReportDetail.fromJS(resultData200);
-            return result200;
-            });
-        } else if (status === 400) {
-            return response.text().then((_responseText) => {
-            return throwException("Both or none of faqEntryId and text is given, the text is too long, the FAQ entry is withdrawn, or the report is no question", status, _responseText, _headers);
-            });
-        } else if (status === 401) {
-            return response.text().then((_responseText) => {
-            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
-            });
-        } else if (status === 403) {
-            return response.text().then((_responseText) => {
-            return throwException("The caller does not have the role admin", status, _responseText, _headers);
-            });
-        } else if (status === 404) {
-            return response.text().then((_responseText) => {
-            return throwException("The report or the FAQ entry does not exist", status, _responseText, _headers);
-            });
-        } else if (status === 409) {
-            return response.text().then((_responseText) => {
-            return throwException("The question is already answered (code ALREADY_ANSWERED)", status, _responseText, _headers);
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<AdminReportDetail>(null as any);
-    }
-
-    /**
-     * Show a screenshot of a report
-     * @param attachmentId The screenshot
-     * @param id The report
-     * @return The image
-     */
-    getReportAttachment(attachmentId: string, id: string): Promise<FileResponse> {
-        let url_ = this.baseUrl + "/admin/reports/{id}/attachments/{attachmentId}";
-        if (attachmentId === undefined || attachmentId === null)
-            throw new globalThis.Error("The parameter 'attachmentId' must be defined.");
-        url_ = url_.replace("{attachmentId}", encodeURIComponent("" + attachmentId));
-        if (id === undefined || id === null)
-            throw new globalThis.Error("The parameter 'id' must be defined.");
-        url_ = url_.replace("{id}", encodeURIComponent("" + id));
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_: RequestInit = {
-            method: "GET",
-            headers: {
-                "Accept": "image/png"
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processGetReportAttachment(_response);
-        });
-    }
-
-    protected processGetReportAttachment(response: Response): Promise<FileResponse> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 200 || status === 206) {
-            const contentDisposition = response.headers ? response.headers.get("content-disposition") : undefined;
-            let fileNameMatch = contentDisposition ? /filename\*=(?:(\\?['"])(.*?)\1|(?:[^\s]+'.*?')?([^;\n]*))/g.exec(contentDisposition) : undefined;
-            let fileName = fileNameMatch && fileNameMatch.length > 1 ? fileNameMatch[3] || fileNameMatch[2] : undefined;
-            if (fileName) {
-                fileName = decodeURIComponent(fileName);
-            } else {
-                fileNameMatch = contentDisposition ? /filename="?([^"]*?)"?(;|$)/g.exec(contentDisposition) : undefined;
-                fileName = fileNameMatch && fileNameMatch.length > 1 ? fileNameMatch[1] : undefined;
-            }
-            return response.blob().then(blob => { return { fileName: fileName, data: blob, status: status, headers: _headers }; });
-        } else if (status === 401) {
-            return response.text().then((_responseText) => {
-            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
-            });
-        } else if (status === 403) {
-            return response.text().then((_responseText) => {
-            return throwException("The caller does not have the role admin", status, _responseText, _headers);
-            });
-        } else if (status === 404) {
-            return response.text().then((_responseText) => {
-            return throwException("The report or the screenshot does not exist, or the screenshot belongs to another report", status, _responseText, _headers);
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<FileResponse>(null as any);
-    }
-
-    /**
-     * Change the status of a report
-     * @param id The report
-     * @return The report with its new status
-     */
-    updateReportStatus(id: string, body: UpdateReportStatusRequest): Promise<AdminReportDetail> {
-        let url_ = this.baseUrl + "/admin/reports/{id}/status";
-        if (id === undefined || id === null)
-            throw new globalThis.Error("The parameter 'id' must be defined.");
-        url_ = url_.replace("{id}", encodeURIComponent("" + id));
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = JSON.stringify(body);
-
-        let options_: RequestInit = {
-            body: content_,
-            method: "PATCH",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processUpdateReportStatus(_response);
-        });
-    }
-
-    protected processUpdateReportStatus(response: Response): Promise<AdminReportDetail> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 200) {
-            return response.text().then((_responseText) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = AdminReportDetail.fromJS(resultData200);
-            return result200;
-            });
-        } else if (status === 400) {
-            return response.text().then((_responseText) => {
-            return throwException("The status is missing or unknown", status, _responseText, _headers);
-            });
-        } else if (status === 401) {
-            return response.text().then((_responseText) => {
-            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
-            });
-        } else if (status === 403) {
-            return response.text().then((_responseText) => {
-            return throwException("The caller does not have the role admin", status, _responseText, _headers);
-            });
-        } else if (status === 404) {
-            return response.text().then((_responseText) => {
-            return throwException("The report does not exist", status, _responseText, _headers);
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<AdminReportDetail>(null as any);
-    }
-
-    /**
      * Upload a screenshot
      * @param x_Hoppler_Conversation (optional) Conversation token of an anonymous caller
      * @param conversationId (optional) 
@@ -1270,71 +1193,9 @@ export class Client {
     }
 
     /**
-     * Upload a screenshot without a conversation
-     * @param file (optional) 
-     * @return The screenshot is stored
-     */
-    uploadOwnAttachment(file: FileParameter | undefined): Promise<AttachmentCreatedResponse> {
-        let url_ = this.baseUrl + "/chat/attachments/mine";
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = new FormData();
-        if (file === null || file === undefined)
-            throw new globalThis.Error("The parameter 'file' cannot be null.");
-        else
-            content_.append("file", file.data, file.fileName ? file.fileName : "file");
-
-        let options_: RequestInit = {
-            body: content_,
-            method: "POST",
-            headers: {
-                "Accept": "application/json"
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processUploadOwnAttachment(_response);
-        });
-    }
-
-    protected processUploadOwnAttachment(response: Response): Promise<AttachmentCreatedResponse> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 201) {
-            return response.text().then((_responseText) => {
-            let result201: any = null;
-            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result201 = AttachmentCreatedResponse.fromJS(resultData201);
-            return result201;
-            });
-        } else if (status === 400) {
-            return response.text().then((_responseText) => {
-            return throwException("The file is missing, empty, larger than 5 MB or not a PNG, JPEG or WebP image", status, _responseText, _headers);
-            });
-        } else if (status === 401) {
-            return response.text().then((_responseText) => {
-            return throwException("The caller is not logged in", status, _responseText, _headers);
-            });
-        } else if (status === 403) {
-            return response.text().then((_responseText) => {
-            return throwException("Not Allowed", status, _responseText, _headers);
-            });
-        } else if (status === 429) {
-            return response.text().then((_responseText) => {
-            return throwException("Too many uploads, or 3 screenshots are already waiting for a report", status, _responseText, _headers);
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<AttachmentCreatedResponse>(null as any);
-    }
-
-    /**
      * Remove a screenshot
      * @param id The screenshot
-     * @param conversationId (optional) The conversation the screenshot belongs to; left out for the plain form of a logged-in person
+     * @param conversationId (optional) The conversation the screenshot belongs to
      * @param x_Hoppler_Conversation (optional) Conversation token of an anonymous caller
      * @return The screenshot is removed
      */
@@ -1605,6 +1466,118 @@ export class Client {
     }
 
     /**
+     * List the questions of the caller
+     * @return The questions
+     */
+    listMyQuestions(): Promise<MyQuestionItem[]> {
+        let url_ = this.baseUrl + "/chat/questions/mine";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processListMyQuestions(_response);
+        });
+    }
+
+    protected processListMyQuestions(response: Response): Promise<MyQuestionItem[]> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(MyQuestionItem.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("Not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Allowed", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<MyQuestionItem[]>(null as any);
+    }
+
+    /**
+     * Show a question of the caller
+     * @param id The question
+     * @param lang (optional) Language of the answer: de or en, default de
+     * @return The question
+     */
+    getMyQuestion(id: string, lang: string | undefined): Promise<MyQuestionDetail> {
+        let url_ = this.baseUrl + "/chat/questions/mine/{id}?";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        if (lang === null)
+            throw new globalThis.Error("The parameter 'lang' cannot be null.");
+        else if (lang !== undefined)
+            url_ += "lang=" + encodeURIComponent("" + lang) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetMyQuestion(_response);
+        });
+    }
+
+    protected processGetMyQuestion(response: Response): Promise<MyQuestionDetail> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = MyQuestionDetail.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("Not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Allowed", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("There is no such question, or it belongs to someone else", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<MyQuestionDetail>(null as any);
+    }
+
+    /**
      * Send a report to the team
      * @param x_Hoppler_Conversation (optional) Conversation token of an anonymous caller
      * @return The report is stored
@@ -1663,130 +1636,18 @@ export class Client {
         }
         return Promise.resolve<ReportSubmittedResponse>(null as any);
     }
-
-    /**
-     * List the reports of the caller
-     * @return The reports
-     */
-    listMyReports(): Promise<MyReportItem[]> {
-        let url_ = this.baseUrl + "/chat/reports/mine";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_: RequestInit = {
-            method: "GET",
-            headers: {
-                "Accept": "application/json"
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processListMyReports(_response);
-        });
-    }
-
-    protected processListMyReports(response: Response): Promise<MyReportItem[]> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 200) {
-            return response.text().then((_responseText) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            if (Array.isArray(resultData200)) {
-                result200 = [] as any;
-                for (let item of resultData200)
-                    result200!.push(MyReportItem.fromJS(item));
-            }
-            else {
-                result200 = null as any;
-            }
-            return result200;
-            });
-        } else if (status === 401) {
-            return response.text().then((_responseText) => {
-            return throwException("Not logged in", status, _responseText, _headers);
-            });
-        } else if (status === 403) {
-            return response.text().then((_responseText) => {
-            return throwException("Not Allowed", status, _responseText, _headers);
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<MyReportItem[]>(null as any);
-    }
-
-    /**
-     * Show a report of the caller
-     * @param id The report
-     * @param lang (optional) Language of the answer: de or en, default de
-     * @return The report
-     */
-    getMyReport(id: string, lang: string | undefined): Promise<MyReportDetail> {
-        let url_ = this.baseUrl + "/chat/reports/mine/{id}?";
-        if (id === undefined || id === null)
-            throw new globalThis.Error("The parameter 'id' must be defined.");
-        url_ = url_.replace("{id}", encodeURIComponent("" + id));
-        if (lang === null)
-            throw new globalThis.Error("The parameter 'lang' cannot be null.");
-        else if (lang !== undefined)
-            url_ += "lang=" + encodeURIComponent("" + lang) + "&";
-        url_ = url_.replace(/[?&]$/, "");
-
-        let options_: RequestInit = {
-            method: "GET",
-            headers: {
-                "Accept": "application/json"
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processGetMyReport(_response);
-        });
-    }
-
-    protected processGetMyReport(response: Response): Promise<MyReportDetail> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 200) {
-            return response.text().then((_responseText) => {
-            let result200: any = null;
-            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
-            result200 = MyReportDetail.fromJS(resultData200);
-            return result200;
-            });
-        } else if (status === 401) {
-            return response.text().then((_responseText) => {
-            return throwException("Not logged in", status, _responseText, _headers);
-            });
-        } else if (status === 403) {
-            return response.text().then((_responseText) => {
-            return throwException("Not Allowed", status, _responseText, _headers);
-            });
-        } else if (status === 404) {
-            return response.text().then((_responseText) => {
-            return throwException("There is no such report, or it belongs to someone else", status, _responseText, _headers);
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<MyReportDetail>(null as any);
-    }
 }
 
 /** What waits for the team, for the badge of the menu */
-export class AdminReportCounts implements IAdminReportCounts {
-    /** Reports of any type that nobody has opened yet */
-    newReports!: number;
+export class AdminQuestionCounts implements IAdminQuestionCounts {
+    /** Questions that nobody has opened yet */
+    newQuestions!: number;
     /** Forwarded questions that are not answered yet */
     openQuestions!: number;
 
     [key: string]: any;
 
-    constructor(data?: IAdminReportCounts) {
+    constructor(data?: IAdminQuestionCounts) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -1801,14 +1662,14 @@ export class AdminReportCounts implements IAdminReportCounts {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
-            this.newReports = _data["newReports"];
+            this.newQuestions = _data["newQuestions"];
             this.openQuestions = _data["openQuestions"];
         }
     }
 
-    static fromJS(data: any): AdminReportCounts {
+    static fromJS(data: any): AdminQuestionCounts {
         data = typeof data === 'object' ? data : {};
-        let result = new AdminReportCounts();
+        let result = new AdminQuestionCounts();
         result.init(data);
         return result;
     }
@@ -1819,35 +1680,34 @@ export class AdminReportCounts implements IAdminReportCounts {
             if (this.hasOwnProperty(property))
                 data[property] = this[property];
         }
-        data["newReports"] = this.newReports;
+        data["newQuestions"] = this.newQuestions;
         data["openQuestions"] = this.openQuestions;
         return data;
     }
 
-    clone(): AdminReportCounts {
+    clone(): AdminQuestionCounts {
         const json = this.toJSON();
-        let result = new AdminReportCounts();
+        let result = new AdminQuestionCounts();
         result.init(json);
         return result;
     }
 }
 
 /** What waits for the team, for the badge of the menu */
-export interface IAdminReportCounts {
-    /** Reports of any type that nobody has opened yet */
-    newReports: number;
+export interface IAdminQuestionCounts {
+    /** Questions that nobody has opened yet */
+    newQuestions: number;
     /** Forwarded questions that are not answered yet */
     openQuestions: number;
 
     [key: string]: any;
 }
 
-/** A report with everything the team sees about it */
-export class AdminReportDetail implements IAdminReportDetail {
+/** A forwarded question with everything the team sees about it */
+export class AdminQuestionDetail implements IAdminQuestionDetail {
     id!: string;
-    type!: ReportType;
     topic!: Topic;
-    status!: ReportStatus;
+    status!: QuestionStatus;
     source!: ReportSource;
     title!: string;
     description!: string;
@@ -1856,15 +1716,12 @@ export class AdminReportDetail implements IAdminReportDetail {
     /** Id of the Verein in hopps, empty when unknown */
     reporterOrgId?: number;
     reporterEmail?: string;
-    /** Route, app version, browser and viewport as JSON text, empty when none was sent */
-    clientMeta?: string;
     /** Whether the transcript of the conversation still exists */
     hasConversation!: boolean;
     createdAt!: Date;
     updatedAt!: Date;
     /** When the report became done, empty while it is not */
     doneAt?: Date;
-    attachments!: Attachment[];
     history!: StatusChange[];
     /** The FAQ entry that answers a question, empty when it is not answered or answered by a text */
     answerFaqEntryId?: string;
@@ -1877,7 +1734,7 @@ export class AdminReportDetail implements IAdminReportDetail {
 
     [key: string]: any;
 
-    constructor(data?: IAdminReportDetail) {
+    constructor(data?: IAdminQuestionDetail) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -1885,7 +1742,6 @@ export class AdminReportDetail implements IAdminReportDetail {
             }
         }
         if (!data) {
-            this.attachments = [];
             this.history = [];
         }
     }
@@ -1897,7 +1753,6 @@ export class AdminReportDetail implements IAdminReportDetail {
                     this[property] = _data[property];
             }
             this.id = _data["id"];
-            this.type = _data["type"];
             this.topic = _data["topic"];
             this.status = _data["status"];
             this.source = _data["source"];
@@ -1907,16 +1762,10 @@ export class AdminReportDetail implements IAdminReportDetail {
             this.reporterOrgName = _data["reporterOrgName"];
             this.reporterOrgId = _data["reporterOrgId"];
             this.reporterEmail = _data["reporterEmail"];
-            this.clientMeta = _data["clientMeta"];
             this.hasConversation = _data["hasConversation"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
             this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : undefined as any;
             this.doneAt = _data["doneAt"] ? new Date(_data["doneAt"].toString()) : undefined as any;
-            if (Array.isArray(_data["attachments"])) {
-                this.attachments = [] as any;
-                for (let item of _data["attachments"])
-                    this.attachments!.push(Attachment.fromJS(item));
-            }
             if (Array.isArray(_data["history"])) {
                 this.history = [] as any;
                 for (let item of _data["history"])
@@ -1929,9 +1778,9 @@ export class AdminReportDetail implements IAdminReportDetail {
         }
     }
 
-    static fromJS(data: any): AdminReportDetail {
+    static fromJS(data: any): AdminQuestionDetail {
         data = typeof data === 'object' ? data : {};
-        let result = new AdminReportDetail();
+        let result = new AdminQuestionDetail();
         result.init(data);
         return result;
     }
@@ -1943,7 +1792,6 @@ export class AdminReportDetail implements IAdminReportDetail {
                 data[property] = this[property];
         }
         data["id"] = this.id;
-        data["type"] = this.type;
         data["topic"] = this.topic;
         data["status"] = this.status;
         data["source"] = this.source;
@@ -1953,16 +1801,10 @@ export class AdminReportDetail implements IAdminReportDetail {
         data["reporterOrgName"] = this.reporterOrgName;
         data["reporterOrgId"] = this.reporterOrgId;
         data["reporterEmail"] = this.reporterEmail;
-        data["clientMeta"] = this.clientMeta;
         data["hasConversation"] = this.hasConversation;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
         data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : undefined as any;
         data["doneAt"] = this.doneAt ? this.doneAt.toISOString() : undefined as any;
-        if (Array.isArray(this.attachments)) {
-            data["attachments"] = [];
-            for (let item of this.attachments)
-                data["attachments"].push(item ? item.toJSON() : undefined as any);
-        }
         if (Array.isArray(this.history)) {
             data["history"] = [];
             for (let item of this.history)
@@ -1975,20 +1817,19 @@ export class AdminReportDetail implements IAdminReportDetail {
         return data;
     }
 
-    clone(): AdminReportDetail {
+    clone(): AdminQuestionDetail {
         const json = this.toJSON();
-        let result = new AdminReportDetail();
+        let result = new AdminQuestionDetail();
         result.init(json);
         return result;
     }
 }
 
-/** A report with everything the team sees about it */
-export interface IAdminReportDetail {
+/** A forwarded question with everything the team sees about it */
+export interface IAdminQuestionDetail {
     id: string;
-    type: ReportType;
     topic: Topic;
-    status: ReportStatus;
+    status: QuestionStatus;
     source: ReportSource;
     title: string;
     description: string;
@@ -1997,15 +1838,12 @@ export interface IAdminReportDetail {
     /** Id of the Verein in hopps, empty when unknown */
     reporterOrgId?: number;
     reporterEmail?: string;
-    /** Route, app version, browser and viewport as JSON text, empty when none was sent */
-    clientMeta?: string;
     /** Whether the transcript of the conversation still exists */
     hasConversation: boolean;
     createdAt: Date;
     updatedAt: Date;
     /** When the report became done, empty while it is not */
     doneAt?: Date;
-    attachments: Attachment[];
     history: StatusChange[];
     /** The FAQ entry that answers a question, empty when it is not answered or answered by a text */
     answerFaqEntryId?: string;
@@ -2019,12 +1857,11 @@ export interface IAdminReportDetail {
     [key: string]: any;
 }
 
-/** A report in the list of the team */
-export class AdminReportItem implements IAdminReportItem {
+/** A forwarded question in the list of the team */
+export class AdminQuestionItem implements IAdminQuestionItem {
     id!: string;
-    type!: ReportType;
     topic!: Topic;
-    status!: ReportStatus;
+    status!: QuestionStatus;
     source!: ReportSource;
     title!: string;
     description!: string;
@@ -2034,13 +1871,11 @@ export class AdminReportItem implements IAdminReportItem {
     reporterOrgName?: string;
     /** E-mail address of the person, empty when they gave none */
     reporterEmail?: string;
-    /** Number of screenshots */
-    attachmentCount!: number;
     createdAt!: Date;
 
     [key: string]: any;
 
-    constructor(data?: IAdminReportItem) {
+    constructor(data?: IAdminQuestionItem) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -2056,7 +1891,6 @@ export class AdminReportItem implements IAdminReportItem {
                     this[property] = _data[property];
             }
             this.id = _data["id"];
-            this.type = _data["type"];
             this.topic = _data["topic"];
             this.status = _data["status"];
             this.source = _data["source"];
@@ -2065,14 +1899,13 @@ export class AdminReportItem implements IAdminReportItem {
             this.reporterName = _data["reporterName"];
             this.reporterOrgName = _data["reporterOrgName"];
             this.reporterEmail = _data["reporterEmail"];
-            this.attachmentCount = _data["attachmentCount"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
         }
     }
 
-    static fromJS(data: any): AdminReportItem {
+    static fromJS(data: any): AdminQuestionItem {
         data = typeof data === 'object' ? data : {};
-        let result = new AdminReportItem();
+        let result = new AdminQuestionItem();
         result.init(data);
         return result;
     }
@@ -2084,7 +1917,6 @@ export class AdminReportItem implements IAdminReportItem {
                 data[property] = this[property];
         }
         data["id"] = this.id;
-        data["type"] = this.type;
         data["topic"] = this.topic;
         data["status"] = this.status;
         data["source"] = this.source;
@@ -2093,25 +1925,23 @@ export class AdminReportItem implements IAdminReportItem {
         data["reporterName"] = this.reporterName;
         data["reporterOrgName"] = this.reporterOrgName;
         data["reporterEmail"] = this.reporterEmail;
-        data["attachmentCount"] = this.attachmentCount;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
         return data;
     }
 
-    clone(): AdminReportItem {
+    clone(): AdminQuestionItem {
         const json = this.toJSON();
-        let result = new AdminReportItem();
+        let result = new AdminQuestionItem();
         result.init(json);
         return result;
     }
 }
 
-/** A report in the list of the team */
-export interface IAdminReportItem {
+/** A forwarded question in the list of the team */
+export interface IAdminQuestionItem {
     id: string;
-    type: ReportType;
     topic: Topic;
-    status: ReportStatus;
+    status: QuestionStatus;
     source: ReportSource;
     title: string;
     description: string;
@@ -2121,16 +1951,14 @@ export interface IAdminReportItem {
     reporterOrgName?: string;
     /** E-mail address of the person, empty when they gave none */
     reporterEmail?: string;
-    /** Number of screenshots */
-    attachmentCount: number;
     createdAt: Date;
 
     [key: string]: any;
 }
 
 /** One page of reports */
-export class AdminReportPage implements IAdminReportPage {
-    items!: AdminReportItem[];
+export class AdminQuestionPage implements IAdminQuestionPage {
+    items!: AdminQuestionItem[];
     /** Index of this page, counted from 0 */
     page!: number;
     /** Reports per page */
@@ -2140,7 +1968,7 @@ export class AdminReportPage implements IAdminReportPage {
 
     [key: string]: any;
 
-    constructor(data?: IAdminReportPage) {
+    constructor(data?: IAdminQuestionPage) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -2161,7 +1989,7 @@ export class AdminReportPage implements IAdminReportPage {
             if (Array.isArray(_data["items"])) {
                 this.items = [] as any;
                 for (let item of _data["items"])
-                    this.items!.push(AdminReportItem.fromJS(item));
+                    this.items!.push(AdminQuestionItem.fromJS(item));
             }
             this.page = _data["page"];
             this.size = _data["size"];
@@ -2169,9 +1997,9 @@ export class AdminReportPage implements IAdminReportPage {
         }
     }
 
-    static fromJS(data: any): AdminReportPage {
+    static fromJS(data: any): AdminQuestionPage {
         data = typeof data === 'object' ? data : {};
-        let result = new AdminReportPage();
+        let result = new AdminQuestionPage();
         result.init(data);
         return result;
     }
@@ -2193,17 +2021,17 @@ export class AdminReportPage implements IAdminReportPage {
         return data;
     }
 
-    clone(): AdminReportPage {
+    clone(): AdminQuestionPage {
         const json = this.toJSON();
-        let result = new AdminReportPage();
+        let result = new AdminQuestionPage();
         result.init(json);
         return result;
     }
 }
 
 /** One page of reports */
-export interface IAdminReportPage {
-    items: AdminReportItem[];
+export interface IAdminQuestionPage {
+    items: AdminQuestionItem[];
     /** Index of this page, counted from 0 */
     page: number;
     /** Reports per page */
@@ -2214,9 +2042,9 @@ export interface IAdminReportPage {
     [key: string]: any;
 }
 
-/** How many reports there are for each type and topic */
-export class AdminReportSummary implements IAdminReportSummary {
-    /** Only pairs with at least one report */
+/** How many questions there are for each topic */
+export class AdminQuestionSummary implements IAdminQuestionSummary {
+    /** Only topics with at least one question */
     cells!: Cell[];
     /** Every status is present, also with 0 */
     totalsByStatus!: { [key: string]: number; };
@@ -2225,7 +2053,7 @@ export class AdminReportSummary implements IAdminReportSummary {
 
     [key: string]: any;
 
-    constructor(data?: IAdminReportSummary) {
+    constructor(data?: IAdminQuestionSummary) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -2260,9 +2088,9 @@ export class AdminReportSummary implements IAdminReportSummary {
         }
     }
 
-    static fromJS(data: any): AdminReportSummary {
+    static fromJS(data: any): AdminQuestionSummary {
         data = typeof data === 'object' ? data : {};
-        let result = new AdminReportSummary();
+        let result = new AdminQuestionSummary();
         result.init(data);
         return result;
     }
@@ -2289,17 +2117,17 @@ export class AdminReportSummary implements IAdminReportSummary {
         return data;
     }
 
-    clone(): AdminReportSummary {
+    clone(): AdminQuestionSummary {
         const json = this.toJSON();
-        let result = new AdminReportSummary();
+        let result = new AdminQuestionSummary();
         result.init(json);
         return result;
     }
 }
 
-/** How many reports there are for each type and topic */
-export interface IAdminReportSummary {
-    /** Only pairs with at least one report */
+/** How many questions there are for each topic */
+export interface IAdminQuestionSummary {
+    /** Only topics with at least one question */
     cells: Cell[];
     /** Every status is present, also with 0 */
     totalsByStatus: { [key: string]: number; };
@@ -2312,7 +2140,7 @@ export interface IAdminReportSummary {
 export type AnswerKind = "FAQ" | "EXPLAIN" | "UNKNOWN" | "REPORT_SUGGESTION" | "REPORT_QUESTION" | "REPORT_SCREENSHOT" | "REPORT_DRAFT";
 
 /** How the team answers a forwarded question: by a FAQ entry or by a text, exactly one of them */
-export class AnswerReportRequest implements IAnswerReportRequest {
+export class AnswerQuestionRequest implements IAnswerQuestionRequest {
     /** The active FAQ entry that answers the question; the entry stays as it is */
     faqEntryId?: string;
     /** An answer only for this question, 1 to 5000 characters */
@@ -2320,7 +2148,7 @@ export class AnswerReportRequest implements IAnswerReportRequest {
 
     [key: string]: any;
 
-    constructor(data?: IAnswerReportRequest) {
+    constructor(data?: IAnswerQuestionRequest) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -2340,9 +2168,9 @@ export class AnswerReportRequest implements IAnswerReportRequest {
         }
     }
 
-    static fromJS(data: any): AnswerReportRequest {
+    static fromJS(data: any): AnswerQuestionRequest {
         data = typeof data === 'object' ? data : {};
-        let result = new AnswerReportRequest();
+        let result = new AnswerQuestionRequest();
         result.init(data);
         return result;
     }
@@ -2358,93 +2186,20 @@ export class AnswerReportRequest implements IAnswerReportRequest {
         return data;
     }
 
-    clone(): AnswerReportRequest {
+    clone(): AnswerQuestionRequest {
         const json = this.toJSON();
-        let result = new AnswerReportRequest();
+        let result = new AnswerQuestionRequest();
         result.init(json);
         return result;
     }
 }
 
 /** How the team answers a forwarded question: by a FAQ entry or by a text, exactly one of them */
-export interface IAnswerReportRequest {
+export interface IAnswerQuestionRequest {
     /** The active FAQ entry that answers the question; the entry stays as it is */
     faqEntryId?: string;
     /** An answer only for this question, 1 to 5000 characters */
     text?: string;
-
-    [key: string]: any;
-}
-
-/** A screenshot */
-export class Attachment implements IAttachment {
-    id!: string;
-    contentType!: string;
-    sizeBytes!: number;
-    width!: number;
-    height!: number;
-
-    [key: string]: any;
-
-    constructor(data?: IAttachment) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            this.id = _data["id"];
-            this.contentType = _data["contentType"];
-            this.sizeBytes = _data["sizeBytes"];
-            this.width = _data["width"];
-            this.height = _data["height"];
-        }
-    }
-
-    static fromJS(data: any): Attachment {
-        data = typeof data === 'object' ? data : {};
-        let result = new Attachment();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        data["id"] = this.id;
-        data["contentType"] = this.contentType;
-        data["sizeBytes"] = this.sizeBytes;
-        data["width"] = this.width;
-        data["height"] = this.height;
-        return data;
-    }
-
-    clone(): Attachment {
-        const json = this.toJSON();
-        let result = new Attachment();
-        result.init(json);
-        return result;
-    }
-}
-
-/** A screenshot */
-export interface IAttachment {
-    id: string;
-    contentType: string;
-    sizeBytes: number;
-    width: number;
-    height: number;
 
     [key: string]: any;
 }
@@ -2520,9 +2275,8 @@ export interface IAttachmentCreatedResponse {
     [key: string]: any;
 }
 
-/** The reports of one type and topic */
+/** The questions of one topic */
 export class Cell implements ICell {
-    type!: ReportType;
     topic!: Topic;
     count!: number;
 
@@ -2543,7 +2297,6 @@ export class Cell implements ICell {
                 if (_data.hasOwnProperty(property))
                     this[property] = _data[property];
             }
-            this.type = _data["type"];
             this.topic = _data["topic"];
             this.count = _data["count"];
         }
@@ -2562,7 +2315,6 @@ export class Cell implements ICell {
             if (this.hasOwnProperty(property))
                 data[property] = this[property];
         }
-        data["type"] = this.type;
         data["topic"] = this.topic;
         data["count"] = this.count;
         return data;
@@ -2576,9 +2328,8 @@ export class Cell implements ICell {
     }
 }
 
-/** The reports of one type and topic */
+/** The questions of one topic */
 export interface ICell {
-    type: ReportType;
     topic: Topic;
     count: number;
 
@@ -3135,81 +2886,6 @@ export interface IFaqProblemsResponse {
     [key: string]: any;
 }
 
-/** The saved entry and the entries that ask almost the same */
-export class FaqSavedResponse implements IFaqSavedResponse {
-    entry!: FaqEntryResponse;
-    /** Other entries with a close question; the entry is saved anyway */
-    similar!: SimilarFaqResponse[];
-
-    [key: string]: any;
-
-    constructor(data?: IFaqSavedResponse) {
-        if (data) {
-            for (var property in data) {
-                if (data.hasOwnProperty(property))
-                    (this as any)[property] = (data as any)[property];
-            }
-        }
-        if (!data) {
-            this.entry = new FaqEntryResponse();
-            this.similar = [];
-        }
-    }
-
-    init(_data?: any) {
-        if (_data) {
-            for (var property in _data) {
-                if (_data.hasOwnProperty(property))
-                    this[property] = _data[property];
-            }
-            this.entry = _data["entry"] ? FaqEntryResponse.fromJS(_data["entry"]) : new FaqEntryResponse();
-            if (Array.isArray(_data["similar"])) {
-                this.similar = [] as any;
-                for (let item of _data["similar"])
-                    this.similar!.push(SimilarFaqResponse.fromJS(item));
-            }
-        }
-    }
-
-    static fromJS(data: any): FaqSavedResponse {
-        data = typeof data === 'object' ? data : {};
-        let result = new FaqSavedResponse();
-        result.init(data);
-        return result;
-    }
-
-    toJSON(data?: any) {
-        data = typeof data === 'object' ? data : {};
-        for (var property in this) {
-            if (this.hasOwnProperty(property))
-                data[property] = this[property];
-        }
-        data["entry"] = this.entry ? this.entry.toJSON() : undefined as any;
-        if (Array.isArray(this.similar)) {
-            data["similar"] = [];
-            for (let item of this.similar)
-                data["similar"].push(item ? item.toJSON() : undefined as any);
-        }
-        return data;
-    }
-
-    clone(): FaqSavedResponse {
-        const json = this.toJSON();
-        let result = new FaqSavedResponse();
-        result.init(json);
-        return result;
-    }
-}
-
-/** The saved entry and the entries that ask almost the same */
-export interface IFaqSavedResponse {
-    entry: FaqEntryResponse;
-    /** Other entries with a close question; the entry is saved anyway */
-    similar: SimilarFaqResponse[];
-
-    [key: string]: any;
-}
-
 export class MediaType implements IMediaType {
     type?: string;
     subtype?: string;
@@ -3394,11 +3070,10 @@ export interface IMessageDoneResponse {
 export type MessageMode = "ASK" | "FEATURE" | "BUG" | "COMPLAINT";
 
 /** A report of the caller with what the person may see about it: no contact data of others, no team notes */
-export class MyReportDetail implements IMyReportDetail {
+export class MyQuestionDetail implements IMyQuestionDetail {
     id!: string;
-    type!: ReportType;
     topic!: Topic;
-    status!: ReportStatus;
+    status!: QuestionStatus;
     title!: string;
     description!: string;
     /** The answer of the team to a question, in the language asked for; empty while there is none */
@@ -3412,7 +3087,7 @@ export class MyReportDetail implements IMyReportDetail {
 
     [key: string]: any;
 
-    constructor(data?: IMyReportDetail) {
+    constructor(data?: IMyQuestionDetail) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -3428,7 +3103,6 @@ export class MyReportDetail implements IMyReportDetail {
                     this[property] = _data[property];
             }
             this.id = _data["id"];
-            this.type = _data["type"];
             this.topic = _data["topic"];
             this.status = _data["status"];
             this.title = _data["title"];
@@ -3441,9 +3115,9 @@ export class MyReportDetail implements IMyReportDetail {
         }
     }
 
-    static fromJS(data: any): MyReportDetail {
+    static fromJS(data: any): MyQuestionDetail {
         data = typeof data === 'object' ? data : {};
-        let result = new MyReportDetail();
+        let result = new MyQuestionDetail();
         result.init(data);
         return result;
     }
@@ -3455,7 +3129,6 @@ export class MyReportDetail implements IMyReportDetail {
                 data[property] = this[property];
         }
         data["id"] = this.id;
-        data["type"] = this.type;
         data["topic"] = this.topic;
         data["status"] = this.status;
         data["title"] = this.title;
@@ -3468,20 +3141,19 @@ export class MyReportDetail implements IMyReportDetail {
         return data;
     }
 
-    clone(): MyReportDetail {
+    clone(): MyQuestionDetail {
         const json = this.toJSON();
-        let result = new MyReportDetail();
+        let result = new MyQuestionDetail();
         result.init(json);
         return result;
     }
 }
 
 /** A report of the caller with what the person may see about it: no contact data of others, no team notes */
-export interface IMyReportDetail {
+export interface IMyQuestionDetail {
     id: string;
-    type: ReportType;
     topic: Topic;
-    status: ReportStatus;
+    status: QuestionStatus;
     title: string;
     description: string;
     /** The answer of the team to a question, in the language asked for; empty while there is none */
@@ -3497,11 +3169,10 @@ export interface IMyReportDetail {
 }
 
 /** A report of the caller, as a row of the list */
-export class MyReportItem implements IMyReportItem {
+export class MyQuestionItem implements IMyQuestionItem {
     id!: string;
-    type!: ReportType;
     topic!: Topic;
-    status!: ReportStatus;
+    status!: QuestionStatus;
     title!: string;
     /** The beginning of the description, on one line, for the list */
     excerpt!: string;
@@ -3512,7 +3183,7 @@ export class MyReportItem implements IMyReportItem {
 
     [key: string]: any;
 
-    constructor(data?: IMyReportItem) {
+    constructor(data?: IMyQuestionItem) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -3528,7 +3199,6 @@ export class MyReportItem implements IMyReportItem {
                     this[property] = _data[property];
             }
             this.id = _data["id"];
-            this.type = _data["type"];
             this.topic = _data["topic"];
             this.status = _data["status"];
             this.title = _data["title"];
@@ -3539,9 +3209,9 @@ export class MyReportItem implements IMyReportItem {
         }
     }
 
-    static fromJS(data: any): MyReportItem {
+    static fromJS(data: any): MyQuestionItem {
         data = typeof data === 'object' ? data : {};
-        let result = new MyReportItem();
+        let result = new MyQuestionItem();
         result.init(data);
         return result;
     }
@@ -3553,7 +3223,6 @@ export class MyReportItem implements IMyReportItem {
                 data[property] = this[property];
         }
         data["id"] = this.id;
-        data["type"] = this.type;
         data["topic"] = this.topic;
         data["status"] = this.status;
         data["title"] = this.title;
@@ -3564,20 +3233,19 @@ export class MyReportItem implements IMyReportItem {
         return data;
     }
 
-    clone(): MyReportItem {
+    clone(): MyQuestionItem {
         const json = this.toJSON();
-        let result = new MyReportItem();
+        let result = new MyQuestionItem();
         result.init(json);
         return result;
     }
 }
 
 /** A report of the caller, as a row of the list */
-export interface IMyReportItem {
+export interface IMyQuestionItem {
     id: string;
-    type: ReportType;
     topic: Topic;
-    status: ReportStatus;
+    status: QuestionStatus;
     title: string;
     /** The beginning of the description, on one line, for the list */
     excerpt: string;
@@ -3917,6 +3585,8 @@ export interface IQuestionStats {
     [key: string]: any;
 }
 
+export type QuestionStatus = "NEW" | "IN_PROGRESS" | "DONE";
+
 /** What a website visitor gave about themselves; every value is optional */
 export class ReportContactRequest implements IReportContactRequest {
     /** Name */
@@ -4083,8 +3753,6 @@ export interface IReportDraftResponse {
 }
 
 export type ReportSource = "LOGIN" | "WEBSITE";
-
-export type ReportStatus = "NEW" | "IN_PROGRESS" | "DONE";
 
 /** The report is with the hopps team */
 export class ReportSubmittedResponse implements IReportSubmittedResponse {
@@ -4357,8 +4025,8 @@ export interface IStartConversationRequest {
 /** A move from one status to another */
 export class StatusChange implements IStatusChange {
     /** Empty for the first status */
-    fromStatus?: ReportStatus;
-    toStatus!: ReportStatus;
+    fromStatus?: QuestionStatus;
+    toStatus!: QuestionStatus;
     /** E-mail address of the team member */
     changedBy!: string;
     changedAt!: Date;
@@ -4418,8 +4086,8 @@ export class StatusChange implements IStatusChange {
 /** A move from one status to another */
 export interface IStatusChange {
     /** Empty for the first status */
-    fromStatus?: ReportStatus;
-    toStatus: ReportStatus;
+    fromStatus?: QuestionStatus;
+    toStatus: QuestionStatus;
     /** E-mail address of the team member */
     changedBy: string;
     changedAt: Date;
@@ -4632,12 +4300,12 @@ export interface ITopicStats {
 }
 
 /** The new status of a report */
-export class UpdateReportStatusRequest implements IUpdateReportStatusRequest {
-    status!: ReportStatus;
+export class UpdateQuestionStatusRequest implements IUpdateQuestionStatusRequest {
+    status!: QuestionStatus;
 
     [key: string]: any;
 
-    constructor(data?: IUpdateReportStatusRequest) {
+    constructor(data?: IUpdateQuestionStatusRequest) {
         if (data) {
             for (var property in data) {
                 if (data.hasOwnProperty(property))
@@ -4656,9 +4324,9 @@ export class UpdateReportStatusRequest implements IUpdateReportStatusRequest {
         }
     }
 
-    static fromJS(data: any): UpdateReportStatusRequest {
+    static fromJS(data: any): UpdateQuestionStatusRequest {
         data = typeof data === 'object' ? data : {};
-        let result = new UpdateReportStatusRequest();
+        let result = new UpdateQuestionStatusRequest();
         result.init(data);
         return result;
     }
@@ -4673,17 +4341,17 @@ export class UpdateReportStatusRequest implements IUpdateReportStatusRequest {
         return data;
     }
 
-    clone(): UpdateReportStatusRequest {
+    clone(): UpdateQuestionStatusRequest {
         const json = this.toJSON();
-        let result = new UpdateReportStatusRequest();
+        let result = new UpdateQuestionStatusRequest();
         result.init(json);
         return result;
     }
 }
 
 /** The new status of a report */
-export interface IUpdateReportStatusRequest {
-    status: ReportStatus;
+export interface IUpdateQuestionStatusRequest {
+    status: QuestionStatus;
 
     [key: string]: any;
 }
@@ -4793,13 +4461,6 @@ export interface IContact {
 export interface FileParameter {
     data: any;
     fileName: string;
-}
-
-export interface FileResponse {
-    data: Blob;
-    status: number;
-    fileName?: string;
-    headers?: { [name: string]: any };
 }
 
 export class ApiException extends Error {

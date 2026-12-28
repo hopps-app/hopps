@@ -2,8 +2,8 @@ package app.hopps.chatbot.hoppler.retention;
 
 import app.hopps.chatbot.hoppler.conversation.repository.ConversationRepository;
 import app.hopps.chatbot.hoppler.question.repository.QuestionLogRepository;
-import app.hopps.chatbot.hoppler.report.repository.ReportRepository;
-import app.hopps.chatbot.hoppler.report.service.AdminReportService;
+import app.hopps.chatbot.hoppler.forward.repository.ForwardedQuestionRepository;
+import app.hopps.chatbot.hoppler.forward.service.AdminQuestionService;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.NotFoundException;
@@ -35,8 +35,8 @@ public class RetentionJob {
 
     private final ConversationRepository conversations;
     private final QuestionLogRepository questions;
-    private final ReportRepository reports;
-    private final AdminReportService reportService;
+    private final ForwardedQuestionRepository reports;
+    private final AdminQuestionService reportService;
     private final Duration transcripts;
     private final Duration questionLog;
     private final Duration reportsAfterDone;
@@ -44,7 +44,7 @@ public class RetentionJob {
     private final Clock clock = Clock.systemUTC();
 
     public RetentionJob(ConversationRepository conversations, QuestionLogRepository questions,
-            ReportRepository reports, AdminReportService reportService,
+            ForwardedQuestionRepository reports, AdminQuestionService reportService,
             @ConfigProperty(name = "hoppler.retention.transcripts") Duration transcripts,
             @ConfigProperty(name = "hoppler.retention.question-log") Duration questionLog,
             @ConfigProperty(name = "hoppler.retention.reports-after-done") Duration reportsAfterDone,

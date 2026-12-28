@@ -1,11 +1,11 @@
 package app.hopps.chatbot.hoppler.report.service;
 
 import app.hopps.chatbot.hoppler.report.domain.ReportSource;
-import app.hopps.chatbot.hoppler.report.domain.ReportStatus;
+import app.hopps.chatbot.hoppler.forward.domain.QuestionStatus;
 import app.hopps.chatbot.hoppler.report.kind.ReportContact;
 import app.hopps.chatbot.hoppler.report.kind.ReportContext;
 import app.hopps.chatbot.hoppler.report.kind.ReportDraft;
-import app.hopps.chatbot.hoppler.report.repository.ReportRepository;
+import app.hopps.chatbot.hoppler.forward.repository.ForwardedQuestionRepository;
 import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
 import app.hopps.chatbot.hoppler.shared.domain.ReportType;
 import app.hopps.chatbot.hoppler.shared.domain.Topic;
@@ -36,7 +36,7 @@ class ReportServiceTest {
     ReportService service;
 
     @Inject
-    ReportRepository reports;
+    ForwardedQuestionRepository reports;
 
     @InjectMock
     OrgReportGateway orgReports;
@@ -99,8 +99,7 @@ class ReportServiceTest {
 
         verify(orgReports, never()).submit(any());
         var report = QuarkusTransaction.requiringNew().call(() -> reports.findById(id));
-        assertEquals(ReportType.QUESTION, report.getType());
-        assertEquals(ReportStatus.NEW, report.getStatus());
+        assertEquals(QuestionStatus.NEW, report.getStatus());
         assertEquals("Anna", report.getReporterName());
         assertEquals("sub-1", report.getUserSub());
     }

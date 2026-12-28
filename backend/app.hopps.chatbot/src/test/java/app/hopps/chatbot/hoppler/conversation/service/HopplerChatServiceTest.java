@@ -7,7 +7,7 @@ import app.hopps.chatbot.hoppler.assistant.RoutingService;
 import app.hopps.chatbot.hoppler.conversation.domain.AnswerKind;
 import app.hopps.chatbot.hoppler.report.FakeReportWriter;
 import app.hopps.chatbot.hoppler.shared.domain.ReportType;
-import app.hopps.chatbot.hoppler.report.kind.BugReport;
+import app.hopps.chatbot.hoppler.report.kind.BugKind;
 import app.hopps.chatbot.hoppler.report.kind.ReportKinds;
 import app.hopps.chatbot.hoppler.report.service.AttachmentService;
 import app.hopps.chatbot.hoppler.report.service.ReportAssistant;
@@ -49,6 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import app.hopps.chatbot.hoppler.shared.budget.LlmUnavailableException;
 
 /**
  * The chat flow with a router and an assistant that answer with prepared texts, against a small knowledge of its own
@@ -102,7 +103,7 @@ class HopplerChatServiceTest {
                         article("a-mitglieder", Topic.MEMBERS))));
         service = new HopplerChatService(messages, limits, budget, usage, new RoutingService(router, catalog, mapper),
                 new ContextAssembler(catalog, new SimpleMeterRegistry()), assistant, catalog, questionLog,
-                new ReportKinds(List.of(new BugReport(new ReportDrafter(writer, mapper), reportService))),
+                new ReportKinds(List.of(new BugKind(new ReportDrafter(writer, mapper), reportService))),
                 reportAssistant, attachments);
         Mockito.when(assistant.explain(Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(),
                 Mockito.anyBoolean())).thenReturn(Multi.createFrom().items("Eine Erklärung."));

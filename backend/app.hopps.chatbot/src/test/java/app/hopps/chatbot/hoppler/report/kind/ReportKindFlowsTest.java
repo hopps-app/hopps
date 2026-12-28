@@ -20,7 +20,7 @@ class ReportKindFlowsTest {
 
     @Test
     void aFeatureRequestAsksForGoalAudienceAndHowItIsSolvedToday() {
-        var kind = new FeatureReport(drafter, reports);
+        var kind = new FeatureKind(drafter, reports);
 
         assertEquals(ReportType.FEATURE, kind.type());
         assertEquals(3, kind.flow().maxFollowUps());
@@ -30,7 +30,7 @@ class ReportKindFlowsTest {
 
     @Test
     void aComplaintAsksTwiceAndStaysNeutral() {
-        var kind = new ComplaintReport(drafter, reports);
+        var kind = new ComplaintKind(drafter, reports);
 
         assertEquals(ReportType.COMPLAINT, kind.type());
         assertEquals(2, kind.flow().maxFollowUps());

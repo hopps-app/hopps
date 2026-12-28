@@ -7,14 +7,13 @@ import app.hopps.chatbot.hoppler.conversation.repository.ConversationRepository;
 import app.hopps.chatbot.hoppler.conversation.repository.MessageRepository;
 import app.hopps.chatbot.hoppler.question.domain.QuestionLogEntry;
 import app.hopps.chatbot.hoppler.question.repository.QuestionLogRepository;
-import app.hopps.chatbot.hoppler.report.domain.Report;
+import app.hopps.chatbot.hoppler.forward.domain.ForwardedQuestion;
 import app.hopps.chatbot.hoppler.report.domain.ReportSource;
-import app.hopps.chatbot.hoppler.report.domain.ReportStatus;
-import app.hopps.chatbot.hoppler.report.domain.ReportStatusChange;
-import app.hopps.chatbot.hoppler.report.repository.ReportRepository;
-import app.hopps.chatbot.hoppler.report.repository.ReportStatusChangeRepository;
+import app.hopps.chatbot.hoppler.forward.domain.QuestionStatus;
+import app.hopps.chatbot.hoppler.forward.domain.QuestionStatusChange;
+import app.hopps.chatbot.hoppler.forward.repository.ForwardedQuestionRepository;
+import app.hopps.chatbot.hoppler.forward.repository.QuestionStatusChangeRepository;
 import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
-import app.hopps.chatbot.hoppler.shared.domain.ReportType;
 import app.hopps.chatbot.hoppler.shared.domain.Topic;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
@@ -48,10 +47,10 @@ class RetentionJobTest {
     QuestionLogRepository questions;
 
     @Inject
-    ReportRepository reports;
+    ForwardedQuestionRepository reports;
 
     @Inject
-    ReportStatusChangeRepository history;
+    QuestionStatusChangeRepository history;
 
     private static Instant daysAgo(int days) {
         return Instant.now().minus(Duration.ofDays(days));
@@ -68,20 +67,20 @@ class RetentionJobTest {
         });
     }
 
-    private Report report(ReportType type, ReportStatus status, Instant doneAt, UUID conversationId) {
+    private ForwardedQuestion report(QuestionStatus status, Instant doneAt, UUID conversationId) {
         return QuarkusTransaction.requiringNew().call(() -> {
-            var report = new Report(type, Topic.OTHER, "Titel", "Text", ReportSource.WEBSITE, daysAgo(500));
+            var report = new ForwardedQuestion(Topic.OTHER, "Titel", "Text", ReportSource.WEBSITE, daysAgo(500));
             report.setConversationId(conversationId);
-            if (status != ReportStatus.NEW) {
+            if (status != QuestionStatus.NEW) {
                 report.changeStatus(status, doneAt);
             }
             reports.persist(report);
-            history.persist(new ReportStatusChange(report.getId(), null, ReportStatus.NEW, "test", daysAgo(500)));
+            history.persist(new QuestionStatusChange(report.getId(), null, QuestionStatus.NEW, "test", daysAgo(500)));
             return report;
         });
     }
 
-    private boolean exists(Report report) {
+    private boolean exists(ForwardedQuestion report) {
         return QuarkusTransaction.requiringNew().call(() -> reports.findById(report.getId()) != null);
     }
 
@@ -89,7 +88,7 @@ class RetentionJobTest {
     void aTranscriptGoesAfterAMonthWithoutActivityAndTheReportStays() {
         var old = conversation(daysAgo(31));
         var recent = conversation(daysAgo(5));
-        var report = report(ReportType.BUG, ReportStatus.NEW, null, old.getId());
+        var report = report(QuestionStatus.NEW, null, old.getId());
 
         var result = job.deleteExpired(Instant.now());
 
@@ -132,8 +131,8 @@ class RetentionJobTest {
 
     @Test
     void aDoneReportGoesAYearAfterDoneWithItsHistory() {
-        var expired = report(ReportType.BUG, ReportStatus.DONE, daysAgo(366), null);
-        var recentlyDone = report(ReportType.BUG, ReportStatus.DONE, daysAgo(10), null);
+        var expired = report(QuestionStatus.DONE, daysAgo(366), null);
+        var recentlyDone = report(QuestionStatus.DONE, daysAgo(10), null);
 
         var result = job.deleteExpired(Instant.now());
 
@@ -141,14 +140,14 @@ class RetentionJobTest {
         assertFalse(exists(expired));
         assertTrue(exists(recentlyDone));
         QuarkusTransaction.requiringNew().run(() -> {
-            assertEquals(0, history.count("reportId", expired.getId()));
+            assertEquals(0, history.count("questionId", expired.getId()));
         });
     }
 
     @Test
     void anOpenReportStaysHoweverOldItIs() {
-        var open = report(ReportType.BUG, ReportStatus.NEW, null, null);
-        var inProgress = report(ReportType.FEATURE, ReportStatus.IN_PROGRESS, daysAgo(400), null);
+        var open = report(QuestionStatus.NEW, null, null);
+        var inProgress = report(QuestionStatus.IN_PROGRESS, daysAgo(400), null);
 
         job.deleteExpired(Instant.now());
 
@@ -159,17 +158,19 @@ class RetentionJobTest {
     @Test
     void anAnsweredQuestionGoesAfterThreeMonths() {
         var expired = QuarkusTransaction.requiringNew().call(() -> {
-            var report = new Report(ReportType.QUESTION, Topic.OTHER, "Frage?", "frage", ReportSource.WEBSITE,
+            var report = new ForwardedQuestion(Topic.OTHER, "Frage?", "frage",
+                    ReportSource.WEBSITE,
                     daysAgo(120));
-            report.changeStatus(ReportStatus.DONE, daysAgo(10));
+            report.changeStatus(QuestionStatus.DONE, daysAgo(10));
             report.answer(null, "Antwort", "admin", daysAgo(91));
             reports.persist(report);
             return report;
         });
         var recent = QuarkusTransaction.requiringNew().call(() -> {
-            var report = new Report(ReportType.QUESTION, Topic.OTHER, "Frage?", "frage", ReportSource.WEBSITE,
+            var report = new ForwardedQuestion(Topic.OTHER, "Frage?", "frage",
+                    ReportSource.WEBSITE,
                     daysAgo(120));
-            report.changeStatus(ReportStatus.DONE, daysAgo(10));
+            report.changeStatus(QuestionStatus.DONE, daysAgo(10));
             report.answer(null, "Antwort", "admin", daysAgo(89));
             reports.persist(report);
             return report;
