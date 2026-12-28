@@ -113,4 +113,5 @@ erDiagram
 | `V1.0.4__widen_message_kind.sql` | `chat_message.kind` from 16 to 32 characters | #939 |
 | `V1.0.5__report_suggestion.sql` | allows the answer kind `REPORT_SUGGESTION` in `chat_message` | #939 |
 | `V1.0.6__faq.sql` | `faq_entry`, `faq_entry_change` (who changed what and when) | #940 |
-| `V1.0.7__report_answers.sql` | `answer_text`, `answered_by`, `answered_at` on `report` | #940 |
+| `V1.0.7__faq_embedding.sql` | `vector` extension if missing, column `embedding vector(384)` on `faq_entry` | #940 |
+| `V1.0.8__report_answers.sql` | `answer_text`, `answered_by`, `answered_at` on `report` | #940 |

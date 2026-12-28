@@ -87,13 +87,14 @@ Frontend:
 
 Needs the "Meldungen" skeleton from T073.
 
-Order: the FAQ first (T080 to T083), the forwarding builds on it ("für alle künftigen Fragen verwenden").
+Order: the FAQ first (T080 to T082, T089, T083), the forwarding builds on it ("für alle künftigen Fragen verwenden").
 
 - [x] T080 `V1.0.6__faq.sql`, `StoredFaq` and change history, `DatabaseFaqSource`, `FaqService`, import of `faq.yaml` (adds missing ids only), catalog reload (after every change and every 30 s for other instances), token budget and content check ([ADR 0007](../../architecture/hoppler/adr/0007-faq-in-the-database.md))
 - [ ] T081 `/admin/faq` endpoints (list, create with similar entries, change, withdraw, history, similar)
 - [ ] T082 Backend tests (import, catalog reload, history, budget, content check, similar entries)
+- [ ] T089 Similar FAQ entries with a local embedding model and pgvector ([ADR 0008](../../architecture/hoppler/adr/0008-similar-faq-entries-with-local-embeddings.md)): pgvector image for dev and tests, `V1.0.7__faq_embedding.sql`, `EmbeddingService` (ONNX, `langchain4j-embeddings`), vector on save and at startup, `FaqSimilarity` on the database, download script and Docker build step for the model file, tests (replaces the word comparison used until then)
 - [ ] T083 [P] Admin app: FAQ menu with list, editor, history and similar entries
-- [ ] T084 `QuestionReport` with its prompt files, `V1.0.7__report_answers.sql`, `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
+- [ ] T084 `QuestionReport` with its prompt files, `V1.0.8__report_answers.sql`, `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
 - [ ] T085 `/admin/reports/counts`, `AnswerService` (stores the answer, sets `DONE`, `releaseForAll` creates the FAQ entry)
 - [ ] T086 Backend tests (forward, answer, release, counts)
 - [ ] T087 [P] Widget: forward button after `UNKNOWN`, reuses `ReportNotice` from T065
@@ -102,7 +103,7 @@ Order: the FAQ first (T080 to T083), the forwarding builds on it ("für alle kü
 ## 7. Done and rollout · `feat/hoppler-rollout`
 
 - [ ] T090 E2E with Playwright against the local stack (#938 to #941): FAQ answer, explanation, 503 fallback, report with screenshot (includes the former T052)
-- [ ] T091 Helm: chatbot values for database, OIDC, storage, Hoppler off by default; chart version bump
+- [ ] T091 Helm: chatbot values for database, OIDC, storage, Hoppler off by default; chart version bump. `hopps.cloud`: database `chatbot` with `CREATE EXTENSION vector` by a superuser, backups configured first (see the rollout table in the plan)
 - [ ] T092 hopps.cloud: database, SOPS secrets, ingress only `/chat/*` and `/admin/*`, HelmRelease version, frontend env vars
 - [ ] T093 `docs/wissensdatenbank/`: RegioAI as sub-processor, Hoppler rows in `02-funktionsumfang.md`
 - [ ] T094 Merge `hoppler` into `main`, after the team has reviewed the knowledge articles and the FAQ (no internal information, the repo is public)

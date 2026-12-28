@@ -63,6 +63,7 @@ flows until that is decided.
 | [0005](../../architecture/hoppler/adr/0005-own-agent-loop.md) | Own agent loop instead of an agent framework | accepted |
 | [0006](../../architecture/hoppler/adr/0006-intent-router-picks-faq-and-articles.md) | An intent router picks the FAQ and the articles, not a tool call | accepted |
 | [0007](../../architecture/hoppler/adr/0007-faq-in-the-database.md) | The FAQ lives in the database | accepted |
+| [0008](../../architecture/hoppler/adr/0008-similar-faq-entries-with-local-embeddings.md) | Similar FAQ entries with a local embedding model and pgvector | accepted |
 
 ## Open questions
 

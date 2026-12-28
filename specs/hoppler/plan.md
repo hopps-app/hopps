@@ -31,6 +31,7 @@ Product decisions for #938 to #941:
 | D5 | **The team sees full contact data.** Everyone with the realm role `admin` sees name, Verein and e-mail | Decided when cutting #941 |
 | D6 | **Answers to open questions are written in the admin app and stored with the report.** No e-mail; showing reports and answers to the person in the hopps app comes later | Hoppler knows the answer, so it can later also show it in the app |
 | D9 | **The FAQ lives in the database** and is edited in the admin app; an answered open question can be released for everyone and becomes an entry ([ADR 0007](../../architecture/hoppler/adr/0007-faq-in-the-database.md)) | One list to maintain, and Hoppler knows the answer at once |
+| D10 | **Similar FAQ entries come from a local embedding model and pgvector** ([ADR 0008](../../architecture/hoppler/adr/0008-similar-faq-entries-with-local-embeddings.md)) | Finds duplicates with other words, nothing leaves the service |
 | D7 | **Off by default.** Chart value `chatbot.hoppler.enabled: false`; SPA loads the widget only when `VITE_HOPPLER_URL` is set | Self-hosted installations must not send anything to the hopps team |
 | D8 | Mobile app out of scope | Still a prototype on mock data |
 
@@ -57,6 +58,7 @@ New extensions:
 | `quarkus-hibernate-orm-panache`, `quarkus-jdbc-postgresql`, `quarkus-flyway` | persistence |
 | `quarkus-oidc`, `quarkus-rest-client-oidc-token-propagation` | bearer tokens, forwarding them to org |
 | `quarkus-amazon-s3` | screenshots when `hoppler.storage.type=s3` |
+| `langchain4j-embeddings` (ONNX), `hibernate-vector` | local embedding model and the `vector` column of the FAQ (#940, ADR 0008) |
 | `quarkus-scheduler` | retention, cleanup |
 | `quarkus-micrometer-registry-prometheus` | metrics, ServiceMonitor |
 | test: `quarkus-test-security-oidc`, WireMock, Instancio | tests |
@@ -627,6 +629,13 @@ Decision: [ADR 0007](../../architecture/hoppler/adr/0007-faq-in-the-database.md)
 - `DatabaseFaqSource` next to `ClasspathKnowledgeSource` (articles only). `KnowledgeCatalog` reloads after every
   change. On start, entries of `faq.yaml` whose id is missing are imported; changes of the team are never overwritten.
 - Saving is rejected when the router's FAQ list would exceed its token budget (`hoppler.knowledge.faq-index-max-tokens`, the same limit as at startup) or when an entry holds internal content (`ContentRules`, shared with the lint test).
+- Similar entries ([ADR 0008](../../architecture/hoppler/adr/0008-similar-faq-entries-with-local-embeddings.md)):
+  `V1.0.7__faq_embedding.sql` (`create extension if not exists vector`, column `embedding vector(384)` on `faq_entry`),
+  `EmbeddingService` (ONNX model from `hopps.chatbot.hoppler.embedding.model-dir`, `model.onnx` and `tokenizer.json`),
+  the vector of question and variants is computed when an entry is saved and filled at startup where missing,
+  `FaqSimilarity` asks the database (`1 - (embedding <=> :query)`, no index) and keeps entries from 0.45 up (`hoppler.faq.similarity-threshold`), five at most, with their score.
+  The model file is downloaded by the Docker build; `scripts/download-embedding-model.sh` fetches it for development
+  and tests. Tests use a pgvector image (`pgvector/pgvector:pg17`) through `quarkus.datasource.devservices.image-name`.
 - Endpoints (`@RolesAllowed("admin")`):
 
 | Method | Path | Notes |
@@ -708,7 +717,7 @@ change, CSV download.
 |---|---|
 | CI | `backend.yml`: chatbot already in the matrix; Sonar and Dependency-Track as for the other services |
 | Helm | chatbot templates get database, OIDC, storage and `HOPPLER_*` values; Hoppler off by default (D7); chart version bump |
-| hopps.cloud | database `chatbot`, SOPS secrets (`HOPPS_LLM_*`, `HOPPLER_*`), ingress only for `/chat/*` and `/admin/*`, HelmRelease with the new chart version |
+| hopps.cloud | database `chatbot` with `CREATE EXTENSION vector` run once by a superuser (the image has pgvector 0.8.0, the cluster runs CloudNativePG 1.25.1 whose `Database` has no `extensions` field yet, it comes with 1.26; the app user cannot create it); configure the backups first (the manifests say `ToDo: configure backup`), SOPS secrets (`HOPPS_LLM_*`, `HOPPLER_*`), ingress only for `/chat/*` and `/admin/*`, HelmRelease with the new chart version |
 | Frontend | `VITE_HOPPLER_URL` and `VITE_HOPPLER_API_URL` via `frontend.envVars` and `admin.envVars` |
 | Docs | `docs/wissensdatenbank/03-technik-hosting-datenschutz.md`: RegioAI as sub-processor; `02-funktionsumfang.md`: Hoppler rows |
 
@@ -741,6 +750,6 @@ change, CSV download.
 | Reports and team answers shown to the person in the hopps app | the answer is stored with the report in #940, the display comes later |
 | Remove `faq.yaml` | it stays as the starting set; once the FAQ in the database is in production, the entries move into a migration and the file and the import go |
 | Notification outside the admin app | digest without personal data, only if open questions pile up |
-| Search in the knowledge | local embedding model and pgvector when the indexes get too big for the router |
+| Search in the knowledge | the embedding model and pgvector of #940 (ADR 0008) can also serve the router when the indexes get too big for its prompt |
 | Shared backend code | `backend/app.hopps.commons` for storage and rate limiter |
 | Mobile app | when the app talks to the real backend |
