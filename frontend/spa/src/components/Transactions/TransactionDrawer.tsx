@@ -12,7 +12,7 @@ import { getLastBommelId } from '@/components/InvoiceUploadForm/InvoiceUploadFor
 import { DeleteTransactionDialog } from '@/components/Receipts/DeleteTransactionDialog';
 import { DocumentFilePreview } from '@/components/Receipts/DocumentFilePreview';
 import { BankMatchSection } from '@/components/Transactions/BankMatchSection';
-import { DirectionCards, Field, footerBtn, inputCls, outlineBtn, pickerFocusCls } from '@/components/Transactions/drawerParts';
+import { DetailCard, DirectionCards, Field, footerBtn, inputCls, outlineBtn, pickerFocusCls } from '@/components/Transactions/drawerParts';
 import { Eyebrow } from '@/components/Transactions/Eyebrow';
 import { fmtDate } from '@/components/Transactions/format';
 import { FONT } from '@/components/Transactions/layout';
@@ -694,22 +694,5 @@ export function TransactionDrawer({ txId, onClose, onDeleted }: { txId: number |
                 onCancel={() => setConfirmDeleteOpen(false)}
             />
         </>
-    );
-}
-
-/** Label and value rows in a card, as in the read view of the drawer */
-function DetailCard({ rows, className }: { rows: [string, ReactNode][]; className?: string }) {
-    return (
-        <div
-            className={cn('rounded-[var(--r-card)] px-[18px] py-1.5', className)}
-            style={{ background: 'var(--background-secondary)', boxShadow: 'var(--shadow-md)' }}
-        >
-            {rows.map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between gap-4 border-b border-border-soft py-[13px] last:border-b-0">
-                    <span className="text-[13.5px] font-semibold text-muted-foreground">{label}</span>
-                    <span className="text-right text-[14px] font-bold text-foreground">{value}</span>
-                </div>
-            ))}
-        </div>
     );
 }

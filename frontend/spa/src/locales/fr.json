@@ -405,7 +405,8 @@
     "settings": {
         "menu": {
             "account": "Mon compte",
-            "profile": "Profil"
+            "profile": "Profil",
+            "myReports": "Mes signalements"
         }
     },
     "reports": {
@@ -1854,5 +1855,50 @@
         "description": "Ce compte travaille dans « {{organization}} » avec tous les droits, sans en être membre. Les modifications sont marquées comme support hopps.",
         "backToPortal": "Vers le portail d’administration",
         "verbandDescription": "Ce compte gère la fédération « {{verband}} » avec tous les droits, sans en être gestionnaire."
+    },
+    "myReports": {
+        "title": "Mes signalements",
+        "note": "Signalements et questions envoyés à l'équipe hopps, avec leur état et les réponses de l'équipe.",
+        "description": "Description",
+        "answer": "Réponse de l'équipe",
+        "status": {
+            "NEW": "Reçu",
+            "IN_PROGRESS": "En cours",
+            "DONE": "Terminé",
+            "ANSWERED": "Répondu"
+        },
+        "type": {
+            "BUG": "Bug",
+            "FEATURE": "Souhait",
+            "COMPLAINT": "Réclamation",
+            "QUESTION": "Question"
+        },
+        "emptyTitle": "Rien n'a encore été signalé",
+        "emptyText": "Les bugs, souhaits et réclamations se signalent avec le bouton d'aide. Ils apparaissent ensuite ici.",
+        "notFoundTitle": "Ce signalement n'existe pas",
+        "notFoundText": "Il a été supprimé ou appartient à un autre compte.",
+        "unreachableTitle": "Les signalements ne sont pas disponibles pour le moment",
+        "unreachableText": "Le service ne répond pas pour le moment. Veuillez réessayer plus tard.",
+        "retry": "Réessayer",
+        "topic": {
+            "RECEIPTS": "Justificatifs",
+            "TRANSACTIONS": "Transactions",
+            "BANK_ACCOUNTS": "Comptes et import",
+            "CATEGORIES": "Catégories",
+            "BOMMEL": "Bommel et structure",
+            "MEMBERS": "Membres et rôles",
+            "LOGIN": "Connexion et accès",
+            "REPORTS": "Rapports et export",
+            "SETUP": "Configuration",
+            "OTHER": "Autre"
+        },
+        "columns": {
+            "report": "Signalement",
+            "type": "Type",
+            "topic": "Sujet",
+            "status": "Statut",
+            "date": "Envoyé"
+        },
+        "drawerTitle": "Signalement"
     }
 }

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
 import { SetupNavItem } from './setup-nav-item';
-import { menuConfig, userMenuConfig } from './shared/menu-config';
+import { menuConfig, visibleUserMenu } from './shared/menu-config';
 import { MenuBadge } from './shared/MenuBadge';
 import { HelpButton } from './shared/HelpButton';
 import { SidebarLegalLinks } from './shared/SidebarLegalLinks';
@@ -38,7 +38,7 @@ const MobileSidebar: React.FC = () => {
     };
 
     const mainItems = associationOnly ? [] : menuConfig;
-    const userItems = associationOnly ? userMenuConfig.filter((item) => item.id !== 'profile') : userMenuConfig;
+    const userItems = visibleUserMenu(associationOnly);
 
     const renderNavItem = (item: MenuItem) => {
         const active = isItemActive(item.path);

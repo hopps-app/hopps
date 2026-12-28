@@ -405,7 +405,8 @@
     "settings": {
         "menu": {
             "account": "Il mio account",
-            "profile": "Profilo"
+            "profile": "Profilo",
+            "myReports": "Le mie segnalazioni"
         }
     },
     "reports": {
@@ -1854,5 +1855,50 @@
         "description": "Questo account lavora in «{{organization}}» con tutti i diritti, senza esserne membro. Le modifiche vengono contrassegnate come supporto hopps.",
         "backToPortal": "Al portale di amministrazione",
         "verbandDescription": "Questo account gestisce la federazione «{{verband}}» con tutti i diritti, senza esserne manager."
+    },
+    "myReports": {
+        "title": "Le mie segnalazioni",
+        "note": "Segnalazioni e domande inviate al team hopps, con il loro stato e le risposte del team.",
+        "description": "Descrizione",
+        "answer": "Risposta del team",
+        "status": {
+            "NEW": "Ricevuta",
+            "IN_PROGRESS": "In lavorazione",
+            "DONE": "Completata",
+            "ANSWERED": "Risposta data"
+        },
+        "type": {
+            "BUG": "Bug",
+            "FEATURE": "Desiderio",
+            "COMPLAINT": "Reclamo",
+            "QUESTION": "Domanda"
+        },
+        "emptyTitle": "Ancora nessuna segnalazione",
+        "emptyText": "Bug, desideri e reclami si segnalano con il pulsante di aiuto e compaiono poi qui.",
+        "notFoundTitle": "Questa segnalazione non esiste",
+        "notFoundText": "È stata eliminata o appartiene a un altro account.",
+        "unreachableTitle": "Le segnalazioni non sono disponibili al momento",
+        "unreachableText": "Il servizio non risponde al momento. Riprovare più tardi.",
+        "retry": "Riprova",
+        "topic": {
+            "RECEIPTS": "Giustificativi",
+            "TRANSACTIONS": "Transazioni",
+            "BANK_ACCOUNTS": "Conti e importazione",
+            "CATEGORIES": "Categorie",
+            "BOMMEL": "Bommel e struttura",
+            "MEMBERS": "Membri e ruoli",
+            "LOGIN": "Accesso",
+            "REPORTS": "Rapporti ed esportazione",
+            "SETUP": "Configurazione",
+            "OTHER": "Altro"
+        },
+        "columns": {
+            "report": "Segnalazione",
+            "type": "Tipo",
+            "topic": "Argomento",
+            "status": "Stato",
+            "date": "Inviata"
+        },
+        "drawerTitle": "Segnalazione"
     }
 }

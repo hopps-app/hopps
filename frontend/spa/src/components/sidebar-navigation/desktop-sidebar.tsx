@@ -7,7 +7,7 @@ import { useLocation } from 'react-router-dom';
 
 import { CollapseToggle } from './collapse-toggle';
 import { SetupNavItem } from './setup-nav-item';
-import { menuConfig, userMenuConfig } from './shared/menu-config';
+import { menuConfig, visibleUserMenu } from './shared/menu-config';
 import { MenuBadge } from './shared/MenuBadge';
 import { HelpButton } from './shared/HelpButton';
 import { SidebarLegalLinks } from './shared/SidebarLegalLinks';
@@ -45,13 +45,11 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
 
     const userMenuItems = React.useMemo<DropdownMenuItem[]>(
         () => [
-            ...userMenuConfig
-                .filter((item) => !associationOnly || item.id !== 'profile')
-                .map((item) => ({
-                    title: t(item.label),
-                    onClick: () => navigate(item.path),
-                    icon: typeof item.icon === 'string' ? <Icon icon={item.icon} /> : <item.icon size={15} />,
-                })),
+            ...visibleUserMenu(associationOnly).map((item) => ({
+                title: t(item.label),
+                onClick: () => navigate(item.path),
+                icon: typeof item.icon === 'string' ? <Icon icon={item.icon} /> : <item.icon size={15} />,
+            })),
             {
                 title: t('header.logout'),
                 onClick: () => authService.logout().catch((e) => console.error('Failed to logout:', e)),

@@ -575,7 +575,8 @@
         "menu": {
             "account": "Mein Konto",
             "profile": "Profil",
-            "settings": "Einstellungen"
+            "settings": "Einstellungen",
+            "myReports": "Meine Meldungen"
         },
         "description": "Sprache und Darstellung, gespeichert in diesem Browser."
     },
@@ -2326,5 +2327,50 @@
             "UNREADABLE_one": "Nicht lesbar: {{files}}",
             "UNREADABLE_other": "Nicht lesbar: {{files}}"
         }
+    },
+    "myReports": {
+        "title": "Meine Meldungen",
+        "note": "Meldungen und Fragen, die an das hopps-Team gegangen sind, mit dem Stand und den Antworten des Teams.",
+        "description": "Beschreibung",
+        "answer": "Antwort des Teams",
+        "status": {
+            "NEW": "Eingegangen",
+            "IN_PROGRESS": "In Arbeit",
+            "DONE": "Erledigt",
+            "ANSWERED": "Beantwortet"
+        },
+        "type": {
+            "BUG": "Fehler",
+            "FEATURE": "Wunsch",
+            "COMPLAINT": "Beschwerde",
+            "QUESTION": "Frage"
+        },
+        "emptyTitle": "Noch nichts gemeldet",
+        "emptyText": "Fehler, Wünsche und Beschwerden lassen sich über den Hilfe-Knopf melden. Sie erscheinen dann hier.",
+        "notFoundTitle": "Diese Meldung gibt es nicht",
+        "notFoundText": "Sie wurde gelöscht oder gehört zu einem anderen Konto.",
+        "unreachableTitle": "Die Meldungen sind gerade nicht erreichbar",
+        "unreachableText": "Der Dienst antwortet im Moment nicht. Bitte später noch einmal versuchen.",
+        "retry": "Erneut versuchen",
+        "topic": {
+            "RECEIPTS": "Belege",
+            "TRANSACTIONS": "Transaktionen",
+            "BANK_ACCOUNTS": "Konten und Import",
+            "CATEGORIES": "Kategorien",
+            "BOMMEL": "Bommel und Struktur",
+            "MEMBERS": "Mitglieder und Rollen",
+            "LOGIN": "Login und Zugang",
+            "REPORTS": "Berichte und Export",
+            "SETUP": "Einrichtung",
+            "OTHER": "Sonstiges"
+        },
+        "columns": {
+            "report": "Meldung",
+            "type": "Art",
+            "topic": "Thema",
+            "status": "Status",
+            "date": "Gesendet"
+        },
+        "drawerTitle": "Meldung"
     }
 }

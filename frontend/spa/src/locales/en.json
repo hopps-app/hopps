@@ -576,7 +576,8 @@
         "menu": {
             "account": "My Account",
             "profile": "Profile",
-            "settings": "Settings"
+            "settings": "Settings",
+            "myReports": "My reports"
         },
         "description": "Language and appearance, saved in this browser."
     },
@@ -2326,5 +2327,50 @@
             "UNREADABLE_one": "Unreadable: {{files}}",
             "UNREADABLE_other": "Unreadable: {{files}}"
         }
+    },
+    "myReports": {
+        "title": "My reports",
+        "note": "Reports and questions sent to the hopps team, with their status and the team's answers.",
+        "description": "Description",
+        "answer": "Answer from the team",
+        "status": {
+            "NEW": "Received",
+            "IN_PROGRESS": "In progress",
+            "DONE": "Done",
+            "ANSWERED": "Answered"
+        },
+        "type": {
+            "BUG": "Bug",
+            "FEATURE": "Wish",
+            "COMPLAINT": "Complaint",
+            "QUESTION": "Question"
+        },
+        "emptyTitle": "Nothing reported yet",
+        "emptyText": "Bugs, wishes and complaints can be reported with the help button. They show up here.",
+        "notFoundTitle": "This report does not exist",
+        "notFoundText": "It was deleted or belongs to another account.",
+        "unreachableTitle": "The reports are not available right now",
+        "unreachableText": "The service is not answering at the moment. Please try again later.",
+        "retry": "Try again",
+        "topic": {
+            "RECEIPTS": "Receipts",
+            "TRANSACTIONS": "Transactions",
+            "BANK_ACCOUNTS": "Accounts and import",
+            "CATEGORIES": "Categories",
+            "BOMMEL": "Bommel and structure",
+            "MEMBERS": "Members and roles",
+            "LOGIN": "Login and access",
+            "REPORTS": "Reports and export",
+            "SETUP": "Setup",
+            "OTHER": "Other"
+        },
+        "columns": {
+            "report": "Report",
+            "type": "Type",
+            "topic": "Topic",
+            "status": "Status",
+            "date": "Sent"
+        },
+        "drawerTitle": "Report"
     }
 }
