@@ -77,9 +77,19 @@
 #   accessed directly. (example: "foo.example.com,bar.example.com")
 #
 ###
+# The local embedding model for similar FAQ entries (ADR 0008). A stage of its own, so the download is cached and a
+# change of the application does not fetch 120 MB again. The script checks the files against pinned checksums.
+FROM registry.access.redhat.com/ubi8/ubi-minimal:8.10 AS embedding-model
+ARG TARGETARCH
+COPY scripts/download-embedding-model.sh /tmp/download-embedding-model.sh
+RUN TARGETARCH="$TARGETARCH" sh /tmp/download-embedding-model.sh /model
+
 FROM registry.access.redhat.com/ubi8/openjdk-21:1.23
 
 ENV LANGUAGE='en_US:en'
+
+COPY --from=embedding-model --chown=185 /model/ /deployments/embedding-model/
+ENV HOPPS_CHATBOT_HOPPLER_EMBEDDING_MODEL_DIR="/deployments/embedding-model"
 
 
 # We make four distinct layers so if there are application changes the library layers can be re-used

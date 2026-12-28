@@ -4,3 +4,4 @@
 !target/lib/*
 !target/quarkus-app/*
 !src/main/docker/load-secrets.sh
+!scripts/download-embedding-model.sh
