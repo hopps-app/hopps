@@ -88,6 +88,10 @@ public class QuestionLogEntry {
         return summary;
     }
 
+    public void markForwarded() {
+        this.forwarded = true;
+    }
+
     public boolean isForwarded() {
         return forwarded;
     }

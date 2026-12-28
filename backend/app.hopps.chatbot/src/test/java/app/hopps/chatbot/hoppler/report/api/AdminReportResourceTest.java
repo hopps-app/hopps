@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
@@ -90,8 +91,14 @@ class AdminReportResourceTest {
         UUID id = UUID.randomUUID();
         given().get("/admin/reports").then().statusCode(403);
         given().get("/admin/reports/summary").then().statusCode(403);
+        given().get("/admin/reports/counts").then().statusCode(403);
         given().get("/admin/reports/export.csv").then().statusCode(403);
         given().get("/admin/reports/" + id).then().statusCode(403);
+        given().contentType("application/json")
+                .body("{\"text\":\"x\"}")
+                .post("/admin/reports/" + id + "/answer")
+                .then()
+                .statusCode(403);
         given().contentType("application/json")
                 .body("{\"status\":\"DONE\"}")
                 .patch("/admin/reports/" + id + "/status")
@@ -485,5 +492,115 @@ class AdminReportResourceTest {
 
         response.then().statusCode(200);
         assertEquals(1, new String(response.asByteArray(), StandardCharsets.UTF_8).split("\r\n").length);
+    }
+
+    // Answering a forwarded question
+
+    private String faqEntry() {
+        return given().contentType("application/json")
+                .body(java.util.Map.of("topic", "OTHER", "question", "Frage " + marker(), "variants", List.of(),
+                        "channels", List.of("APP"), "answerDe", "Die Antwort."))
+                .post("/admin/faq")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("id");
+    }
+
+    private Report question() {
+        return create("Verein", ReportType.QUESTION, Topic.OTHER, "Ist hopps kostenlos?", "ist hopps umsonst??");
+    }
+
+    private io.restassured.response.Response answer(UUID id, String body) {
+        return given().contentType("application/json").body(body).post("/admin/reports/" + id + "/answer");
+    }
+
+    @Test
+    void aQuestionIsAnsweredByAFaqEntryWithoutCopyingTheText() {
+        Report report = question();
+        String entry = faqEntry();
+
+        answer(report.getId(), "{\"faqEntryId\":\"" + entry + "\"}").then()
+                .statusCode(200)
+                .body("status", org.hamcrest.Matchers.equalTo("DONE"))
+                .body("answerFaqEntryId", org.hamcrest.Matchers.equalTo(entry))
+                .body("answerText", org.hamcrest.Matchers.nullValue())
+                .body("answeredBy", org.hamcrest.Matchers.equalTo("team@hopps.app"))
+                .body("answeredAt", org.hamcrest.Matchers.notNullValue())
+                .body("history[0].toStatus", org.hamcrest.Matchers.equalTo("DONE"))
+                .body("doneAt", org.hamcrest.Matchers.notNullValue());
+    }
+
+    @Test
+    void aQuestionIsAnsweredByATextOnlyForIt() {
+        Report report = question();
+
+        answer(report.getId(), "{\"text\":\"  Ja, hopps ist kostenlos.  \"}").then()
+                .statusCode(200)
+                .body("status", org.hamcrest.Matchers.equalTo("DONE"))
+                .body("answerText", org.hamcrest.Matchers.equalTo("Ja, hopps ist kostenlos."))
+                .body("answerFaqEntryId", org.hamcrest.Matchers.nullValue());
+    }
+
+    @Test
+    void aQuestionIsAnsweredOnce() {
+        Report report = question();
+        answer(report.getId(), "{\"text\":\"Erste Antwort.\"}").then().statusCode(200);
+
+        answer(report.getId(), "{\"text\":\"Zweite Antwort.\"}").then()
+                .statusCode(409)
+                .body("code", org.hamcrest.Matchers.equalTo("ALREADY_ANSWERED"));
+        given().get("/admin/reports/" + report.getId())
+                .then()
+                .body("answerText", org.hamcrest.Matchers.equalTo("Erste Antwort."));
+    }
+
+    @Test
+    void exactlyOneWayOfAnsweringIsGiven() {
+        Report report = question();
+        String entry = faqEntry();
+
+        answer(report.getId(), "{}").then().statusCode(400);
+        answer(report.getId(), "{\"text\":\"  \"}").then().statusCode(400);
+        answer(report.getId(), "{\"faqEntryId\":\"" + entry + "\",\"text\":\"x\"}").then().statusCode(400);
+        answer(report.getId(), "{\"text\":\"" + "a".repeat(5001) + "\"}").then().statusCode(400);
+        given().get("/admin/reports/" + report.getId()).then().body("status", org.hamcrest.Matchers.equalTo("NEW"));
+    }
+
+    @Test
+    void theFaqEntryHasToExistAndBeActive() {
+        Report report = question();
+        String entry = faqEntry();
+        given().delete("/admin/faq/" + entry).then().statusCode(200);
+
+        answer(report.getId(), "{\"faqEntryId\":\"" + entry + "\"}").then().statusCode(400);
+        answer(report.getId(), "{\"faqEntryId\":\"gibt-es-nicht\"}").then().statusCode(404);
+    }
+
+    @Test
+    void onlyAQuestionCanBeAnswered() {
+        Report bug = create("Verein", ReportType.BUG, Topic.OTHER, "Fehler", "Es geht nicht.");
+
+        answer(bug.getId(), "{\"text\":\"x\"}").then().statusCode(400);
+        answer(UUID.randomUUID(), "{\"text\":\"x\"}").then().statusCode(404);
+    }
+
+    @Test
+    void theCountsShowWhatWaitsForTheTeam() {
+        long newBefore = ((Number) given().get("/admin/reports/counts").path("newReports")).longValue();
+        long openBefore = ((Number) given().get("/admin/reports/counts").path("openQuestions")).longValue();
+        Report report = question();
+
+        given().get("/admin/reports/counts")
+                .then()
+                .body("newReports", org.hamcrest.Matchers.equalTo((int) newBefore + 1))
+                .body("openQuestions", org.hamcrest.Matchers.equalTo((int) openBefore + 1));
+
+        answer(report.getId(), "{\"text\":\"Antwort.\"}").then().statusCode(200);
+
+        given().get("/admin/reports/counts")
+                .then()
+                .body("newReports", org.hamcrest.Matchers.equalTo((int) newBefore))
+                .body("openQuestions", org.hamcrest.Matchers.equalTo((int) openBefore));
     }
 }

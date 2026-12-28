@@ -1,11 +1,14 @@
 package app.hopps.chatbot.hoppler.report.api;
 
+import app.hopps.chatbot.hoppler.report.api.dto.AdminReportCounts;
 import app.hopps.chatbot.hoppler.report.api.dto.AdminReportDetail;
+import app.hopps.chatbot.hoppler.report.api.dto.AnswerReportRequest;
 import app.hopps.chatbot.hoppler.report.api.dto.AdminReportPage;
 import app.hopps.chatbot.hoppler.report.api.dto.AdminReportSummary;
 import app.hopps.chatbot.hoppler.report.api.dto.UpdateReportStatusRequest;
 import app.hopps.chatbot.hoppler.report.repository.ReportRepository;
 import app.hopps.chatbot.hoppler.report.service.AdminReportService;
+import app.hopps.chatbot.hoppler.report.service.AnswerService;
 import app.hopps.chatbot.hoppler.shared.security.CallerIdentity;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.common.annotation.Blocking;
@@ -16,6 +19,7 @@ import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PATCH;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -46,10 +50,12 @@ public class AdminReportResource {
 
     private final SecurityIdentity identity;
     private final AdminReportService service;
+    private final AnswerService answers;
 
-    public AdminReportResource(SecurityIdentity identity, AdminReportService service) {
+    public AdminReportResource(SecurityIdentity identity, AdminReportService service, AnswerService answers) {
         this.identity = identity;
         this.service = service;
+        this.answers = answers;
     }
 
     @GET
@@ -87,6 +93,18 @@ public class AdminReportResource {
     @APIResponse(responseCode = "403", description = "The caller does not have the role admin")
     public AdminReportSummary summary(@BeanParam AdminReportQuery query) {
         return service.summary(query.toFilter());
+    }
+
+    @GET
+    @Path("/counts")
+    @Blocking
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(operationId = "countOpenReports", summary = "Count what waits for the team", description = "Returns how many reports nobody has opened yet and how many forwarded questions are not answered, for the badge of the menu.")
+    @APIResponse(responseCode = "200", description = "The counts", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AdminReportCounts.class)))
+    @APIResponse(responseCode = "401", description = "The bearer token is missing, invalid or expired")
+    @APIResponse(responseCode = "403", description = "The caller does not have the role admin")
+    public AdminReportCounts counts() {
+        return answers.counts();
     }
 
     @GET
@@ -136,6 +154,26 @@ public class AdminReportResource {
             throw new BadRequestException("status is required");
         }
         return service.changeStatus(id, request.status(), caller());
+    }
+
+    @POST
+    @Path("/{id}/answer")
+    @Blocking
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(operationId = "answerReport", summary = "Answer a forwarded question", description = "Answers a report of type QUESTION by an active FAQ entry (faqEntryId, the entry stays as it is) or by a text only for this question (text), exactly one of them. The report becomes done; who answered and when is kept and the status change is written to the history. A new FAQ entry or a new variant is written through the FAQ endpoints before.")
+    @APIResponse(responseCode = "200", description = "The answered report", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = AdminReportDetail.class)))
+    @APIResponse(responseCode = "400", description = "Both or none of faqEntryId and text is given, the text is too long, the FAQ entry is withdrawn, or the report is no question")
+    @APIResponse(responseCode = "401", description = "The bearer token is missing, invalid or expired")
+    @APIResponse(responseCode = "403", description = "The caller does not have the role admin")
+    @APIResponse(responseCode = "404", description = "The report or the FAQ entry does not exist")
+    @APIResponse(responseCode = "409", description = "The question is already answered (code ALREADY_ANSWERED)")
+    public AdminReportDetail answer(@PathParam("id") @Parameter(description = "The report") UUID id,
+            AnswerReportRequest request) {
+        if (request == null) {
+            throw new BadRequestException("faqEntryId or text is required");
+        }
+        return answers.answer(id, request.faqEntryId(), request.text(), caller());
     }
 
     @DELETE

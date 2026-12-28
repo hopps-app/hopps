@@ -16,9 +16,15 @@ class AdminEndpointsAnonymousTest {
         UUID id = UUID.randomUUID();
         given().get("/admin/reports").then().statusCode(401);
         given().get("/admin/reports/summary").then().statusCode(401);
+        given().get("/admin/reports/counts").then().statusCode(401);
         given().get("/admin/reports/export.csv").then().statusCode(401);
         given().get("/admin/reports/" + id).then().statusCode(401);
         given().delete("/admin/reports/" + id).then().statusCode(401);
+        given().contentType("application/json")
+                .body("{\"text\":\"x\"}")
+                .post("/admin/reports/" + id + "/answer")
+                .then()
+                .statusCode(401);
         given().get("/admin/questions/stats").then().statusCode(401);
         given().get("/admin/questions").then().statusCode(401);
         given().get("/admin/faq").then().statusCode(401);

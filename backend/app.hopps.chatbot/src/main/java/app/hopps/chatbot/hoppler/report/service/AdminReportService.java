@@ -86,7 +86,9 @@ public class AdminReportService {
                 report.getSource(), report.getTitle(), report.getDescription(), report.getReporterName(),
                 report.getReporterOrgName(), report.getReporterOrgId(), report.getReporterEmail(),
                 report.getClientMeta(), report.getConversationId() != null, report.getCreatedAt(),
-                report.getUpdatedAt(), report.getDoneAt(), files, changes);
+                report.getUpdatedAt(), report.getDoneAt(), files, changes, report.getFaqEntryId(),
+                report.getAnswerText(),
+                report.getAnsweredBy(), report.getAnsweredAt());
     }
 
     /**

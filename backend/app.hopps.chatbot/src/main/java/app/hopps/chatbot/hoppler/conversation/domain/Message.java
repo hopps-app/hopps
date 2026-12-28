@@ -39,6 +39,10 @@ public class Message {
     @Column(name = "faq_id")
     private String faqId;
 
+    /** Only on an unknown answer: its row in the question log, to mark it when the question is forwarded. */
+    @Column(name = "question_log_id")
+    private Long questionLogId;
+
     /** Articles the answer was based on, comma separated; only on explanations. */
     @Column(name = "article_ids")
     private String articleIds;
@@ -77,6 +81,14 @@ public class Message {
         message.outputTokens = outputTokens;
         message.createdAt = now;
         return message;
+    }
+
+    public void linkQuestionLog(Long questionLogId) {
+        this.questionLogId = questionLogId;
+    }
+
+    public Long getQuestionLogId() {
+        return questionLogId;
     }
 
     public Long getId() {

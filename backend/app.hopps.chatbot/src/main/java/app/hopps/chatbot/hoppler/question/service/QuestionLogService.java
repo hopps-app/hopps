@@ -37,9 +37,25 @@ public class QuestionLogService {
      *            the FAQ entry, only for {@code FAQ}
      */
     @Transactional
-    public void record(ConversationChannel channel, Route route, AnswerKind kind, String faqId) {
-        entries.persist(
-                new QuestionLogEntry(channel, route.topic(), kind, faqId, clean(route.summary()), clock.instant()));
+    public Long record(ConversationChannel channel, Route route, AnswerKind kind, String faqId) {
+        var entry = new QuestionLogEntry(channel, route.topic(), kind, faqId, clean(route.summary()), clock.instant());
+        entries.persist(entry);
+        return entry.getId();
+    }
+
+    /**
+     * Marks the question as forwarded to the team.
+     *
+     * @return {@code false} when the question was already forwarded, or the row is gone
+     */
+    @Transactional
+    public boolean markForwarded(Long id) {
+        var entry = entries.findById(id);
+        if (entry == null || entry.isForwarded()) {
+            return false;
+        }
+        entry.markForwarded();
+        return true;
     }
 
     static String clean(String summary) {

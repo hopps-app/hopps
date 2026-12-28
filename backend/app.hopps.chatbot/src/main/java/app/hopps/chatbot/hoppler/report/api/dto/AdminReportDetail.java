@@ -21,7 +21,11 @@ public record AdminReportDetail(@Schema(required = true) UUID id, @Schema(requir
         @Schema(description = "Whether the transcript of the conversation still exists", required = true) boolean hasConversation,
         @Schema(required = true) Instant createdAt, @Schema(required = true) Instant updatedAt,
         @Schema(description = "When the report became done, empty while it is not") Instant doneAt,
-        @Schema(required = true) List<Attachment> attachments, @Schema(required = true) List<StatusChange> history) {
+        @Schema(required = true) List<Attachment> attachments, @Schema(required = true) List<StatusChange> history,
+        @Schema(description = "The FAQ entry that answers a question, empty when it is not answered or answered by a text") String answerFaqEntryId,
+        @Schema(description = "The answer of the team to a question, only for this question; empty when it is not answered or answered by a FAQ entry") String answerText,
+        @Schema(description = "E-mail address of the team member who answered") String answeredBy,
+        @Schema(description = "When the question was answered") Instant answeredAt) {
 
     @Schema(description = "A screenshot")
     public record Attachment(@Schema(required = true) UUID id, @Schema(required = true) String contentType,

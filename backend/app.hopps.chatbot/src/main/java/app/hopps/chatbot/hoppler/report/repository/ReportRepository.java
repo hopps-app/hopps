@@ -69,6 +69,16 @@ public class ReportRepository implements PanacheRepositoryBase<Report, UUID> {
                 .toList();
     }
 
+    /** Reports of any type nobody has opened yet. */
+    public long countNew() {
+        return count("status", ReportStatus.NEW);
+    }
+
+    /** Forwarded questions that are not done. */
+    public long countOpenQuestions() {
+        return count("type = ?1 and status <> ?2", ReportType.QUESTION, ReportStatus.DONE);
+    }
+
     /** How many reports there are in each status. */
     public Map<ReportStatus, Long> countByStatus(ReportFilter filter) {
         TypedQuery<Object[]> query = getEntityManager().createQuery(

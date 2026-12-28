@@ -180,35 +180,54 @@ public class HopplerChatService {
             throw unavailable(e);
         }
 
+        // The text goes out while it is written, without the markers the assistant puts into it
         Multi<ChatEvent> chunks = stream.map(parser::accept)
                 .map(suggestions::accept)
                 .filter(chunk -> !chunk.isEmpty())
                 .invoke(answer::append)
                 .map(ChatEvent.Text::new);
-        Multi<ChatEvent> end = Uni.createFrom().item(() -> {
-            String rest = suggestions.accept(parser.finish()) + suggestions.finish();
-            answer.append(rest);
-            // An unknown answer is never turned into a report offer; the offer comes once per conversation
-            ReportType suggested = !parser.unknown() && canSuggest(conversation, suggestions.suggested())
-                    ? suggestions.suggested()
-                    : null;
-            AnswerKind kind = parser.unknown() ? AnswerKind.UNKNOWN
-                    : suggested != null ? AnswerKind.REPORT_SUGGESTION : AnswerKind.EXPLAIN;
-            Instant now = clock.instant();
-            messages.saveExchange(Message.question(conversation.getId(), text, now),
-                    Message.answer(conversation.getId(), answer.toString(), kind, null, context.articleIds(),
-                            tokens(usage.inputTokens()), tokens(usage.outputTokens()), now),
-                    now);
-            // The question log knows explanations, not the offer that came with one
-            logQuestion(conversation, route, kind == AnswerKind.REPORT_SUGGESTION ? AnswerKind.EXPLAIN : kind, null);
-            ChatEvent done = new ChatEvent.Done(kind, null, List.of(), null, suggested);
-            return rest.isEmpty() ? List.<ChatEvent> of(done) : List.<ChatEvent> of(new ChatEvent.Text(rest), done);
-        })
+        // When the text is complete the answer is stored and logged, which touches the database
+        Multi<ChatEvent> end = Uni.createFrom()
+                .item(() -> finishExplanation(conversation, text, route, context, parser, suggestions, answer))
                 .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
                 .onItem()
-                .transformToMulti(
-                        events -> Multi.createFrom().iterable(events));
+                .transformToMulti(events -> Multi.createFrom().iterable(events));
         return Multi.createBy().concatenating().streams(chunks, end);
+    }
+
+    /**
+     * Ends an explanation: flushes the markers still held back, decides the kind of the answer, stores the exchange and
+     * logs the question.
+     *
+     * @return the last text, if any was held back, and the {@code done} event
+     */
+    private List<ChatEvent> finishExplanation(Conversation conversation, String text, Route route,
+            AssistantContext context, MarkerParser parser, ReportMarkerParser suggestions, StringBuilder answer) {
+        String rest = suggestions.accept(parser.finish()) + suggestions.finish();
+        answer.append(rest);
+
+        // An unknown answer is never turned into a report offer, and the offer comes once per conversation
+        ReportType suggested = !parser.unknown() && canSuggest(conversation, suggestions.suggested())
+                ? suggestions.suggested()
+                : null;
+        AnswerKind kind = parser.unknown() ? AnswerKind.UNKNOWN
+                : suggested != null ? AnswerKind.REPORT_SUGGESTION : AnswerKind.EXPLAIN;
+
+        // The question log has only FAQ, EXPLAIN and UNKNOWN: an explanation with a report offer is logged as EXPLAIN
+        AnswerKind logged = kind == AnswerKind.REPORT_SUGGESTION ? AnswerKind.EXPLAIN : kind;
+        Long logId = logQuestion(conversation, route, logged, null);
+
+        Instant now = clock.instant();
+        Message reply = Message.answer(conversation.getId(), answer.toString(), kind, null, context.articleIds(),
+                tokens(usage.inputTokens()), tokens(usage.outputTokens()), now);
+        if (kind == AnswerKind.UNKNOWN) {
+            // Forwarding the question to the team marks this row of the log
+            reply.linkQuestionLog(logId);
+        }
+        messages.saveExchange(Message.question(conversation.getId(), text, now), reply, now);
+
+        ChatEvent done = new ChatEvent.Done(kind, null, List.of(), null, suggested);
+        return rest.isEmpty() ? List.<ChatEvent> of(done) : List.<ChatEvent> of(new ChatEvent.Text(rest), done);
     }
 
     /** Whether the report offer may be made: a kind that exists and no offer yet in this conversation. */
@@ -319,12 +338,17 @@ public class HopplerChatService {
         }
     }
 
-    /** Adds the question to the statistic. A failure to log never fails the answer. */
-    private void logQuestion(Conversation conversation, Route route, AnswerKind kind, String faqId) {
+    /**
+     * Adds the question to the statistic. A failure to log never fails the answer.
+     *
+     * @return the row of the log, {@code null} when it could not be written
+     */
+    private Long logQuestion(Conversation conversation, Route route, AnswerKind kind, String faqId) {
         try {
-            questionLog.record(conversation.getChannel(), route, kind, faqId);
+            return questionLog.record(conversation.getChannel(), route, kind, faqId);
         } catch (RuntimeException e) {
             LOG.warn("The question could not be logged", e);
+            return null;
         }
     }
 

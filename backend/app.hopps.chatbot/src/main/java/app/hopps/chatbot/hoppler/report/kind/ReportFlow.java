@@ -28,6 +28,11 @@ public record ReportFlow(int maxFollowUps, boolean acceptsScreenshots, String fo
                 read(name + "-writer.txt"));
     }
 
+    /** A kind that asks nothing and takes no screenshots: loads {@code hoppler/prompts/report/<name>-writer.txt}. */
+    public static ReportFlow writerOnly(String name) {
+        return new ReportFlow(0, false, "", read(name + "-writer.txt"));
+    }
+
     private static String read(String file) {
         String path = "hoppler/prompts/report/" + file;
         try (InputStream in = ReportFlow.class.getClassLoader().getResourceAsStream(path)) {

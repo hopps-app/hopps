@@ -1,18 +1,14 @@
 package app.hopps.chatbot.hoppler.report.api;
 
-import app.hopps.chatbot.hoppler.report.api.dto.ReportContactRequest;
 import app.hopps.chatbot.hoppler.report.api.dto.ReportSubmittedResponse;
 import app.hopps.chatbot.hoppler.report.api.dto.SubmitReportRequest;
 import app.hopps.chatbot.hoppler.conversation.domain.Conversation;
 import app.hopps.chatbot.hoppler.conversation.service.ConversationService;
-import app.hopps.chatbot.hoppler.report.domain.ReportSource;
-import app.hopps.chatbot.hoppler.report.kind.ReportContact;
 import app.hopps.chatbot.hoppler.report.kind.ReportContext;
 import app.hopps.chatbot.hoppler.report.kind.ReportDraft;
 import app.hopps.chatbot.hoppler.report.kind.ReportKinds;
 import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
-import app.hopps.chatbot.hoppler.shared.org.OrgUserGateway;
-import app.hopps.chatbot.hoppler.shared.org.UserOrganization;
+import app.hopps.chatbot.hoppler.shared.domain.ReportType;
 import app.hopps.chatbot.hoppler.shared.ratelimit.HopplerLimits;
 import app.hopps.chatbot.hoppler.shared.security.CallerIdentity;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -37,7 +33,6 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.resteasy.reactive.ResponseStatus;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -50,16 +45,16 @@ import java.util.UUID;
 public class ReportResource {
 
     private final SecurityIdentity identity;
-    private final OrgUserGateway org;
+    private final ReportContacts contacts;
     private final ConversationService conversations;
     private final ReportKinds kinds;
     private final HopplerLimits limits;
     private final ObjectMapper mapper;
 
-    public ReportResource(SecurityIdentity identity, OrgUserGateway org, ConversationService conversations,
+    public ReportResource(SecurityIdentity identity, ReportContacts contacts, ConversationService conversations,
             ReportKinds kinds, HopplerLimits limits, ObjectMapper mapper) {
         this.identity = identity;
-        this.org = org;
+        this.contacts = contacts;
         this.conversations = conversations;
         this.kinds = kinds;
         this.limits = limits;
@@ -85,6 +80,9 @@ public class ReportResource {
         if (request.honeypot() != null && !request.honeypot().isBlank()) {
             return new ReportSubmittedResponse(UUID.randomUUID());
         }
+        if (request.type() == ReportType.QUESTION) {
+            throw new BadRequestException("A question is forwarded from the conversation, not sent as a report");
+        }
         List<UUID> attachments = request.attachmentIds() == null ? List.of() : request.attachmentIds();
         var kind = kinds.get(request.type())
                 .orElseThrow(() -> new BadRequestException("Reports of type " + request.type() + " are not available"));
@@ -98,25 +96,10 @@ public class ReportResource {
                 attachments);
         var context = new ReportContext(conversation == null ? null : conversation.getId(),
                 conversation == null ? ConversationChannel.WEBSITE : conversation.getChannel(),
-                conversation == null ? null : conversation.getLang(), "", contact(caller, conversation, request),
+                conversation == null ? null : conversation.getLang(), "",
+                contacts.of(caller, conversation, request.contact()),
                 attachments, clientMeta(request));
         return new ReportSubmittedResponse(kind.submit(draft, context).id());
-    }
-
-    /** Logged in: from the token and the organization. Website: what the person gave, or nothing. */
-    private ReportContact contact(CallerIdentity caller, Conversation conversation, SubmitReportRequest request) {
-        if (caller.isAuthenticated()) {
-            Optional<UserOrganization> organization = conversation != null && conversation.getOrgId() != null
-                    ? Optional.of(new UserOrganization(conversation.getOrgId(), conversation.getOrgName()))
-                    : org.findMyOrganization();
-            return new ReportContact(ReportSource.LOGIN, caller.name(), caller.email(),
-                    organization.map(UserOrganization::name).orElse(null),
-                    organization.map(UserOrganization::id).orElse(null), caller.sub());
-        }
-        ReportContactRequest given = request.contact();
-        return given == null ? ReportContact.anonymousWebsite()
-                : new ReportContact(ReportSource.WEBSITE, given.name(), given.email(), given.organization(), null,
-                        null);
     }
 
     private String clientMeta(SubmitReportRequest request) {

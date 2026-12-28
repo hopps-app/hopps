@@ -80,6 +80,20 @@ public class Report {
     @Column(name = "done_at")
     private Instant doneAt;
 
+    /** The answer of the team to a question that is not in the FAQ, only for this question. */
+    @Column(name = "answer_text", columnDefinition = "text")
+    private String answerText;
+
+    /** The FAQ entry that answers the question. */
+    @Column(name = "faq_entry_id")
+    private String faqEntryId;
+
+    @Column(name = "answered_by")
+    private String answeredBy;
+
+    @Column(name = "answered_at")
+    private Instant answeredAt;
+
     protected Report() {
     }
 
@@ -118,6 +132,30 @@ public class Report {
         this.status = to;
         this.updatedAt = now;
         this.doneAt = to == ReportStatus.DONE ? now : null;
+    }
+
+    /** Answers the question by a FAQ entry or by a text; exactly one of them is given. The report is done. */
+    public void answer(String faqEntryId, String text, String by, Instant now) {
+        this.faqEntryId = faqEntryId;
+        this.answerText = text;
+        this.answeredBy = by;
+        this.answeredAt = now;
+    }
+
+    public String getAnswerText() {
+        return answerText;
+    }
+
+    public String getFaqEntryId() {
+        return faqEntryId;
+    }
+
+    public String getAnsweredBy() {
+        return answeredBy;
+    }
+
+    public Instant getAnsweredAt() {
+        return answeredAt;
     }
 
     public UUID getId() {
