@@ -1,9 +1,28 @@
 # app.hopps.chatbot
 
-WhatsApp chatbot of hopps. People invited to a bommel send photos or PDFs of receipts via WhatsApp; hopps files them
-in that bommel. Free-text questions are answered by an LLM assistant. Spec and status: issue #947.
+One Quarkus service with two independent parts:
 
-## How it fits together
+- **WhatsApp chatbot**: receipts by WhatsApp and a free-text assistant for invited people. Spec and status: issue #947.
+- **Hoppler**: the AI assistant in the hopps app and on the website, with reports to the team and a FAQ the team
+  maintains. Spec: [`specs/hoppler`](../../specs/hoppler/spec.md).
+
+They share the service, the build and `.env`; they do not share code paths, models or a database (see each section).
+
+## Local development (both parts)
+
+```bash
+cp .env.example .env   # fill in what you need; Quarkus dev mode reads .env from this directory
+./mvnw quarkus:dev     # http://localhost:8104
+```
+
+Quarkus also reads `.env` in tests and treats an empty value as set: leave unused variables commented out
+instead of empty.
+
+## WhatsApp chatbot
+
+People invited to a bommel send photos or PDFs of receipts via WhatsApp; hopps files them in that bommel. Free-text questions are answered by an LLM assistant.
+
+### How it fits together
 
 1. A member invites a person with name and WhatsApp number in the SPA (Struktur → Bommel → WhatsApp).
 2. org stores the contact (`INVITED`) and calls `POST /internal/invitations` here.
@@ -14,16 +33,6 @@ in that bommel. Free-text questions are answered by an LLM assistant. Spec and s
 
 org and the chatbot call each other only under `/internal/*`, authenticated with the shared secret
 `HOPPS_INTERNAL_API_TOKEN` (header `X-Hopps-Internal-Token`). Never route `/internal/*` from a public ingress.
-
-## Local development
-
-```bash
-cp .env.example .env   # fill in what you need; Quarkus dev mode reads .env from this directory
-./mvnw quarkus:dev     # http://localhost:8104
-```
-
-Quarkus also reads `.env` in tests and treats an empty value as set: leave unused variables commented out
-instead of empty.
 
 ### Without WhatsApp: debug chat
 
@@ -39,15 +48,6 @@ prod):
 ```
 HOPPS_LLM_PROVIDER=openai
 HOPPS_OPENAI_API_KEY=sk-...
-```
-
-Hoppler (the AI assistant) has its own model and does not use Azure. It talks to RegioAI or any OpenAI-compatible
-endpoint, configured through the named model `hoppler`:
-
-```
-HOPPS_LLM_BASE_URL=https://...
-HOPPS_LLM_API_KEY=...
-HOPPS_LLM_MODEL=deepseek-v41-flash
 ```
 
 ### With real WhatsApp (hybrid test)
@@ -75,3 +75,63 @@ Needs a Meta app with the WhatsApp product and your phone added as test recipien
    ```
 
    The chatbot's confirmation then arrives on the phone as a real WhatsApp message.
+
+## Hoppler
+
+The AI assistant of hopps: it answers questions from a FAQ and from help articles, explains features, and passes
+reports and unanswered questions on to the team. It is off by default in the apps; the widget
+(`frontend/hoppler-widget`) and the admin app (`frontend/admin`, menu *Hoppler-Meldungen* and *FAQ*) are the clients.
+Architecture: [`architecture/hoppler`](../../architecture/hoppler/architecture.md), decisions in its `adr/` folder.
+
+- **API:** `/chat/*` (people and website visitors; a logged-in caller sends the Keycloak token, a visitor a signed
+  conversation token) and `/admin/*` (role `admin`, the team). The OpenAPI spec feeds `@hopps/api-client`.
+- **Database:** own PostgreSQL database `hoppler` (user `hoppler`) with the `vector` extension, Flyway migrations only.
+  In dev and tests Quarkus Dev Services start a `pgvector/pgvector:pg17` container (port 5679), so Docker must run.
+  In prod set `HOPPS_DB_URL`, `HOPPS_DB_USERNAME`, `HOPPS_DB_PASSWORD`; a superuser runs `CREATE EXTENSION vector`
+  once, the app user cannot.
+- **Files:** screenshots of reports go to `FileStorage` (`hoppler.storage.type`: `s3` or `local`; dev and tests use
+  `local`).
+- **CORS:** `HOPPLER_ALLOWED_ORIGINS` lists the origins of the apps and the website; dev allows `localhost:5173` and
+  `5174`.
+- **Conversation secret:** `HOPPLER_CONVERSATION_SECRET` signs the tokens of anonymous conversations.
+
+### LLM
+
+Hoppler has its own model and does not use Azure. It talks to RegioAI or any OpenAI-compatible
+endpoint, configured through the named model `hoppler`:
+
+```
+HOPPS_LLM_BASE_URL=https://...
+HOPPS_LLM_API_KEY=...
+HOPPS_LLM_MODEL=deepseek-v41-flash
+```
+
+
+### Embedding model (similar FAQ entries)
+
+Similar FAQ entries are found with a local multilingual model (ADR 0008), so no text leaves the service for this. The
+files (`model.onnx`, `tokenizer.json`, 118 MB) are not in Git:
+
+```bash
+scripts/download-embedding-model.sh    # once, into embedding-model/ (ignored by Git)
+```
+
+The script pins the model revision and checks SHA-256 sums; on arm64 (`TARGETARCH` or the machine) it takes the arm64
+file. Without the files the service still runs, but finds no similar entries. The Docker image brings the model: a build
+stage runs the same script, and `HOPPS_CHATBOT_HOPPLER_EMBEDDING_MODEL_DIR` points to it
+(`/deployments/embedding-model`). Override the folder the same way outside Docker.
+
+### Retention
+
+`RetentionJob` runs nightly at 03:00 (`hoppler.retention.cron`) and deletes: conversations 30 days after the last
+message, the question statistic after 365 days, done reports 365 days after "erledigt" and answered questions 90 days
+after the answer, both with their screenshots. Open reports stay. Screenshots no report took go after 24 hours. All
+periods are settings under `hoppler.retention.*`; see plan section 2.6.
+
+### Run it locally
+
+1. Start `org` first: it brings the dev Keycloak on port 8554 that logged-in callers need. Anonymous calls work without
+   it.
+2. Download the embedding model (above), then `./mvnw quarkus:dev` here. Without LLM credentials routing and
+   explanations fail; reports, the FAQ and the admin endpoints still work.
+3. Try it in the widget playground (`pnpm run dev` in `frontend/hoppler-widget`, proxy to port 8104).
