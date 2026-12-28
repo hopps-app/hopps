@@ -407,6 +407,10 @@
             "account": "Il mio account",
             "profile": "Profilo",
             "myReports": "Le mie segnalazioni"
+        },
+        "hoppler": {
+            "title": "Hoppler",
+            "label": "Mostra Hoppler"
         }
     },
     "reports": {

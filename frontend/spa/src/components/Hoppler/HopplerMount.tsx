@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import i18n from '@/i18n';
 import { CreateReportDrawer } from '@/components/MyReports/CreateReportDrawer';
 import { openReportDrawer, registerHopplerWidget } from '@/lib/hopplerHost';
+import { useHopplerEnabled } from '@/lib/hopplerPreference';
 import { hopplerUrl } from '@/lib/hopplerUrl';
 import authService from '@/services/auth/auth.service';
 
@@ -14,10 +15,13 @@ interface HopplerMountProps {
 
 /**
  * Puts the Hoppler assistant on the page. Renders nothing when `VITE_HOPPLER_URL` is not set, and nothing when the
- * widget cannot be loaded: the app works the same without it.
+ * widget cannot be loaded: the app works the same without it. Whoever switched Hoppler off in the settings gets no
+ * widget; the report form of the app stays.
  */
 export function HopplerMount({ onActiveChange }: HopplerMountProps) {
-    const url = hopplerUrl();
+    const configured = hopplerUrl();
+    const enabled = useHopplerEnabled();
+    const url = enabled ? configured : undefined;
     const host = useRef<HTMLDivElement>(null);
     const notify = useRef(onActiveChange);
     useEffect(() => {
@@ -100,7 +104,7 @@ export function HopplerMount({ onActiveChange }: HopplerMountProps) {
         };
     }, [url]);
 
-    if (!url) {
+    if (!configured) {
         return null;
     }
     return (

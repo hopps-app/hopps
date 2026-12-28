@@ -578,7 +578,11 @@
             "settings": "Einstellungen",
             "myReports": "Meine Meldungen"
         },
-        "description": "Sprache und Darstellung, gespeichert in diesem Browser."
+        "description": "Sprache und Darstellung, gespeichert in diesem Browser.",
+        "hoppler": {
+            "title": "Hoppler",
+            "label": "Hoppler anzeigen"
+        }
     },
     "reports": {
         "title": "Berichte",

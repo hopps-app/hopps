@@ -1,11 +1,14 @@
-import { Languages, Monitor, Moon, Palette, Sun, type LucideIcon } from 'lucide-react';
+import { Languages, Monitor, Moon, Palette, Sparkles, Sun, type LucideIcon } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CARD } from '@/components/Organization/layout';
 import { FONT } from '@/components/Transactions/layout';
 import Select from '@/components/ui/Select.tsx';
+import Switch from '@/components/ui/Switch';
 import { usePageTitle } from '@/hooks/use-page-title';
+import { setHopplerEnabled, useHopplerEnabled } from '@/lib/hopplerPreference';
+import { hopplerUrl } from '@/lib/hopplerUrl';
 import { cn } from '@/lib/utils';
 import languageService from '@/services/LanguageService.ts';
 import themeService, { Themes } from '@/services/ThemeService.ts';
@@ -35,6 +38,8 @@ function SectionCard({ icon, title, note, children }: { icon: React.ReactNode; t
 function SettingsView() {
     const { t } = useTranslation();
     usePageTitle(t('settings.menu.settings'));
+    const hopplerEnabled = useHopplerEnabled();
+    const hopplerConfigured = !!hopplerUrl();
 
     const themeOptions = useMemo(
         () =>
@@ -140,6 +145,13 @@ function SettingsView() {
                         </div>
                     </div>
                 </SectionCard>
+
+                {/* Hoppler, only where an operator set it up */}
+                {hopplerConfigured && (
+                    <SectionCard icon={<Sparkles size={19} aria-hidden="true" />} title={t('settings.hoppler.title')} note={t('profile.browserOnly')}>
+                        <Switch checked={hopplerEnabled} onCheckedChange={setHopplerEnabled} label={t('settings.hoppler.label')} />
+                    </SectionCard>
+                )}
             </div>
         </div>
     );

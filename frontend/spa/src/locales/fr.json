@@ -407,6 +407,10 @@
             "account": "Mon compte",
             "profile": "Profil",
             "myReports": "Mes signalements"
+        },
+        "hoppler": {
+            "title": "Hoppler",
+            "label": "Afficher Hoppler"
         }
     },
     "reports": {
