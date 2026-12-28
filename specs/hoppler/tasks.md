@@ -71,7 +71,7 @@ Frontend:
 - [x] T100 org slice `report` (`V1.0.60__report.sql`, `ReportService`, `AttachmentService`, `ReportRetentionJob`), endpoints `/reports`, `/reports/mine`, `/reports/attachments`, `/admin/reports`, `/internal/reports`; tests (`ReportApiTest`, `ReportRetentionJobTest`, `ImageSanitizerTest`)
 - [x] T101 Chatbot hands bugs, feature requests and complaints to org (`OrgReportGateway`); screenshot code and table removed; questions stay
 - [x] T102 SPA: `CreateReportDrawer` and "Meine Meldungen" (org reports and forwarded questions) use the org client; admin app reads org for reports and the chatbot for questions
-- [ ] T103 Separate model for forwarded questions in the chatbot (`ForwardedQuestion`, `/admin/questions`, no `type`/`topic`/`client_meta`), before the merge into `main`
+- [x] T103 Separate model for forwarded questions in the chatbot (slice `forward`: `ForwardedQuestion`, `forwarded_question`, `/admin/forwarded-questions`, `/chat/questions/mine`, no `type` and no `client_meta`; the report kinds are `BugKind`, `FeatureKind`, `ComplaintKind`, `QuestionKind`)
 - [ ] T104 Owner of a single-tenant instance reads reports (new permission and a view in the SPA); only if someone runs such an instance and wants it
 - [ ] T105 Privacy text: retention periods per service
 

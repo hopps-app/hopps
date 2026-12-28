@@ -75,7 +75,7 @@ app/hopps/chatbot/hoppler/
   assistant/   IntentRouter, HopplerAssistant, ReportWriter (AI services)
                DbChatMemoryStore, TokenUsageListener, MarkerParser
   knowledge/   KnowledgeLoader, KnowledgeIndex, KnowledgeCatalog, FaqEntry, SystemPromptBuilder (ContextAssembler lives in assistant/)
-  report/      api/ (ReportResource, AttachmentResource, MyReportResource, AdminReportResource)  api/dto/
+  report/      api/ (ReportResource, AttachmentResource)  api/dto/
                kind/ (BugReport, FeatureReport, ComplaintReport, QuestionReport: draft logic)
                domain/ (Report, ReportStatusChange, ReportStatus; stored here only for questions)
                repository/  service/ (ReportService, AttachmentService (passes to org), AnswerService)
@@ -211,7 +211,7 @@ and the history of FAQ changes (work of the team, not user data).
 
 - A report outlives its conversation. In org the screenshots belong to the report, not to the conversation, and the
   link to the conversation is a plain id. The report then has no transcript (`hasConversation` is false).
-- A report is deleted through `AdminReportService.delete`, the same path as a manual delete: history and rows first,
+- A report is deleted through `AdminQuestionService.delete`, the same path as a manual delete: history and rows first,
   then the files. A report that cannot be deleted stays for the next run and does not stop the others.
 - Answered questions go earlier than other done reports: they hold a name and an e-mail, and their content lives on in
   the FAQ. Showing the answer to the person in the hopps app later has to work within 90 days, or the period changes.

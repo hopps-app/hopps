@@ -4,8 +4,8 @@ Database `hoppler` of the chatbot service (user `hoppler`; the name says what is
 
 > **Reports are kept by the org service** ([ADR 0009](../../architecture/hoppler/adr/0009-reports-live-in-the-org-service.md)):
 > bugs, feature requests and complaints with their screenshots and status history are in the database of org
-> (`V1.0.60__report.sql`, slice `app/hopps/report`). The table `report` below holds only **forwarded questions**
-> (`type = QUESTION`); `REPORT_ATTACHMENT` does not exist in this database. A separate model for questions is planned.
+> (`V1.0.60__report.sql`, slice `app/hopps/report`). This database holds only **forwarded questions**
+> (`FORWARDED_QUESTION`, written `REPORT` in the diagram below, with `QUESTION_STATUS_CHANGE` as `REPORT_STATUS_CHANGE`).
 
 ```mermaid
 erDiagram

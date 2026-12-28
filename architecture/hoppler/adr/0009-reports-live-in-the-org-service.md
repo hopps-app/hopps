@@ -45,12 +45,11 @@ could not answer.
 - org: slice `app/hopps/report`, migration `V1.0.60__report.sql`. Endpoints `POST /reports`, `GET /reports/mine[/{id}]`,
   `POST /reports/attachments`, `DELETE /reports/attachments/{id}` (logged-in people), `/admin/reports/*` (role `admin`)
   and `/internal/reports/*` (chatbot, shared secret). Retention: `ReportRetentionJob` (`hopps.report.retention.*`).
-- Chatbot: `OrgReportGateway` hands bugs, feature requests and complaints to org. The tables `report_attachment` and the
+- Chatbot: slice `forward`, `OrgReportGateway` hands bugs, feature requests and complaints to org. The tables `report_attachment` and the
   screenshot code are gone; because `hoppler` is not released, `V1.0.2` and `V1.0.9` were rewritten instead of adding a
   migration.
-- Open: the table `report` of the chatbot still has the columns `type`, `topic` and `client_meta` and its admin API still
-  has the filters of the shared model. A separate model for forwarded questions (`ForwardedQuestion`,
-  `/admin/questions`) is the next step, before `hoppler` is merged.
+- Forwarded questions have a model of their own in the chatbot: `ForwardedQuestion` (table `forwarded_question`, no type
+  and no client context), `/admin/forwarded-questions` for the team and `/chat/questions/mine` for the person.
 
 ## Consequences
 - Reports exist without Hoppler; self-hosting without the chatbot keeps the form, "My reports" and the owner's view.
