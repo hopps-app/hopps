@@ -95,7 +95,8 @@ public class ReportResource {
         var draft = new ReportDraft(request.type(), request.topic(), request.title(), request.description(),
                 attachments);
         var context = new ReportContext(conversation == null ? null : conversation.getId(),
-                conversation == null ? ConversationChannel.WEBSITE : conversation.getChannel(),
+                conversation != null ? conversation.getChannel()
+                        : caller.isAuthenticated() ? ConversationChannel.APP : ConversationChannel.WEBSITE,
                 conversation == null ? null : conversation.getLang(), "",
                 contacts.of(caller, conversation, request.contact()),
                 attachments, clientMeta(request));

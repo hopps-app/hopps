@@ -35,7 +35,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.UUID;
 
-/** Takes the screenshots of a report. They belong to the conversation until the report is sent. */
+/**
+ * Takes the screenshots of a report. They belong to the conversation until the report is sent. org stores them; this
+ * service checks who may add one to the conversation and counts the uploads of anonymous callers.
+ */
 @Path("/chat/attachments")
 @Tag(name = "Hoppler reports")
 @PermitAll
@@ -73,14 +76,18 @@ public class AttachmentResource {
             throw new BadRequestException("conversationId and file are required");
         }
         CallerIdentity caller = CallerIdentity.from(identity);
-        Conversation conversation = conversations.requireOwned(conversationId, caller, conversationToken);
+        return store(conversations.requireOwned(conversationId, caller, conversationToken), caller, file, http);
+    }
+
+    private AttachmentCreatedResponse store(Conversation conversation, CallerIdentity caller, FileUpload file,
+            HttpServerRequest http) {
         limits.checkUpload(caller, http.remoteAddress().host());
         if (file.size() > 5 * 1024 * 1024) {
             throw new BadRequestException("The file is larger than 5 MB");
         }
         try {
             var attachment = attachments.add(conversation, caller, Files.readAllBytes(file.uploadedFile()));
-            return new AttachmentCreatedResponse(attachment.getId(), attachment.getWidth(), attachment.getHeight());
+            return new AttachmentCreatedResponse(attachment.id(), attachment.width(), attachment.height());
         } catch (IOException e) {
             throw new BadRequestException("The file cannot be read");
         }

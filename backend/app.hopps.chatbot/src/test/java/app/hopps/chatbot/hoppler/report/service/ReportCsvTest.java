@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -24,7 +23,7 @@ class ReportCsvTest {
 
     @Test
     void theFileStartsWithTheByteOrderMarkAndTheHeader() {
-        String csv = ReportCsv.write(List.of(), Map.of());
+        String csv = ReportCsv.write(List.of());
 
         assertEquals("\uFEFFid;created_at;type;topic;status;title;description;source;name;verein;e-mail;verein_id;"
                 + "attachments;answered_at\r\n", csv);
@@ -34,11 +33,11 @@ class ReportCsvTest {
     void aRowHasTheColumnsInOrder() {
         Report report = report("Upload geht nicht", "Nichts passiert.");
 
-        String csv = ReportCsv.write(List.of(report), Map.of(report.getId(), 2L));
+        String csv = ReportCsv.write(List.of(report));
 
         String row = csv.split("\r\n")[1];
         assertEquals(report.getId() + ";2026-12-01T10:00:00Z;BUG;RECEIPTS;NEW;Upload geht nicht;Nichts passiert.;"
-                + "WEBSITE;Anna;Verein;anna@example.org;7;2;", row);
+                + "WEBSITE;Anna;Verein;anna@example.org;7;0;", row);
     }
 
     @Test

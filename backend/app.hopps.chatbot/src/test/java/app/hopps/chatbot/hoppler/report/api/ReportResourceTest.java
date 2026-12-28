@@ -1,25 +1,44 @@
 package app.hopps.chatbot.hoppler.report.api;
 
-import app.hopps.chatbot.hoppler.report.domain.ReportSource;
-import app.hopps.chatbot.hoppler.report.repository.ReportRepository;
+import app.hopps.chatbot.org.client.dto.OrgReportRequest;
+import app.hopps.chatbot.org.service.OrgReportGateway;
+import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
+import org.junit.jupiter.api.BeforeEach;
+import org.mockito.ArgumentCaptor;
 import io.restassured.response.Response;
 import jakarta.inject.Inject;
-import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /** The report endpoint over HTTP, against the real database. */
 @QuarkusTest
 class ReportResourceTest {
 
-    @Inject
-    ReportRepository reports;
+    @InjectMock
+    OrgReportGateway orgReports;
+
+    private final UUID created = UUID.randomUUID();
+
+    @BeforeEach
+    void orgStoresReports() {
+        when(orgReports.submit(any())).thenReturn(created);
+    }
+
+    private OrgReportRequest forwarded() {
+        var captor = ArgumentCaptor.forClass(OrgReportRequest.class);
+        verify(orgReports).submit(captor.capture());
+        return captor.getValue();
+    }
 
     private record Started(UUID id, String token) {
     }
@@ -46,7 +65,6 @@ class ReportResourceTest {
     }
 
     @Test
-    @Transactional
     void aWebsiteVisitorSendsTheDraftWithTheirContact() {
         Started conversation = start();
 
@@ -55,32 +73,29 @@ class ReportResourceTest {
                         + "\"clientMeta\":{\"route\":\"/preise\"}"));
 
         response.then().statusCode(201);
-        var report = reports.findById(UUID.fromString(response.path("id")));
-        assertEquals(ReportSource.WEBSITE, report.getSource());
-        assertEquals("Anna", report.getReporterName());
-        assertEquals("Verein", report.getReporterOrgName());
-        assertEquals("anna@example.org", report.getReporterEmail());
-        assertEquals(conversation.id(), report.getConversationId());
-        assertEquals("{\"route\":\"/preise\"}", report.getClientMeta().replace(" ", ""));
-        assertNull(report.getUserSub());
+        assertEquals(created.toString(), response.path("id"));
+        var request = forwarded();
+        assertEquals("WEBSITE", request.source());
+        assertEquals("Anna", request.name());
+        assertEquals("Verein", request.organizationName());
+        assertEquals("anna@example.org", request.email());
+        assertEquals(conversation.id(), request.conversationId());
+        assertEquals("/preise", request.clientMeta().get("route"));
+        assertNull(request.userSub());
     }
 
     @Test
-    @Transactional
     void thePlainFormNeedsNoConversation() {
-        Response response = submit(null, body(null, ""));
+        submit(null, body(null, "")).then().statusCode(201);
 
-        response.then().statusCode(201);
-        assertNull(reports.findById(UUID.fromString(response.path("id"))).getConversationId());
+        assertNull(forwarded().conversationId());
     }
 
     @Test
     void aFilledHoneypotAnswers201AndStoresNothing() {
-        long before = reports.count();
-
         submit(null, body(null, ",\"honeypot\":\"http://spam\"")).then().statusCode(201);
 
-        assertEquals(before, reports.count());
+        verify(orgReports, never()).submit(any());
     }
 
     @Test
@@ -95,7 +110,9 @@ class ReportResourceTest {
     void brokenLimitsAndMissingKindsAreRejected() {
         submit(null, body(null, "").replace("Upload geht nicht", "ab")).then().statusCode(400);
         submit(null, body(null, ",\"contact\":{\"email\":\"keine-mail\"}")).then().statusCode(400);
-        submit(null, body(null, ",\"attachmentIds\":[\"" + UUID.randomUUID() + "\"]")).then().statusCode(400);
+        String four = "\"" + UUID.randomUUID() + "\"";
+        submit(null, body(null, ",\"attachmentIds\":[" + String.join(",", four, four, four, four) + "]")).then()
+                .statusCode(400);
         submit(null, body(null, "").replace("\"BUG\"", "\"QUESTION\"")).then().statusCode(400);
         submit(null, "{\"title\":\"x\"}").then().statusCode(400);
     }

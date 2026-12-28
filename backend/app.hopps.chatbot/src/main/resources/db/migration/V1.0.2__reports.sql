@@ -1,4 +1,4 @@
--- Hoppler: reports to the team (bug, feature request, complaint, forwarded question), their screenshots and history.
+-- Hoppler: questions forwarded to the team and their history. Bugs, feature requests and complaints are stored by org.
 -- The answer columns for forwarded questions follow in V1.0.3.
 
 create extension if not exists pg_trgm;
@@ -34,25 +34,6 @@ create index idx_report_type_topic on report (type, topic);
 create index idx_report_status on report (status);
 create index idx_report_created_at on report (created_at);
 create index idx_report_org_name_trgm on report using gin (reporter_org_name gin_trgm_ops);
-
-create table report_attachment
-(
-    id              uuid primary key,
-    -- null until the report is written; screenshots belong to the conversation first
-    report_id       uuid references report (id) on delete cascade,
-    conversation_id uuid         not null references conversation (id) on delete cascade,
-    storage_key     varchar(255) not null,
-    content_type    varchar(64)  not null,
-    size_bytes      bigint       not null,
-    width           int          not null,
-    height          int          not null,
-    -- user_sub, or the conversation id for an anonymous upload
-    uploaded_by     varchar(255) not null,
-    created_at      timestamptz  not null
-);
-
-create index idx_report_attachment_report on report_attachment (report_id);
-create index idx_report_attachment_conversation on report_attachment (conversation_id);
 
 create table report_status_change
 (

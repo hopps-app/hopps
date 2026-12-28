@@ -8,17 +8,14 @@ import app.hopps.chatbot.hoppler.conversation.repository.MessageRepository;
 import app.hopps.chatbot.hoppler.question.domain.QuestionLogEntry;
 import app.hopps.chatbot.hoppler.question.repository.QuestionLogRepository;
 import app.hopps.chatbot.hoppler.report.domain.Report;
-import app.hopps.chatbot.hoppler.report.domain.ReportAttachment;
 import app.hopps.chatbot.hoppler.report.domain.ReportSource;
 import app.hopps.chatbot.hoppler.report.domain.ReportStatus;
 import app.hopps.chatbot.hoppler.report.domain.ReportStatusChange;
-import app.hopps.chatbot.hoppler.report.repository.ReportAttachmentRepository;
 import app.hopps.chatbot.hoppler.report.repository.ReportRepository;
 import app.hopps.chatbot.hoppler.report.repository.ReportStatusChangeRepository;
 import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
 import app.hopps.chatbot.hoppler.shared.domain.ReportType;
 import app.hopps.chatbot.hoppler.shared.domain.Topic;
-import app.hopps.chatbot.hoppler.shared.storage.FileStorage;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -54,13 +51,7 @@ class RetentionJobTest {
     ReportRepository reports;
 
     @Inject
-    ReportAttachmentRepository attachments;
-
-    @Inject
     ReportStatusChangeRepository history;
-
-    @Inject
-    FileStorage storage;
 
     private static Instant daysAgo(int days) {
         return Instant.now().minus(Duration.ofDays(days));
@@ -90,27 +81,15 @@ class RetentionJobTest {
         });
     }
 
-    private ReportAttachment screenshot(Report report, UUID conversationId) {
-        return QuarkusTransaction.requiringNew().call(() -> {
-            String key = "attachments/retention/" + UUID.randomUUID() + ".png";
-            storage.put(key, new byte[] { 1, 2, 3 }, "image/png");
-            var attachment = new ReportAttachment(conversationId, key, "image/png", 3, 1, 1, "test", daysAgo(500));
-            attachment.attachTo(report.getId());
-            attachments.persist(attachment);
-            return attachment;
-        });
-    }
-
     private boolean exists(Report report) {
         return QuarkusTransaction.requiringNew().call(() -> reports.findById(report.getId()) != null);
     }
 
     @Test
-    void aTranscriptGoesAfterAMonthWithoutActivityAndTheReportKeepsItsScreenshot() {
+    void aTranscriptGoesAfterAMonthWithoutActivityAndTheReportStays() {
         var old = conversation(daysAgo(31));
         var recent = conversation(daysAgo(5));
         var report = report(ReportType.BUG, ReportStatus.NEW, null, old.getId());
-        var shot = screenshot(report, old.getId());
 
         var result = job.deleteExpired(Instant.now());
 
@@ -124,11 +103,7 @@ class RetentionJobTest {
             var kept = reports.findById(report.getId());
             assertNotNull(kept);
             assertNull(kept.getConversationId());
-            var keptShot = attachments.findById(shot.getId());
-            assertNotNull(keptShot);
-            assertNull(keptShot.getConversationId());
         });
-        assertTrue(storage.exists(shot.getStorageKey()));
     }
 
     @Test
@@ -156,9 +131,8 @@ class RetentionJobTest {
     }
 
     @Test
-    void aDoneReportGoesAYearAfterDoneWithScreenshotsAndHistory() {
+    void aDoneReportGoesAYearAfterDoneWithItsHistory() {
         var expired = report(ReportType.BUG, ReportStatus.DONE, daysAgo(366), null);
-        var shot = screenshot(expired, null);
         var recentlyDone = report(ReportType.BUG, ReportStatus.DONE, daysAgo(10), null);
 
         var result = job.deleteExpired(Instant.now());
@@ -167,10 +141,8 @@ class RetentionJobTest {
         assertFalse(exists(expired));
         assertTrue(exists(recentlyDone));
         QuarkusTransaction.requiringNew().run(() -> {
-            assertNull(attachments.findById(shot.getId()));
             assertEquals(0, history.count("reportId", expired.getId()));
         });
-        assertFalse(storage.exists(shot.getStorageKey()));
     }
 
     @Test

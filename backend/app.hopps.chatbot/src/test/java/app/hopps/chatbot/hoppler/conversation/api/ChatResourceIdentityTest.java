@@ -33,7 +33,8 @@ class ChatResourceIdentityTest {
     private final ConversationService conversations = Mockito.mock(ConversationService.class);
     private final ConversationTokens tokens = Mockito.mock(ConversationTokens.class);
     private final ChatResource resource = new ChatResource(identity, org, conversations, tokens,
-            new app.hopps.chatbot.hoppler.report.kind.ReportKinds(java.util.List.of()));
+            new app.hopps.chatbot.hoppler.report.kind.ReportKinds(java.util.List.of()),
+            Mockito.mock(app.hopps.chatbot.hoppler.shared.budget.LlmHealth.class));
 
     private void loginAs(String sub, String email, String name) {
         JsonWebToken token = Mockito.mock(JsonWebToken.class);

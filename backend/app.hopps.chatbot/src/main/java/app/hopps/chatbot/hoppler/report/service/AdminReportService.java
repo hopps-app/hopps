@@ -5,10 +5,8 @@ import app.hopps.chatbot.hoppler.report.api.dto.AdminReportItem;
 import app.hopps.chatbot.hoppler.report.api.dto.AdminReportPage;
 import app.hopps.chatbot.hoppler.report.api.dto.AdminReportSummary;
 import app.hopps.chatbot.hoppler.report.domain.Report;
-import app.hopps.chatbot.hoppler.report.domain.ReportAttachment;
 import app.hopps.chatbot.hoppler.report.domain.ReportStatus;
 import app.hopps.chatbot.hoppler.report.domain.ReportStatusChange;
-import app.hopps.chatbot.hoppler.report.repository.ReportAttachmentRepository;
 import app.hopps.chatbot.hoppler.report.repository.ReportFilter;
 import app.hopps.chatbot.hoppler.report.repository.ReportRepository;
 import app.hopps.chatbot.hoppler.report.repository.ReportStatusChangeRepository;
@@ -30,27 +28,19 @@ import java.util.UUID;
 @ApplicationScoped
 public class AdminReportService {
 
-    private static final int COUNT_BATCH = 500;
-
     private final ReportRepository reports;
-    private final ReportAttachmentRepository attachments;
     private final ReportStatusChangeRepository history;
-    private final FileStorage storage;
     private final Clock clock = Clock.systemUTC();
 
-    public AdminReportService(ReportRepository reports, ReportAttachmentRepository attachments,
-            ReportStatusChangeRepository history, FileStorage storage) {
+    public AdminReportService(ReportRepository reports, ReportStatusChangeRepository history) {
         this.reports = reports;
-        this.attachments = attachments;
         this.history = history;
-        this.storage = storage;
     }
 
     @Transactional
     public AdminReportPage list(ReportFilter filter, String sortField, boolean ascending, int page, int size) {
         List<Report> found = reports.find(filter, sortField, ascending, page * size, size);
-        Map<UUID, Long> counts = attachments.countByReports(found.stream().map(Report::getId).toList());
-        List<AdminReportItem> items = found.stream().map(report -> item(report, counts)).toList();
+        List<AdminReportItem> items = found.stream().map(AdminReportService::item).toList();
         return new AdminReportPage(items, page, size, reports.countMatching(filter));
     }
 
@@ -72,11 +62,6 @@ public class AdminReportService {
     @Transactional
     public AdminReportDetail detail(UUID id) {
         Report report = require(id);
-        var files = attachments.listByReport(id)
-                .stream()
-                .map(a -> new AdminReportDetail.Attachment(a.getId(),
-                        a.getContentType(), a.getSizeBytes(), a.getWidth(), a.getHeight()))
-                .toList();
         var changes = history.listByReport(id)
                 .stream()
                 .map(c -> new AdminReportDetail.StatusChange(
@@ -86,7 +71,7 @@ public class AdminReportService {
                 report.getSource(), report.getTitle(), report.getDescription(), report.getReporterName(),
                 report.getReporterOrgName(), report.getReporterOrgId(), report.getReporterEmail(),
                 report.getClientMeta(), report.getConversationId() != null, report.getCreatedAt(),
-                report.getUpdatedAt(), report.getDoneAt(), files, changes, report.getFaqEntryId(),
+                report.getUpdatedAt(), report.getDoneAt(), List.of(), changes, report.getFaqEntryId(),
                 report.getAnswerText(),
                 report.getAnsweredBy(), report.getAnsweredAt());
     }
@@ -114,7 +99,7 @@ public class AdminReportService {
     }
 
     /**
-     * Deletes the report with its screenshots and its history.
+     * Deletes the report with its history.
      *
      * @throws NotFoundException
      *             when no such report exists
@@ -122,43 +107,17 @@ public class AdminReportService {
     @Transactional
     public void delete(UUID id, String deletedBy) {
         Report report = require(id);
-        List<ReportAttachment> files = attachments.listByReport(id);
         history.deleteByReport(id);
-        files.forEach(attachments::delete);
         reports.delete(report);
         reports.flush();
-        files.forEach(file -> storage.delete(file.getStorageKey()));
         Log.infof("Report %s deleted by %s", id, deletedBy);
-    }
-
-    /**
-     * Opens the image of a screenshot.
-     *
-     * @throws NotFoundException
-     *             when the report or the screenshot does not exist, or the screenshot belongs to another report
-     */
-    public Image openAttachment(UUID reportId, UUID attachmentId) {
-        ReportAttachment attachment = attachments.findById(attachmentId);
-        if (attachment == null || !reportId.equals(attachment.getReportId())) {
-            throw new NotFoundException();
-        }
-        return new Image(storage.get(attachment.getStorageKey()), attachment.getContentType());
-    }
-
-    /** An open screenshot; whoever receives it closes the file. */
-    public record Image(StoredFile file, String contentType) {
     }
 
     /** All reports matching the filter as CSV. */
     @Transactional
     public String exportCsv(ReportFilter filter) {
         List<Report> found = reports.findAll(filter);
-        Map<UUID, Long> counts = new HashMap<>();
-        List<UUID> ids = new ArrayList<>(found.stream().map(Report::getId).toList());
-        for (int from = 0; from < ids.size(); from += COUNT_BATCH) {
-            counts.putAll(attachments.countByReports(ids.subList(from, Math.min(ids.size(), from + COUNT_BATCH))));
-        }
-        return ReportCsv.write(found, counts);
+        return ReportCsv.write(found);
     }
 
     private Report require(UUID id) {
@@ -169,10 +128,10 @@ public class AdminReportService {
         return report;
     }
 
-    private static AdminReportItem item(Report report, Map<UUID, Long> counts) {
+    private static AdminReportItem item(Report report) {
         return new AdminReportItem(report.getId(), report.getType(), report.getTopic(), report.getStatus(),
                 report.getSource(), report.getTitle(), report.getDescription(), report.getReporterName(),
-                report.getReporterOrgName(), report.getReporterEmail(), counts.getOrDefault(report.getId(), 0L),
+                report.getReporterOrgName(), report.getReporterEmail(), 0L,
                 report.getCreatedAt());
     }
 }

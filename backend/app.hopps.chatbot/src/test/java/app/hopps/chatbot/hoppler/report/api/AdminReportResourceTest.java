@@ -1,15 +1,12 @@
 package app.hopps.chatbot.hoppler.report.api;
 
 import app.hopps.chatbot.hoppler.report.domain.Report;
-import app.hopps.chatbot.hoppler.report.domain.ReportAttachment;
 import app.hopps.chatbot.hoppler.report.domain.ReportSource;
 import app.hopps.chatbot.hoppler.report.domain.ReportStatus;
-import app.hopps.chatbot.hoppler.report.repository.ReportAttachmentRepository;
 import app.hopps.chatbot.hoppler.report.repository.ReportRepository;
 import app.hopps.chatbot.hoppler.report.repository.ReportStatusChangeRepository;
 import app.hopps.chatbot.hoppler.shared.domain.ReportType;
 import app.hopps.chatbot.hoppler.shared.domain.Topic;
-import app.hopps.chatbot.hoppler.shared.storage.FileStorage;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -45,13 +42,7 @@ class AdminReportResourceTest {
     ReportRepository reports;
 
     @Inject
-    ReportAttachmentRepository attachments;
-
-    @Inject
     ReportStatusChangeRepository history;
-
-    @Inject
-    FileStorage storage;
 
     /** A word no other test uses, to find only the reports of one test. */
     private static String marker() {
@@ -64,22 +55,6 @@ class AdminReportResourceTest {
             report.setReporter("Anna", "anna@example.org", org, 7L, "sub-anna");
             reports.persist(report);
             return report;
-        });
-    }
-
-    private ReportAttachment attach(Report report, byte[] image) {
-        UUID conversation = UUID.fromString(given().contentType("application/json")
-                .body("{\"channel\":\"WEBSITE\",\"lang\":\"de\"}")
-                .post("/chat/conversations")
-                .path("id"));
-        String key = "attachments/test/" + UUID.randomUUID() + ".png";
-        storage.put(key, image, "image/png");
-        return QuarkusTransaction.requiringNew().call(() -> {
-            var attachment = new ReportAttachment(conversation, key, "image/png", image.length, 4, 3, "test",
-                    Instant.now());
-            attachment.attachTo(report.getId());
-            attachments.persist(attachment);
-            return attachment;
         });
     }
 
@@ -105,7 +80,6 @@ class AdminReportResourceTest {
                 .then()
                 .statusCode(403);
         given().delete("/admin/reports/" + id).then().statusCode(403);
-        given().get("/admin/reports/" + id + "/attachments/" + id).then().statusCode(403);
         given().get("/admin/questions/stats").then().statusCode(403);
         given().get("/admin/questions").then().statusCode(403);
     }
@@ -263,10 +237,9 @@ class AdminReportResourceTest {
     }
 
     @Test
-    void aListEntryShowsTheContactAndTheNumberOfScreenshots() {
+    void aListEntryShowsTheContact() {
         String m = marker();
         Report report = create("Verein " + m, ReportType.BUG, Topic.OTHER, "Mit Bild " + m, "x");
-        attach(report, new byte[] { 1, 2, 3 });
 
         given().queryParam("q", m)
                 .get("/admin/reports")
@@ -274,7 +247,7 @@ class AdminReportResourceTest {
                 .body("items[0].reporterName", equalTo("Anna"))
                 .body("items[0].reporterOrgName", equalTo("Verein " + m))
                 .body("items[0].reporterEmail", equalTo("anna@example.org"))
-                .body("items[0].attachmentCount", equalTo(1))
+                .body("items[0].attachmentCount", equalTo(0))
                 .body("items[0].status", equalTo("NEW"));
     }
 
@@ -308,10 +281,9 @@ class AdminReportResourceTest {
     // Detail and status
 
     @Test
-    void theDetailHasContactScreenshotsAndHistory() {
+    void theDetailHasContactAndHistory() {
         String m = marker();
         Report report = create("Verein " + m, ReportType.BUG, Topic.OTHER, "Detail " + m, "Beschreibung");
-        ReportAttachment image = attach(report, new byte[] { 1, 2, 3 });
 
         given().get("/admin/reports/" + report.getId())
                 .then()
@@ -320,9 +292,7 @@ class AdminReportResourceTest {
                 .body("reporterName", equalTo("Anna"))
                 .body("reporterOrgId", equalTo(7))
                 .body("hasConversation", equalTo(false))
-                .body("attachments", hasSize(1))
-                .body("attachments[0].id", equalTo(image.getId().toString()))
-                .body("attachments[0].width", equalTo(4))
+                .body("attachments", hasSize(0))
                 .body("history", hasSize(0))
                 .body("doneAt", nullValue());
     }
@@ -408,52 +378,20 @@ class AdminReportResourceTest {
     // Delete
 
     @Test
-    void deletingRemovesTheReportItsScreenshotsAndItsHistory() {
+    void deletingRemovesTheReportAndItsHistory() {
         Report report = create("Verein " + marker(), ReportType.BUG, Topic.OTHER, "Weg", "x");
-        ReportAttachment image = attach(report, new byte[] { 1, 2, 3 });
         given().contentType("application/json")
                 .body("{\"status\":\"DONE\"}")
                 .patch("/admin/reports/" + report.getId() + "/status")
                 .then()
                 .statusCode(200);
-        assertTrue(storage.exists(image.getStorageKey()));
 
         given().delete("/admin/reports/" + report.getId()).then().statusCode(204);
 
         given().get("/admin/reports/" + report.getId()).then().statusCode(404);
         assertNull(QuarkusTransaction.requiringNew().call(() -> reports.findById(report.getId())));
-        assertNull(QuarkusTransaction.requiringNew().call(() -> attachments.findById(image.getId())));
         assertEquals(0, (long) QuarkusTransaction.requiringNew()
                 .call(() -> (long) history.listByReport(report.getId()).size()));
-        assertFalse(storage.exists(image.getStorageKey()));
-    }
-
-    // Screenshots
-
-    @Test
-    void aScreenshotIsStreamedWithoutCaching() {
-        Report report = create("Verein " + marker(), ReportType.BUG, Topic.OTHER, "Bild", "x");
-        byte[] bytes = { 1, 2, 3, 4, 5 };
-        ReportAttachment image = attach(report, bytes);
-
-        Response response = given().get("/admin/reports/" + report.getId() + "/attachments/" + image.getId());
-
-        response.then()
-                .statusCode(200)
-                .contentType("image/png")
-                .header("Cache-Control",
-                        containsString("no-store"));
-        assertEquals(bytes.length, response.asByteArray().length);
-    }
-
-    @Test
-    void aScreenshotOfAnotherReportIsNotFound() {
-        Report one = create("Verein " + marker(), ReportType.BUG, Topic.OTHER, "Eins", "x");
-        Report two = create("Verein " + marker(), ReportType.BUG, Topic.OTHER, "Zwei", "x");
-        ReportAttachment image = attach(one, new byte[] { 1 });
-
-        given().get("/admin/reports/" + two.getId() + "/attachments/" + image.getId()).then().statusCode(404);
-        given().get("/admin/reports/" + one.getId() + "/attachments/" + UUID.randomUUID()).then().statusCode(404);
     }
 
     // CSV
@@ -464,7 +402,6 @@ class AdminReportResourceTest {
         Report report = create("Verein " + m, ReportType.BUG, Topic.RECEIPTS, "=HYPERLINK(\"x\") " + m,
                 "Zeile eins;\nZeile zwei");
         create("Anderer " + m, ReportType.FEATURE, Topic.LOGIN, "Wunsch " + m, "x");
-        attach(report, new byte[] { 1 });
 
         Response response = given().queryParam("q", m).queryParam("type", "BUG").get("/admin/reports/export.csv");
 

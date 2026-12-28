@@ -8,6 +8,8 @@ import app.hopps.chatbot.hoppler.shared.domain.Topic;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
+import io.quarkus.test.security.oidc.Claim;
+import io.quarkus.test.security.oidc.OidcSecurity;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
@@ -44,6 +46,7 @@ class MyReportResourceTest {
 
     @Test
     @TestSecurity(user = "list-user")
+    @OidcSecurity(claims = @Claim(key = "sub", value = "list-user"))
     void theListHoldsOnlyTheCallersReportsNewestFirst() {
         String me = "list-user";
         Instant now = Instant.now();
@@ -56,6 +59,7 @@ class MyReportResourceTest {
 
     @Test
     @TestSecurity(user = "answer-user")
+    @OidcSecurity(claims = @Claim(key = "sub", value = "answer-user"))
     void aTextAnswerIsShownWithTheQuestion() {
         UUID id = store("answer-user", ReportType.QUESTION, "Wie geht das?", Instant.now());
         answer(id, "So geht das.");
@@ -66,6 +70,7 @@ class MyReportResourceTest {
 
     @Test
     @TestSecurity(user = "plain-user")
+    @OidcSecurity(claims = @Claim(key = "sub", value = "plain-user"))
     void aReportWithoutAnswerHasNone() {
         UUID id = store("plain-user", ReportType.BUG, "Kaputt", Instant.now());
 
@@ -74,6 +79,7 @@ class MyReportResourceTest {
 
     @Test
     @TestSecurity(user = "me-too")
+    @OidcSecurity(claims = @Claim(key = "sub", value = "me-too"))
     void aReportOfSomeoneElseIsNotFound() {
         UUID id = store("owner", ReportType.BUG, "Gehört mir nicht", Instant.now());
 
@@ -88,6 +94,7 @@ class MyReportResourceTest {
 
     @Test
     @TestSecurity(user = "nobody")
+    @OidcSecurity(claims = @Claim(key = "sub", value = "nobody"))
     void aPersonWithoutReportsGetsAnEmptyList() {
         given().get("/chat/reports/mine").then().statusCode(200).body("", hasSize(0));
     }

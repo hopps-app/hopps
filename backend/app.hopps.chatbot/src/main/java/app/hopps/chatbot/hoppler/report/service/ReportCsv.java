@@ -21,11 +21,7 @@ public final class ReportCsv {
     private ReportCsv() {
     }
 
-    /**
-     * @param attachmentCounts
-     *            screenshots per report; a report that is not in the map has none
-     */
-    public static String write(List<Report> reports, Map<UUID, Long> attachmentCounts) {
+    public static String write(List<Report> reports) {
         var csv = new StringBuilder(BOM);
         row(csv, HEADER);
         for (Report report : reports) {
@@ -34,9 +30,7 @@ public final class ReportCsv {
                     report.getSource().name(), nullToEmpty(report.getReporterName()),
                     nullToEmpty(report.getReporterOrgName()), nullToEmpty(report.getReporterEmail()),
                     report.getReporterOrgId() == null ? "" : report.getReporterOrgId().toString(),
-                    String.valueOf(attachmentCounts.getOrDefault(report.getId(), 0L)),
-                    // Questions are answered in a later step; the column keeps the format stable
-                    ""));
+                    "0", report.getAnsweredAt() == null ? "" : report.getAnsweredAt().toString()));
         }
         return csv.toString();
     }

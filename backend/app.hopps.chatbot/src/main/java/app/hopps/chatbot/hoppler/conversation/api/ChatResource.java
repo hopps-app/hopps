@@ -8,6 +8,7 @@ import app.hopps.chatbot.hoppler.conversation.service.ConversationService;
 import app.hopps.chatbot.hoppler.conversation.service.ConversationTokens;
 import app.hopps.chatbot.hoppler.report.kind.ReportKind;
 import app.hopps.chatbot.hoppler.report.kind.ReportKinds;
+import app.hopps.chatbot.hoppler.shared.budget.LlmHealth;
 import app.hopps.chatbot.hoppler.shared.domain.ReportType;
 import app.hopps.chatbot.hoppler.shared.org.OrgUserGateway;
 import app.hopps.chatbot.hoppler.shared.org.UserOrganization;
@@ -49,14 +50,16 @@ public class ChatResource {
     private final ConversationService conversations;
     private final ConversationTokens tokens;
     private final ReportKinds reportKinds;
+    private final LlmHealth llm;
 
     public ChatResource(SecurityIdentity identity, OrgUserGateway org, ConversationService conversations,
-            ConversationTokens tokens, ReportKinds reportKinds) {
+            ConversationTokens tokens, ReportKinds reportKinds, LlmHealth llm) {
         this.identity = identity;
         this.org = org;
         this.conversations = conversations;
         this.tokens = tokens;
         this.reportKinds = reportKinds;
+        this.llm = llm;
     }
 
     @GET
@@ -68,10 +71,10 @@ public class ChatResource {
     public ChatContextResponse getContext() {
         CallerIdentity caller = CallerIdentity.from(identity);
         if (!caller.isAuthenticated()) {
-            return new ChatContextResponse(true, null, null, tiles());
+            return new ChatContextResponse(true, null, null, tiles(), llm.isAvailable());
         }
         return new ChatContextResponse(false, firstName(caller.name()),
-                organizationOf(caller).map(UserOrganization::name).orElse(null), tiles());
+                organizationOf(caller).map(UserOrganization::name).orElse(null), tiles(), llm.isAvailable());
     }
 
     @POST

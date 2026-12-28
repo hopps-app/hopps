@@ -189,26 +189,6 @@ public class AdminReportResource {
         service.delete(id, caller());
     }
 
-    @GET
-    @Path("/{id}/attachments/{attachmentId}")
-    @Blocking
-    @Operation(operationId = "getReportAttachment", summary = "Show a screenshot of a report", description = "Streams the image. It is not cached.")
-    @APIResponse(responseCode = "200", description = "The image", content = @Content(mediaType = "image/png", schema = @Schema(type = org.eclipse.microprofile.openapi.annotations.enums.SchemaType.STRING, format = "binary")))
-    @APIResponse(responseCode = "401", description = "The bearer token is missing, invalid or expired")
-    @APIResponse(responseCode = "403", description = "The caller does not have the role admin")
-    @APIResponse(responseCode = "404", description = "The report or the screenshot does not exist, or the screenshot belongs to another report")
-    public Response attachment(@PathParam("id") @Parameter(description = "The report") UUID id,
-            @PathParam("attachmentId") @Parameter(description = "The screenshot") UUID attachmentId) {
-        var image = service.openAttachment(id, attachmentId);
-        var response = Response.ok(image.file().content(), image.contentType())
-                .header(HttpHeaders.CACHE_CONTROL,
-                        "private, no-store");
-        if (image.file().size() >= 0) {
-            response.header(HttpHeaders.CONTENT_LENGTH, image.file().size());
-        }
-        return response.build();
-    }
-
     /** E-mail of the caller, for the history and the log; the subject when the token has none. */
     private String caller() {
         CallerIdentity caller = CallerIdentity.from(identity);

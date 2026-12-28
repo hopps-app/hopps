@@ -5,15 +5,23 @@ import app.hopps.chatbot.hoppler.report.kind.ReportContact;
 import app.hopps.chatbot.hoppler.report.kind.ReportContext;
 import app.hopps.chatbot.hoppler.report.kind.ReportDraft;
 import app.hopps.chatbot.hoppler.report.kind.ReportSubmitted;
-import app.hopps.chatbot.hoppler.report.repository.ReportAttachmentRepository;
 import app.hopps.chatbot.hoppler.report.repository.ReportRepository;
+import app.hopps.chatbot.hoppler.shared.domain.ReportType;
+import app.hopps.chatbot.org.client.dto.OrgReportRequest;
+import app.hopps.chatbot.org.service.OrgReportGateway;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 
 import java.time.Clock;
+import java.util.Map;
 import java.util.regex.Pattern;
 
-/** Stores the reports the person confirmed. */
+/**
+ * Stores the reports the person confirmed. A question stays here, where the FAQ is; a bug, a feature request or a
+ * complaint goes to org, which keeps the reports for the team.
+ */
 @ApplicationScoped
 public class ReportService {
 
@@ -24,17 +32,24 @@ public class ReportService {
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     private final ReportRepository reports;
-    private final ReportAttachmentRepository attachments;
+    private final OrgReportGateway org;
+    private final ObjectMapper mapper;
     private final Clock clock = Clock.systemUTC();
 
-    public ReportService(ReportRepository reports, ReportAttachmentRepository attachments) {
+    public ReportService(ReportRepository reports, OrgReportGateway org, ObjectMapper mapper) {
         this.reports = reports;
-        this.attachments = attachments;
+        this.org = org;
+        this.mapper = mapper;
     }
 
-    @Transactional
     public ReportSubmitted store(ReportDraft draft, ReportContext context) {
         validate(draft, context.contact());
+        return draft.type() == ReportType.QUESTION
+                ? QuarkusTransaction.requiringNew().call(() -> storeQuestion(draft, context))
+                : forward(draft, context);
+    }
+
+    private ReportSubmitted storeQuestion(ReportDraft draft, ReportContext context) {
         ReportContact contact = context.contact();
         var report = new Report(draft.type(), draft.topic(), draft.title().strip(), draft.description().strip(),
                 contact.source(), clock.instant());
@@ -43,27 +58,28 @@ public class ReportService {
         report.setConversationId(context.conversationId());
         report.setClientMeta(blankToNull(context.clientMeta()));
         reports.persist(report);
-        bind(draft, context, report);
         return new ReportSubmitted(report.getId());
     }
 
-    /**
-     * Hands the screenshots of the conversation over to the report. They must exist, be free and be this
-     * conversation's.
-     */
-    private void bind(ReportDraft draft, ReportContext context, Report report) {
-        if (draft.attachmentIds().isEmpty()) {
-            return;
+    private ReportSubmitted forward(ReportDraft draft, ReportContext context) {
+        ReportContact contact = context.contact();
+        var request = new OrgReportRequest(draft.type().name(), draft.topic().name(), draft.title().strip(),
+                draft.description().strip(), draft.attachmentIds(), context.conversationId(), contact.source().name(),
+                blankToNull(contact.name()), blankToNull(contact.email()), blankToNull(contact.organizationName()),
+                contact.organizationId(), contact.userSub(), meta(context.clientMeta()));
+        return new ReportSubmitted(org.submit(request));
+    }
+
+    private Map<String, String> meta(String json) {
+        if (json == null || json.isBlank()) {
+            return null;
         }
-        var found = attachments.listByIds(draft.attachmentIds());
-        boolean usable = context.conversationId() != null && found.size() == draft.attachmentIds().size()
-                && found.stream()
-                        .allMatch(a -> a.getReportId() == null
-                                && a.getConversationId().equals(context.conversationId()));
-        if (!usable) {
-            throw new InvalidReportException("A screenshot is unknown or already used");
+        try {
+            return mapper.readValue(json, new TypeReference<Map<String, String>>() {
+            });
+        } catch (java.io.IOException e) {
+            return null;
         }
-        found.forEach(a -> a.attachTo(report.getId()));
     }
 
     static void validate(ReportDraft draft, ReportContact contact) {

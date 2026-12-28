@@ -29,6 +29,8 @@ import app.hopps.chatbot.hoppler.shared.ratelimit.HopplerLimits;
 import app.hopps.chatbot.hoppler.shared.security.CallerIdentity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import app.hopps.chatbot.org.service.OrgReportGateway;
+import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.smallrye.mutiny.Multi;
 import jakarta.inject.Inject;
@@ -81,6 +83,9 @@ class HopplerChatServiceTest {
 
     @Inject
     AttachmentService attachments;
+
+    @InjectMock
+    OrgReportGateway orgReports;
 
     private final IntentRouter router = Mockito.mock(IntentRouter.class);
     private final HopplerAssistant assistant = Mockito.mock(HopplerAssistant.class);
