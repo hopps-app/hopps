@@ -357,6 +357,12 @@
                     "success": "Utilisateur ajouté",
                     "error": "L'utilisateur n'a pas pu être ajouté."
                 }
+            },
+            "sections": {
+                "label": "Parties des paramètres de l’association",
+                "general": "Association",
+                "members": "Membres",
+                "accounting": "Comptabilité"
             }
         },
         "noOrganization": {

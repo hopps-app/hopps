@@ -513,6 +513,12 @@
                 },
                 "roleFromIdentityProvider": "This role comes from a group in Authentik and is changed there.",
                 "roleFromIdentityProviderShort": "(Authentik)"
+            },
+            "sections": {
+                "label": "Organization settings areas",
+                "general": "Organization",
+                "members": "Members",
+                "accounting": "Accounting"
             }
         },
         "noOrganization": {
