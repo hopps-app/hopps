@@ -7,6 +7,7 @@ import static app.hopps.member.domain.Permission.EDIT_BOOKKEEPING;
 import static app.hopps.member.domain.Permission.MANAGE_CATEGORIES;
 import static app.hopps.member.domain.Permission.MANAGE_CATEGORY_PRESETS;
 import static app.hopps.member.domain.Permission.MANAGE_MEMBERS;
+import static app.hopps.member.domain.Permission.MANAGE_ASSISTANT;
 import static app.hopps.member.domain.Permission.MANAGE_ORGANIZATION;
 import static app.hopps.member.domain.Permission.MANAGE_OWNERS;
 import static app.hopps.member.domain.Permission.MANAGE_ROLES;
@@ -31,18 +32,20 @@ public enum Role {
             MANAGE_ROLES,
             MANAGE_CATEGORIES,
             MANAGE_CATEGORY_PRESETS,
-            MANAGE_OWNERS)),
+            MANAGE_OWNERS,
+            MANAGE_ASSISTANT)),
 
     /**
      * Board (Vorstand): keeps the books, manages the members and their roles, and the categories within what the owners
-     * preset, but never the owner, the organization details or the presets.
+     * preset, but never the owner, the organization details or the presets. Switches the assistant on and off.
      */
     ADMIN(EnumSet.of(
             VIEW_BOOKKEEPING,
             EDIT_BOOKKEEPING,
             MANAGE_MEMBERS,
             MANAGE_ROLES,
-            MANAGE_CATEGORIES)),
+            MANAGE_CATEGORIES,
+            MANAGE_ASSISTANT)),
 
     /** Treasurer (Kassier:in): keeps the books. Default role of invited members. */
     TREASURER(EnumSet.of(

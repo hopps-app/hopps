@@ -37,7 +37,10 @@ public enum Permission {
      * Make a member an owner, or change or remove one. Checked in the service, as the endpoints for members are open to
      * whoever manages members or roles and only the owner role itself needs this on top.
      */
-    MANAGE_OWNERS;
+    MANAGE_OWNERS,
+
+    /** Switch the assistant Hoppler on or off for the whole organization. */
+    MANAGE_ASSISTANT;
 
     /** The permission names as constants, for use in {@code @PermissionsAllowed}. Each equals its enum's name. */
     public static final class Names {
@@ -49,6 +52,7 @@ public enum Permission {
         public static final String MANAGE_CATEGORIES = "MANAGE_CATEGORIES";
         public static final String MANAGE_CATEGORY_PRESETS = "MANAGE_CATEGORY_PRESETS";
         public static final String MANAGE_OWNERS = "MANAGE_OWNERS";
+        public static final String MANAGE_ASSISTANT = "MANAGE_ASSISTANT";
 
         private Names() {
         }

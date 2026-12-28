@@ -9,6 +9,7 @@ import app.hopps.organization.model.MemberRoleInput;
 import app.hopps.organization.model.MemberUpdateInput;
 import app.hopps.organization.model.NewMemberInput;
 import app.hopps.organization.model.NewOrganizationInput;
+import app.hopps.organization.model.AssistantSettingsInput;
 import app.hopps.organization.model.OrganizationInput;
 import app.hopps.organization.repository.OrganizationRepository;
 import app.hopps.organization.service.CurrencyLockedException;
@@ -163,6 +164,27 @@ public class OrganizationResource {
         Organization organization = securityUtils.getUserOrganization(securityContext);
         // A single-tenant installation has no associations.
         return tenancyService.isSingle() ? VerbandAccessResponse.NONE : verbandService.accessTo(organization);
+    }
+
+    @PUT
+    @Path("/my/assistant")
+    @PermissionsAllowed(Permission.Names.MANAGE_ASSISTANT)
+    @Transactional
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Switch the assistant on or off", description = "Offers the assistant Hoppler to the members of the current user's organization, or withdraws it. Owners and board members may do this; the other organization details stay with the owners.")
+    @APIResponse(responseCode = "200", description = "Setting saved", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = Organization.class)))
+    @APIResponse(responseCode = "400", description = "hopplerEnabled is missing", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ValidationResult.class)))
+    @APIResponse(responseCode = "401", description = "User not logged in")
+    @APIResponse(responseCode = "403", description = "The role of the user may not change this setting")
+    public Response updateMyAssistant(@Context SecurityContext securityContext, AssistantSettingsInput input) {
+        if (input == null || input.hopplerEnabled() == null) {
+            throw new BadRequestException("hopplerEnabled is required");
+        }
+        Organization organization = securityUtils.getUserOrganization(securityContext);
+        organization.setHopplerEnabled(input.hopplerEnabled());
+        organizationRepository.persist(organization);
+        return Response.ok(organizationCurrencyService.withCurrencyLock(organization)).build();
     }
 
     @PUT

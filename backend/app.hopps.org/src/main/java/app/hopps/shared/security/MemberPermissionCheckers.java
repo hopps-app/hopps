@@ -79,6 +79,13 @@ public class MemberPermissionCheckers {
         return isGranted(identity, Permission.MANAGE_CATEGORIES);
     }
 
+    @PermissionChecker(Permission.Names.MANAGE_ASSISTANT)
+    @Blocking
+    @ActivateRequestContext
+    public boolean canManageAssistant(SecurityIdentity identity) {
+        return isGranted(identity, Permission.MANAGE_ASSISTANT);
+    }
+
     @PermissionChecker(Permission.Names.MANAGE_CATEGORY_PRESETS)
     @Blocking
     @ActivateRequestContext

@@ -103,6 +103,10 @@ public class Organization extends PanacheEntity {
     @Schema(description = "Whether uploaded documents should be automatically analyzed by AI", examples = "true")
     private boolean autoAnalyzeDocuments = true;
 
+    @Schema(description = "Whether the assistant Hoppler is offered to the members of this organization. Switched off, the chat button disappears and the assistant service refuses its conversations.", examples = "true")
+    @Column(nullable = false)
+    private boolean hopplerEnabled = true;
+
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 3)
@@ -322,6 +326,14 @@ public class Organization extends PanacheEntity {
 
     public void setAutoAnalyzeDocuments(boolean autoAnalyzeDocuments) {
         this.autoAnalyzeDocuments = autoAnalyzeDocuments;
+    }
+
+    public boolean isHopplerEnabled() {
+        return hopplerEnabled;
+    }
+
+    public void setHopplerEnabled(boolean hopplerEnabled) {
+        this.hopplerEnabled = hopplerEnabled;
     }
 
     public Currency getCurrency() {

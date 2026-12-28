@@ -99,6 +99,40 @@ class OrganizationCurrencyResourceTests {
     }
 
     @Test
+    @DisplayName("offers Hoppler by default and can switch it off without touching the other details")
+    void hopplerCanBeSwitchedOff() {
+        given().when().get("my").then().statusCode(200).body("hopplerEnabled", is(true));
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"hopplerEnabled\": false}")
+                .when()
+                .put("my/assistant")
+                .then()
+                .statusCode(200)
+                .body("hopplerEnabled", is(false));
+
+        given().when().get("my").then().statusCode(200).body("hopplerEnabled", is(false));
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\": \"Grünes Herz e.V.\"}")
+                .when()
+                .put("my")
+                .then()
+                .statusCode(200)
+                .body("hopplerEnabled", is(false));
+
+        given()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{}")
+                .when()
+                .put("my/assistant")
+                .then()
+                .statusCode(400);
+    }
+
+    @Test
     @DisplayName("leaves the currency alone when the update does not mention it")
     void keepsCurrencyWhenOmitted() {
         given()
