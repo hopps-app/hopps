@@ -27,13 +27,6 @@ export const menuConfig: MenuItem[] = [
         lucideIcon: Network,
         path: '/verbaende',
     },
-    {
-        id: 'templates',
-        label: 'menu.templates',
-        icon: 'Copy',
-        lucideIcon: LayoutTemplate,
-        path: '/templates',
-    },
     // Needs the Hoppler service; without VITE_HOPPLER_API_URL there is nothing to show.
     ...(hopplerEnabled
         ? [
@@ -53,4 +46,11 @@ export const menuConfig: MenuItem[] = [
               },
           ]
         : []),
+    {
+        id: 'templates',
+        label: 'menu.templates',
+        icon: 'Copy',
+        lucideIcon: LayoutTemplate,
+        path: '/templates',
+    },
 ];
