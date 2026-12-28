@@ -102,8 +102,7 @@ Order: the FAQ first (T080 to T082, T089, T083), the forwarding builds on it ("f
 
 ## 7. Done and rollout · `feat/hoppler-rollout`
 
-- [ ] T090 E2E with Playwright against the local stack (#938 to #941): FAQ answer, explanation, 503 fallback, report with screenshot (includes the former T052)
-- [ ] T091 Helm: chatbot values for database, OIDC, storage, Hoppler off by default; chart version bump. `hopps.cloud`: database `chatbot` with `CREATE EXTENSION vector` by a superuser, backups configured first (see the rollout table in the plan)
+- [ ] T091 Helm: chatbot values for database, OIDC, storage, Hoppler off by default; chart version bump. `hopps.cloud`: database `hoppler` with `CREATE EXTENSION vector` by a superuser, backups configured first (see the rollout table in the plan)
 - [ ] T092 hopps.cloud: database, SOPS secrets, ingress only `/chat/*` and `/admin/*`, HelmRelease version, frontend env vars
 - [ ] T093 `docs/wissensdatenbank/`: RegioAI as sub-processor, Hoppler rows in `02-funktionsumfang.md`
 - [ ] T094 Merge `hoppler` into `main`, after the team has reviewed the knowledge articles and the FAQ (no internal information, the repo is public)

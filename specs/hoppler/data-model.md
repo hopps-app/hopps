@@ -1,6 +1,6 @@
 # Hoppler data model
 
-Database `chatbot` of the chatbot service. Part of the [plan](plan.md).
+Database `hoppler` of the chatbot service (user `hoppler`; the name says what is in it, the WhatsApp parts of the service do not use it). Part of the [plan](plan.md).
 
 ```mermaid
 erDiagram

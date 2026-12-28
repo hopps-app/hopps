@@ -46,7 +46,7 @@ Open points are in [spec.md](spec.md#open-questions).
 | Item | Today (#949) | With Hoppler |
 |---|---|---|
 | Dev port | `8104` | unchanged |
-| Database | none | own database `chatbot` in the same PostgreSQL cluster as `org`, Flyway |
+| Database | none | own database `hoppler` in the same PostgreSQL cluster as `org`, Flyway |
 | Login | none (webhook signature, shared secret on `/internal/*`) | additionally `quarkus-oidc` for `/chat/*` and `/admin/*` |
 | LLM | Azure OpenAI pinned in `%prod`, OpenAI Platform optional in dev | RegioAI as the named model `hoppler` through `quarkus-langchain4j-openai` with base URL; the WhatsApp assistant keeps Azure and its `%prod` pin |
 | org calls | `OrgInternalClient` with `X-Hopps-Internal-Token` | additionally `OrgUserClient` for `GET /organization/my` with the caller's token |
@@ -127,7 +127,7 @@ quarkus.http.cors.headers=authorization,content-type,x-hoppler-conversation
 quarkus.datasource.db-kind=postgresql
 quarkus.flyway.migrate-at-start=true
 %dev.quarkus.datasource.devservices.port=5679
-%dev.quarkus.datasource.devservices.db-name=chatbot
+%dev.quarkus.datasource.devservices.db-name=hoppler
 
 # OIDC: validate tokens of the realm org uses. In dev, reuse the Keycloak dev service started by org
 # (port 8554, realm quarkus), so the same login works for both.
@@ -767,7 +767,7 @@ change, CSV download.
 |---|---|
 | CI | `backend.yml`: chatbot already in the matrix; Sonar and Dependency-Track as for the other services |
 | Helm | chatbot templates get database, OIDC, storage and `HOPPLER_*` values; Hoppler off by default (D7); chart version bump |
-| hopps.cloud | database `chatbot` with `CREATE EXTENSION vector` run once by a superuser (the image has pgvector 0.8.0, the cluster runs CloudNativePG 1.25.1 whose `Database` has no `extensions` field yet, it comes with 1.26; the app user cannot create it); configure the backups first (the manifests say `ToDo: configure backup`), SOPS secrets (`HOPPS_LLM_*`, `HOPPLER_*`), ingress only for `/chat/*` and `/admin/*`, HelmRelease with the new chart version |
+| hopps.cloud | database `hoppler` with `CREATE EXTENSION vector` run once by a superuser (the image has pgvector 0.8.0, the cluster runs CloudNativePG 1.25.1 whose `Database` has no `extensions` field yet, it comes with 1.26; the app user cannot create it); configure the backups first (the manifests say `ToDo: configure backup`), SOPS secrets (`HOPPS_LLM_*`, `HOPPLER_*`), ingress only for `/chat/*` and `/admin/*`, HelmRelease with the new chart version |
 | Frontend | `VITE_HOPPLER_URL` and `VITE_HOPPLER_API_URL` via `frontend.envVars` and `admin.envVars` |
 | Docs | `docs/wissensdatenbank/03-technik-hosting-datenschutz.md`: RegioAI as sub-processor; `02-funktionsumfang.md`: Hoppler rows |
 
