@@ -30,8 +30,10 @@ export default function QuestionInput({ value, onChange, exclude, suggest, onPic
     const [found, setFound] = useState<SimilarFaq[]>([]);
     const [dismissed, setDismissed] = useState(false);
     const [active, setActive] = useState(-1);
+    // Only a question the person typed is looked up, not one a drawer opened with
+    const [typed, setTyped] = useState(false);
     const query = value.trim();
-    const searching = suggest && query.length >= MIN_CHARS;
+    const searching = suggest && typed && query.length >= MIN_CHARS;
 
     useEffect(() => {
         if (!searching) return;
@@ -78,7 +80,7 @@ export default function QuestionInput({ value, onChange, exclude, suggest, onPic
     return (
         <div className="relative" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setDismissed(true)}>
             <input
-                className={`input ${open ? 'rounded-b-none focus:border-line! focus:shadow-none!' : ''}`}
+                className="input"
                 role="combobox"
                 aria-expanded={open}
                 aria-controls={listId}
@@ -87,13 +89,14 @@ export default function QuestionInput({ value, onChange, exclude, suggest, onPic
                 value={value}
                 onChange={(e) => {
                     onChange(e.target.value);
+                    setTyped(true);
                     setDismissed(false);
                 }}
                 onFocus={() => setDismissed(false)}
                 onKeyDown={onKeyDown}
             />
             {open && (
-                <div className="absolute left-0 right-0 top-full z-20 -mt-px overflow-hidden rounded-b-[var(--r-sm)] border border-line bg-surface shadow-lg">
+                <div className="absolute left-0 right-0 top-full z-20 mt-1.5 overflow-hidden rounded-[14px] border border-line bg-surface p-1.5 shadow-lg">
                     <ul id={listId} role="listbox" aria-label={t('faq.similar.title')}>
                         {found.map((match, index) => (
                             <li
@@ -101,7 +104,7 @@ export default function QuestionInput({ value, onChange, exclude, suggest, onPic
                                 id={`${listId}-${index}`}
                                 role="option"
                                 aria-selected={index === active}
-                                className={`flex cursor-pointer items-baseline justify-between gap-3 px-3.5 py-2.5 text-[13.5px] ${index === active ? 'bg-surface-3' : 'hover:bg-surface-3'}`}
+                                className={`flex cursor-pointer items-baseline justify-between gap-3 rounded-[10px] px-2.5 py-2 text-[13.5px] ${index === active ? 'bg-surface-3' : 'hover:bg-surface-3'}`}
                                 // mousedown, not click: the field loses focus first and would close the list
                                 onMouseDown={(e) => {
                                     e.preventDefault();

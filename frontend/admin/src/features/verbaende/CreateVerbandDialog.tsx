@@ -6,6 +6,8 @@ import Dialog, { Field } from './Dialog';
 import { SUB_ASSOCIATIONS_ENABLED } from './features';
 import type { VerbandRow } from './types';
 
+import Select from '@/components/ui/Select';
+
 type CreateVerbandDialogProps = {
     /** The associations that can be the new one's parent. */
     verbaende: VerbandRow[];
@@ -82,14 +84,13 @@ export default function CreateVerbandDialog({ verbaende, parentSlug = null, onCl
             </Field>
             {SUB_ASSOCIATIONS_ENABLED && (
                 <Field label={t('verbaende.fields.parent')}>
-                    <select className="input" value={parent} disabled={busy} onChange={(e) => setParent(e.target.value)}>
-                        <option value="">{t('verbaende.fields.noParent')}</option>
-                        {verbaende.map((v) => (
-                            <option key={v.slug} value={v.slug}>
-                                {v.name}
-                            </option>
-                        ))}
-                    </select>
+                    <Select
+                        value={parent}
+                        ariaLabel={t('verbaende.fields.parent')}
+                        disabled={busy}
+                        items={[{ label: t('verbaende.fields.noParent'), value: '' }, ...verbaende.map((v) => ({ label: v.name, value: v.slug }))]}
+                        onValueChanged={setParent}
+                    />
                 </Field>
             )}
         </Dialog>

@@ -1,4 +1,4 @@
-import { Check, ChevronDown, History, RotateCcw, Trash2, X } from 'lucide-react';
+import { History, RotateCcw, Trash2, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +11,7 @@ import { FAQ_CHANNELS, FaqRejected, TOPICS } from './types';
 import WithdrawDialog from './WithdrawDialog';
 
 import Button from '@/components/ui/Button';
-import DropdownMenu from '@/components/ui/DropdownMenu';
+import Select from '@/components/ui/Select';
 
 type FaqDrawerProps = {
     /** The entry to edit, null to write a new one. */
@@ -150,23 +150,12 @@ export default function FaqDrawer({ entry, onClose, onChanged, onOpenEntry, addV
                     )}
 
                     <Field label={t('faq.drawer.topic')}>
-                        <DropdownMenu
-                            align="start"
-                            items={TOPICS.map((topic: Topic) => ({
-                                title: t(`reports.topics.${topic}`),
-                                icon: form.topic === topic ? <Check size={15} /> : <span className="inline-block w-[15px]" />,
-                                onClick: () => set({ topic }),
-                            }))}
-                        >
-                            <button
-                                type="button"
-                                className="input flex w-full cursor-pointer items-center justify-between text-left"
-                                aria-label={t('faq.drawer.topic')}
-                            >
-                                {t(`reports.topics.${form.topic}`)}
-                                <ChevronDown size={16} className="text-ink-3" aria-hidden="true" />
-                            </button>
-                        </DropdownMenu>
+                        <Select
+                            value={form.topic}
+                            ariaLabel={t('faq.drawer.topic')}
+                            items={TOPICS.map((topic: Topic) => ({ label: t(`reports.topics.${topic}`), value: topic }))}
+                            onValueChanged={(topic) => set({ topic: topic as Topic })}
+                        />
                     </Field>
 
                     <Field label={t('faq.drawer.question')}>

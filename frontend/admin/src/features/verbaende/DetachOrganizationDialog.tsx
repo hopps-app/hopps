@@ -5,6 +5,8 @@ import { detachOrganization, verbandError } from './api';
 import Dialog, { Field } from './Dialog';
 import type { VerbandOrganization } from './types';
 
+import Select from '@/components/ui/Select';
+
 type DetachOrganizationDialogProps = {
     verband: { slug: string; name: string };
     organization: VerbandOrganization;
@@ -58,14 +60,16 @@ export default function DetachOrganizationDialog({ verband, organization, onClos
             onClose={onClose}
         >
             <Field label={t('verbaende.organizations.newOwner')} hint={t('verbaende.organizations.newOwnerHint')}>
-                <select className="input" value={owner} autoFocus disabled={busy || candidates.length === 0} onChange={(e) => setOwner(e.target.value)}>
-                    <option value="">{t('verbaende.organizations.chooseOwner')}</option>
-                    {candidates.map((c) => (
-                        <option key={c.id} value={c.id}>
-                            {c.name ? `${c.name} (${c.email})` : c.email}
-                        </option>
-                    ))}
-                </select>
+                <Select
+                    value={owner}
+                    ariaLabel={t('verbaende.organizations.newOwner')}
+                    disabled={busy || candidates.length === 0}
+                    items={[
+                        { label: t('verbaende.organizations.chooseOwner'), value: '' },
+                        ...candidates.map((c) => ({ label: c.name ? `${c.name} (${c.email})` : c.email, value: String(c.id) })),
+                    ]}
+                    onValueChanged={setOwner}
+                />
             </Field>
             {candidates.length === 0 && <p className="text-[13px] text-neg-ink">{t('verbaende.organizations.noMembers')}</p>}
         </Dialog>

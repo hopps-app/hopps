@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { TemplateValue } from './types';
 
 import Button from '@/components/ui/Button';
+import Select from '@/components/ui/Select';
 import { formatNumber } from '@/features/organizations/format';
 
 type TemplateValuesEditorProps = {
@@ -137,26 +138,19 @@ export default function TemplateValuesEditor({ values, disabled, onChange }: Tem
                             {hidden && <span className="shrink-0 text-[11px] font-bold text-ink-2">{t('templates.editor.hidden')}</span>}
 
                             {moving === item.value ? (
-                                <select
-                                    className="input h-7 w-40 py-0 text-[12.5px]"
+                                <Select
+                                    className="h-7 w-40 rounded-lg px-2 text-[12.5px]"
+                                    defaultOpen
                                     autoFocus
                                     value={item.parent ?? ''}
-                                    aria-label={t('templates.editor.move', { value: item.value })}
-                                    onBlur={() => setMoving(undefined)}
-                                    onChange={(e) => {
-                                        patch(item.value, { parent: e.target.value || undefined });
-                                        setMoving(undefined);
-                                    }}
-                                >
-                                    <option value="">{t('templates.editor.topLevel')}</option>
-                                    {parents
-                                        .filter((p) => p.value !== item.value)
-                                        .map((p) => (
-                                            <option key={p.value} value={p.value}>
-                                                {p.value}
-                                            </option>
-                                        ))}
-                                </select>
+                                    ariaLabel={t('templates.editor.move', { value: item.value })}
+                                    items={[
+                                        { label: t('templates.editor.topLevel'), value: '' },
+                                        ...parents.filter((p) => p.value !== item.value).map((p) => ({ label: p.value, value: p.value })),
+                                    ]}
+                                    onOpenChange={(open) => !open && setMoving(undefined)}
+                                    onValueChanged={(next) => patch(item.value, { parent: next || undefined })}
+                                />
                             ) : (
                                 <div className="flex shrink-0 items-center">
                                     {!item.parent && (
