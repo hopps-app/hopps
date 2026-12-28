@@ -513,6 +513,12 @@
                 },
                 "roleFromIdentityProvider": "Diese Rolle kommt aus einer Gruppe in Authentik und wird dort geändert.",
                 "roleFromIdentityProviderShort": "(Authentik)"
+            },
+            "sections": {
+                "label": "Bereiche der Vereinseinstellungen",
+                "general": "Verein",
+                "members": "Mitglieder",
+                "accounting": "Buchhaltung"
             }
         },
         "noOrganization": {

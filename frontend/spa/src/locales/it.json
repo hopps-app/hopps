@@ -358,6 +358,12 @@
                     "success": "Utente aggiunto",
                     "error": "Impossibile aggiungere l'utente."
                 }
+            },
+            "sections": {
+                "label": "Sezioni delle impostazioni dell’associazione",
+                "general": "Associazione",
+                "members": "Membri",
+                "accounting": "Contabilità"
             }
         },
         "noOrganization": {

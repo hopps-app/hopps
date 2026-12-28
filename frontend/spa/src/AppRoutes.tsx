@@ -215,7 +215,7 @@ export default function AppRoutes() {
 
                 {/* admin settings */}
                 <Route
-                    path="/admin/ngo-details"
+                    path="/admin/ngo-details/*"
                     element={
                         <LazyRoute fallback={<OrganizationDetailsSkeleton />}>
                             <OrganizationDetailsSettingsView />
