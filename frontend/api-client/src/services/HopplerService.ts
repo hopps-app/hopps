@@ -1270,9 +1270,71 @@ export class Client {
     }
 
     /**
+     * Upload a screenshot without a conversation
+     * @param file (optional) 
+     * @return The screenshot is stored
+     */
+    uploadOwnAttachment(file: FileParameter | undefined): Promise<AttachmentCreatedResponse> {
+        let url_ = this.baseUrl + "/chat/attachments/mine";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = new FormData();
+        if (file === null || file === undefined)
+            throw new globalThis.Error("The parameter 'file' cannot be null.");
+        else
+            content_.append("file", file.data, file.fileName ? file.fileName : "file");
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUploadOwnAttachment(_response);
+        });
+    }
+
+    protected processUploadOwnAttachment(response: Response): Promise<AttachmentCreatedResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = AttachmentCreatedResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            return throwException("The file is missing, empty, larger than 5 MB or not a PNG, JPEG or WebP image", status, _responseText, _headers);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller is not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("Not Allowed", status, _responseText, _headers);
+            });
+        } else if (status === 429) {
+            return response.text().then((_responseText) => {
+            return throwException("Too many uploads, or 3 screenshots are already waiting for a report", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<AttachmentCreatedResponse>(null as any);
+    }
+
+    /**
      * Remove a screenshot
      * @param id The screenshot
-     * @param conversationId (optional) The conversation the screenshot belongs to
+     * @param conversationId (optional) The conversation the screenshot belongs to; left out for the plain form of a logged-in person
      * @param x_Hoppler_Conversation (optional) Conversation token of an anonymous caller
      * @return The screenshot is removed
      */
@@ -2533,6 +2595,8 @@ export class ChatContextResponse implements IChatContextResponse {
     organizationName?: string | undefined;
     /** Kinds of reports the person can start, one tile each */
     reportKinds!: ReportType[];
+    /** False when the language model does not answer, so the widget stays away */
+    answersAvailable!: boolean;
 
     [key: string]: any;
 
@@ -2562,6 +2626,7 @@ export class ChatContextResponse implements IChatContextResponse {
                 for (let item of _data["reportKinds"])
                     this.reportKinds!.push(item);
             }
+            this.answersAvailable = _data["answersAvailable"];
         }
     }
 
@@ -2586,6 +2651,7 @@ export class ChatContextResponse implements IChatContextResponse {
             for (let item of this.reportKinds)
                 data["reportKinds"].push(item);
         }
+        data["answersAvailable"] = this.answersAvailable;
         return data;
     }
 
@@ -2607,6 +2673,8 @@ export interface IChatContextResponse {
     organizationName?: string | undefined;
     /** Kinds of reports the person can start, one tile each */
     reportKinds: ReportType[];
+    /** False when the language model does not answer, so the widget stays away */
+    answersAvailable: boolean;
 
     [key: string]: any;
 }
