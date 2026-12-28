@@ -409,3 +409,44 @@ describe('chat controller', () => {
         });
     });
 });
+
+describe('probe', () => {
+    function probing(getContext: ChatTransport['getContext']) {
+        const store = createWidgetStore(noStorage);
+        const transport: ChatTransport = {
+            getContext,
+            startConversation: async () => ({ id: 'c-1' }),
+            sendMessage: async function* () {},
+            submitReport: async () => ({ id: 'r-1' }),
+            forwardQuestion: async () => ({ id: 'q-1' }),
+            uploadAttachment: async () => ({ id: 'a-1' }),
+            deleteAttachment: async () => {},
+        };
+        return { store, controller: createChatController({ store, transport }) };
+    }
+
+    it('marks the service as available when it answers, and does not touch the greeting context', async () => {
+        const { store, controller } = probing(async () => ({ anonymous: false }));
+
+        expect(await controller.probe()).toBe(true);
+        expect(store.getState().available).toBe(true);
+        expect(store.getState().context).toBeNull();
+    });
+
+    it.each([0, 500, 503])('marks the service as unavailable on status %i', async status => {
+        const { store, controller } = probing(async () => {
+            throw new TransportError(status);
+        });
+
+        expect(await controller.probe()).toBe(false);
+        expect(store.getState().available).toBe(false);
+    });
+
+    it.each([401, 429])('keeps the service available on status %i, it is there', async status => {
+        const { controller } = probing(async () => {
+            throw new TransportError(status);
+        });
+
+        expect(await controller.probe()).toBe(true);
+    });
+});

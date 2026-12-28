@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { safeStorage } from '../lib/safeStorage';
+import { isAvailable } from '../store/widgetStore';
 import { Launcher } from './Launcher';
 import { Panel } from './Panel';
 import { Teaser } from './Teaser';
@@ -11,7 +12,8 @@ const TEASER_DELAY = 1800;
 export function App() {
     const { store, shadowRoot } = useWidget();
     const open = useWidgetState(s => s.open);
-    const launcher = useWidgetState(s => s.launcher);
+    // The button stays away while the service cannot be reached: there is nobody to ask.
+    const launcher = useWidgetState(s => s.launcher && isAvailable(s));
     const launcherRef = useRef<HTMLButtonElement>(null);
     const returnFocusTo = useRef<HTMLElement | null>(null);
     const wasOpen = useRef(false);

@@ -43,6 +43,8 @@ export interface WidgetState {
     /** Set while the panel is open in report mode. */
     mode: ReportMode | null;
     context: ChatContext | null;
+    /** Whether the service answers: `null` until the first check, `false` when it cannot be reached. */
+    available: boolean | null;
     conversation: Conversation | null;
     blocks: ChatBlock[];
     /** What the person has typed and not sent yet; kept while the panel is closed. */
@@ -59,6 +61,7 @@ export interface WidgetState {
     openPanel(mode?: ReportMode, options?: { hideStarters?: boolean }): void;
     closePanel(): void;
     setContext(context: ChatContext | null): void;
+    setAvailable(available: boolean): void;
     setConversation(conversation: Conversation | null): void;
     addBlocks(...blocks: ChatBlock[]): void;
     updateAnswer(id: string, change: Partial<AnswerBlock> | ((block: AnswerBlock) => Partial<AnswerBlock>)): void;
@@ -74,6 +77,14 @@ export interface WidgetState {
     removeScreenshot(key: string): void;
     /** Forgets the conversation and everything shown, e.g. on logout or when the organization changes. */
     clearConversation(): void;
+}
+
+/**
+ * Whether the widget may show itself. In the app it waits for the first check to succeed, so it never flashes up and
+ * disappears again; the website checks nothing before the chat is opened and only stays away after a failed check.
+ */
+export function isAvailable(state: Pick<WidgetState, 'channel' | 'available'>): boolean {
+    return state.channel === 'app' ? state.available === true : state.available !== false;
 }
 
 export const DEFAULT_PRIVACY_URL = 'https://hopps.app/datenschutz';
@@ -102,6 +113,7 @@ export function createWidgetStore(session: SafeStorage = safeStorage('session'))
         hideStarters: false,
         mode: restored.mode,
         context: null,
+        available: null,
         conversation: restored.conversation,
         blocks: restored.blocks,
         draft: '',
@@ -115,6 +127,7 @@ export function createWidgetStore(session: SafeStorage = safeStorage('session'))
         openPanel: (mode, options) => set(state => ({ open: true, mode: mode ?? state.mode, hideStarters: options?.hideStarters ?? false })),
         closePanel: () => set({ open: false }),
         setContext: context => set({ context }),
+        setAvailable: available => set({ available }),
         setConversation: conversation => set({ conversation }),
         addBlocks: (...blocks) => set(state => ({ blocks: [...state.blocks, ...blocks] })),
         updateAnswer: (id, change) =>
