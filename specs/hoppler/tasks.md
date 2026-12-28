@@ -78,7 +78,7 @@ Frontend:
 
 ## 4b. Fallback form · [#1053](https://github.com/hopps-app/hopps/issues/1053) (sub-issue of #939)
 
-- [ ] T086 `FallbackReportForm` in the widget on `503` and when the conversation cannot be started, entry from the failure message and the report cards; uses `POST /chat/reports`; tests
+- [x] ~~T086 `FallbackReportForm` in the widget on `503` and when the conversation cannot be started, entry from the failure message and the report cards; uses `POST /chat/reports`; tests~~ (dropped: reports and questions no longer go through a fallback form)
 
 ## 4c. Website · [#1054](https://github.com/hopps-app/hopps/issues/1054) (sub-issue of #936)
 

@@ -10,8 +10,6 @@ import app.hopps.chatbot.hoppler.forward.domain.QuestionStatusChange;
 import app.hopps.chatbot.hoppler.forward.repository.QuestionFilter;
 import app.hopps.chatbot.hoppler.forward.repository.ForwardedQuestionRepository;
 import app.hopps.chatbot.hoppler.forward.repository.QuestionStatusChangeRepository;
-import app.hopps.chatbot.hoppler.shared.storage.FileStorage;
-import app.hopps.chatbot.hoppler.shared.storage.StoredFile;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
