@@ -90,9 +90,9 @@ Needs the "Meldungen" skeleton from T073.
 Order: the FAQ first (T080 to T082, T089, T083), the forwarding builds on it ("für alle künftigen Fragen verwenden").
 
 - [x] T080 `V1.0.6__faq.sql`, `StoredFaq` and change history, `DatabaseFaqSource`, `FaqService`, import of `faq.yaml` (adds missing ids only), catalog reload (after every change and every 30 s for other instances), token budget and content check ([ADR 0007](../../architecture/hoppler/adr/0007-faq-in-the-database.md))
-- [ ] T081 `/admin/faq` endpoints (list, create with similar entries, change, withdraw, history, similar)
-- [ ] T082 Backend tests (import, catalog reload, history, budget, content check, similar entries)
-- [ ] T089 Similar FAQ entries with a local embedding model and pgvector ([ADR 0008](../../architecture/hoppler/adr/0008-similar-faq-entries-with-local-embeddings.md)): pgvector image for dev and tests, `V1.0.7__faq_embedding.sql`, `EmbeddingService` (ONNX, `langchain4j-embeddings`), vector on save and at startup, `FaqSimilarity` on the database, download script and Docker build step for the model file, tests (replaces the word comparison used until then)
+- [x] T081 `/admin/faq` endpoints (list, create, change, withdraw, restore, history)
+- [x] T082 Backend tests (import, catalog reload, history, budget, content check, similar entries)
+- [ ] T089 Similar FAQ entries with a local embedding model and pgvector ([ADR 0008](../../architecture/hoppler/adr/0008-similar-faq-entries-with-local-embeddings.md)): pgvector image for dev and tests, `V1.0.7__faq_phrase.sql`, `EmbeddingService` in `shared/embedding` for any feature (ONNX, `langchain4j-embeddings`), vector on save and at startup, `FaqSimilarity` on the database, download script and Docker build step for the model file, tests (replaces the word comparison used until then). Open: the Docker build step that puts the model file into the image
 - [ ] T083 [P] Admin app: FAQ menu with list, editor, history and similar entries
 - [ ] T084 `QuestionReport` with its prompt files, `V1.0.8__report_answers.sql`, `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
 - [ ] T085 `/admin/reports/counts`, `AnswerService` (stores the answer, sets `DONE`, `releaseForAll` creates the FAQ entry)

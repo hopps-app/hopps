@@ -14,8 +14,11 @@ what matters: "Konto hinzufügen" and "Konto anlegen" share no word, "erstelle" 
   384 dimensions, mean pooling, more than 50 languages including German, Apache-2.0. It is trained to tell whether two
   sentences say the same, which is the question here. Loaded with `OnnxEmbeddingModel` of LangChain4j
   (`langchain4j-embeddings`) from a model file and `tokenizer.json`.
-- The vectors are stored in `faq_entry` (type `vector(384)`, pgvector) and computed when an entry is saved. Entries
-  without a vector (the import, a new model) are filled at startup.
+- Every phrase of an entry (its question and each variant) gets its own vector in the table `faq_phrase` (type
+  `vector(384)`, pgvector), computed when the entry is saved. A search compares the typed text with every phrase and an
+  entry counts with its best one. One vector per whole entry was tried and is blurrier: "Was kostet hopps?" scored 0.69
+  against the mean of all phrases of `kosten`, and 1.00 against its own phrase. Entries without phrases (the import, a
+  new model) are filled in by a job every 30 seconds.
 - No index: with a few hundred entries a sequential scan is fast, so the HNSW index and its memory are not needed.
 - The model file (118 MB) is not in Git. The Docker build downloads it into the image; for development and tests a
   script downloads it once into a cache folder.

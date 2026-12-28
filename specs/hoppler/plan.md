@@ -630,10 +630,10 @@ Decision: [ADR 0007](../../architecture/hoppler/adr/0007-faq-in-the-database.md)
   change. On start, entries of `faq.yaml` whose id is missing are imported; changes of the team are never overwritten.
 - Saving is rejected when the router's FAQ list would exceed its token budget (`hoppler.knowledge.faq-index-max-tokens`, the same limit as at startup) or when an entry holds internal content (`ContentRules`, shared with the lint test).
 - Similar entries ([ADR 0008](../../architecture/hoppler/adr/0008-similar-faq-entries-with-local-embeddings.md)):
-  `V1.0.7__faq_embedding.sql` (`create extension if not exists vector`, column `embedding vector(384)` on `faq_entry`),
-  `EmbeddingService` (ONNX model from `hopps.chatbot.hoppler.embedding.model-dir`, `model.onnx` and `tokenizer.json`),
-  the vector of question and variants is computed when an entry is saved and filled at startup where missing,
-  `FaqSimilarity` asks the database (`1 - (embedding <=> :query)`, no index) and keeps entries from 0.45 up (`hoppler.faq.similarity-threshold`), five at most, with their score.
+  `V1.0.7__faq_phrase.sql` (`create extension if not exists vector`, table `faq_phrase`: one `vector(384)` per question and variant of an entry),
+  `EmbeddingService` in `shared/embedding`, usable by other features (ONNX model from `hopps.chatbot.hoppler.embedding.model-dir`, `model.onnx` and `tokenizer.json`),
+  the vectors of the question and of each variant are computed when an entry is saved and filled in where an entry has none (every 30 seconds),
+  `FaqSimilarity` asks the database (`1 - min(embedding <=> :query)` per entry, no index) and keeps entries from 0.45 up (`hoppler.faq.similarity-threshold`), five at most, with their score.
   The model file is downloaded by the Docker build; `scripts/download-embedding-model.sh` fetches it for development
   and tests. Tests use a pgvector image (`pgvector/pgvector:pg17`) through `quarkus.datasource.devservices.image-name`.
 - Endpoints (`@RolesAllowed("admin")`):
@@ -641,11 +641,12 @@ Decision: [ADR 0007](../../architecture/hoppler/adr/0007-faq-in-the-database.md)
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/admin/faq` | list with filter topic, active and text |
-| POST | `/admin/faq` | create; `similar` in the response lists entries with a close question |
+| POST | `/admin/faq` | create; with T089 the response also lists entries with a close question |
 | PUT | `/admin/faq/{id}` | change; writes the history |
 | DELETE | `/admin/faq/{id}` | withdraws (`active = false`), writes the history |
 | GET | `/admin/faq/{id}/history` | who changed what and when |
-| GET | `/admin/faq/similar?q=` | similar entries while typing |
+| POST | `/admin/faq/{id}/restore` | switches a withdrawn entry on again |
+| GET | `/admin/faq/similar?q=` | similar entries while typing, with T089 |
 
 `POST /admin/reports/{id}/answer` gets `releaseForAll`: with it the answer and the question become a FAQ entry in the
 same transaction.
