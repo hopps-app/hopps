@@ -59,6 +59,15 @@ public class ReportRepository implements PanacheRepositoryBase<Report, UUID> {
         return query.setFirstResult(offset).setMaxResults(size).getResultList();
     }
 
+    /** The reports an account sent, newest first. */
+    public List<Report> findByUser(String userSub, int limit) {
+        return getEntityManager()
+                .createQuery("from Report r where r.userSub = :sub order by r.createdAt desc, r.id", Report.class)
+                .setParameter("sub", userSub)
+                .setMaxResults(limit)
+                .getResultList();
+    }
+
     /** All reports matching the filter, newest first. */
     public List<Report> findAll(ReportFilter filter) {
         TypedQuery<Report> query = getEntityManager()
