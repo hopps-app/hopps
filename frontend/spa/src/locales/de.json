@@ -440,7 +440,7 @@
                     "success": "Benutzer hinzugefügt",
                     "error": "Benutzer konnte nicht hinzugefügt werden.",
                     "role": "Rolle",
-                    "alreadyMember": "Diese Person ist bereits Mitglied des Vereins."
+                    "alreadyMember": "Diese Person ist bereits Mitarbeiter:in des Vereins."
                 },
                 "setupLink": {
                     "title": "Einladungslink weitergeben",
@@ -463,11 +463,11 @@
                     "ownerOnly": "Nur Besitzer können Besitzer ernennen.",
                     "OWNER": {
                         "name": "Besitzer",
-                        "description": "Kann alles, pflegt Vereinsdaten und Kategorien, verwaltet Mitglieder und Rollen und ernennt weitere Besitzer."
+                        "description": "Kann alles, pflegt Vereinsdaten und Kategorien, verwaltet Mitarbeiter und Rollen und ernennt weitere Besitzer."
                     },
                     "ADMIN": {
                         "name": "Admin",
-                        "description": "Sieht und bearbeitet die Buchhaltung und verwaltet Mitglieder und Rollen, außer die des Besitzers."
+                        "description": "Sieht und bearbeitet die Buchhaltung und verwaltet Mitarbeiter und Rollen, außer die des Besitzers."
                     },
                     "TREASURER": {
                         "name": "Kassier:in",
@@ -489,7 +489,7 @@
                 },
                 "rolesNotice": {
                     "title": "Jetzt mit Rollen",
-                    "text": "Neu können Rollen vergeben werden: Admin, Kassier:in oder Leser. Alle bisherigen Mitglieder sind Admins und können damit Mitglieder und Rollen verwalten. Wer nur die Buchhaltung führen soll, lässt sich hier in der Liste auf Kassier:in umstellen.",
+                    "text": "Neu können Rollen vergeben werden: Admin, Kassier:in oder Leser. Alle bisherigen Mitarbeiter sind Admins und können damit Mitarbeiter und Rollen verwalten. Wer nur die Buchhaltung führen soll, lässt sich hier in der Liste auf Kassier:in umstellen.",
                     "dismiss": "Verstanden"
                 },
                 "edit": {
@@ -500,7 +500,7 @@
                     "emailLocked": "Nach der ersten Anmeldung ändert die Person ihre E-Mail-Adresse selbst.",
                     "submit": "Speichern",
                     "success": "Änderungen gespeichert",
-                    "alreadyMember": "Diese Person ist bereits Mitglied des Vereins.",
+                    "alreadyMember": "Diese Person ist bereits Mitarbeiter:in des Vereins.",
                     "nameManagedByPerson": "Den Namen ändert die Person selbst im Profil.",
                     "error": "Die Änderungen konnten nicht gespeichert werden."
                 },
@@ -508,7 +508,7 @@
                 "invitationChanged": "Die Einladung wurde inzwischen geändert. Die Liste wird neu geladen.",
                 "verbandAccess": {
                     "title": "Zugriff über Verband {{name}}",
-                    "note": "Die Manager:innen des Verbands haben in diesem Verein die Rechte der Besitzer:in, ohne Mitglied zu sein. Ein Entfernen ist hier nicht möglich.",
+                    "note": "Die Manager:innen des Verbands haben in diesem Verein die Rechte der Besitzer:in, ohne Mitarbeiter:in zu sein. Ein Entfernen ist hier nicht möglich.",
                     "empty": "Noch keine Manager:innen."
                 },
                 "roleFromIdentityProvider": "Diese Rolle kommt aus einer Gruppe in Authentik und wird dort geändert.",
@@ -517,7 +517,7 @@
             "sections": {
                 "label": "Bereiche der Vereinseinstellungen",
                 "general": "Verein",
-                "members": "Mitglieder",
+                "members": "Mitarbeiter",
                 "accounting": "Buchhaltung",
                 "assistant": "Assistent und KI"
             },
@@ -2122,7 +2122,7 @@
                 "EDIT_BOOKKEEPING": "Belege und Buchungen bearbeiten und bestätigen",
                 "MANAGE_ORGANIZATION": "Vereinsdaten pflegen",
                 "MANAGE_CATEGORIES": "Kategorien pflegen",
-                "MANAGE_MEMBERS": "Mitglieder einladen, korrigieren und entfernen",
+                "MANAGE_MEMBERS": "Mitarbeiter einladen, korrigieren und entfernen",
                 "MANAGE_ROLES": "Rollen vergeben",
                 "MANAGE_OWNERS": "Besitzer ernennen, zurückstufen und entfernen"
             }
@@ -2372,7 +2372,7 @@
             "BANK_ACCOUNTS": "Konten und Import",
             "CATEGORIES": "Kategorien",
             "BOMMEL": "Bommel und Struktur",
-            "MEMBERS": "Mitglieder und Rollen",
+            "MEMBERS": "Mitarbeiter und Rollen",
             "LOGIN": "Login und Zugang",
             "REPORTS": "Berichte und Export",
             "SETUP": "Einrichtung",
