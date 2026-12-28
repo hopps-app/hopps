@@ -34,7 +34,7 @@ class KnowledgeCatalogTest {
         assertTrue(catalog.faq("verein-verlassen", ConversationChannel.WEBSITE).isEmpty());
         assertTrue(catalog.faq("was-ist-ein-bommel", ConversationChannel.APP).isPresent());
         assertTrue(catalog.faq("was-ist-ein-bommel", ConversationChannel.WEBSITE).isPresent());
-        assertTrue(catalog.index(ConversationChannel.APP).faq().contains("was-ist-ein-bommel"));
+        assertTrue(catalog.index(ConversationChannel.APP).faqIds().contains("was-ist-ein-bommel"));
         assertTrue(!catalog.index(ConversationChannel.APP).faq().contains("verein-registrieren"));
     }
 

@@ -39,7 +39,7 @@ public class RoutingService {
         KnowledgeIndex index = catalog.index(channel);
         for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
             String raw = router.route(question, recentMessages, index.faq(), index.articles());
-            var route = parser.parse(raw, channel, mode == MessageMode.ASK);
+            var route = parser.parse(raw, channel, mode == MessageMode.ASK, index);
             if (route.isPresent()) {
                 return route.get();
             }

@@ -1,5 +1,6 @@
 package app.hopps.chatbot.hoppler.knowledge;
 
+import java.util.List;
 import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
 import app.hopps.chatbot.hoppler.shared.domain.Topic;
 import org.junit.jupiter.api.Test;
@@ -92,7 +93,7 @@ class KnowledgeLoaderTest {
         KnowledgeIndex index = KnowledgeIndex
                 .of(load(InMemoryKnowledgeSource.with(FAQ).file("kategorien.md", ARTICLE)), ConversationChannel.APP);
 
-        assertEquals("- kategoriegruppen: Was sind Kategoriegruppen? | Wofür gibt es Kategoriegruppen?", index.faq());
+        assertEquals("- FAQ01: Was sind Kategoriegruppen? | Wofür gibt es Kategoriegruppen?", index.faq());
         assertEquals("- kategorien: Kategorien. Wie Kategorien Transaktionen ordnen. (CATEGORIES)", index.articles());
         assertFalse((index.faq() + index.articles()).contains("fassen Kategorien zusammen"));
         assertFalse((index.faq() + index.articles()).contains("ordnen Transaktionen."));
@@ -135,7 +136,7 @@ class KnowledgeLoaderTest {
         assertEquals(1, knowledge.faqFor(ConversationChannel.WEBSITE).size());
         assertTrue(knowledge.faqFor(ConversationChannel.APP).isEmpty());
         assertEquals("", KnowledgeIndex.of(knowledge, ConversationChannel.APP).faq());
-        assertTrue(KnowledgeIndex.of(knowledge, ConversationChannel.WEBSITE).faq().contains("kategoriegruppen"));
+        assertEquals(List.of("kategoriegruppen"), KnowledgeIndex.of(knowledge, ConversationChannel.WEBSITE).faqIds());
     }
 
     @Test

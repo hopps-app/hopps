@@ -1,6 +1,7 @@
 package app.hopps.chatbot.hoppler.assistant;
 
 import app.hopps.chatbot.hoppler.knowledge.KnowledgeCatalog;
+import app.hopps.chatbot.hoppler.knowledge.KnowledgeIndex;
 import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
 import app.hopps.chatbot.hoppler.shared.domain.Topic;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -12,8 +13,8 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Turns the router's text into a {@link Route} and checks it against the knowledge: unknown FAQ ids and article ids are
- * dropped, so the model can never make the backend send something that does not exist.
+ * Turns the router's text into a {@link Route} and checks it against the knowledge: unknown FAQ labels and article ids
+ * are dropped, so the model can never make the backend send something that does not exist.
  */
 final class RouteParser {
 
@@ -29,7 +30,7 @@ final class RouteParser {
     }
 
     /** Empty when the text holds no JSON object or no valid {@code kind}. */
-    Optional<Route> parse(String raw, ConversationChannel channel, boolean faqAllowed) {
+    Optional<Route> parse(String raw, ConversationChannel channel, boolean faqAllowed, KnowledgeIndex index) {
         JsonNode json = readObject(raw);
         if (json == null) {
             return Optional.empty();
@@ -39,8 +40,9 @@ final class RouteParser {
             return Optional.empty();
         }
 
-        String faqId = text(json, "faqId");
-        if (kind == Route.Kind.FAQ && (!faqAllowed || catalog.faq(faqId, channel).isEmpty())) {
+        // The router names an entry by its label in the list, FAQ07, not by its id
+        String faqId = index.faqIdOf(text(json, "faqId")).orElse(null);
+        if (kind == Route.Kind.FAQ && (!faqAllowed || faqId == null || catalog.faq(faqId, channel).isEmpty())) {
             kind = Route.Kind.EXPLAIN;
         }
         return Optional

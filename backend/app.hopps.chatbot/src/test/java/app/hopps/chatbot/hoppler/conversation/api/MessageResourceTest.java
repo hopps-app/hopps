@@ -68,6 +68,11 @@ class MessageResourceTest {
                 .thenReturn(json);
     }
 
+    /** The label the router list of the website gives an entry. */
+    private String label(String faqId) {
+        return catalog.index(ConversationChannel.WEBSITE).labelOf(faqId).orElseThrow();
+    }
+
     private void assistantStreams(String... chunks) {
         Mockito.when(assistant.explain(Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(),
                 Mockito.anyBoolean())).thenReturn(Multi.createFrom().items(chunks));
@@ -76,7 +81,7 @@ class MessageResourceTest {
     @Test
     void faqAnswerIsSentVerbatimAndStored() {
         Started conversation = start(ConversationChannel.WEBSITE);
-        routerAnswers("{\"kind\":\"FAQ\",\"faqId\":\"was-ist-ein-bommel\",\"topic\":\"BOMMEL\"}");
+        routerAnswers("{\"kind\":\"FAQ\",\"faqId\":\"" + label("was-ist-ein-bommel") + "\",\"topic\":\"BOMMEL\"}");
         String answer = catalog.faq("was-ist-ein-bommel", ConversationChannel.WEBSITE)
                 .orElseThrow()
                 .answerIn("de")
@@ -153,7 +158,8 @@ class MessageResourceTest {
     void theQuestionIsLoggedWithoutPersonalData() {
         Started conversation = start(ConversationChannel.WEBSITE);
         routerAnswers(
-                "{\"kind\":\"FAQ\",\"faqId\":\"was-ist-ein-bommel\",\"topic\":\"BOMMEL\",\"summary\":\"Protokollfrage von anna@example.org zu Bommeln\"}");
+                "{\"kind\":\"FAQ\",\"faqId\":\"" + label("was-ist-ein-bommel")
+                        + "\",\"topic\":\"BOMMEL\",\"summary\":\"Protokollfrage von anna@example.org zu Bommeln\"}");
 
         post(conversation, "{\"text\":\"Was ist ein Bommel?\"}").post(path(conversation)).then().statusCode(200);
 

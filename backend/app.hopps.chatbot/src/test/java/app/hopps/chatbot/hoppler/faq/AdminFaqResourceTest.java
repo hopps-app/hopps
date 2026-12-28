@@ -78,7 +78,27 @@ class AdminFaqResourceTest {
         var offered = catalog.faq(id, ConversationChannel.APP);
         assertTrue(offered.isPresent());
         assertTrue(offered.get().answerIn("de").orElseThrow().equals("Die Antwort."));
-        assertTrue(catalog.index(ConversationChannel.APP).faq().contains(id));
+        assertTrue(catalog.index(ConversationChannel.APP).faqIds().contains(id));
+    }
+
+    @Test
+    void withoutAnIdTheServiceMakesOne() {
+        var entry = body(null, "Frage ohne Kennung " + newId(), "Antwort.");
+        entry.remove("id");
+
+        String id = post(entry).statusCode(201).extract().path("id");
+
+        assertTrue(id.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"), id);
+        assertTrue(catalog.faq(id, ConversationChannel.APP).isPresent());
+    }
+
+    @Test
+    void aBlankIdIsTreatedAsNoId() {
+        var entry = body(" ", "Frage mit leerer Kennung " + newId(), "Antwort.");
+
+        String id = post(entry).statusCode(201).extract().path("id");
+
+        assertTrue(id.matches("[0-9a-f-]{36}"), id);
     }
 
     @Test

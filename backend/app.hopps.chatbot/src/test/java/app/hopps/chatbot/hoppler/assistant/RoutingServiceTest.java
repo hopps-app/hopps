@@ -31,6 +31,11 @@ class RoutingServiceTest {
 
     private final List<String> prompts = new ArrayList<>();
 
+    /** The label the router list gives an entry of the APP channel. */
+    private String label(String faqId) {
+        return catalog.index(ConversationChannel.APP).labelOf(faqId).orElseThrow();
+    }
+
     private RoutingService service(String... answers) {
         Deque<String> queue = new ArrayDeque<>(List.of(answers));
         IntentRouter fake = (question, recent, faqIndex, articleIndex) -> {
@@ -48,8 +53,8 @@ class RoutingServiceTest {
     void faqMatchIsKept() {
         Route route = route(
                 service("""
-                        {"kind":"FAQ","faqId":"was-ist-ein-bommel","articleIds":[],"topic":"RECEIPTS","summary":"Beleg hochladen"}
-                        """),
+                        {"kind":"FAQ","faqId":"%s","articleIds":[],"topic":"RECEIPTS","summary":"Beleg hochladen"}
+                        """.formatted(label("was-ist-ein-bommel"))),
                 MessageMode.ASK);
 
         assertEquals(Route.Kind.FAQ, route.kind());
@@ -62,9 +67,9 @@ class RoutingServiceTest {
         Route route = route(service("""
                 Hier:
                 ```json
-                {"kind":"faq","faqId":"was-ist-ein-bommel","articleIds":null,"topic":"receipts","summary":"x"}
+                {"kind":"faq","faqId":"%s","articleIds":null,"topic":"receipts","summary":"x"}
                 ```
-                """), MessageMode.ASK);
+                """.formatted(label("was-ist-ein-bommel"))), MessageMode.ASK);
 
         assertEquals(Route.Kind.FAQ, route.kind());
         assertEquals(Topic.RECEIPTS, route.topic());
@@ -73,20 +78,11 @@ class RoutingServiceTest {
     @Test
     void unknownFaqIdBecomesExplain() {
         Route route = route(service("""
-                {"kind":"FAQ","faqId":"gibt-es-nicht","articleIds":[],"topic":"OTHER","summary":""}
+                {"kind":"FAQ","faqId":"FAQ999","articleIds":[],"topic":"OTHER","summary":""}
                 """), MessageMode.ASK);
 
         assertEquals(Route.Kind.EXPLAIN, route.kind());
         assertNull(route.faqId());
-    }
-
-    @Test
-    void faqOfTheOtherChannelBecomesExplain() {
-        Route route = route(service("""
-                {"kind":"FAQ","faqId":"verein-registrieren","articleIds":[],"topic":"SETUP","summary":""}
-                """), MessageMode.ASK);
-
-        assertEquals(Route.Kind.EXPLAIN, route.kind());
     }
 
     @Test
@@ -139,7 +135,11 @@ class RoutingServiceTest {
     void routerSeesOnlyTheFaqOfTheChannel() {
         route(service("{\"kind\":\"EXPLAIN\",\"topic\":\"OTHER\"}"), MessageMode.ASK);
 
-        assertTrue(prompts.get(0).contains("was-ist-ein-bommel"));
-        assertFalse(prompts.get(0).contains("verein-registrieren"));
+        String listed = catalog.faq("was-ist-ein-bommel", ConversationChannel.APP).orElseThrow().question();
+        String websiteOnly = catalog.faq("verein-registrieren", ConversationChannel.WEBSITE).orElseThrow().question();
+        assertTrue(prompts.get(0).contains(listed));
+        assertFalse(prompts.get(0).contains(websiteOnly));
+        // The model sees labels, not ids
+        assertFalse(prompts.get(0).contains("was-ist-ein-bommel"));
     }
 }

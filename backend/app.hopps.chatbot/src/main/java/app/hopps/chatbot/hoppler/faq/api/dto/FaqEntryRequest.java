@@ -8,7 +8,7 @@ import java.util.List;
 
 @Schema(description = "A FAQ entry as the team writes it")
 public record FaqEntryRequest(
-        @Schema(description = "Stable id, lower case words joined by hyphens. Required when creating, ignored when changing", nullable = true) String id,
+        @Schema(description = "Stable id, lower case words joined by hyphens. Optional when creating: without one the service makes a random id, which nobody has to know. Ignored when changing", nullable = true) String id,
         @Schema(required = true) Topic topic,
         @Schema(description = "The question as the person asks it", required = true) String question,
         @Schema(description = "Other ways to ask the same, help the router to match", nullable = true) List<String> variants,

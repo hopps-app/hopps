@@ -32,6 +32,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.resteasy.reactive.ResponseStatus;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.Locale;
 
 /** The FAQ of Hoppler for the hopps team, in the admin app. Only the realm role {@code admin} may call it. */
@@ -94,7 +95,7 @@ public class AdminFaqResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @ResponseStatus(201)
-    @Operation(operationId = "createFaq", summary = "Create a FAQ entry", description = "Saves a new entry. The chat answers with it right after.")
+    @Operation(operationId = "createFaq", summary = "Create a FAQ entry", description = "Saves a new entry. Without an id the service makes a random one. The chat answers with it right after.")
     @APIResponse(responseCode = "201", description = "The entry is saved and the chat uses it", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = FaqEntryResponse.class)))
     @APIResponse(responseCode = "400", description = "The entry breaks a rule: a field is missing, the id exists, the text holds something internal or the list of the router would be too long", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = FaqProblemsResponse.class)))
     @APIResponse(responseCode = "401", description = "The bearer token is missing, invalid or expired")
@@ -103,7 +104,9 @@ public class AdminFaqResource {
         if (request == null || request.topic() == null) {
             throw new BadRequestException("topic is required");
         }
-        return FaqMapper.response(service.create(FaqMapper.entry(request, request.id()), caller()));
+        String id = request.id() == null || request.id().isBlank() ? UUID.randomUUID().toString()
+                : request.id().strip();
+        return FaqMapper.response(service.create(FaqMapper.entry(request, id), caller()));
     }
 
     @PUT

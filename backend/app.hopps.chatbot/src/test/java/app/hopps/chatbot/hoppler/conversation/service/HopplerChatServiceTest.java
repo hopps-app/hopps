@@ -160,7 +160,7 @@ class HopplerChatServiceTest {
 
     @Test
     void aFaqWithoutTheLanguageOfThePersonIsExplained() {
-        routerAnswers("{\"kind\":\"FAQ\",\"faqId\":\"f-beleg\",\"topic\":\"RECEIPTS\"}");
+        routerAnswers("{\"kind\":\"FAQ\",\"faqId\":\"FAQ01\",\"topic\":\"RECEIPTS\"}");
 
         List<ChatEvent> events = ask(start("uk"), "Як завантажити чек?");
 
@@ -170,7 +170,7 @@ class HopplerChatServiceTest {
 
     @Test
     void aFaqAnswerSkipsTheAssistant() {
-        routerAnswers("{\"kind\":\"FAQ\",\"faqId\":\"f-beleg\",\"topic\":\"RECEIPTS\"}");
+        routerAnswers("{\"kind\":\"FAQ\",\"faqId\":\"FAQ01\",\"topic\":\"RECEIPTS\"}");
 
         List<ChatEvent> events = ask(start("de"), "Wie lade ich einen Beleg hoch?");
 
