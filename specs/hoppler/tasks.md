@@ -98,7 +98,7 @@ Order: the FAQ first (T080 to T082, T089, T083), the forwarding builds on it ("f
 - [x] T085 `/admin/reports/counts`, `AnswerService` (`POST /admin/reports/{id}/answer` with `faqEntryId` or `text`, sets `DONE`, one answer only)
 - [ ] T086 Backend tests (forward, answer by entry and by text, second answer, counts)
 - [ ] T087 [P] Widget: forward button after `UNKNOWN`, reuses `ReportNotice` from T065
-- [ ] T088 [P] Admin app: badge, filter preset, "Beantworten" in the report drawer with the four ways (existing entry, extend an entry, new entry, only for this person), similar entries from the FAQ search
+- [x] T088 [P] Admin app: badge, filter preset, "Beantworten" in the report drawer with the four ways (existing entry, extend an entry, new entry, only for this person), similar entries from the FAQ search
 
 ## 7. Done and rollout · `feat/hoppler-rollout`
 
