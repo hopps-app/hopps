@@ -99,6 +99,10 @@ erDiagram
   `BOMMEL`, `MEMBERS`, `LOGIN`, `REPORTS`, `SETUP`, `OTHER`. The router, the report writer and the FAQ file use the same
   enum, so none of them can invent topics.
 - Reports the team does not want are deleted with their screenshots and status history.
+- Retention (plan 2.6): conversations 30 days after the last message, `QUESTION_LOG` 365 days, done reports 365 days
+  after "erledigt", answered questions 90 days after the answer, open reports never. `REPORT_ATTACHMENT` belongs to the
+  report: its conversation link is cleared (`on delete set null`) when the conversation goes, so the screenshot stays
+  with its report. `CHAT_MESSAGE.question_log_id` and `REPORT.conversation_id` lose their link the same way.
 - `QUESTION_LOG` has no link to a conversation or person on purpose: it is the anonymous statistic for #941.
 
 ## Migrations
@@ -115,4 +119,5 @@ erDiagram
 | `V1.0.5__report_suggestion.sql` | allows the answer kind `REPORT_SUGGESTION` in `chat_message` | #939 |
 | `V1.0.6__faq.sql` | `faq_entry`, `faq_entry_change` (who changed what and when) | #940 |
 | `V1.0.7__faq_phrase.sql` | `vector` extension if missing, table `faq_phrase` (one `vector(384)` per question and variant of an entry) | #940 |
-| `V1.0.8__report_answers.sql` | `answer_text`, `faq_entry_id`, `answered_by`, `answered_at` on `report` | #940 |
+| `V1.0.8__report_answers.sql` | `answer_text`, `faq_entry_id`, `answered_by`, `answered_at` on `report`; `question_log_id` on `chat_message` | #940 |
+| `V1.0.9__retention.sql` | `report_attachment.conversation_id` nullable and `on delete set null`, so a screenshot outlives its conversation; indexes on `report.done_at` and `answered_at` | #940 |

@@ -159,9 +159,12 @@ hoppler.conversation.secret=${HOPPLER_CONVERSATION_SECRET}
 %test,dev.hoppler.conversation.secret=dev-only-secret
 
 # Retention
+hoppler.retention.unbound-attachments=24h
 hoppler.retention.transcripts=30d
 hoppler.retention.question-log=365d
 hoppler.retention.reports-after-done=365d
+hoppler.retention.answered-questions=90d
+hoppler.retention.cron=0 0 3 * * ?
 ```
 
 In dev: start `org` first (it brings Keycloak on 8554), then the chatbot service. Without RegioAI credentials FAQ
@@ -190,9 +193,28 @@ prompts contain user text. The WhatsApp assistant moves to the same RegioAI conf
 
 ### 2.6 Retention
 
-`RetentionJob` (`@Scheduled(cron = "0 0 3 * * ?")`) deletes transcripts, question log entries and done reports (with
-their files) older than the configured durations. Reports can only become done with the team view (#941), so the part for done reports and their screenshots comes with T070. `UnboundAttachmentCleanup` (hourly) deletes uploads that were never
-bound to a report after 24 h.
+`RetentionJob` (`retention/`, `@Scheduled` with `hoppler.retention.cron`, nightly at 03:00) deletes what is kept longer
+than its purpose needs. Each period is configurable:
+
+| Data | Deleted | Setting |
+|------|---------|---------|
+| Conversations with their messages | 30 days after the last message | `transcripts` |
+| Question statistic (`question_log`) | 365 days after the question | `question-log` |
+| Reports that are done, with screenshots and status history | 365 days after "erledigt" | `reports-after-done` |
+| Forwarded questions the team answered, with screenshots and history | 90 days after the answer | `answered-questions` |
+| Screenshots no report took (`UnboundAttachmentCleanup`, hourly) | 24 hours after the upload | `unbound-attachments` |
+
+What stays: open reports (however old, so nothing nobody has seen disappears), the daily token counts (numbers only)
+and the history of FAQ changes (work of the team, not user data).
+
+- A report outlives its conversation. The screenshots of a report belong to the report, not to the conversation:
+  `report_attachment.conversation_id` is nullable and cleared when the conversation is deleted (`V1.0.9`), so the
+  files stay as long as the report. The report then has no transcript (`hasConversation` is false).
+- A report is deleted through `AdminReportService.delete`, the same path as a manual delete: history and rows first,
+  then the files. A report that cannot be deleted stays for the next run and does not stop the others.
+- Answered questions go earlier than other done reports: they hold a name and an e-mail, and their content lives on in
+  the FAQ. Showing the answer to the person in the hopps app later has to work within 90 days, or the period changes.
+- The job logs how many conversations, questions and reports it deleted.
 
 ---
 

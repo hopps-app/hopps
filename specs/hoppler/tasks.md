@@ -54,7 +54,7 @@ Frontend:
 ## 4. #939 Reports · `feat/939-hoppler-reports`
 
 - [x] T017 [P] `FileStorage` (s3|local) copied from org, plus `quarkus-amazon-s3` (screenshots only, so it waits for reports)
-- [ ] T018 [P] `RetentionJob` for transcripts and question log, `UnboundAttachmentCleanup` (done: `UnboundAttachmentCleanup`, screenshots without a report after 24 h; open: `RetentionJob` for transcripts and question log; done reports and their screenshots are added with T070, when a report can become done)
+- [x] T018 [P] `RetentionJob` (transcripts 30 days after the last message, question log 365 days, done reports 365 days after "erledigt" with screenshots and history, answered questions 90 days after the answer, open reports kept), `V1.0.9__retention.sql` (screenshots outlive their conversation), `UnboundAttachmentCleanup`, `RetentionJobTest`
 - [x] T068 `ReportKind` interface, `ReportFlow`, `ReportContext`, `AbstractReportKind` and `ReportKinds` registry, with a fake kind in tests
 - [x] T069 `BugReport`, `FeatureReport`, `ComplaintReport` with their prompt files; `reportKinds[]` in `/chat/context` (`QuestionReport` moved to T080)
 - [x] T060 `V1.0.2__reports.sql`, domain and repositories (plus `V1.0.3` and `V1.0.4` for the screenshot offer)
@@ -77,7 +77,7 @@ Frontend:
 
 ## 5. #941 Team view · `feat/941-hoppler-team-view`
 
-- [ ] T070 `/admin/reports` list, summary, detail, status, delete, attachment, `export.csv` (done: endpoints; open: retention of done reports and their screenshots, extends `RetentionJob` with T018)
+- [x] T070 `/admin/reports` list, summary, detail, status, delete, attachment, `export.csv` (done: endpoints and the retention of done reports with their screenshots, built with T018)
 - [x] T071 `/admin/questions/stats`, `/admin/questions`
 - [x] T072 Backend tests (role, filters, CSV)
 - [x] T073 [P] Admin app: env, client, route and menu "Meldungen", `features/reports/` skeleton (list and drawer)

@@ -71,7 +71,8 @@ flows until that is decided.
   chat, streaming and the `tools` parameter work. `response_format` with a JSON schema returns HTTP 200 but the schema
   is not enforced (`{"route":"faq","id":"f1"}` instead of the requested fields), so use JSON in the prompt plus
   validation (T003). A one-line prompt reports about 1000 prompt tokens, so check what RegioAI adds to requests.
-- Retention. Proposal: transcripts 30 days, question log 12 months, reports 12 months after "erledigt", screenshots
-  with their report.
+- Retention. Decided: transcripts 30 days after the last message, question log 12 months, reports 12 months after
+  "erledigt", answered questions 90 days after the answer, screenshots with their report, open reports kept (plan 2.6).
+  The privacy text of hopps (`datenschutz`) has to name these periods.
 - Who checks the "Meldungen" page regularly. There is no notification by design, so it needs a clear owner.
 - Deployment details for hopps.cloud; a deployment view follows once they are settled.
