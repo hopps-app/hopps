@@ -184,8 +184,9 @@ prompts contain user text. The WhatsApp assistant moves to the same RegioAI conf
   `X-Forwarded-For` behind Traefik.
 - `TokenUsageListener` (LangChain4j `ChatModelListener`) adds tokens per request to `token_usage_daily` and to the
   message row.
-- Over budget: `messages` and `forward` answer `503` with code `HOPPLER_BUDGET_EXHAUSTED`; the widget then offers the
-  fallback report form. Reports keep working.
+- Over budget: `messages` answers `503` with code `HOPPLER_BUDGET_EXHAUSTED`; the widget then offers the fallback
+  report form. Reports keep working. `forward` is outside the budget: it neither checks nor counts, because the
+  rewording of the question helps the team understand what people want (6.1).
 
 ### 2.6 Retention
 
@@ -591,19 +592,31 @@ SPA and a feature request from the local website arrive with the right contact d
 ### 6.1 Backend
 
 - Trigger: `done.kind = UNKNOWN`; the widget offers to forward.
-- `POST /chat/conversations/{id}/forward`: `ReportWriter` turns the open question into a report of type `QUESTION`,
-  stored right away; the matching question log row gets `forwarded = true`. Response like `done.kind = REPORT`.
+- `POST /chat/conversations/{id}/forward`: the open question becomes a report of type `QUESTION`, stored right away;
+  the matching question log row gets `forwarded = true`. Response like `done.kind = REPORT`. No follow-up questions and
+  no screenshots.
+- The `ReportWriter` runs once and rewrites the question as a clear, neutral question (no typos, names or filler; a
+  question that is already clear stays as it is). The report keeps both: the question as the person typed it never
+  changes (description), the rewording is the title. If the model fails, the report is stored with the typed text as
+  the title.
+- The call is outside the token budget: `forward` neither checks the daily budget nor counts the tokens (it does not
+  call `TokenBudget` and does not start `CallUsage`), so it also works when the budget of the channel is used up.
 - Website without login: stored the same way. The person gets no answer, because answers are shown in the hopps app
   (later), so the widget says the team has the question but cannot reply to a visitor.
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/chat/conversations/{id}/forward` | creates the `QUESTION` report, returns `ReportSubmitted` with the written content |
+| POST | `/chat/conversations/{id}/forward` | creates the `QUESTION` report, returns `ReportSubmitted` |
 | GET | `/admin/reports/counts` | `{ newReports, openQuestions }` for the menu badge |
-| POST | `/admin/reports/{id}/answer` | `{ text }`; only `QUESTION`; `409` if answered |
+| POST | `/admin/reports/{id}/answer` | `{ faqEntryId }` or `{ text }`, exactly one; only `QUESTION`; `409` if answered; `404` for an unknown entry |
 
-`AnswerService` stores `answer_text`, `answered_by` and `answered_at`, sets `DONE` and writes the history in one
-transaction. Showing the answer to the person is not part of #940.
+`AnswerService` sets `DONE`, stores `answered_by` and `answered_at` and writes the history in one transaction. A report
+is answered in one of two ways: by a FAQ entry (`faq_entry_id`, no copy of the text; what the person sees later is the
+current answer of the entry) or by a text for this question only (`answer_text`, not in the FAQ). Showing the answer to
+the person is not part of #940.
+
+Every answer that lives in the FAQ goes through the FAQ endpoints first (`POST /admin/faq` for a new entry,
+`PUT /admin/faq/{id}` to add the question as a variant) and then answers the report with the id of the entry.
 
 ### 6.2 Frontend
 
@@ -611,8 +624,18 @@ Widget: button "An das hopps-Team weitergeben" after `UNKNOWN`; then `forward` a
 hopps-Team weitergegeben".
 
 Admin app (on the "Meldungen" skeleton from #941): badge with `openQuestions`, refreshed on focus and every 60
-seconds; filter preset "Offene Fragen"; `AnswerForm` in the `ReportDrawer` for `QUESTION`,
-text kept on an error, read-only answer and status "erledigt" after success.
+seconds; filter preset "Offene Fragen"; in the `ReportDrawer` of a `QUESTION` the button "Beantworten" asks how to
+answer. The drawer shows the typed question and under it "Vorschlag" with the rewording; the search for similar entries
+uses the rewording.
+
+| Choice | What happens |
+|---|---|
+| Use an existing entry | similar entries (`/admin/faq/similar?q=` with the question) as a list; a click answers the report with that entry, the entry stays as it is |
+| Extend an existing entry | same list; a click opens the FAQ editor for that entry with the typed question as a new variant (not saved yet); after saving the report is answered with the entry |
+| New FAQ entry for everyone | the FAQ editor opens empty with the rewording as the question and the typed question as a variant; after saving the report is answered with the new entry |
+| Only for this person | a text field; the text stays with the report |
+
+Text kept on an error, read-only answer and status "erledigt" after success.
 
 ### 6.3 Tests and done
 
@@ -652,11 +675,11 @@ Decision: [ADR 0007](../../architecture/hoppler/adr/0007-faq-in-the-database.md)
 | POST | `/admin/faq/{id}/restore` | switches a withdrawn entry on again |
 | GET | `/admin/faq/similar?q=` | similar entries while typing, with T089 |
 
-`POST /admin/reports/{id}/answer` gets `releaseForAll`: with it the answer and the question become a FAQ entry in the
-same transaction.
+A report is answered by a FAQ entry through `POST /admin/reports/{id}/answer` with `faqEntryId` (see 6.1); the report
+drawer uses the FAQ editor for a new entry or an added variant.
 
 Admin app: menu "FAQ" with list, editor (question, variants, topic, channels, de and en answer), history, and the
-similar entries next to the question field. The `AnswerForm` has the box "für alle künftigen Fragen verwenden".
+similar entries next to the question field. The report drawer reuses the editor and the similar entries (6.2).
 
 ---
 
@@ -752,7 +775,8 @@ change, CSV download.
 
 | Topic | Note |
 |---|---|
-| Reports and team answers shown to the person in the hopps app | the answer is stored with the report in #940, the display comes later |
+| Reports and team answers shown to the person in the hopps app | a report points to its FAQ entry or holds a text for this question only (#940), the display comes later |
+| Token use of `forward` | the rewording of a forwarded question is outside the budget and not counted (6.1); a separate daily count that never checks the budget would show its cost, only when someone asks for it |
 | Remove `faq.yaml` | it stays as the starting set; once the FAQ in the database is in production, the entries move into a migration and the file and the import go |
 | Notification outside the admin app | digest without personal data, only if open questions pile up |
 | Search in the knowledge | the embedding model and pgvector of #940 (ADR 0008) can also serve the router when the indexes get too big for its prompt |

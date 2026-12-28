@@ -47,7 +47,8 @@ erDiagram
         string user_sub
         uuid conversation_id FK "set null on transcript deletion"
         jsonb client_meta
-        text answer_text "QUESTION only"
+        text answer_text "QUESTION only, only for an answer that is not in the FAQ"
+        string faq_entry_id "QUESTION only, the FAQ entry that answers it"
         string answered_by
         timestamptz answered_at
         timestamptz created_at
@@ -114,4 +115,4 @@ erDiagram
 | `V1.0.5__report_suggestion.sql` | allows the answer kind `REPORT_SUGGESTION` in `chat_message` | #939 |
 | `V1.0.6__faq.sql` | `faq_entry`, `faq_entry_change` (who changed what and when) | #940 |
 | `V1.0.7__faq_phrase.sql` | `vector` extension if missing, table `faq_phrase` (one `vector(384)` per question and variant of an entry) | #940 |
-| `V1.0.8__report_answers.sql` | `answer_text`, `answered_by`, `answered_at` on `report` | #940 |
+| `V1.0.8__report_answers.sql` | `answer_text`, `faq_entry_id`, `answered_by`, `answered_at` on `report` | #940 |

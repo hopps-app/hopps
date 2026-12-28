@@ -94,11 +94,11 @@ Order: the FAQ first (T080 to T082, T089, T083), the forwarding builds on it ("f
 - [x] T082 Backend tests (import, catalog reload, history, budget, content check, similar entries)
 - [ ] T089 Similar FAQ entries with a local embedding model and pgvector ([ADR 0008](../../architecture/hoppler/adr/0008-similar-faq-entries-with-local-embeddings.md)): pgvector image for dev and tests, `V1.0.7__faq_phrase.sql`, `EmbeddingService` in `shared/embedding` for any feature (ONNX, `langchain4j-embeddings`), vector on save and at startup, `FaqSimilarity` on the database, download script and Docker build step for the model file, tests (replaces the word comparison used until then). Open: the Docker build step that puts the model file into the image
 - [x] T083 [P] Admin app: FAQ menu with list (columns question, topic, channel, variants, status; filters topic, channel, status, search), editor drawer (similar entries while typing, adds the typed question as a variant), history as a table, dialog before withdrawing, message after saving
-- [ ] T084 `QuestionReport` with its prompt files, `V1.0.8__report_answers.sql`, `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
-- [ ] T085 `/admin/reports/counts`, `AnswerService` (stores the answer, sets `DONE`, `releaseForAll` creates the FAQ entry)
-- [ ] T086 Backend tests (forward, answer, release, counts)
+- [ ] T084 `QuestionReport` (the typed question as description, the `ReportWriter` rewording as title, no follow-up questions, no screenshots, outside the token budget; one writer prompt file), `V1.0.8__report_answers.sql` (`answer_text`, `faq_entry_id`, `answered_by`, `answered_at`), `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
+- [ ] T085 `/admin/reports/counts`, `AnswerService` (`POST /admin/reports/{id}/answer` with `faqEntryId` or `text`, sets `DONE`, one answer only)
+- [ ] T086 Backend tests (forward, answer by entry and by text, second answer, counts)
 - [ ] T087 [P] Widget: forward button after `UNKNOWN`, reuses `ReportNotice` from T065
-- [ ] T088 [P] Admin app: badge, filter preset, `AnswerForm` with the box "für alle künftigen Fragen verwenden"
+- [ ] T088 [P] Admin app: badge, filter preset, "Beantworten" in the report drawer with the four ways (existing entry, extend an entry, new entry, only for this person), similar entries from the FAQ search
 
 ## 7. Done and rollout · `feat/hoppler-rollout`
 
