@@ -683,7 +683,7 @@ Decision: [ADR 0007](../../architecture/hoppler/adr/0007-faq-in-the-database.md)
   `EmbeddingService` in `shared/embedding`, usable by other features (ONNX model from `hopps.chatbot.hoppler.embedding.model-dir`, `model.onnx` and `tokenizer.json`),
   the vectors of the question and of each variant are computed when an entry is saved and filled in where an entry has none (every 30 seconds),
   `FaqSimilarity` asks the database (`1 - min(embedding <=> :query)` per entry, no index) and keeps entries from 0.45 up (`hoppler.faq.similarity-threshold`), five at most, with their score.
-  The model file is downloaded by the Docker build; `scripts/download-embedding-model.sh` fetches it for development
+  The model file is downloaded by a stage of the Docker build (pinned revision, SHA-256 checked, x86 or arm64 by `TARGETARCH`); `scripts/download-embedding-model.sh`, the same script, fetches it for development
   and tests. Tests use a pgvector image (`pgvector/pgvector:pg17`) through `quarkus.datasource.devservices.image-name`.
 - Endpoints (`@RolesAllowed("admin")`):
 

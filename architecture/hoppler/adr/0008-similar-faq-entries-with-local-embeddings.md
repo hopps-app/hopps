@@ -20,8 +20,12 @@ what matters: "Konto hinzufügen" and "Konto anlegen" share no word, "erstelle" 
   against the mean of all phrases of `kosten`, and 1.00 against its own phrase. Entries without phrases (the import, a
   new model) are filled in by a job every 30 seconds.
 - No index: with a few hundred entries a sequential scan is fast, so the HNSW index and its memory are not needed.
-- The model file (118 MB) is not in Git. The Docker build downloads it into the image; for development and tests a
-  script downloads it once into a cache folder.
+- The model file (118 MB) is not in Git. The Docker build downloads it into the image in a stage of its own
+  (`Dockerfile.jvm`, cached, so a change of the application does not fetch it again); for development and tests the
+  same script `scripts/download-embedding-model.sh` downloads it once into a cache folder. The script pins the revision
+  of the model and checks every file against its SHA-256, so a changed or damaged download stops the build. It picks the
+  x86 or the arm64 file from `TARGETARCH`, so the image builds on either platform. The image sets
+  `HOPPS_CHATBOT_HOPPLER_EMBEDDING_MODEL_DIR=/deployments/embedding-model`.
 - Entries count as similar from a cosine of **0.45**, decided by the team. That catches the paraphrases of the spike
   (down to 0.47) and leaves out related but different questions (0.38). The value is a setting, and the editor shows
   the score with each hint, so the team can judge it. It is checked against the pairs of the real FAQ.
