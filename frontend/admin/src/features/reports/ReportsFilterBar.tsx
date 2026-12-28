@@ -35,7 +35,8 @@ export default function ReportsFilterBar({ filters, typeCounts, onChange }: Repo
         return () => clearTimeout(timer);
     }, [org, filters, onChange]);
 
-    const total = LISTED_TYPES.reduce((sum, type) => sum + (typeCounts[type] ?? 0), 0);
+    const chipTypes: ReportType[] = [...LISTED_TYPES, 'QUESTION'];
+    const total = chipTypes.reduce((sum, type) => sum + (typeCounts[type] ?? 0), 0);
     const set = (patch: Partial<ReportFilters>) => onChange({ ...filters, ...patch });
     const statusTabs: { value: ReportStatus | undefined; label: string }[] = [
         { value: undefined, label: t('reports.status.all') },
@@ -59,7 +60,7 @@ export default function ReportsFilterBar({ filters, typeCounts, onChange }: Repo
                 <button type="button" className={`chip ${filters.type === undefined ? 'chip--on' : ''}`} onClick={() => set({ type: undefined })}>
                     {t('reports.filter.allTypes')} <span className="tnum opacity-75">{formatNumber(total)}</span>
                 </button>
-                {LISTED_TYPES.map((type) => (
+                {chipTypes.map((type) => (
                     <button key={type} type="button" className={`chip ${filters.type === type ? 'chip--on' : ''}`} onClick={() => set({ type })}>
                         {t(`reports.typesPlural.${type}`)} <span className="tnum opacity-75">{formatNumber(typeCounts[type] ?? 0)}</span>
                     </button>

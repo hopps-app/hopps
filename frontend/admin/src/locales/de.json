@@ -434,7 +434,7 @@
         },
         "similar": {
             "title": "Ähnliche Einträge vorhanden, vielleicht dort eine Variante ergänzen",
-            "score": "{{percent}} % ähnlich"
+            "score": "{{percent}} % passend"
         },
         "fields": {
             "topic": "Thema",
@@ -572,7 +572,40 @@
             "noHistory": "Der Status wurde noch nicht geändert.",
             "created": "Eingegangen",
             "delete": "Löschen",
-            "deleteConfirm": "Meldung wirklich löschen"
-        }
+            "deleteConfirm": "Meldung wirklich löschen",
+            "original": "Unbearbeitete Frage"
+        },
+        "answer": {
+            "title": "Antwort",
+            "start": "Beantworten",
+            "how": "Wie soll die Frage beantwortet werden?",
+            "way": {
+                "use": {
+                    "title": "Vorhandenen Eintrag verwenden",
+                    "hint": "Ein FAQ-Eintrag beantwortet die Frage schon. Der Eintrag bleibt, wie er ist."
+                },
+                "extend": {
+                    "title": "Vorhandenen Eintrag ergänzen",
+                    "hint": "Die Frage wird als weitere Formulierung zu einem Eintrag hinzugefügt."
+                },
+                "new": {
+                    "title": "Neuer Eintrag für alle",
+                    "hint": "Die Antwort kommt als neuer FAQ-Eintrag, den alle sehen."
+                },
+                "text": {
+                    "title": "Nur für diese Person",
+                    "hint": "Die Antwort gilt nur für diese Frage und kommt nicht in die FAQ."
+                }
+            },
+            "noSimilar": "Kein ähnlicher Eintrag gefunden.",
+            "textLabel": "Antwort",
+            "send": "Antwort speichern",
+            "done": "Frage beantwortet",
+            "error": "Die Frage konnte nicht beantwortet werden.",
+            "byEntry": "Beantwortet durch den FAQ-Eintrag",
+            "byText": "Beantwortet nur für diese Person"
+        },
+        "openQuestions_one": "{{count}} offene Frage",
+        "openQuestions_other": "{{count}} offene Fragen"
     }
 }

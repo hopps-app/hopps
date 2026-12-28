@@ -4,6 +4,7 @@ import { toQuery, dayBefore, OVERVIEW_DAYS } from './filters';
 import type {
     OpenQuestion,
     ReportAttachment,
+    ReportCounts,
     ReportDetail,
     ReportFilters,
     ReportItem,
@@ -85,6 +86,14 @@ export function mapDetail(detail: Hoppler.AdminReportDetail): ReportDetail {
         createdAt: new Date(detail.createdAt).toISOString(),
         updatedAt: new Date(detail.updatedAt).toISOString(),
         doneAt: toIso(detail.doneAt),
+        answer: detail.answeredAt
+            ? {
+                  faqEntryId: detail.answerFaqEntryId ?? null,
+                  text: detail.answerText ?? null,
+                  answeredBy: detail.answeredBy ?? '',
+                  answeredAt: new Date(detail.answeredAt).toISOString(),
+              }
+            : null,
         attachments: detail.attachments.map(mapAttachment),
         history: detail.history.map(mapChange),
     };
@@ -132,6 +141,17 @@ export async function fetchReport(id: string): Promise<ReportDetail> {
 /** Moves a report to another status and returns it as it is now. */
 export async function changeReportStatus(id: string, status: ReportStatus): Promise<ReportDetail> {
     return mapDetail(await hopplerClient.updateReportStatus(id, new Hoppler.UpdateReportStatusRequest({ status })));
+}
+
+/** Answers a forwarded question by a FAQ entry (it stays as it is) or by a text only for this question. */
+export async function answerReport(id: string, answer: { faqEntryId: string } | { text: string }): Promise<ReportDetail> {
+    return mapDetail(await hopplerClient.answerReport(id, new Hoppler.AnswerReportRequest(answer)));
+}
+
+/** What waits for the team: reports nobody opened yet and forwarded questions without an answer. */
+export async function fetchReportCounts(): Promise<ReportCounts> {
+    const counts = await hopplerClient.countOpenReports();
+    return { newReports: counts.newReports, openQuestions: counts.openQuestions };
 }
 
 export async function removeReport(id: string): Promise<void> {

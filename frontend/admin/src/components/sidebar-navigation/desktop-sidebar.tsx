@@ -10,6 +10,8 @@ import type { MenuItem } from './shared/types';
 import AdminBadge from '@/components/ui/AdminBadge';
 import DropdownMenu, { DropdownMenuItem } from '@/components/ui/DropdownMenu';
 import Icon from '@/components/ui/Icon';
+import { useReportCounts } from '@/features/reports/useReportCounts';
+import { hopplerEnabled } from '@/services/apiClient';
 import authService from '@/services/auth/auth.service';
 import { useStore } from '@/store/store';
 
@@ -23,6 +25,9 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
     const navigate = useNavigate();
     const { t, i18n } = useTranslation();
     const { user, isAuthenticated } = useStore();
+
+    // Forwarded questions nobody answered yet, as a badge at the reports entry
+    const openQuestions = useReportCounts(hopplerEnabled)?.openQuestions ?? 0;
 
     const activeLang = i18n.language?.split('-')[0];
 
@@ -54,6 +59,7 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
     const renderNavItem = (item: MenuItem) => {
         const active = isItemActive(item.path);
         const LucideIcon = item.lucideIcon;
+        const badge = item.id === 'reports' && openQuestions > 0 ? openQuestions : 0;
 
         const button = (
             <button
@@ -67,8 +73,22 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, onToggle }) 
                     ${active ? 'bg-purple-100 dark:bg-purple-300 text-primary' : 'text-grey-900 dark:text-grey-800 hover:bg-hover-effect dark:hover:bg-purple-200'}
                 `}
             >
-                <span className="shrink-0">{LucideIcon ? <LucideIcon size={18} /> : <Icon icon={item.icon} size={18} />}</span>
+                <span className="relative shrink-0">
+                    {LucideIcon ? <LucideIcon size={18} /> : <Icon icon={item.icon} size={18} />}
+                    {collapsed && badge > 0 && (
+                        <span aria-hidden="true" className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-background-secondary" />
+                    )}
+                </span>
                 {!collapsed && <span className="flex-1 text-left truncate">{t(item.label)}</span>}
+                {!collapsed && badge > 0 && (
+                    <span
+                        className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold leading-none text-white"
+                        aria-label={t('reports.openQuestions', { count: badge })}
+                        title={t('reports.openQuestions', { count: badge })}
+                    >
+                        {badge}
+                    </span>
+                )}
             </button>
         );
 

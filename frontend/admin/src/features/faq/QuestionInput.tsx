@@ -78,7 +78,7 @@ export default function QuestionInput({ value, onChange, exclude, suggest, onPic
     return (
         <div className="relative" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setDismissed(true)}>
             <input
-                className="input"
+                className={`input ${open ? 'rounded-b-none focus:border-line! focus:shadow-none!' : ''}`}
                 role="combobox"
                 aria-expanded={open}
                 aria-controls={listId}
@@ -93,8 +93,7 @@ export default function QuestionInput({ value, onChange, exclude, suggest, onPic
                 onKeyDown={onKeyDown}
             />
             {open && (
-                <div className="absolute left-0 right-0 top-full z-20 mt-1.5 overflow-hidden rounded-[var(--r-sm)] border border-line bg-surface shadow-lg">
-                    <div className="border-b border-line px-3.5 py-2 text-[12.5px] font-bold text-ink-2">{t('faq.similar.title')}</div>
+                <div className="absolute left-0 right-0 top-full z-20 -mt-px overflow-hidden rounded-b-[var(--r-sm)] border border-line bg-surface shadow-lg">
                     <ul id={listId} role="listbox" aria-label={t('faq.similar.title')}>
                         {found.map((match, index) => (
                             <li
@@ -109,10 +108,7 @@ export default function QuestionInput({ value, onChange, exclude, suggest, onPic
                                     onPick(match.id);
                                 }}
                             >
-                                <span className="min-w-0">
-                                    <span className="font-bold">{match.question}</span>
-                                    {match.phrase !== match.question && <span className="text-ink-2"> · {match.phrase}</span>}
-                                </span>
+                                <span className="min-w-0 font-bold">{match.question}</span>
                                 <span className="tnum shrink-0 text-[12.5px] font-semibold text-ink-2">
                                     {t('faq.similar.score', { percent: Math.round(match.score * 100) })}
                                 </span>

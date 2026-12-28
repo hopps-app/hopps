@@ -10,7 +10,7 @@ export type Topic = 'RECEIPTS' | 'TRANSACTIONS' | 'BANK_ACCOUNTS' | 'CATEGORIES'
 
 export const REPORT_STATUSES: ReportStatus[] = ['NEW', 'IN_PROGRESS', 'DONE'];
 
-/** The types shown in the overview and as filter chips. Forwarded questions follow with their own flow. */
+/** The types shown in the overview. Forwarded questions have their own chip in the list and the badge in the menu. */
 export const LISTED_TYPES: ReportType[] = ['BUG', 'FEATURE', 'COMPLAINT'];
 
 export const TOPICS: Topic[] = ['RECEIPTS', 'TRANSACTIONS', 'BANK_ACCOUNTS', 'CATEGORIES', 'BOMMEL', 'MEMBERS', 'LOGIN', 'REPORTS', 'SETUP', 'OTHER'];
@@ -65,8 +65,27 @@ export type ReportDetail = Omit<ReportItem, 'attachmentCount'> & {
     hasConversation: boolean;
     updatedAt: string;
     doneAt: string | null;
+    /** How a forwarded question was answered; all empty while it is not. A FAQ entry or a text, never both. */
+    answer: ReportAnswer | null;
     attachments: ReportAttachment[];
     history: StatusChange[];
+};
+
+/** The answer of the team to a forwarded question. */
+export type ReportAnswer = {
+    /** The FAQ entry that answers it; the person later sees its current text. */
+    faqEntryId: string | null;
+    /** An answer only for this question. */
+    text: string | null;
+    answeredBy: string;
+    /** ISO-8601. */
+    answeredAt: string;
+};
+
+/** What waits for the team, for the badge in the menu. */
+export type ReportCounts = {
+    newReports: number;
+    openQuestions: number;
 };
 
 /** How many reports there are for one type and topic. */

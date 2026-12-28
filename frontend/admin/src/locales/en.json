@@ -434,7 +434,7 @@
         },
         "similar": {
             "title": "Similar entries exist, maybe add a variant there",
-            "score": "{{percent}}% similar"
+            "score": "{{percent}} % match"
         },
         "fields": {
             "topic": "Topic",
@@ -572,7 +572,40 @@
             "noHistory": "The status has not been changed yet.",
             "created": "Received",
             "delete": "Delete",
-            "deleteConfirm": "Really delete report"
-        }
+            "deleteConfirm": "Really delete report",
+            "original": "Unedited question"
+        },
+        "answer": {
+            "title": "Answer",
+            "start": "Answer",
+            "how": "How should the question be answered?",
+            "way": {
+                "use": {
+                    "title": "Use an existing entry",
+                    "hint": "A FAQ entry already answers the question. The entry stays as it is."
+                },
+                "extend": {
+                    "title": "Extend an existing entry",
+                    "hint": "The question is added to an entry as another wording."
+                },
+                "new": {
+                    "title": "New entry for everyone",
+                    "hint": "The answer becomes a new FAQ entry that everyone sees."
+                },
+                "text": {
+                    "title": "Only for this person",
+                    "hint": "The answer only counts for this question and does not go into the FAQ."
+                }
+            },
+            "noSimilar": "No similar entry found.",
+            "textLabel": "Answer",
+            "send": "Save answer",
+            "done": "Question answered",
+            "error": "The question could not be answered.",
+            "byEntry": "Answered by the FAQ entry",
+            "byText": "Answered only for this person"
+        },
+        "openQuestions_one": "{{count}} open question",
+        "openQuestions_other": "{{count}} open questions"
     }
 }

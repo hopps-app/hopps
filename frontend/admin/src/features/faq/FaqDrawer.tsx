@@ -23,6 +23,10 @@ type FaqDrawerProps = {
     onOpenEntry: (id: string, variant: string) => void;
     /** A question to add to the variants of this entry, not saved yet. */
     addVariant?: string | null;
+    /** For a new entry: the question and variants it starts with, e.g. from a forwarded question. */
+    draft?: { question: string; variants: string[] };
+    /** Called with the entry after it was saved, before the drawer closes. Not for withdrawing or restoring. */
+    onSaved?: (entry: FaqEntry) => void | Promise<void>;
 };
 
 /** Length of the slide of the drawer in milliseconds, the same as `duration-300`. */
@@ -31,11 +35,11 @@ const SLIDE_MS = 300;
 /** Footer buttons of the SPA drawers: 42 px high, 14.5 px bold text. */
 const FOOTER_BUTTON = 'h-[42px] gap-2 rounded-[10px] px-5 text-[14.5px] font-bold';
 
-function toInput(entry: FaqEntry | null): FaqInput {
+function toInput(entry: FaqEntry | null, draft?: FaqDrawerProps['draft']): FaqInput {
     return {
         topic: entry?.topic ?? 'OTHER',
-        question: entry?.question ?? '',
-        variants: entry?.variants ?? [],
+        question: entry?.question ?? draft?.question ?? '',
+        variants: entry?.variants ?? draft?.variants ?? [],
         channels: entry?.channels ?? [],
         answerDe: entry?.answerDe ?? '',
         answerEn: entry?.answerEn ?? '',
@@ -43,12 +47,12 @@ function toInput(entry: FaqEntry | null): FaqInput {
 }
 
 /** Side drawer to write or change one FAQ entry, with its history and the hints about similar entries. */
-export default function FaqDrawer({ entry, onClose, onChanged, onOpenEntry, addVariant }: FaqDrawerProps) {
+export default function FaqDrawer({ entry, onClose, onChanged, onOpenEntry, addVariant, draft, onSaved }: FaqDrawerProps) {
     const { t } = useTranslation();
-    const [form, setForm] = useState<FaqInput>(() => toInput(entry));
+    const [form, setForm] = useState<FaqInput>(() => toInput(entry, draft));
     // One variant per line in the text field
     const [variantsText, setVariantsText] = useState(() => {
-        const variants = entry?.variants ?? [];
+        const variants = entry?.variants ?? draft?.variants ?? [];
         const extra = addVariant?.trim();
         return (extra && !variants.includes(extra) ? [...variants, extra] : variants).join('\n');
     });
@@ -106,7 +110,11 @@ export default function FaqDrawer({ entry, onClose, onChanged, onOpenEntry, addV
     };
 
     const input = (): FaqInput => ({ ...form, variants: variantsText.split('\n') });
-    const save = () => run(() => (isNew ? createFaq(input()) : updateFaq(entry.id, input())), true);
+    const save = () =>
+        run(async () => {
+            const saved = await (isNew ? createFaq(input()) : updateFaq(entry.id, input()));
+            await onSaved?.(saved);
+        }, true);
 
     const toggleChannel = (channel: FaqChannel) =>
         set({ channels: form.channels.includes(channel) ? form.channels.filter((c) => c !== channel) : [...form.channels, channel] });

@@ -1,14 +1,17 @@
-import { ArrowRight, History, Monitor, Image, Trash2, User, X } from 'lucide-react';
+import { ArrowRight, History, MessageCircleReply, Monitor, Image, Trash2, User, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import AnswerPanel from './AnswerPanel';
 import { changeReportStatus, fetchAttachment, fetchReport, removeReport } from './api';
 import ReportStatusBadge from './ReportStatusBadge';
 import ReportStatusMenu from './ReportStatusMenu';
-import type { ReportAttachment, ReportDetail, ReportStatus } from './types';
+import type { ReportAnswer, ReportAttachment, ReportDetail, ReportStatus } from './types';
 
 import Button from '@/components/ui/Button';
+import { fetchFaq } from '@/features/faq/api';
+import type { FaqEntry } from '@/features/faq/types';
 import { formatDate, formatRelative } from '@/features/organizations/format';
 
 type ReportDrawerProps = {
@@ -43,6 +46,8 @@ export default function ReportDrawer({ reportId, onClose, onChanged }: ReportDra
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [confirmDelete, setConfirmDelete] = useState(false);
+    // A FAQ drawer is open on top: this one stays as it is until it closes
+    const [nested, setNested] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -58,10 +63,10 @@ export default function ReportDrawer({ reportId, onClose, onChanged }: ReportDra
     }, [reportId]);
 
     useEffect(() => {
-        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onClose();
+        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && !nested && onClose();
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [onClose, busy]);
+    }, [onClose, busy, nested]);
 
     const handleStatus = async (status: ReportStatus) => {
         setBusy(true);
@@ -91,12 +96,17 @@ export default function ReportDrawer({ reportId, onClose, onChanged }: ReportDra
         }
     };
 
+    const handleAnswered = (answered: ReportDetail) => {
+        setReport(answered);
+        onChanged();
+    };
+
     const [now] = useState(Date.now);
     const meta = report ? metaEntries(report.clientMeta) : [];
 
     return (
         <>
-            <div className="scrim" onClick={() => !busy && onClose()} />
+            <div className="scrim" onClick={() => !busy && !nested && onClose()} />
             <aside className="drawer" role="dialog" aria-modal="true" aria-label={report?.title ?? t('reports.drawer.title')}>
                 <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line px-6 py-5 [background:var(--bg)]">
                     <div className="eyebrow">{t('reports.drawer.title')}</div>
@@ -133,11 +143,19 @@ export default function ReportDrawer({ reportId, onClose, onChanged }: ReportDra
                             ]}
                             footer={
                                 <div className="flex flex-col gap-1.5 py-[13px]">
-                                    <span className="text-[13.5px] font-semibold text-ink-2">{t('reports.drawer.description')}</span>
+                                    <span className="text-[13.5px] font-semibold text-ink-2">
+                                        {report.type === 'QUESTION' ? t('reports.drawer.original') : t('reports.drawer.description')}
+                                    </span>
                                     <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-ink">{report.description}</p>
                                 </div>
                             }
                         />
+
+                        {report.type === 'QUESTION' && report.answer && (
+                            <Section icon={<MessageCircleReply size={14} />} title={t('reports.answer.title')}>
+                                <AnswerShown report={report} answer={report.answer} />
+                            </Section>
+                        )}
 
                         <Section icon={<User size={14} />} title={t('reports.drawer.contact')}>
                             <DetailCard
@@ -220,13 +238,47 @@ export default function ReportDrawer({ reportId, onClose, onChanged }: ReportDra
                         )}
                         {error && <span className="text-[13px] text-neg-ink">{error}</span>}
                         <div className="flex-1" />
-                        <Button variant="ghost" className={`${FOOTER_BUTTON} border border-line text-ink hover:bg-surface`} disabled={busy} onClick={onClose}>
-                            {t('common.close')}
-                        </Button>
+                        {report.type === 'QUESTION' && <AnswerPanel report={report} onAnswered={handleAnswered} onNested={setNested} />}
                     </div>
                 )}
             </aside>
         </>
+    );
+}
+
+/** How a question was answered: the FAQ entry as it is now, or the text only for this person. */
+function AnswerShown({ report, answer }: { report: ReportDetail; answer: ReportAnswer }) {
+    const { t } = useTranslation();
+    const [entry, setEntry] = useState<FaqEntry | null>(null);
+
+    useEffect(() => {
+        const id = answer.faqEntryId;
+        if (!id) return;
+        let cancelled = false;
+        fetchFaq({})
+            .then((all) => !cancelled && setEntry(all.find((candidate) => candidate.id === id) ?? null))
+            .catch((e) => console.error('Failed to load the FAQ entry:', e));
+        return () => {
+            cancelled = true;
+        };
+    }, [answer.faqEntryId, report.id]);
+
+    return (
+        <div className="card px-[18px] py-1.5">
+            <div className="flex flex-col gap-1.5 py-[13px]">
+                <span className="text-[13.5px] font-semibold text-ink-2">{answer.faqEntryId ? t('reports.answer.byEntry') : t('reports.answer.byText')}</span>
+                {answer.faqEntryId ? (
+                    entry && (
+                        <>
+                            <span className="text-[14px] font-bold text-ink">{entry.question}</span>
+                            <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-ink">{entry.answerDe}</p>
+                        </>
+                    )
+                ) : (
+                    <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-ink">{answer.text}</p>
+                )}
+            </div>
+        </div>
     );
 }
 
