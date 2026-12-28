@@ -9,8 +9,8 @@ import app.hopps.chatbot.hoppler.knowledge.ContentRules;
 import app.hopps.chatbot.hoppler.knowledge.FaqEntry;
 import app.hopps.chatbot.hoppler.knowledge.Knowledge;
 import app.hopps.chatbot.hoppler.knowledge.KnowledgeCatalog;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import org.jboss.logging.Logger;
 
 import java.time.Clock;
@@ -33,18 +33,23 @@ public class FaqService {
     private final FaqChangeRepository changes;
     private final FaqSnapshots snapshots;
     private final KnowledgeCatalog catalog;
+    private final FaqEmbeddings embeddings;
     private final Clock clock = Clock.systemUTC();
 
     public FaqService(StoredFaqRepository entries, FaqChangeRepository changes, FaqSnapshots snapshots,
-            KnowledgeCatalog catalog) {
+            KnowledgeCatalog catalog, FaqEmbeddings embeddings) {
+        this.embeddings = embeddings;
         this.entries = entries;
         this.changes = changes;
         this.snapshots = snapshots;
         this.catalog = catalog;
     }
 
-    @Transactional
     public StoredFaq create(FaqEntry entry, String by) {
+        return committed(() -> createIn(entry, by));
+    }
+
+    private StoredFaq createIn(FaqEntry entry, String by) {
         if (entries.findById(entry.id()) != null) {
             throw new FaqInvalidException(List.of("An entry with the id '" + entry.id() + "' exists already"));
         }
@@ -56,8 +61,11 @@ public class FaqService {
         return afterChange(stored, by, FaqAction.CREATE);
     }
 
-    @Transactional
     public StoredFaq update(String id, FaqEntry entry, String by) {
+        return committed(() -> updateIn(id, entry, by));
+    }
+
+    private StoredFaq updateIn(String id, FaqEntry entry, String by) {
         var stored = require(id);
         var withId = new FaqEntry(id, entry.topic(), entry.question(), entry.variants(), entry.answer(),
                 entry.channels());
@@ -70,8 +78,11 @@ public class FaqService {
     }
 
     /** Switches the entry off. It stays for the history and can be restored. */
-    @Transactional
     public StoredFaq withdraw(String id, String by) {
+        return committed(() -> withdrawIn(id, by));
+    }
+
+    private StoredFaq withdrawIn(String id, String by) {
         var stored = require(id);
         var now = clock.instant();
         stored.setActive(false, now, by);
@@ -80,8 +91,11 @@ public class FaqService {
         return afterChange(stored, by, FaqAction.WITHDRAW);
     }
 
-    @Transactional
     public StoredFaq restore(String id, String by) {
+        return committed(() -> restoreIn(id, by));
+    }
+
+    private StoredFaq restoreIn(String id, String by) {
         var stored = require(id);
         check(stored.toEntry());
         var now = clock.instant();
@@ -89,6 +103,18 @@ public class FaqService {
         var state = snapshots.of(stored.toEntry());
         changes.persist(new FaqChange(id, FaqAction.RESTORE, by, now, state, state));
         return afterChange(stored, by, FaqAction.RESTORE);
+    }
+
+    /** Runs the change in its own transaction and lets the chat read the FAQ again once it is committed. */
+    private StoredFaq committed(java.util.function.Supplier<StoredFaq> change) {
+        StoredFaq stored = QuarkusTransaction.requiringNew().call(change::get);
+        catalog.refresh();
+        return stored;
+    }
+
+    /** All entries, withdrawn ones included, by id. */
+    public List<StoredFaq> list() {
+        return entries.listAll(io.quarkus.panache.common.Sort.by("id"));
     }
 
     public List<FaqChange> history(String id) {
@@ -106,7 +132,9 @@ public class FaqService {
 
     private StoredFaq afterChange(StoredFaq stored, String by, FaqAction action) {
         entries.flush();
-        catalog.refresh();
+        if (action == FaqAction.CREATE || action == FaqAction.UPDATE) {
+            embeddings.store(stored.toEntry());
+        }
         LOG.infof("FAQ entry %s: %s by %s", stored.getId(), action, by);
         return stored;
     }

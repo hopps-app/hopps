@@ -1,9 +1,11 @@
 package app.hopps.chatbot.hoppler.faq.service;
 
+import jakarta.ws.rs.BadRequestException;
+
 import java.util.List;
 
 /** The entry breaks a rule. The problems are meant to be shown to the team. */
-public class FaqInvalidException extends RuntimeException {
+public class FaqInvalidException extends BadRequestException {
 
     private final transient List<String> problems;
 

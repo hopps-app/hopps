@@ -17,7 +17,8 @@ class KnowledgeLintTest {
     static List<String> violations(KnowledgeSource source) {
         List<String> found = new ArrayList<>();
         for (String name : source.fileNames()) {
-            ContentRules.internalContent(source.read(name).orElse("")).forEach(match -> found.add(name + ": '" + match + "'"));
+            ContentRules.internalContent(source.read(name).orElse(""))
+                    .forEach(match -> found.add(name + ": '" + match + "'"));
         }
         return found;
     }

@@ -21,5 +21,7 @@ class AdminEndpointsAnonymousTest {
         given().delete("/admin/reports/" + id).then().statusCode(401);
         given().get("/admin/questions/stats").then().statusCode(401);
         given().get("/admin/questions").then().statusCode(401);
+        given().get("/admin/faq").then().statusCode(401);
+        given().get("/admin/faq/similar?q=bommel").then().statusCode(401);
     }
 }

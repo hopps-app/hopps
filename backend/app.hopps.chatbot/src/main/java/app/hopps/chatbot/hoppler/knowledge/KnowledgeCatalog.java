@@ -21,8 +21,9 @@ import java.util.stream.Collectors;
 
 /**
  * The FAQ and the knowledge articles. The articles are files, read at startup: a broken file stops the start, so a
- * mistake in the texts never goes live unnoticed. The FAQ is in the database and is read again after every change. FAQ entries can be limited to one channel; every lookup takes the channel, so an entry for
- * the website is never offered in the app.
+ * mistake in the texts never goes live unnoticed. The FAQ is in the database and is read again after every change. FAQ
+ * entries can be limited to one channel; every lookup takes the channel, so an entry for the website is never offered
+ * in the app.
  */
 @Startup
 @ApplicationScoped

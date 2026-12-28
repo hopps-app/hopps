@@ -43,3 +43,5 @@ nb-configuration.xml
 /.quarkus/cli/plugins/
 # TLS Certificates
 .certs/
+# local embedding model (EmbeddingService), fetched by scripts/download-embedding-model.sh (ADR 0008)
+/embedding-model/

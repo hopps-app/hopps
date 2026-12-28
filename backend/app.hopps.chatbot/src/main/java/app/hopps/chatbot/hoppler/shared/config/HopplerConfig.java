@@ -17,6 +17,10 @@ public interface HopplerConfig {
 
     Knowledge knowledge();
 
+    Embedding embedding();
+
+    Faq faq();
+
     /** Brakes against bots and runaway clients. */
     interface Limits {
         /** Longest accepted message. */
@@ -71,5 +75,23 @@ public interface HopplerConfig {
         /** Estimated tokens (characters / 4) the article index sent to the router may take. */
         @WithDefault("2000")
         int articleIndexMaxTokens();
+    }
+
+    /** The local model that turns a text into a vector (ADR 0008). */
+    interface Embedding {
+        /** Folder with {@code model.onnx} and {@code tokenizer.json}; see scripts/download-embedding-model.sh. */
+        @WithDefault("embedding-model")
+        String modelDir();
+    }
+
+    /** Hints about FAQ entries that ask almost the same. */
+    interface Faq {
+        /** Lowest cosine similarity (0 to 1) at which an entry is shown as similar. */
+        @WithDefault("0.45")
+        double similarityThreshold();
+
+        /** Most similar entries shown. */
+        @WithDefault("5")
+        int similarMax();
     }
 }

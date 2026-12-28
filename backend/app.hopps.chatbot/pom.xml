@@ -122,6 +122,12 @@
             <artifactId>url-connection-client</artifactId>
         </dependency>
         <dependency>
+            <!-- local embedding model (ONNX) (first use: similar FAQ entries), ADR 0008; the beta suffix is how this module is versioned -->
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-embeddings</artifactId>
+            <version>1.19.8-beta29</version>
+        </dependency>
+        <dependency>
             <!-- reads WebP screenshots; ImageIO does not know the format -->
             <groupId>com.twelvemonkeys.imageio</groupId>
             <artifactId>imageio-webp</artifactId>
