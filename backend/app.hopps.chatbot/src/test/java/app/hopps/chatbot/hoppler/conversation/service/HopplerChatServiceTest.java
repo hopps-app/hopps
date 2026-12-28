@@ -3,6 +3,7 @@ package app.hopps.chatbot.hoppler.conversation.service;
 import app.hopps.chatbot.hoppler.assistant.ContextAssembler;
 import app.hopps.chatbot.hoppler.assistant.HopplerAssistant;
 import app.hopps.chatbot.hoppler.assistant.IntentRouter;
+import app.hopps.chatbot.hoppler.assistant.KnowledgeShortlist;
 import app.hopps.chatbot.hoppler.assistant.RoutingService;
 import app.hopps.chatbot.hoppler.conversation.domain.AnswerKind;
 import app.hopps.chatbot.hoppler.report.FakeReportWriter;
@@ -17,6 +18,7 @@ import app.hopps.chatbot.hoppler.conversation.domain.Conversation;
 import app.hopps.chatbot.hoppler.conversation.repository.MessageRepository;
 import app.hopps.chatbot.hoppler.knowledge.Article;
 import app.hopps.chatbot.hoppler.knowledge.FaqEntry;
+import app.hopps.chatbot.hoppler.knowledge.KnowledgeIndex;
 import app.hopps.chatbot.hoppler.knowledge.Knowledge;
 import app.hopps.chatbot.hoppler.knowledge.KnowledgeCatalog;
 import app.hopps.chatbot.hoppler.question.service.QuestionLogService;
@@ -101,7 +103,13 @@ class HopplerChatServiceTest {
                         Map.of("de", "Unter Belege."), Set.of())),
                 List.of(article("a-belege", Topic.RECEIPTS), article("a-bommel", Topic.BOMMEL),
                         article("a-mitglieder", Topic.MEMBERS))));
-        service = new HopplerChatService(messages, limits, budget, usage, new RoutingService(router, catalog, mapper),
+        service = new HopplerChatService(messages, limits, budget, usage, new RoutingService(router, catalog,
+                new KnowledgeShortlist(null, null, catalog, null) {
+                    @Override
+                    public KnowledgeIndex index(ConversationChannel channel, String question) {
+                        return catalog.index(channel);
+                    }
+                }, mapper),
                 new ContextAssembler(catalog, new SimpleMeterRegistry()), assistant, catalog, questionLog,
                 new ReportKinds(List.of(new BugKind(new ReportDrafter(writer, mapper), reportService))),
                 reportAssistant, attachments);

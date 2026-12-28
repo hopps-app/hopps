@@ -4,6 +4,7 @@ import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -20,18 +21,44 @@ import java.util.stream.IntStream;
  * @param articles
  *            one line per article
  * @param faqIds
- *            the ids of the listed entries, in the order of their labels
+ *            the ids of the entries of the channel, in the order of their labels
+ * @param offered
+ *            the ids of the entries the list shows; empty when it shows all of them. A shortlist shows some, the labels
+ *            stay those of the full list
  */
-public record KnowledgeIndex(String faq, String articles, List<String> faqIds) {
+public record KnowledgeIndex(String faq, String articles, List<String> faqIds, Set<String> offered) {
+
+    public KnowledgeIndex {
+        offered = offered == null ? Set.of() : Set.copyOf(offered);
+    }
+
+    public KnowledgeIndex(String faq, String articles, List<String> faqIds) {
+        this(faq, articles, faqIds, Set.of());
+    }
 
     private static final String PREFIX = "FAQ";
     private static final Pattern LABEL = Pattern.compile("(?i)\\s*FAQ\\s*0*(\\d+)\\s*");
 
     /** The lists for one channel: entries meant for the other channel are left out. */
     public static KnowledgeIndex of(Knowledge knowledge, ConversationChannel channel) {
+        return of(knowledge, channel, null, null);
+    }
+
+    /**
+     * The lists for one channel, limited to the given entries and articles. The labels count over all entries of the
+     * channel, so an entry keeps its label whatever the shortlist is.
+     *
+     * @param faqIds
+     *            the entries to show; null for all
+     * @param articleIds
+     *            the articles to show; null for all
+     */
+    public static KnowledgeIndex of(Knowledge knowledge, ConversationChannel channel, Set<String> faqIds,
+            Set<String> articleIds) {
         List<FaqEntry> entries = knowledge.faqFor(channel);
         int digits = Math.max(2, String.valueOf(entries.size()).length());
         String faq = IntStream.range(0, entries.size())
+                .filter(i -> faqIds == null || faqIds.contains(entries.get(i).id()))
                 .mapToObj(i -> "- " + label(i, digits) + ": " + entries.get(i).question()
                         + entries.get(i)
                                 .variants()
@@ -41,10 +68,12 @@ public record KnowledgeIndex(String faq, String articles, List<String> faqIds) {
                 .collect(Collectors.joining("\n"));
         String articles = knowledge.articlesFor(channel)
                 .stream()
+                .filter(article -> articleIds == null || articleIds.contains(article.id()))
                 .map(article -> "- " + article.id() + ": " + article.title() + ". " + article.summary() + " ("
                         + article.topic() + ")")
                 .collect(Collectors.joining("\n"));
-        return new KnowledgeIndex(faq, articles, entries.stream().map(FaqEntry::id).toList());
+        return new KnowledgeIndex(faq, articles, entries.stream().map(FaqEntry::id).toList(),
+                faqIds == null ? Set.of() : faqIds);
     }
 
     private static String label(int position, int digits) {
@@ -68,7 +97,11 @@ public record KnowledgeIndex(String faq, String articles, List<String> faqIds) {
             return Optional.empty();
         }
         int position = Integer.parseInt(matcher.group(1)) - 1;
-        return position >= 0 && position < faqIds.size() ? Optional.of(faqIds.get(position)) : Optional.empty();
+        if (position < 0 || position >= faqIds.size()) {
+            return Optional.empty();
+        }
+        String id = faqIds.get(position);
+        return offered.isEmpty() || offered.contains(id) ? Optional.of(id) : Optional.empty();
     }
 
     /** Rough token count: one token per four characters. */

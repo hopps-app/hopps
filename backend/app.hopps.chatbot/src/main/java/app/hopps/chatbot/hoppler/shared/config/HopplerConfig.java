@@ -21,6 +21,8 @@ public interface HopplerConfig {
 
     Faq faq();
 
+    Router router();
+
     /** Brakes against bots and runaway clients. */
     interface Limits {
         /** Longest accepted message. */
@@ -82,6 +84,14 @@ public interface HopplerConfig {
         /** Folder with {@code model.onnx} and {@code tokenizer.json}; see scripts/download-embedding-model.sh. */
         @WithDefault("embedding-model")
         String modelDir();
+    }
+
+    /** How much of the FAQ the intent router reads: the closest entries by meaning, not the whole list. */
+    interface Router {
+        /** FAQ entries listed for the router, the closest to the question first. */
+        @WithDefault("15")
+        int faqCandidates();
+
     }
 
     /** Hints about FAQ entries that ask almost the same. */

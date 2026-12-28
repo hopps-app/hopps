@@ -6,7 +6,9 @@ import app.hopps.chatbot.hoppler.shared.embedding.EmbeddingService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityManager;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Finds the active FAQ entries that ask almost the same as a text (ADR 0008). The text is compared with every phrase of
@@ -27,6 +29,29 @@ public class FaqSimilarity {
         this.embeddings = embeddings;
         this.em = em;
         this.config = config;
+    }
+
+    /**
+     * Every active entry with the cosine of its best phrase, closest first. Entries without vectors are missing.
+     *
+     * @return entry id to score; empty without the model or without text
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Double> ranking(String text) {
+        if (text == null || text.isBlank() || !embeddings.available()) {
+            return Map.of();
+        }
+        String vector = FaqEmbeddings.literal(embeddings.embed(text.strip()).vector());
+        List<Object[]> rows = em.createNativeQuery("""
+                select e.id, max(1 - (p.embedding <=> cast(:vector as vector))) as score
+                from faq_phrase p join faq_entry e on e.id = p.entry_id
+                where e.active
+                group by e.id
+                order by score desc
+                """).setParameter("vector", vector).getResultList();
+        Map<String, Double> ranking = new LinkedHashMap<>();
+        rows.forEach(row -> ranking.put((String) row[0], ((Number) row[1]).doubleValue()));
+        return ranking;
     }
 
     /**

@@ -1,6 +1,7 @@
 package app.hopps.chatbot.hoppler.assistant;
 
 import app.hopps.chatbot.hoppler.knowledge.KnowledgeCatalog;
+import app.hopps.chatbot.hoppler.knowledge.KnowledgeIndex;
 import app.hopps.chatbot.hoppler.shared.domain.ConversationChannel;
 import app.hopps.chatbot.hoppler.shared.domain.MessageMode;
 import app.hopps.chatbot.hoppler.shared.domain.Topic;
@@ -42,7 +43,14 @@ class RoutingServiceTest {
             prompts.add(faqIndex);
             return queue.removeFirst();
         };
-        return new RoutingService(fake, catalog, mapper);
+        // The prepared answers name entries that are no close match of the question, so the router reads the full lists
+        var fullLists = new KnowledgeShortlist(null, null, catalog, null) {
+            @Override
+            public KnowledgeIndex index(ConversationChannel channel, String question) {
+                return catalog.index(channel);
+            }
+        };
+        return new RoutingService(fake, catalog, fullLists, mapper);
     }
 
     private Route route(RoutingService service, MessageMode mode) {
