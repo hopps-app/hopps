@@ -73,7 +73,7 @@ export function MyReportDrawer({ reportId, onClose }: { reportId: string | null;
                             rows={[
                                 [t('myReports.columns.type'), t(`myReports.type.${report.type}`)],
                                 [t('myReports.columns.topic'), t(`myReports.topic.${report.topic}`)],
-                                [t('myReports.columns.status'), <StateBadge key="status" status={report.status} answered={!!report.answer} />],
+                                [t('myReports.columns.status'), <StateBadge key="status" status={report.status} answered={report.answered} />],
                                 [t('myReports.columns.date'), report.createdAt.toLocaleDateString(i18n.language)],
                             ]}
                         >

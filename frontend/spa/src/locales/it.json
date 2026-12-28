@@ -1899,6 +1899,27 @@
             "status": "Stato",
             "date": "Inviata"
         },
-        "drawerTitle": "Segnalazione"
+        "drawerTitle": "Segnalazione",
+        "create": {
+            "title": "Segnala al team hopps",
+            "intro": "Errori, richieste e reclami vanno direttamente al team. La risposta compare poi in «Le mie segnalazioni».",
+            "reportTitle": "Titolo",
+            "send": "Invia",
+            "sent": "La segnalazione è arrivata al team hopps",
+            "error": "L'invio non è riuscito. Riprovare.",
+            "screenshots": "Screenshot",
+            "screenshotsChoose": "Scegliere gli screenshot",
+            "screenshotAlt": "Screenshot {{n}}",
+            "screenshotRemove": "Rimuovere lo screenshot",
+            "screenshotErrors": {
+                "type": "Sono possibili solo PNG, JPEG o WebP.",
+                "size": "L'immagine supera 5 MB.",
+                "limit": "Sono possibili al massimo 3 screenshot.",
+                "failed": "Impossibile caricare l'immagine."
+            },
+            "screenshotsAdd": "Trascinare le immagini qui o scegliere",
+            "topic": "Di cosa si tratta?",
+            "descriptionPlaceholder": "Cosa è stato fatto e cosa è successo? Più è preciso, più in fretta il team può aiutare."
+        }
     }
 }

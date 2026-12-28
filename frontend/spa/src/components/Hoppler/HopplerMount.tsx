@@ -2,7 +2,8 @@ import type { HopplerWidgetElement } from '@hopps/hoppler-widget';
 import { useEffect, useRef } from 'react';
 
 import i18n from '@/i18n';
-import { registerHopplerWidget } from '@/lib/hopplerHost';
+import { CreateReportDrawer } from '@/components/MyReports/CreateReportDrawer';
+import { openReportDrawer, registerHopplerWidget } from '@/lib/hopplerHost';
 import { hopplerUrl } from '@/lib/hopplerUrl';
 import authService from '@/services/auth/auth.service';
 
@@ -69,6 +70,14 @@ export function HopplerMount({ onActiveChange }: HopplerMountProps) {
                 observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
                 cleanups.push(() => observer.disconnect());
 
+                // When the chat cannot answer, the app's own report drawer takes over from the form in the chat.
+                const onFallback = (event: Event) => {
+                    event.preventDefault();
+                    openReportDrawer();
+                };
+                element.addEventListener('hoppler-fallback', onFallback);
+                cleanups.push(() => element.removeEventListener('hoppler-fallback', onFallback));
+
                 container.appendChild(element);
                 widget = element;
                 registerHopplerWidget(element);
@@ -94,7 +103,12 @@ export function HopplerMount({ onActiveChange }: HopplerMountProps) {
     if (!url) {
         return null;
     }
-    return <div ref={host} data-testid="hoppler-mount" />;
+    return (
+        <>
+            <div ref={host} data-testid="hoppler-mount" />
+            <CreateReportDrawer />
+        </>
+    );
 }
 
 /** German for German, English for every other language of the app. */

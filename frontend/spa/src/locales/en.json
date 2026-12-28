@@ -2371,6 +2371,27 @@
             "status": "Status",
             "date": "Sent"
         },
-        "drawerTitle": "Report"
+        "drawerTitle": "Report",
+        "create": {
+            "title": "Report to the hopps team",
+            "intro": "Bugs, wishes and complaints go straight to the team. The answer then shows up under “My reports”.",
+            "reportTitle": "Title",
+            "send": "Send",
+            "sent": "The report has reached the hopps team",
+            "error": "Sending did not work. Please try again.",
+            "screenshots": "Screenshots",
+            "screenshotsChoose": "Choose screenshots",
+            "screenshotAlt": "Screenshot {{n}}",
+            "screenshotRemove": "Remove screenshot",
+            "screenshotErrors": {
+                "type": "Only PNG, JPEG or WebP are possible.",
+                "size": "The image is larger than 5 MB.",
+                "limit": "At most 3 screenshots are possible.",
+                "failed": "The image could not be uploaded."
+            },
+            "screenshotsAdd": "Drop images here or choose",
+            "topic": "What is it about?",
+            "descriptionPlaceholder": "What did you do, and what happened? The more specific, the faster the team can help."
+        }
     }
 }

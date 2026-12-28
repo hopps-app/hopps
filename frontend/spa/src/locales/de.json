@@ -2371,6 +2371,27 @@
             "status": "Status",
             "date": "Gesendet"
         },
-        "drawerTitle": "Meldung"
+        "drawerTitle": "Meldung",
+        "create": {
+            "title": "Dem hopps-Team melden",
+            "intro": "Fehler, Wünsche oder Beschwerden gehen direkt an das Team. Die Antwort steht danach unter „Meine Meldungen“.",
+            "reportTitle": "Titel",
+            "send": "Absenden",
+            "sent": "Die Meldung ist beim hopps-Team angekommen",
+            "error": "Das Senden hat nicht geklappt. Bitte noch einmal versuchen.",
+            "screenshots": "Screenshots",
+            "screenshotsChoose": "Screenshots auswählen",
+            "screenshotAlt": "Screenshot {{n}}",
+            "screenshotRemove": "Screenshot entfernen",
+            "screenshotErrors": {
+                "type": "Nur PNG, JPEG oder WebP sind möglich.",
+                "size": "Das Bild ist größer als 5 MB.",
+                "limit": "Es sind höchstens 3 Screenshots möglich.",
+                "failed": "Das Bild konnte nicht hochgeladen werden."
+            },
+            "screenshotsAdd": "Bilder hierher ziehen oder auswählen",
+            "topic": "Worum geht es?",
+            "descriptionPlaceholder": "Was wurde gemacht, und was ist passiert? Je konkreter, desto schneller kann das Team helfen."
+        }
     }
 }

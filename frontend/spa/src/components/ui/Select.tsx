@@ -1,5 +1,5 @@
 import * as _ from 'lodash';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Label } from './Label.tsx';
 
@@ -61,6 +61,7 @@ function Select(props: SelectProps) {
     // onValueChange. When the matching <option> is not registered yet (e.g. right after react-hook-form's reset()),
     // the native select falls back to "" and Radix would clear the field. Items never carry an empty value, so an
     // empty string can only be that artefact and is ignored.
+    const pickedWithPointer = useRef(false);
     const handleValueChange = (next: string) => {
         if (next === '') return;
         onValueChanged?.(next);
@@ -85,6 +86,17 @@ function Select(props: SelectProps) {
                     <SelectValue placeholder={placeholder || 'Select'} className="placeholder:text-muted" />
                 </SelectTrigger>
                 <SelectContent
+                    // After a pick with the mouse the focus must not jump back to the field, or its focus ring stays on
+                    // like a hover; with the keyboard it returns as usual.
+                    onPointerUpCapture={() => {
+                        pickedWithPointer.current = true;
+                    }}
+                    onCloseAutoFocus={(event) => {
+                        if (pickedWithPointer.current) {
+                            event.preventDefault();
+                        }
+                        pickedWithPointer.current = false;
+                    }}
                     {...(openDownwards && {
                         side: 'bottom' as const,
                         avoidCollisions: false,

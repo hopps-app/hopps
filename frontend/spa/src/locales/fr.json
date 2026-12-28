@@ -1899,6 +1899,27 @@
             "status": "Statut",
             "date": "Envoyé"
         },
-        "drawerTitle": "Signalement"
+        "drawerTitle": "Signalement",
+        "create": {
+            "title": "Signaler à l'équipe hopps",
+            "intro": "Les bugs, souhaits et réclamations vont directement à l'équipe. La réponse apparaît ensuite sous « Mes signalements ».",
+            "reportTitle": "Titre",
+            "send": "Envoyer",
+            "sent": "Le signalement est bien arrivé à l'équipe hopps",
+            "error": "L'envoi a échoué. Veuillez réessayer.",
+            "screenshots": "Captures d'écran",
+            "screenshotsChoose": "Choisir des captures d'écran",
+            "screenshotAlt": "Capture d'écran {{n}}",
+            "screenshotRemove": "Supprimer la capture d'écran",
+            "screenshotErrors": {
+                "type": "Seuls PNG, JPEG ou WebP sont possibles.",
+                "size": "L'image dépasse 5 Mo.",
+                "limit": "Au maximum 3 captures d'écran sont possibles.",
+                "failed": "L'image n'a pas pu être envoyée."
+            },
+            "screenshotsAdd": "Déposer des images ici ou choisir",
+            "topic": "De quoi s'agit-il ?",
+            "descriptionPlaceholder": "Qu'avez-vous fait et que s'est-il passé ? Plus c'est précis, plus l'équipe peut aider vite."
+        }
     }
 }

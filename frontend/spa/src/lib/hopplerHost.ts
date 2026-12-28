@@ -1,6 +1,8 @@
 import type { HopplerWidgetElement } from '@hopps/hoppler-widget';
 import { useSyncExternalStore } from 'react';
 
+import { hopplerUrl } from '@/lib/hopplerUrl';
+
 let widget: HopplerWidgetElement | null = null;
 let stopListening: (() => void) | null = null;
 const listeners = new Set<() => void>();
@@ -33,5 +35,34 @@ export function useHopplerAvailable(): boolean {
             return () => listeners.delete(listener);
         },
         () => widget !== null && widget.available
+    );
+}
+
+/** Whether the assistant is set up for this instance at all. */
+export function hopplerConfigured(): boolean {
+    return !!hopplerUrl();
+}
+
+let reportDrawerOpen = false;
+const drawerListeners = new Set<() => void>();
+
+/** Opens the drawer with the plain report form, e.g. when Hoppler cannot answer. */
+export function openReportDrawer() {
+    reportDrawerOpen = true;
+    drawerListeners.forEach((listener) => listener());
+}
+
+export function closeReportDrawer() {
+    reportDrawerOpen = false;
+    drawerListeners.forEach((listener) => listener());
+}
+
+export function useReportDrawerOpen(): boolean {
+    return useSyncExternalStore(
+        (listener) => {
+            drawerListeners.add(listener);
+            return () => drawerListeners.delete(listener);
+        },
+        () => reportDrawerOpen
     );
 }
