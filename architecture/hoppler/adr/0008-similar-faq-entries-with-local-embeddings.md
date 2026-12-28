@@ -54,7 +54,12 @@ Loading takes about 7 seconds at startup, one embedding about 50 ms.
   migration therefore only uses `create extension if not exists`. Development and tests use a pgvector image.
 - The service image grows by the model and its start takes a few seconds longer.
 - The x86 file does not run on ARM; the build picks the file for the platform.
-- Later the same vectors can serve the router when the FAQ gets too large for its prompt (plan, section 11).
+- The same vectors choose the FAQ entries the intent router reads: `KnowledgeShortlist` lists the 15 entries closest to
+  the question (`hoppler.router.faq-candidates`), the articles stay complete. Entries without vectors are always listed,
+  and without the model the router reads the whole FAQ. The labels (`FAQ07`) keep their number, and a label that is not
+  in the list is refused. On 30 paraphrased questions the right entry was in the list for 87 % of them with 10
+  candidates and 90 % with 15 (`KnowledgeShortlistTest`). The model confuses questions that share single words, and a
+  miss is not fatal: the router answers `EXPLAIN` from the articles when no listed entry fits.
 
 ## Alternatives considered
 - **Word overlap (Jaccard):** no synonyms, no word endings; replaced by this.

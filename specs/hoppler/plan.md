@@ -686,6 +686,7 @@ Decision: [ADR 0007](../../architecture/hoppler/adr/0007-faq-in-the-database.md)
   `FaqSimilarity` asks the database (`1 - min(embedding <=> :query)` per entry, no index) and keeps entries from 0.45 up (`hoppler.faq.similarity-threshold`), five at most, with their score.
   The model file is downloaded by a stage of the Docker build (pinned revision, SHA-256 checked, x86 or arm64 by `TARGETARCH`); `scripts/download-embedding-model.sh`, the same script, fetches it for development
   and tests. Tests use a pgvector image (`pgvector/pgvector:pg17`) through `quarkus.datasource.devservices.image-name`.
+- The router reads a shortlist: `KnowledgeShortlist` (`assistant`) takes the `hoppler.router.faq-candidates` (15) FAQ entries closest to the question by `FaqSimilarity.ranking`, plus every entry without vectors, and builds the router's FAQ list from them (`KnowledgeIndex.of(…, faqIds, null)`); the articles are listed in full. Without the model it is the full list.
 - Endpoints (`@RolesAllowed("admin")`):
 
 | Method | Path | Notes |
@@ -802,6 +803,6 @@ change, CSV download.
 | Token use of `forward` | the rewording of a forwarded question is outside the budget and not counted (6.1); a separate daily count that never checks the budget would show its cost, only when someone asks for it |
 | Remove `faq.yaml` | it stays as the starting set; once the FAQ in the database is in production, the entries move into a migration and the file and the import go |
 | Notification outside the admin app | digest without personal data, only if open questions pile up |
-| Search in the knowledge | the embedding model and pgvector of #940 (ADR 0008) can also serve the router when the indexes get too big for its prompt |
+| Search in the knowledge | done for the FAQ (`KnowledgeShortlist`, ADR 0008); the articles stay complete and get vectors when there are many more |
 | Shared backend code | `backend/app.hopps.commons` for storage and rate limiter |
 | Mobile app | when the app talks to the real backend |
