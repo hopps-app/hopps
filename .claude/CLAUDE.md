@@ -47,6 +47,7 @@ Hopps ist eine cloud-basierte Open-Source Buchhaltungssoftware mit KI für gemei
 - `Transaction` - Finanztransaktionen mit Dokumentreferenzen
 - `Document` + `TradeParty`, `DocumentTag` - hochgeladene Belege inkl. Analyse-/Extraktionsstatus
 - `BankAccount`, `BankImport`, `BankTransaction`, `BankCsvSchema`, `BankCsvColumnMapping`, `BankTransactionMatch` - Bank-CSV-, MT940- und PayPal-Import und Abgleich mit Transaktionen (`bankimport`-Slice). Konto-Art `BANK` (IBAN optional), `PAYPAL` (PayPal-E-Mail, keine IBAN) oder `PLEO` (Pleo-Ausgabenexport mit Belegen und Kategorien, keine IBAN); Umsätze zwischen eigenen Konten haben Status `TRANSFER`
+- `Report` + Screenshots, Statusverlauf - Meldungen an das hopps-Team (`report`-Slice, ADR 0009); Fragen, die Hoppler nicht beantworten konnte, bleiben im Chatbot-Service
 - `Tag` (shared)
 
 **API Endpoints** (class-level `@Path`):
@@ -62,6 +63,9 @@ Hopps ist eine cloud-basierte Open-Source Buchhaltungssoftware mit KI für gemei
 - `/upload-links/{bommelId}` - Upload-Link eines Bommels verwalten (erzeugen/neu erzeugen, widerrufen)
 - `/whatsapp-contacts/{bommelId}` - per WhatsApp eingeladene Nummern eines Bommels (einladen, erneut senden, entfernen)
 - `/internal/whatsapp/*` - nur für den Chatbot (Shared Secret, siehe app.hopps.chatbot)
+- `/reports`, `/reports/mine`, `/reports/attachments` - Meldungen an das hopps-Team (Fehler, Wunsch, Beschwerde) mit Screenshots; nur eigene Daten (`@Authenticated`), Kontakt aus dem Konto
+- `/admin/reports` - Meldungen des Teams über alle Organisationen (Liste, Zusammenfassung, Status, CSV, Screenshots; Realm-Rolle `admin`, Vertrag für ein Portal außerhalb des Repos, ADR 0009; im Single-Tenant-Modus `404`)
+- `/internal/reports/*` - nur für den Chatbot (Shared Secret): bestätigte Entwürfe von Hoppler und Meldungen der Website, Screenshots je Konversation
 - `/public/upload-links/{token}` - öffentlich (ohne Login): Upload-Seite-Infos und Beleg einreichen; rate-limitiert
 - `/verbaende` - Verbände (Übersicht, Organisationen und Unterverbände anlegen, Manager:innen)
 - `/verbaende/{slug}/category-groups` - Kategorien-Vorgaben eines Verbands (Vorlagen, als Kopie in jede Organisation darunter synchronisiert, `VerbandPresetService`); `POST .../import` übernimmt eine Exportdatei als neue Vorgabe oder ergänzt die Vorgabe gleicher Herkunft (`sourceKey`)
@@ -92,6 +96,7 @@ Freitext an den LangChain4j-Assistenten (Azure OpenAI EU; in dev optional OpenAI
 in prod gesperrt). Webhook `/webhooks/whatsapp` (Signaturprüfung). Debug-Chat `/debug/chat` nur dev/test
 (`@UnlessBuildProfile("prod")`): simuliert eine Nummer; Einladungen landen in dev statt bei WhatsApp im Debug-Posteingang
 (`HOPPS_CHATBOT_INVITATION_CHANNEL=debug`, dev-Default) und erscheinen dort mit Buttons.
+Meldungen (Fehler, Wunsch, Beschwerde) speichert org (`/internal/reports`); der Chatbot behält nur weitergeleitete Fragen (mit der FAQ).
 org ↔ chatbot nur über `/internal/*` beider Services mit Shared Secret `HOPPS_INTERNAL_API_TOKEN`
 (Header `X-Hopps-Internal-Token`; ohne Token antworten beide dort 404; nie über den öffentlichen Ingress routen).
 Kontakte liegen in org (Slice `whatsapp`, Tabelle `whatsapp_contact`, Status `INVITED|ACTIVE|DECLINED`).
@@ -101,7 +106,7 @@ Hinweis: Quarkus liest in dev **und** in Tests eine `.env` im Service-Verzeichni
 - **Flyway Migrations:** `/src/main/resources/db/migration`
 - **Testdaten:** `/src/main/resources/db/testdata` (dev mode); Beispiel-Verband `landesverband-beispiel` (Kategorien-Vorgabe „Kostenstellen“, `CHILDREN_ONLY`) mit Unterverband `bezirk-nord` (alice als Managerin) nur im Profil `%dev` in `src/main/resources/testdata/testdata-dev.yaml`
 - **Multi-Database:** Separate DBs für org, keycloak
-- **Schema Version:** aktuell V1.0.59 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
+- **Schema Version:** aktuell V1.0.60 (Nummerierung mit Lücke: V1.0.0–V1.0.2, dann ab V1.0.13 fortlaufend)
 
 ## Frontend
 

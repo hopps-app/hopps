@@ -2,11 +2,15 @@
 
 Database `hoppler` of the chatbot service (user `hoppler`; the name says what is in it, the WhatsApp parts of the service do not use it). Part of the [plan](plan.md).
 
+> **Reports are kept by the org service** ([ADR 0009](../../architecture/hoppler/adr/0009-reports-live-in-the-org-service.md)):
+> bugs, feature requests and complaints with their screenshots and status history are in the database of org
+> (`V1.0.60__report.sql`, slice `app/hopps/report`). The table `report` below holds only **forwarded questions**
+> (`type = QUESTION`); `REPORT_ATTACHMENT` does not exist in this database. A separate model for questions is planned.
+
 ```mermaid
 erDiagram
     CONVERSATION ||--o{ CHAT_MESSAGE : contains
     CONVERSATION |o--o{ REPORT : "may lead to"
-    REPORT ||--o{ REPORT_ATTACHMENT : has
     REPORT ||--o{ REPORT_STATUS_CHANGE : history
 
     CONVERSATION {
@@ -55,18 +59,6 @@ erDiagram
         timestamptz updated_at
         timestamptz done_at
     }
-    REPORT_ATTACHMENT {
-        uuid id PK
-        uuid report_id FK "null until the report is written"
-        uuid conversation_id FK "screenshots are attached per conversation"
-        string storage_key
-        string content_type
-        bigint size_bytes
-        int width
-        int height
-        string uploaded_by "user_sub or anonymous conversation id"
-        timestamptz created_at
-    }
     REPORT_STATUS_CHANGE {
         bigint id PK
         uuid report_id FK
@@ -98,11 +90,11 @@ erDiagram
 - Topics (stable codes, labels only in the frontends): `RECEIPTS`, `TRANSACTIONS`, `BANK_ACCOUNTS`, `CATEGORIES`,
   `BOMMEL`, `MEMBERS`, `LOGIN`, `REPORTS`, `SETUP`, `OTHER`. The router, the report writer and the FAQ file use the same
   enum, so none of them can invent topics.
-- Reports the team does not want are deleted with their screenshots and status history.
-- Retention (plan 2.6): conversations 30 days after the last message, `QUESTION_LOG` 365 days, done reports 365 days
-  after "erledigt", answered questions 90 days after the answer, open reports never. `REPORT_ATTACHMENT` belongs to the
-  report: its conversation link is cleared (`on delete set null`) when the conversation goes, so the screenshot stays
-  with its report. `CHAT_MESSAGE.question_log_id` and `REPORT.conversation_id` lose their link the same way.
+- Reports the team does not want are deleted with their screenshots and status history (in org).
+- Retention (plan 2.6): conversations 30 days after the last message, `QUESTION_LOG` 365 days, answered questions 90
+  days after the answer, open ones never. Reports of org: done reports 365 days after "erledigt" (`ReportRetentionJob`),
+  screenshots no report took after 24 hours. `CHAT_MESSAGE.question_log_id` and `REPORT.conversation_id` lose their link
+  when the conversation goes (`on delete set null`).
 - `QUESTION_LOG` has no link to a conversation or person on purpose: it is the anonymous statistic for #941.
 
 ## Migrations
@@ -113,11 +105,11 @@ erDiagram
 |---|---|---|
 | `V1.0.0__conversation_and_messages.sql` | `conversation`, `chat_message`, `token_usage_daily` | Foundation |
 | `V1.0.1__question_log.sql` | `question_log`, indexes on `(topic, kind)` and `created_at` | #938 |
-| `V1.0.2__reports.sql` | `report`, `report_attachment`, `report_status_change`; indexes on `(type, topic)`, `status`, `created_at`; trigram index on `reporter_org_name` | #939 |
+| `V1.0.2__reports.sql` | `report` (questions only in practice), `report_status_change`; indexes on `(type, topic)`, `status`, `created_at`; trigram index on `reporter_org_name` | #939 |
 | `V1.0.3__report_screenshot_offer.sql` | allows the answer kind `REPORT_SCREENSHOT` in `chat_message` | #939 |
 | `V1.0.4__widen_message_kind.sql` | `chat_message.kind` from 16 to 32 characters | #939 |
 | `V1.0.5__report_suggestion.sql` | allows the answer kind `REPORT_SUGGESTION` in `chat_message` | #939 |
 | `V1.0.6__faq.sql` | `faq_entry`, `faq_entry_change` (who changed what and when) | #940 |
 | `V1.0.7__faq_phrase.sql` | `vector` extension if missing, table `faq_phrase` (one `vector(384)` per question and variant of an entry) | #940 |
 | `V1.0.8__report_answers.sql` | `answer_text`, `faq_entry_id`, `answered_by`, `answered_at` on `report`; `question_log_id` on `chat_message` | #940 |
-| `V1.0.9__retention.sql` | `report_attachment.conversation_id` nullable and `on delete set null`, so a screenshot outlives its conversation; indexes on `report.done_at` and `answered_at` | #940 |
+| `V1.0.9__retention.sql` | indexes on `report.done_at` and `answered_at` | #940 |

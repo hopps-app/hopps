@@ -75,13 +75,15 @@ app/hopps/chatbot/hoppler/
   assistant/   IntentRouter, HopplerAssistant, ReportWriter (AI services)
                DbChatMemoryStore, TokenUsageListener, MarkerParser
   knowledge/   KnowledgeLoader, KnowledgeIndex, KnowledgeCatalog, FaqEntry, SystemPromptBuilder (ContextAssembler lives in assistant/)
-  report/      api/ (PublicReportResource, AdminReportResource)  api/dto/
-               domain/ (Report, ReportAttachment, ReportStatusChange, ReportType, ReportStatus)
-               repository/  service/ (ReportService, AttachmentService, AnswerService, CsvExporter)
+  report/      api/ (ReportResource, AttachmentResource, MyReportResource, AdminReportResource)  api/dto/
+               kind/ (BugReport, FeatureReport, ComplaintReport, QuestionReport: draft logic)
+               domain/ (Report, ReportStatusChange, ReportStatus; stored here only for questions)
+               repository/  service/ (ReportService, AttachmentService (passes to org), AnswerService)
+               Bugs, feature requests and complaints are stored by org (ADR 0009): org/ (OrgReportGateway)
   question/    domain/ (QuestionLogEntry; kind is AnswerKind)  repository/  service/ (QuestionLogService)
   shared/      domain/ (ConversationChannel, Topic)  security/ (CallerIdentity)  config/  ratelimit/  budget/
                storage/ (FileStorage s3|local)
-               org/ (OrgUserClient)  retention/ (RetentionJob, UnboundAttachmentCleanup)
+               org/ (OrgUserClient)  retention/ (RetentionJob)
 ```
 
 `FileStorage` and the rate limiter are copied from `org` (`shared/infrastructure/storage`,
@@ -159,7 +161,6 @@ hoppler.conversation.secret=${HOPPLER_CONVERSATION_SECRET}
 %test,dev.hoppler.conversation.secret=dev-only-secret
 
 # Retention
-hoppler.retention.unbound-attachments=24h
 hoppler.retention.transcripts=30d
 hoppler.retention.question-log=365d
 hoppler.retention.reports-after-done=365d
@@ -200,16 +201,16 @@ than its purpose needs. Each period is configurable:
 |------|---------|---------|
 | Conversations with their messages | 30 days after the last message | `transcripts` |
 | Question statistic (`question_log`) | 365 days after the question | `question-log` |
-| Reports that are done, with screenshots and status history | 365 days after "erledigt" | `reports-after-done` |
-| Forwarded questions the team answered, with screenshots and history | 90 days after the answer | `answered-questions` |
-| Screenshots no report took (`UnboundAttachmentCleanup`, hourly) | 24 hours after the upload | `unbound-attachments` |
+| Questions that are done | 365 days after "erledigt" | `reports-after-done` |
+| Forwarded questions the team answered, with history | 90 days after the answer | `answered-questions` |
+| Reports of org with screenshots and history (`ReportRetentionJob` of org) | 365 days after "erledigt" | `hopps.report.retention.after-done` |
+| Screenshots no report took (org) | 24 hours after the upload | `hopps.report.retention.unbound-attachments` |
 
 What stays: open reports (however old, so nothing nobody has seen disappears), the daily token counts (numbers only)
 and the history of FAQ changes (work of the team, not user data).
 
-- A report outlives its conversation. The screenshots of a report belong to the report, not to the conversation:
-  `report_attachment.conversation_id` is nullable and cleared when the conversation is deleted (`V1.0.9`), so the
-  files stay as long as the report. The report then has no transcript (`hasConversation` is false).
+- A report outlives its conversation. In org the screenshots belong to the report, not to the conversation, and the
+  link to the conversation is a plain id. The report then has no transcript (`hasConversation` is false).
 - A report is deleted through `AdminReportService.delete`, the same path as a manual delete: history and rows first,
   then the files. A report that cannot be deleted stays for the next run and does not stop the others.
 - Answered questions go earlier than other done reports: they hold a name and an e-mail, and their content lives on in

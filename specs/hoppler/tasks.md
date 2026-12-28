@@ -66,6 +66,15 @@ Frontend:
 - [x] T066 [P] SPA: help button (question mark icon) above the name in both sidebars, opens the widget, hidden when it is off
 - [x] T067 Report quality checked on 10 sample conversations per type (scripted against the real model in dev, 30 conversations; prompts tightened and 17 repeated; open: Hoppler sometimes still asks for an area that is clear)
 
+## 4a. Reports in org · [ADR 0009](../../architecture/hoppler/adr/0009-reports-live-in-the-org-service.md)
+
+- [x] T100 org slice `report` (`V1.0.60__report.sql`, `ReportService`, `AttachmentService`, `ReportRetentionJob`), endpoints `/reports`, `/reports/mine`, `/reports/attachments`, `/admin/reports`, `/internal/reports`; tests (`ReportApiTest`, `ReportRetentionJobTest`, `ImageSanitizerTest`)
+- [x] T101 Chatbot hands bugs, feature requests and complaints to org (`OrgReportGateway`); screenshot code and table removed; questions stay
+- [x] T102 SPA: `CreateReportDrawer` and "Meine Meldungen" (org reports and forwarded questions) use the org client; admin app reads org for reports and the chatbot for questions
+- [ ] T103 Separate model for forwarded questions in the chatbot (`ForwardedQuestion`, `/admin/questions`, no `type`/`topic`/`client_meta`), before the merge into `main`
+- [ ] T104 Owner of a single-tenant instance reads reports (new permission and a view in the SPA); only if someone runs such an instance and wants it
+- [ ] T105 Privacy text: retention periods per service
+
 ## 4b. Fallback form · [#1053](https://github.com/hopps-app/hopps/issues/1053) (sub-issue of #939)
 
 - [ ] T086 `FallbackReportForm` in the widget on `503` and when the conversation cannot be started, entry from the failure message and the report cards; uses `POST /chat/reports`; tests
