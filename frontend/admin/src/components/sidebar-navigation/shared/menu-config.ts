@@ -1,4 +1,4 @@
-import { Building2, LayoutDashboard, LayoutTemplate, MessageSquareText, Network } from 'lucide-react';
+import { Building2, CircleHelp, LayoutDashboard, LayoutTemplate, MessageSquareText, Network } from 'lucide-react';
 
 import type { MenuItem } from './types';
 
@@ -43,6 +43,13 @@ export const menuConfig: MenuItem[] = [
                   icon: 'ChatBubble' as const,
                   lucideIcon: MessageSquareText,
                   path: '/reports',
+              },
+              {
+                  id: 'faq',
+                  label: 'menu.faq',
+                  icon: 'QuestionMarkCircled' as const,
+                  lucideIcon: CircleHelp,
+                  path: '/faq',
               },
           ]
         : []),

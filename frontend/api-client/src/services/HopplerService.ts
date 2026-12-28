@@ -18,6 +18,435 @@ export class Client {
     }
 
     /**
+     * List the FAQ entries
+     * @param active (optional) true for the active entries, false for the withdrawn ones
+     * @param q (optional) Text to look for
+     * @param topic (optional) Only this topic
+     * @return The entries
+     */
+    listFaq(active: boolean | undefined, q: string | undefined, topic: Topic | undefined): Promise<FaqEntryResponse[]> {
+        let url_ = this.baseUrl + "/admin/faq?";
+        if (active === null)
+            throw new globalThis.Error("The parameter 'active' cannot be null.");
+        else if (active !== undefined)
+            url_ += "active=" + encodeURIComponent("" + active) + "&";
+        if (q === null)
+            throw new globalThis.Error("The parameter 'q' cannot be null.");
+        else if (q !== undefined)
+            url_ += "q=" + encodeURIComponent("" + q) + "&";
+        if (topic === null)
+            throw new globalThis.Error("The parameter 'topic' cannot be null.");
+        else if (topic !== undefined)
+            url_ += "topic=" + encodeURIComponent("" + topic) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processListFaq(_response);
+        });
+    }
+
+    protected processListFaq(response: Response): Promise<FaqEntryResponse[]> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(FaqEntryResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller does not have the role admin", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<FaqEntryResponse[]>(null as any);
+    }
+
+    /**
+     * Create a FAQ entry
+     * @return The entry is saved and the chat uses it
+     */
+    createFaq(body: FaqEntryRequest): Promise<FaqEntryResponse> {
+        let url_ = this.baseUrl + "/admin/faq";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processCreateFaq(_response);
+        });
+    }
+
+    protected processCreateFaq(response: Response): Promise<FaqEntryResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 201) {
+            return response.text().then((_responseText) => {
+            let result201: any = null;
+            let resultData201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result201 = FaqEntryResponse.fromJS(resultData201);
+            return result201;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result400 = FaqProblemsResponse.fromJS(resultData400);
+            return throwException("The entry breaks a rule: a field is missing, the id exists, the text holds something internal or the list of the router would be too long", status, _responseText, _headers, result400);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller does not have the role admin", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<FaqEntryResponse>(null as any);
+    }
+
+    /**
+     * Find entries that ask almost the same
+     * @param exclude (optional) Id of the entry being edited, which is left out
+     * @param q (optional) The text to compare, usually the question being typed
+     * @return The similar entries, at most five
+     */
+    findSimilarFaq(exclude: string | undefined, q: string | undefined): Promise<SimilarFaqResponse[]> {
+        let url_ = this.baseUrl + "/admin/faq/similar?";
+        if (exclude === null)
+            throw new globalThis.Error("The parameter 'exclude' cannot be null.");
+        else if (exclude !== undefined)
+            url_ += "exclude=" + encodeURIComponent("" + exclude) + "&";
+        if (q === null)
+            throw new globalThis.Error("The parameter 'q' cannot be null.");
+        else if (q !== undefined)
+            url_ += "q=" + encodeURIComponent("" + q) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processFindSimilarFaq(_response);
+        });
+    }
+
+    protected processFindSimilarFaq(response: Response): Promise<SimilarFaqResponse[]> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(SimilarFaqResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller does not have the role admin", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<SimilarFaqResponse[]>(null as any);
+    }
+
+    /**
+     * Withdraw a FAQ entry
+     * @param id The entry
+     * @return The withdrawn entry
+     */
+    withdrawFaq(id: string): Promise<FaqEntryResponse> {
+        let url_ = this.baseUrl + "/admin/faq/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processWithdrawFaq(_response);
+        });
+    }
+
+    protected processWithdrawFaq(response: Response): Promise<FaqEntryResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = FaqEntryResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller does not have the role admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("The entry does not exist", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<FaqEntryResponse>(null as any);
+    }
+
+    /**
+     * Change a FAQ entry
+     * @param id The entry
+     * @return The changed entry
+     */
+    updateFaq(id: string, body: FaqEntryRequest): Promise<FaqEntryResponse> {
+        let url_ = this.baseUrl + "/admin/faq/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processUpdateFaq(_response);
+        });
+    }
+
+    protected processUpdateFaq(response: Response): Promise<FaqEntryResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = FaqEntryResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result400 = FaqProblemsResponse.fromJS(resultData400);
+            return throwException("The entry breaks a rule", status, _responseText, _headers, result400);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller does not have the role admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("The entry does not exist", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<FaqEntryResponse>(null as any);
+    }
+
+    /**
+     * Show the history of a FAQ entry
+     * @param id The entry
+     * @return The history
+     */
+    getFaqHistory(id: string): Promise<FaqChangeResponse[]> {
+        let url_ = this.baseUrl + "/admin/faq/{id}/history";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processGetFaqHistory(_response);
+        });
+    }
+
+    protected processGetFaqHistory(response: Response): Promise<FaqChangeResponse[]> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            if (Array.isArray(resultData200)) {
+                result200 = [] as any;
+                for (let item of resultData200)
+                    result200!.push(FaqChangeResponse.fromJS(item));
+            }
+            else {
+                result200 = null as any;
+            }
+            return result200;
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller does not have the role admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("The entry does not exist", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<FaqChangeResponse[]>(null as any);
+    }
+
+    /**
+     * Restore a withdrawn FAQ entry
+     * @param id The entry
+     * @return The restored entry
+     */
+    restoreFaq(id: string): Promise<FaqEntryResponse> {
+        let url_ = this.baseUrl + "/admin/faq/{id}/restore";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "POST",
+            headers: {
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processRestoreFaq(_response);
+        });
+    }
+
+    protected processRestoreFaq(response: Response): Promise<FaqEntryResponse> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = FaqEntryResponse.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result400 = FaqProblemsResponse.fromJS(resultData400);
+            return throwException("The entry breaks a rule, for example the list of the router would be too long", status, _responseText, _headers, result400);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("The bearer token is missing, invalid or expired", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The caller does not have the role admin", status, _responseText, _headers);
+            });
+        } else if (status === 404) {
+            return response.text().then((_responseText) => {
+            return throwException("The entry does not exist", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<FaqEntryResponse>(null as any);
+    }
+
+    /**
      * List the questions
      * @param from (optional) Only questions asked on or after this day (UTC), like 2026-12-20
      * @param kind (optional) Only questions answered this way, for example UNKNOWN
@@ -2047,6 +2476,470 @@ export interface IConversationResponse {
     [key: string]: any;
 }
 
+export type FaqAction = "IMPORT" | "CREATE" | "UPDATE" | "WITHDRAW" | "RESTORE";
+
+/** One step in the history of a FAQ entry */
+export class FaqChangeResponse implements IFaqChangeResponse {
+    action!: FaqAction;
+    /** E-mail of the person, or faq.yaml for the import */
+    changedBy!: string;
+    changedAt!: Date;
+    /** The entry before the change as JSON, empty for a new entry */
+    before?: string | undefined;
+    /** The entry after the change as JSON */
+    after?: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IFaqChangeResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.action = _data["action"];
+            this.changedBy = _data["changedBy"];
+            this.changedAt = _data["changedAt"] ? new Date(_data["changedAt"].toString()) : undefined as any;
+            this.before = _data["before"];
+            this.after = _data["after"];
+        }
+    }
+
+    static fromJS(data: any): FaqChangeResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new FaqChangeResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["action"] = this.action;
+        data["changedBy"] = this.changedBy;
+        data["changedAt"] = this.changedAt ? this.changedAt.toISOString() : undefined as any;
+        data["before"] = this.before;
+        data["after"] = this.after;
+        return data;
+    }
+
+    clone(): FaqChangeResponse {
+        const json = this.toJSON();
+        let result = new FaqChangeResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** One step in the history of a FAQ entry */
+export interface IFaqChangeResponse {
+    action: FaqAction;
+    /** E-mail of the person, or faq.yaml for the import */
+    changedBy: string;
+    changedAt: Date;
+    /** The entry before the change as JSON, empty for a new entry */
+    before?: string | undefined;
+    /** The entry after the change as JSON */
+    after?: string | undefined;
+
+    [key: string]: any;
+}
+
+/** A FAQ entry as the team writes it */
+export class FaqEntryRequest implements IFaqEntryRequest {
+    /** Stable id, lower case words joined by hyphens. Optional when creating: without one the service makes a random id, which nobody has to know. Ignored when changing */
+    id?: string | undefined;
+    topic!: Topic;
+    /** The question as the person asks it */
+    question!: string;
+    /** Other ways to ask the same, help the router to match */
+    variants?: string[] | undefined;
+    /** The channels the entry is offered in; empty means all */
+    channels?: ConversationChannel[] | undefined;
+    /** The answer in German, sent word for word */
+    answerDe!: string;
+    /** The answer in English */
+    answerEn?: string | undefined;
+
+    [key: string]: any;
+
+    constructor(data?: IFaqEntryRequest) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.topic = _data["topic"];
+            this.question = _data["question"];
+            if (Array.isArray(_data["variants"])) {
+                this.variants = [] as any;
+                for (let item of _data["variants"])
+                    this.variants!.push(item);
+            }
+            if (Array.isArray(_data["channels"])) {
+                this.channels = [] as any;
+                for (let item of _data["channels"])
+                    this.channels!.push(item);
+            }
+            this.answerDe = _data["answerDe"];
+            this.answerEn = _data["answerEn"];
+        }
+    }
+
+    static fromJS(data: any): FaqEntryRequest {
+        data = typeof data === 'object' ? data : {};
+        let result = new FaqEntryRequest();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["topic"] = this.topic;
+        data["question"] = this.question;
+        if (Array.isArray(this.variants)) {
+            data["variants"] = [];
+            for (let item of this.variants)
+                data["variants"].push(item);
+        }
+        if (Array.isArray(this.channels)) {
+            data["channels"] = [];
+            for (let item of this.channels)
+                data["channels"].push(item);
+        }
+        data["answerDe"] = this.answerDe;
+        data["answerEn"] = this.answerEn;
+        return data;
+    }
+
+    clone(): FaqEntryRequest {
+        const json = this.toJSON();
+        let result = new FaqEntryRequest();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A FAQ entry as the team writes it */
+export interface IFaqEntryRequest {
+    /** Stable id, lower case words joined by hyphens. Optional when creating: without one the service makes a random id, which nobody has to know. Ignored when changing */
+    id?: string | undefined;
+    topic: Topic;
+    /** The question as the person asks it */
+    question: string;
+    /** Other ways to ask the same, help the router to match */
+    variants?: string[] | undefined;
+    /** The channels the entry is offered in; empty means all */
+    channels?: ConversationChannel[] | undefined;
+    /** The answer in German, sent word for word */
+    answerDe: string;
+    /** The answer in English */
+    answerEn?: string | undefined;
+
+    [key: string]: any;
+}
+
+/** A FAQ entry */
+export class FaqEntryResponse implements IFaqEntryResponse {
+    id!: string;
+    topic!: Topic;
+    question!: string;
+    variants!: string[];
+    /** Empty means all channels */
+    channels!: ConversationChannel[];
+    answerDe!: string;
+    answerEn?: string | undefined;
+    /** False when the entry is withdrawn */
+    active!: boolean;
+    createdAt!: Date;
+    updatedAt!: Date;
+    /** Who changed it last */
+    updatedBy!: string;
+
+    [key: string]: any;
+
+    constructor(data?: IFaqEntryResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.variants = [];
+            this.channels = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.topic = _data["topic"];
+            this.question = _data["question"];
+            if (Array.isArray(_data["variants"])) {
+                this.variants = [] as any;
+                for (let item of _data["variants"])
+                    this.variants!.push(item);
+            }
+            if (Array.isArray(_data["channels"])) {
+                this.channels = [] as any;
+                for (let item of _data["channels"])
+                    this.channels!.push(item);
+            }
+            this.answerDe = _data["answerDe"];
+            this.answerEn = _data["answerEn"];
+            this.active = _data["active"];
+            this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
+            this.updatedAt = _data["updatedAt"] ? new Date(_data["updatedAt"].toString()) : undefined as any;
+            this.updatedBy = _data["updatedBy"];
+        }
+    }
+
+    static fromJS(data: any): FaqEntryResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new FaqEntryResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["topic"] = this.topic;
+        data["question"] = this.question;
+        if (Array.isArray(this.variants)) {
+            data["variants"] = [];
+            for (let item of this.variants)
+                data["variants"].push(item);
+        }
+        if (Array.isArray(this.channels)) {
+            data["channels"] = [];
+            for (let item of this.channels)
+                data["channels"].push(item);
+        }
+        data["answerDe"] = this.answerDe;
+        data["answerEn"] = this.answerEn;
+        data["active"] = this.active;
+        data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
+        data["updatedAt"] = this.updatedAt ? this.updatedAt.toISOString() : undefined as any;
+        data["updatedBy"] = this.updatedBy;
+        return data;
+    }
+
+    clone(): FaqEntryResponse {
+        const json = this.toJSON();
+        let result = new FaqEntryResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** A FAQ entry */
+export interface IFaqEntryResponse {
+    id: string;
+    topic: Topic;
+    question: string;
+    variants: string[];
+    /** Empty means all channels */
+    channels: ConversationChannel[];
+    answerDe: string;
+    answerEn?: string | undefined;
+    /** False when the entry is withdrawn */
+    active: boolean;
+    createdAt: Date;
+    updatedAt: Date;
+    /** Who changed it last */
+    updatedBy: string;
+
+    [key: string]: any;
+}
+
+/** The rules a FAQ entry breaks */
+export class FaqProblemsResponse implements IFaqProblemsResponse {
+    /** All problems in one text */
+    message!: string;
+    /** Each problem on its own, to show next to the field */
+    problems!: string[];
+
+    [key: string]: any;
+
+    constructor(data?: IFaqProblemsResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.problems = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.message = _data["message"];
+            if (Array.isArray(_data["problems"])) {
+                this.problems = [] as any;
+                for (let item of _data["problems"])
+                    this.problems!.push(item);
+            }
+        }
+    }
+
+    static fromJS(data: any): FaqProblemsResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new FaqProblemsResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["message"] = this.message;
+        if (Array.isArray(this.problems)) {
+            data["problems"] = [];
+            for (let item of this.problems)
+                data["problems"].push(item);
+        }
+        return data;
+    }
+
+    clone(): FaqProblemsResponse {
+        const json = this.toJSON();
+        let result = new FaqProblemsResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The rules a FAQ entry breaks */
+export interface IFaqProblemsResponse {
+    /** All problems in one text */
+    message: string;
+    /** Each problem on its own, to show next to the field */
+    problems: string[];
+
+    [key: string]: any;
+}
+
+/** The saved entry and the entries that ask almost the same */
+export class FaqSavedResponse implements IFaqSavedResponse {
+    entry!: FaqEntryResponse;
+    /** Other entries with a close question; the entry is saved anyway */
+    similar!: SimilarFaqResponse[];
+
+    [key: string]: any;
+
+    constructor(data?: IFaqSavedResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+        if (!data) {
+            this.entry = new FaqEntryResponse();
+            this.similar = [];
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.entry = _data["entry"] ? FaqEntryResponse.fromJS(_data["entry"]) : new FaqEntryResponse();
+            if (Array.isArray(_data["similar"])) {
+                this.similar = [] as any;
+                for (let item of _data["similar"])
+                    this.similar!.push(SimilarFaqResponse.fromJS(item));
+            }
+        }
+    }
+
+    static fromJS(data: any): FaqSavedResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new FaqSavedResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["entry"] = this.entry ? this.entry.toJSON() : undefined as any;
+        if (Array.isArray(this.similar)) {
+            data["similar"] = [];
+            for (let item of this.similar)
+                data["similar"].push(item ? item.toJSON() : undefined as any);
+        }
+        return data;
+    }
+
+    clone(): FaqSavedResponse {
+        const json = this.toJSON();
+        let result = new FaqSavedResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** The saved entry and the entries that ask almost the same */
+export interface IFaqSavedResponse {
+    entry: FaqEntryResponse;
+    /** Other entries with a close question; the entry is saved anyway */
+    similar: SimilarFaqResponse[];
+
+    [key: string]: any;
+}
+
 export class MediaType implements IMediaType {
     type?: string;
     subtype?: string;
@@ -2849,6 +3742,83 @@ export interface ISendMessageRequest {
     text: string;
     /** What the message is meant for, ASK when missing */
     mode?: MessageMode;
+
+    [key: string]: any;
+}
+
+/** An entry that asks almost the same as a typed text */
+export class SimilarFaqResponse implements ISimilarFaqResponse {
+    id!: string;
+    topic!: Topic;
+    question!: string;
+    /** The question or variant of the entry that came closest */
+    phrase!: string;
+    /** Cosine similarity, 0 for nothing in common, 1 for the same meaning */
+    score!: number;
+
+    [key: string]: any;
+
+    constructor(data?: ISimilarFaqResponse) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.id = _data["id"];
+            this.topic = _data["topic"];
+            this.question = _data["question"];
+            this.phrase = _data["phrase"];
+            this.score = _data["score"];
+        }
+    }
+
+    static fromJS(data: any): SimilarFaqResponse {
+        data = typeof data === 'object' ? data : {};
+        let result = new SimilarFaqResponse();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["id"] = this.id;
+        data["topic"] = this.topic;
+        data["question"] = this.question;
+        data["phrase"] = this.phrase;
+        data["score"] = this.score;
+        return data;
+    }
+
+    clone(): SimilarFaqResponse {
+        const json = this.toJSON();
+        let result = new SimilarFaqResponse();
+        result.init(json);
+        return result;
+    }
+}
+
+/** An entry that asks almost the same as a typed text */
+export interface ISimilarFaqResponse {
+    id: string;
+    topic: Topic;
+    question: string;
+    /** The question or variant of the entry that came closest */
+    phrase: string;
+    /** Cosine similarity, 0 for nothing in common, 1 for the same meaning */
+    score: number;
 
     [key: string]: any;
 }

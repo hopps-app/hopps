@@ -13,6 +13,7 @@ const TemplatesView = lazy(() => import('@/components/views/TemplatesView'));
 const VerbaendeView = lazy(() => import('@/components/views/VerbaendeView'));
 const VerbandDetailView = lazy(() => import('@/components/views/VerbandDetailView'));
 const ReportsView = lazy(() => import('@/components/views/ReportsView'));
+const FaqView = lazy(() => import('@/components/views/FaqView'));
 
 function LazyRoute({ children }: { children: React.ReactNode }) {
     return <Suspense fallback={null}>{children}</Suspense>;
@@ -83,6 +84,16 @@ export default function AppRoutes() {
                         element={
                             <LazyRoute>
                                 <ReportsView />
+                            </LazyRoute>
+                        }
+                    />
+                )}
+                {hopplerEnabled && (
+                    <Route
+                        path="/faq"
+                        element={
+                            <LazyRoute>
+                                <FaqView />
                             </LazyRoute>
                         }
                     />

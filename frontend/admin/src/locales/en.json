@@ -13,10 +13,12 @@
         "userMenu": "User menu",
         "userFallback": "User",
         "verbaende": "Associations",
-        "reports": "Hoppler reports"
+        "reports": "Hoppler reports",
+        "faq": "FAQ"
     },
     "common": {
         "loading": "Loading…",
+        "saved": "Saved successfully",
         "close": "Close",
         "cancel": "Cancel"
     },
@@ -367,6 +369,96 @@
         "forbidden": {
             "title": "Access denied",
             "description": "Your account does not have permission to use the admin dashboard. Contact an administrator if you believe this is a mistake."
+        }
+    },
+    "faq": {
+        "title": "FAQ",
+        "subtitle": "The answers the Hoppler chat gives word for word. Changes apply right away.",
+        "loadError": "The FAQ could not be loaded.",
+        "new": "New entry",
+        "filter": {
+            "status": "Status",
+            "active": "Active",
+            "withdrawn": "Withdrawn",
+            "all": "All",
+            "topic": "Topic",
+            "channel": "Channel",
+            "allChannels": "All channels",
+            "allTopics": "All topics",
+            "reset": "Reset filters",
+            "searchLabel": "Search the FAQ",
+            "searchPlaceholder": "Search questions and answers"
+        },
+        "columns": {
+            "question": "Question",
+            "topic": "Topic",
+            "channels": "Channel",
+            "variants": "Variants",
+            "status": "Status"
+        },
+        "list": {
+            "title": "Entries",
+            "empty": "No entries found.",
+            "active": "Active",
+            "withdrawn": "Withdrawn",
+            "variants_one": "{{count}} variant",
+            "variants_other": "{{count}} variants"
+        },
+        "drawer": {
+            "titleNew": "New FAQ entry",
+            "titleEdit": "FAQ entry",
+            "topic": "Topic",
+            "question": "Question",
+            "variants": "Variants",
+            "variantAdded": "The question you typed is added as a variant and not saved yet.",
+            "variantsHint": "Other ways to ask the same, one per line. They help the chat find the entry.",
+            "answerDe": "Answer",
+            "answerHint": "Given word for word. For other languages the assistant translates it itself.",
+            "channels": "Shown in",
+            "channelsHint": "Without a choice the entry applies everywhere.",
+            "history": "History",
+            "create": "Create",
+            "save": "Save",
+            "withdraw": "Withdraw",
+            "withdrawDialog": {
+                "title": "Withdraw this entry?",
+                "text": "The chat will no longer answer with it. The entry stays in the history and can be restored."
+            },
+            "restore": "Restore",
+            "withdrawnNote": "This entry is withdrawn. The chat no longer answers with it.",
+            "saveError": "The entry could not be saved."
+        },
+        "channel": {
+            "APP": "App",
+            "WEBSITE": "Website"
+        },
+        "similar": {
+            "title": "Similar entries exist, maybe add a variant there",
+            "score": "{{percent}}% similar"
+        },
+        "fields": {
+            "topic": "Topic",
+            "question": "Question",
+            "variants": "Variants",
+            "channels": "Channel",
+            "answerDe": "Answer",
+            "answerEn": "Answer (en)"
+        },
+        "history": {
+            "none": "No changes yet.",
+            "loadError": "The history could not be loaded.",
+            "columns": {
+                "action": "Action",
+                "what": "What",
+                "who": "Who and when"
+            },
+            "action": {
+                "IMPORT": "Imported",
+                "CREATE": "Created",
+                "UPDATE": "Changed",
+                "WITHDRAW": "Withdrawn",
+                "RESTORE": "Restored"
+            }
         }
     },
     "reports": {

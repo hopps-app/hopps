@@ -13,10 +13,12 @@
         "userMenu": "Benutzermenü",
         "userFallback": "Benutzer",
         "verbaende": "Verbände",
-        "reports": "Hoppler-Meldungen"
+        "reports": "Hoppler-Meldungen",
+        "faq": "FAQ"
     },
     "common": {
         "loading": "Wird geladen…",
+        "saved": "Speichern erfolgreich",
         "close": "Schließen",
         "cancel": "Abbrechen"
     },
@@ -367,6 +369,96 @@
         "forbidden": {
             "title": "Zugriff verweigert",
             "description": "Ihr Konto hat keine Berechtigung für das Admin-Dashboard. Wenden Sie sich an eine Administratorin oder einen Administrator, falls dies ein Fehler ist."
+        }
+    },
+    "faq": {
+        "title": "FAQ",
+        "subtitle": "Die Antworten, die der Hoppler-Chat wörtlich ausgibt. Änderungen gelten sofort.",
+        "loadError": "Die FAQ konnte nicht geladen werden.",
+        "new": "Neuer Eintrag",
+        "filter": {
+            "status": "Status",
+            "active": "Aktiv",
+            "withdrawn": "Zurückgezogen",
+            "all": "Alle",
+            "topic": "Thema",
+            "channel": "Kanal",
+            "allChannels": "Alle Kanäle",
+            "allTopics": "Alle Themen",
+            "reset": "Filter zurücksetzen",
+            "searchLabel": "FAQ durchsuchen",
+            "searchPlaceholder": "In Fragen und Antworten suchen"
+        },
+        "columns": {
+            "question": "Frage",
+            "topic": "Thema",
+            "channels": "Kanal",
+            "variants": "Varianten",
+            "status": "Status"
+        },
+        "list": {
+            "title": "Einträge",
+            "empty": "Keine Einträge gefunden.",
+            "active": "Aktiv",
+            "withdrawn": "Zurückgezogen",
+            "variants_one": "{{count}} Variante",
+            "variants_other": "{{count}} Varianten"
+        },
+        "drawer": {
+            "titleNew": "Neuer FAQ-Eintrag",
+            "titleEdit": "FAQ-Eintrag",
+            "topic": "Thema",
+            "question": "Frage",
+            "variants": "Varianten",
+            "variantAdded": "Die getippte Frage ist als Variante ergänzt und noch nicht gespeichert.",
+            "variantsHint": "Andere Arten, dasselbe zu fragen, eine pro Zeile. Sie helfen dem Chat, den Eintrag zu finden.",
+            "answerDe": "Antwort",
+            "answerHint": "Wird wörtlich ausgegeben. Für andere Sprachen übersetzt der Assistent sie selbst.",
+            "channels": "Angezeigt in",
+            "channelsHint": "Ohne Auswahl gilt der Eintrag überall.",
+            "history": "Verlauf",
+            "create": "Anlegen",
+            "save": "Speichern",
+            "withdraw": "Zurückziehen",
+            "withdrawDialog": {
+                "title": "Eintrag zurückziehen?",
+                "text": "Der Chat antwortet danach nicht mehr damit. Der Eintrag bleibt im Verlauf und lässt sich wiederherstellen."
+            },
+            "restore": "Wiederherstellen",
+            "withdrawnNote": "Dieser Eintrag ist zurückgezogen. Der Chat antwortet nicht mehr damit.",
+            "saveError": "Der Eintrag konnte nicht gespeichert werden."
+        },
+        "channel": {
+            "APP": "App",
+            "WEBSITE": "Website"
+        },
+        "similar": {
+            "title": "Ähnliche Einträge vorhanden, vielleicht dort eine Variante ergänzen",
+            "score": "{{percent}} % ähnlich"
+        },
+        "fields": {
+            "topic": "Thema",
+            "question": "Frage",
+            "variants": "Varianten",
+            "channels": "Kanal",
+            "answerDe": "Antwort",
+            "answerEn": "Antwort (en)"
+        },
+        "history": {
+            "none": "Noch keine Änderungen.",
+            "loadError": "Der Verlauf konnte nicht geladen werden.",
+            "columns": {
+                "action": "Aktion",
+                "what": "Was",
+                "who": "Wer und wann"
+            },
+            "action": {
+                "IMPORT": "Übernommen",
+                "CREATE": "Angelegt",
+                "UPDATE": "Geändert",
+                "WITHDRAW": "Zurückgezogen",
+                "RESTORE": "Wiederhergestellt"
+            }
         }
     },
     "reports": {
