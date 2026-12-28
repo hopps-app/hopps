@@ -8,7 +8,10 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/** A screenshot. It belongs to the conversation first and to the report once that is stored. */
+/**
+ * A screenshot. It belongs to the conversation first and to the report once that is stored. The conversation is gone
+ * after the retention period, the screenshot stays with its report.
+ */
 @Entity
 @Table(name = "report_attachment")
 public class ReportAttachment {
@@ -19,7 +22,7 @@ public class ReportAttachment {
     @Column(name = "report_id")
     private UUID reportId;
 
-    @Column(name = "conversation_id", nullable = false)
+    @Column(name = "conversation_id")
     private UUID conversationId;
 
     @Column(name = "storage_key", nullable = false)

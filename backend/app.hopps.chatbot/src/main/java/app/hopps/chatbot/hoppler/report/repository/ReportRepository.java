@@ -9,6 +9,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.Query;
 import jakarta.persistence.TypedQuery;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,6 +32,22 @@ public class ReportRepository implements PanacheRepositoryBase<Report, UUID> {
      * @param offset
      *            index of the first report
      */
+    /**
+     * The reports whose retention period is over: done ones from before {@code doneBefore}, and questions the team
+     * answered before {@code answeredBefore}. Open reports are never listed.
+     */
+    public List<UUID> findExpiredIds(Instant doneBefore, Instant answeredBefore, int limit) {
+        return getEntityManager().createQuery(
+                "select r.id from Report r where (r.status = :done and r.doneAt < :doneBefore) or (r.type = :question and r.answeredAt < :answeredBefore) order by r.createdAt",
+                UUID.class)
+                .setParameter("done", ReportStatus.DONE)
+                .setParameter("doneBefore", doneBefore)
+                .setParameter("question", ReportType.QUESTION)
+                .setParameter("answeredBefore", answeredBefore)
+                .setMaxResults(limit)
+                .getResultList();
+    }
+
     public List<Report> find(ReportFilter filter, String sortField, boolean ascending, int offset, int size) {
         if (!SORTABLE.contains(sortField)) {
             throw new IllegalArgumentException("Cannot sort by " + sortField);

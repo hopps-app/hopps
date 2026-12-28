@@ -5,6 +5,7 @@ import app.hopps.chatbot.hoppler.question.domain.QuestionLogEntry;
 import app.hopps.chatbot.hoppler.shared.domain.Topic;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -14,6 +15,18 @@ import java.util.Map;
 
 @ApplicationScoped
 public class QuestionLogRepository implements PanacheRepository<QuestionLogEntry> {
+
+    /**
+     * Deletes the entries from before {@code cutoff}. Messages that point at one lose the link.
+     *
+     * @return how many entries were deleted
+     */
+    @Transactional
+    public int deleteBefore(Instant cutoff) {
+        return getEntityManager().createQuery("delete from QuestionLogEntry e where e.createdAt < :cutoff")
+                .setParameter("cutoff", cutoff)
+                .executeUpdate();
+    }
 
     /** The questions about one topic: all, those left unanswered and those forwarded to the team. */
     public record TopicCount(Topic topic, long questions, long unanswered, long forwarded) {
