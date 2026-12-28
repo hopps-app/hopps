@@ -363,7 +363,15 @@
                 "label": "Sezioni delle impostazioni dell’associazione",
                 "general": "Associazione",
                 "members": "Membri",
-                "accounting": "Contabilità"
+                "accounting": "Contabilità",
+                "assistant": "Assistente e IA"
+            },
+            "assistant": {
+                "title": "Hoppler",
+                "note": "Hoppler è l’assistente IA di hopps. Risponde alle domande sull’app e inoltra errori e richieste al team hopps.",
+                "label": "Mostra Hoppler per questa associazione",
+                "hint": "Vale per tutte le persone che usano hopps in questa associazione. Con Hoppler disattivato, il team hopps resta raggiungibile tramite «Le mie segnalazioni».",
+                "saveError": "Impossibile salvare l’impostazione."
             }
         },
         "noOrganization": {

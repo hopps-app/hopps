@@ -5,6 +5,7 @@ import i18n from '@/i18n';
 import { CreateReportDrawer } from '@/components/MyReports/CreateReportDrawer';
 import { openReportDrawer, registerHopplerWidget } from '@/lib/hopplerHost';
 import { hopplerUrl } from '@/lib/hopplerUrl';
+import { useStore } from '@/store/store';
 import authService from '@/services/auth/auth.service';
 
 interface HopplerMountProps {
@@ -17,7 +18,10 @@ interface HopplerMountProps {
  * widget cannot be loaded: the app works the same without it.
  */
 export function HopplerMount({ onActiveChange }: HopplerMountProps) {
-    const url = hopplerUrl();
+    const configured = hopplerUrl();
+    // An organization can switch the assistant off; reports to the team stay possible.
+    const enabled = useStore((state) => state.organization?.hopplerEnabled !== false);
+    const url = enabled ? configured : undefined;
     const host = useRef<HTMLDivElement>(null);
     const notify = useRef(onActiveChange);
     useEffect(() => {
@@ -100,7 +104,7 @@ export function HopplerMount({ onActiveChange }: HopplerMountProps) {
         };
     }, [url]);
 
-    if (!url) {
+    if (!configured) {
         return null;
     }
     return (

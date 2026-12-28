@@ -519,7 +519,15 @@
                 "label": "Organization settings areas",
                 "general": "Organization",
                 "members": "Members",
-                "accounting": "Accounting"
+                "accounting": "Accounting",
+                "assistant": "Assistant and AI"
+            },
+            "assistant": {
+                "title": "Hoppler",
+                "note": "Hoppler is the AI assistant of hopps. It answers questions about the app and passes bugs and requests on to the hopps team.",
+                "label": "Show Hoppler for this organization",
+                "hint": "Applies to everyone who uses hopps in this organization. With Hoppler switched off, the hopps team stays reachable through “My reports”.",
+                "saveError": "The setting could not be saved."
             }
         },
         "noOrganization": {

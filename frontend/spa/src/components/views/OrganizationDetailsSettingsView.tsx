@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 
 import { OrganizationDetailsSkeleton } from '@/components/Organization/OrganizationDetailsSkeleton';
+import { AssistantSection } from '@/components/Organization/settings/AssistantSection';
 import { AccountingSection } from '@/components/Organization/settings/AccountingSection';
 import { FONT } from '@/components/Organization/settings/constants';
 import { GeneralSection } from '@/components/Organization/settings/GeneralSection';
@@ -26,6 +27,7 @@ import { useHasPermission } from '@/hooks/queries';
 import { usePageTitle } from '@/hooks/use-page-title';
 import { useToast } from '@/hooks/use-toast';
 import { useUnsavedChangesWarning } from '@/hooks/use-unsaved-changes-warning';
+import { hopplerConfigured } from '@/lib/hopplerHost';
 import { organizationCurrency } from '@/lib/currency';
 import apiService from '@/services/ApiService';
 import { useStore } from '@/store/store';
@@ -58,6 +60,8 @@ function OrganizationDetailsSettingsView() {
     const setOrganization = useStore((state) => state.setOrganization);
     // Only the owner changes the organization details; everyone else sees them (issue #959).
     const canManageOrganization = useHasPermission('MANAGE_ORGANIZATION');
+    // Owners and the board switch the assistant on and off (the board may not change the other details).
+    const canManageAssistant = useHasPermission('MANAGE_ASSISTANT');
 
     const schema = useMemo(() => createOrganizationSchema(t), [t]);
 
@@ -293,6 +297,9 @@ function OrganizationDetailsSettingsView() {
                                     { to: BASE_PATH, label: t('organization.details.sections.general'), end: true },
                                     { to: `${BASE_PATH}/members`, label: t('organization.details.sections.members') },
                                     { to: `${BASE_PATH}/accounting`, label: t('organization.details.sections.accounting') },
+                                    ...(hopplerConfigured() && canManageAssistant
+                                        ? [{ to: `${BASE_PATH}/assistant`, label: t('organization.details.sections.assistant') }]
+                                        : []),
                                 ]}
                             />
                         </div>
@@ -315,6 +322,10 @@ function OrganizationDetailsSettingsView() {
                                         <AccountingSection />
                                     </FormArea>
                                 }
+                            />
+                            <Route
+                                path="assistant"
+                                element={hopplerConfigured() && canManageAssistant ? <AssistantSection /> : <Navigate to={BASE_PATH} replace />}
                             />
                             <Route path="members" element={<MembersSection />} />
                             <Route path="*" element={<Navigate to={BASE_PATH} replace />} />

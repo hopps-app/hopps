@@ -14,7 +14,7 @@ export class Client {
 
     constructor(baseUrl?: string, http?: { fetch(url: RequestInfo, init?: RequestInit): Promise<Response> }) {
         this.http = http ? http : window as any;
-        this.baseUrl = baseUrl ?? "http://localhost:8080";
+        this.baseUrl = baseUrl ?? "http://localhost:8101";
     }
 
     /**
@@ -7537,6 +7537,63 @@ export class Client {
     }
 
     /**
+     * Switch the assistant on or off
+     * @return Setting saved
+     */
+    assistant(body: AssistantSettingsInput): Promise<Organization> {
+        let url_ = this.baseUrl + "/organization/my/assistant";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_: RequestInit = {
+            body: content_,
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processAssistant(_response);
+        });
+    }
+
+    protected processAssistant(response: Response): Promise<Organization> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200) {
+            return response.text().then((_responseText) => {
+            let result200: any = null;
+            let resultData200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result200 = Organization.fromJS(resultData200);
+            return result200;
+            });
+        } else if (status === 400) {
+            return response.text().then((_responseText) => {
+            let result400: any = null;
+            let resultData400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver);
+            result400 = ValidationResult.fromJS(resultData400);
+            return throwException("hopplerEnabled is missing", status, _responseText, _headers, result400);
+            });
+        } else if (status === 401) {
+            return response.text().then((_responseText) => {
+            return throwException("User not logged in", status, _responseText, _headers);
+            });
+        } else if (status === 403) {
+            return response.text().then((_responseText) => {
+            return throwException("The role of the user may not change this setting", status, _responseText, _headers);
+            });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<Organization>(null as any);
+    }
+
+    /**
      * Upload my organization's logo
      * @param file (optional) 
      * @return Logo uploaded successfully
@@ -12444,6 +12501,63 @@ export interface IAdminVerbandUpdateInput {
 export type AmountStrategy = "SIGNED_SINGLE_COLUMN" | "DEBIT_CREDIT_COLUMNS" | "AMOUNT_PLUS_TYPE_COLUMN";
 
 export type AnalysisStatus = "PENDING" | "ANALYZING" | "COMPLETED" | "FAILED" | "SKIPPED";
+
+export class AssistantSettingsInput implements IAssistantSettingsInput {
+    /** Whether the assistant Hoppler is offered to the members of the organization */
+    hopplerEnabled!: boolean;
+
+    [key: string]: any;
+
+    constructor(data?: IAssistantSettingsInput) {
+        if (data) {
+            for (var property in data) {
+                if (data.hasOwnProperty(property))
+                    (this as any)[property] = (data as any)[property];
+            }
+        }
+    }
+
+    init(_data?: any) {
+        if (_data) {
+            for (var property in _data) {
+                if (_data.hasOwnProperty(property))
+                    this[property] = _data[property];
+            }
+            this.hopplerEnabled = _data["hopplerEnabled"];
+        }
+    }
+
+    static fromJS(data: any): AssistantSettingsInput {
+        data = typeof data === 'object' ? data : {};
+        let result = new AssistantSettingsInput();
+        result.init(data);
+        return result;
+    }
+
+    toJSON(data?: any) {
+        data = typeof data === 'object' ? data : {};
+        for (var property in this) {
+            if (this.hasOwnProperty(property))
+                data[property] = this[property];
+        }
+        data["hopplerEnabled"] = this.hopplerEnabled;
+        return data;
+    }
+
+    clone(): AssistantSettingsInput {
+        const json = this.toJSON();
+        let result = new AssistantSettingsInput();
+        result.init(json);
+        return result;
+    }
+}
+
+export interface IAssistantSettingsInput {
+    /** Whether the assistant Hoppler is offered to the members of the organization */
+    hopplerEnabled: boolean;
+
+    [key: string]: any;
+}
 
 /** A screenshot */
 export class Attachment implements IAttachment {
@@ -18878,6 +18992,8 @@ export class Organization implements IOrganization {
     phoneNumber?: string;
     /** Whether uploaded documents should be automatically analyzed by AI */
     autoAnalyzeDocuments?: boolean;
+    /** Whether the assistant Hoppler is offered to the members of this organization. Switched off, the chat button disappears and the assistant service refuses its conversations. */
+    hopplerEnabled?: boolean;
     /** Currency the organization keeps its books in; every amount is shown in it. Can only be changed while the organization has no transactions and no bank accounts; bank accounts are kept in it. */
     currency!: Currency;
     /** Whether the currency is fixed because transactions or bank accounts exist. Only filled for the caller's own organization (GET/PUT /organization/my). */
@@ -18922,6 +19038,7 @@ export class Organization implements IOrganization {
             this.email = _data["email"];
             this.phoneNumber = _data["phoneNumber"];
             this.autoAnalyzeDocuments = _data["autoAnalyzeDocuments"];
+            this.hopplerEnabled = _data["hopplerEnabled"];
             this.currency = _data["currency"];
             (this as any).currencyLocked = _data["currencyLocked"];
             this.createdAt = _data["createdAt"] ? new Date(_data["createdAt"].toString()) : undefined as any;
@@ -18959,6 +19076,7 @@ export class Organization implements IOrganization {
         data["email"] = this.email;
         data["phoneNumber"] = this.phoneNumber;
         data["autoAnalyzeDocuments"] = this.autoAnalyzeDocuments;
+        data["hopplerEnabled"] = this.hopplerEnabled;
         data["currency"] = this.currency;
         data["currencyLocked"] = this.currencyLocked;
         data["createdAt"] = this.createdAt ? this.createdAt.toISOString() : undefined as any;
@@ -18994,6 +19112,8 @@ export interface IOrganization {
     phoneNumber?: string;
     /** Whether uploaded documents should be automatically analyzed by AI */
     autoAnalyzeDocuments?: boolean;
+    /** Whether the assistant Hoppler is offered to the members of this organization. Switched off, the chat button disappears and the assistant service refuses its conversations. */
+    hopplerEnabled?: boolean;
     /** Currency the organization keeps its books in; every amount is shown in it. Can only be changed while the organization has no transactions and no bank accounts; bank accounts are kept in it. */
     currency: Currency;
     /** Whether the currency is fixed because transactions or bank accounts exist. Only filled for the caller's own organization (GET/PUT /organization/my). */
@@ -19438,7 +19558,7 @@ export interface IPagedValuesResponse {
     [key: string]: any;
 }
 
-export type Permission = "VIEW_BOOKKEEPING" | "EDIT_BOOKKEEPING" | "MANAGE_ORGANIZATION" | "MANAGE_MEMBERS" | "MANAGE_ROLES" | "MANAGE_CATEGORIES" | "MANAGE_CATEGORY_PRESETS" | "MANAGE_OWNERS";
+export type Permission = "VIEW_BOOKKEEPING" | "EDIT_BOOKKEEPING" | "MANAGE_ORGANIZATION" | "MANAGE_MEMBERS" | "MANAGE_ROLES" | "MANAGE_CATEGORIES" | "MANAGE_CATEGORY_PRESETS" | "MANAGE_OWNERS" | "MANAGE_ASSISTANT";
 
 /** Outcome of a Pleo export import */
 export class PleoImportResponse implements IPleoImportResponse {

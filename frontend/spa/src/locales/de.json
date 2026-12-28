@@ -518,7 +518,15 @@
                 "label": "Bereiche der Vereinseinstellungen",
                 "general": "Verein",
                 "members": "Mitglieder",
-                "accounting": "Buchhaltung"
+                "accounting": "Buchhaltung",
+                "assistant": "Assistent und KI"
+            },
+            "assistant": {
+                "title": "Hoppler",
+                "note": "Hoppler ist der KI-Assistent von hopps. Er beantwortet Fragen zur App und leitet Fehler und Wünsche an das hopps-Team weiter.",
+                "label": "Hoppler für diesen Verein anzeigen",
+                "hint": "Gilt für alle, die in diesem Verein hopps nutzen. Ist Hoppler ausgeschaltet, bleibt das hopps-Team weiterhin über „Meine Meldungen“ erreichbar.",
+                "saveError": "Die Einstellung konnte nicht gespeichert werden."
             }
         },
         "noOrganization": {

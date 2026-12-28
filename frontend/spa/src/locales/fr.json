@@ -363,7 +363,15 @@
                 "label": "Parties des paramètres de l’association",
                 "general": "Association",
                 "members": "Membres",
-                "accounting": "Comptabilité"
+                "accounting": "Comptabilité",
+                "assistant": "Assistant et IA"
+            },
+            "assistant": {
+                "title": "Hoppler",
+                "note": "Hoppler est l’assistant IA de hopps. Il répond aux questions sur l’application et transmet les bugs et les souhaits à l’équipe hopps.",
+                "label": "Afficher Hoppler pour cette association",
+                "hint": "Valable pour toutes les personnes qui utilisent hopps dans cette association. Hoppler désactivé, l’équipe hopps reste joignable via « Mes signalements ».",
+                "saveError": "Le paramètre n’a pas pu être enregistré."
             }
         },
         "noOrganization": {
