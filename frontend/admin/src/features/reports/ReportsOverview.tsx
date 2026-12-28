@@ -57,7 +57,8 @@ function ink(n: number, type: ReportType): string {
     return n ? (n >= 3 ? STRONG_INK[type] : 'var(--ink)') : 'var(--ink-3)';
 }
 
-const MATRIX_GRID = 'minmax(0, 1fr) 64px 64px 84px 64px 52px';
+// The topic takes what a label needs, the figures share the rest evenly, so wide cards spread instead of leaving a gap
+const MATRIX_GRID = 'minmax(140px, 4fr) repeat(3, minmax(64px, 1fr)) minmax(84px, 1fr) minmax(48px, 0.6fr)';
 
 /** The four figures of the overview window and the matrix of reports and questions by topic. */
 export default function ReportsOverview({ summary, newSummary, questions, onPickCell, aside }: ReportsOverviewProps) {
@@ -119,7 +120,7 @@ export default function ReportsOverview({ summary, newSummary, questions, onPick
                         <div className="overflow-x-auto mt-3.5">
                             <div className="min-w-[520px]">
                                 <div className="grid gap-1 pb-1.5 text-xs font-bold text-ink-2" style={{ gridTemplateColumns: MATRIX_GRID }}>
-                                    <span>{t('reports.matrix.topic')}</span>
+                                    <span className="pr-6">{t('reports.matrix.topic')}</span>
                                     {LISTED_TYPES.map((type) => (
                                         <span key={type} className="text-center">
                                             {t(`reports.matrix.${type}`)}
@@ -130,7 +131,7 @@ export default function ReportsOverview({ summary, newSummary, questions, onPick
                                 </div>
                                 {topics.map((row) => (
                                     <div key={row.topic} className="grid gap-1 items-center mb-1" style={{ gridTemplateColumns: MATRIX_GRID }}>
-                                        <span className="text-[13.5px] font-semibold truncate">{t(`reports.topics.${row.topic}`)}</span>
+                                        <span className="truncate pr-6 text-[13.5px] font-semibold">{t(`reports.topics.${row.topic}`)}</span>
                                         {LISTED_TYPES.map((type, index) => {
                                             const n = row.reports[index];
                                             const style = { background: heat(n, type), color: ink(n, type) };
@@ -144,19 +145,23 @@ export default function ReportsOverview({ summary, newSummary, questions, onPick
                                                         type: t(`reports.types.${type}`),
                                                         topic: t(`reports.topics.${row.topic}`),
                                                     })}
-                                                    className="tnum text-center py-[7px] rounded-lg text-[13.5px] font-bold cursor-pointer transition-[transform,box-shadow,filter] duration-150 hover:-translate-y-px hover:brightness-[0.96] hover:shadow-[0_4px_12px_rgba(60,20,90,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--purple-400)"
+                                                    className="w-full max-w-[110px] justify-self-center tnum text-center py-[7px] rounded-lg text-[13.5px] font-bold cursor-pointer transition-[transform,box-shadow,filter] duration-150 hover:-translate-y-px hover:brightness-[0.96] hover:shadow-[0_4px_12px_rgba(60,20,90,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--purple-400)"
                                                     style={style}
                                                 >
                                                     {n}
                                                 </button>
                                             ) : (
-                                                <span key={type} className="tnum text-center py-[7px] rounded-lg text-[13.5px] font-bold" style={style}>
+                                                <span
+                                                    key={type}
+                                                    className="w-full max-w-[110px] justify-self-center tnum text-center py-[7px] rounded-lg text-[13.5px] font-bold"
+                                                    style={style}
+                                                >
                                                     ·
                                                 </span>
                                             );
                                         })}
                                         <span
-                                            className="tnum text-center py-[7px] rounded-lg text-[13.5px] font-bold"
+                                            className="w-full max-w-[110px] justify-self-center tnum text-center py-[7px] rounded-lg text-[13.5px] font-bold"
                                             style={{ background: heat(row.asked, 'QUESTION'), color: ink(row.asked, 'QUESTION') }}
                                         >
                                             {row.asked || '·'}
