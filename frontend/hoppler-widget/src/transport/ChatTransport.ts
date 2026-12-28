@@ -28,6 +28,8 @@ export interface ChatContext {
     organizationName?: string;
     /** The kinds of reports the person can start. */
     reportKinds?: ReportMode[];
+    /** False when the language model does not answer, so the widget stays away. Missing counts as available. */
+    answersAvailable?: boolean;
 }
 
 export interface Conversation {

@@ -7,6 +7,8 @@ import { HopplerWidgetElement, defineHopplerWidget } from '../HopplerWidgetEleme
 
 function mount(attributes: Record<string, string> = {}): HopplerWidgetElement {
     const element = document.createElement('hoppler-widget') as HopplerWidgetElement;
+    // In the app the launcher waits for the service to answer, which these tests have none for.
+    element.setAttribute('channel', 'website');
     Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
     document.body.appendChild(element);
     return element;
@@ -84,7 +86,7 @@ describe('<hoppler-widget>', () => {
         const text = (element: HopplerWidgetElement) => element.shadowRoot!.textContent ?? '';
 
         async function openWith(scenario: MockScenario, attributes: Record<string, string> = {}) {
-            const element = mount(attributes);
+            const element = mount({ channel: 'app', ...attributes });
             element.useTransport(createMockTransport({ scenario: () => scenario, chunkDelay: 0 }));
             await act(async () => element.open());
             return element;
@@ -275,7 +277,7 @@ describe('<hoppler-widget>', () => {
 
         it('makes no network request with the mock transport', async () => {
             const fetchSpy = vi.spyOn(globalThis, 'fetch');
-            const element = await openWith('faq');
+            const element = await openWith('faq', { channel: 'website' });
             await type(element, 'Frage');
             await act(async () => textbox(element).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
             await waitFor(() => expect(text(element)).toContain('Teil der Vereinsstruktur'));

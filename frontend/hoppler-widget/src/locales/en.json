@@ -13,7 +13,8 @@
         "subtitle": "AI help for hopps",
         "reset": "New conversation",
         "disclaimer": "Hoppler is an AI and can make mistakes. No tax or legal advice.",
-        "privacy": "Privacy"
+        "privacy": "Privacy",
+        "minimize": "Minimize"
     },
     "welcome": {
         "named": "Hi {{name}}, I’m **Hoppler**, the AI help for hopps. What can I help with?",
@@ -59,7 +60,8 @@
         "sessionExpired": "Your session has expired. Please log in again."
     },
     "fallback": {
-        "text": "Answers are not available right now. You can still send a report to the team."
+        "text": "Answers are not available right now. You can still send a report to the team.",
+        "chip": "Report to the team instead"
     },
     "forward": {
         "button": "Pass on to the hopps team",

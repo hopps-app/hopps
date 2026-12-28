@@ -433,6 +433,13 @@ describe('probe', () => {
         expect(store.getState().context).toBeNull();
     });
 
+    it('marks the service as unavailable when its model does not answer', async () => {
+        const { store, controller } = probing(async () => ({ anonymous: false, answersAvailable: false }));
+
+        expect(await controller.probe()).toBe(false);
+        expect(store.getState().available).toBe(false);
+    });
+
     it.each([0, 500, 503])('marks the service as unavailable on status %i', async status => {
         const { store, controller } = probing(async () => {
             throw new TransportError(status);

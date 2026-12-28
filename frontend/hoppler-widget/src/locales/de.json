@@ -13,7 +13,8 @@
         "subtitle": "KI-Hilfe zu hopps",
         "reset": "Neues Gespräch",
         "disclaimer": "Hoppler ist eine KI und kann sich irren. Keine Steuer- oder Rechtsberatung.",
-        "privacy": "Datenschutz"
+        "privacy": "Datenschutz",
+        "minimize": "Minimieren"
     },
     "welcome": {
         "named": "Hi {{name}}, ich bin **Hoppler**, die KI-Hilfe zu hopps. Womit kann ich helfen?",
@@ -59,7 +60,8 @@
         "sessionExpired": "Die Sitzung ist abgelaufen. Bitte erneut anmelden."
     },
     "fallback": {
-        "text": "Antworten sind gerade nicht möglich. Meldungen an das Team gehen trotzdem."
+        "text": "Antworten sind gerade nicht möglich. Meldungen an das Team gehen trotzdem.",
+        "chip": "Stattdessen dem Team melden"
     },
     "forward": {
         "button": "Ans hopps-Team weitergeben",

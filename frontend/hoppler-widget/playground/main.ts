@@ -48,3 +48,6 @@ document.querySelector('#check')!.addEventListener('click', async () => {
         result.textContent = `Failed: ${error instanceof Error ? error.message : String(error)}`;
     }
 });
+
+// The host of the app opens its own report form when the chat cannot answer; here a message stands in for it.
+widget.addEventListener('hoppler-fallback', () => window.alert('hoppler-fallback: the host opens its report form here.'));

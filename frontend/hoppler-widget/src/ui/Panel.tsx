@@ -1,4 +1,4 @@
-import { RotateCcw, X } from 'lucide-react';
+import { ChevronDown, RotateCcw } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useIsPhone } from '../hooks/useMediaQuery';
@@ -96,8 +96,8 @@ export function Panel() {
                 <HeaderButton label={t('panel.reset')} onClick={() => controller.reset()}>
                     <RotateCcw aria-hidden="true" size={18} />
                 </HeaderButton>
-                <HeaderButton label={t('launcher.close')} onClick={() => store.getState().closePanel()}>
-                    <X aria-hidden="true" size={18} />
+                <HeaderButton label={t('panel.minimize')} onClick={() => store.getState().closePanel()}>
+                    <ChevronDown aria-hidden="true" size={20} />
                 </HeaderButton>
             </header>
 

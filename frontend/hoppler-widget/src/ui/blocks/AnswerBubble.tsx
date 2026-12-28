@@ -1,4 +1,4 @@
-import { Check, RotateCcw, Send } from 'lucide-react';
+import { Check, PenLine, RotateCcw, Send } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AnswerBlock } from '../../chat/blocks';
 import { Avatar } from '../Avatar';
@@ -90,12 +90,29 @@ export function AnswerBubble({ block }: { block: AnswerBlock }) {
 
 function Failure({ block, reason }: { block: AnswerBlock; reason: NonNullable<AnswerBlock['failure']> }) {
     const { t } = useTranslation();
-    const { controller } = useWidget();
+    const { controller, store, emit } = useWidget();
+    const channel = useWidgetState(s => s.channel);
     const text = { network: t('message.error'), sessionExpired: t('message.sessionExpired'), rateLimited: t('message.rateLimited'), answersOff: t('fallback.text') }[reason];
 
     return (
         <div className={block.text ? 'mt-2' : ''} role="status">
             <p>{text}</p>
+            {reason === 'answersOff' && channel === 'app' && (
+                <div className="mt-[9px]">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            // The host opens its own report form; the widget has none.
+                            emit('hoppler-fallback', {});
+                            store.getState().closePanel();
+                        }}
+                        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-transparent bg-pp-tint px-3 py-2.5 max-md:min-h-11 text-[0.8438rem] leading-[1.35] font-semibold text-pp-ink hover:brightness-95 focus-visible:ring-3 focus-visible:ring-pp focus-visible:outline-none"
+                    >
+                        <PenLine aria-hidden="true" size={16} className="flex-none" />
+                        {t('fallback.chip')}
+                    </button>
+                </div>
+            )}
             {reason === 'network' && (
                 <div className="mt-[9px] flex flex-wrap gap-1.5">
                     <Chip icon={<RotateCcw aria-hidden="true" size={14} />} onClick={() => controller.retry(block.id)}>

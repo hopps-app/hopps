@@ -27,6 +27,7 @@ export function createApiClientTransport(settings: Settings): ChatTransport {
                     displayName: context.displayName ?? undefined,
                     organizationName: context.organizationName ?? undefined,
                     reportKinds: context.reportKinds.filter((kind): kind is ReportMode => kind !== 'QUESTION'),
+                    answersAvailable: context.answersAvailable,
                 };
             });
         },

@@ -38,7 +38,7 @@ export interface ChatController {
     finishScreenshots(text: string): void;
     /** Loads what is known about the person, for the greeting. */
     loadContext(): Promise<void>;
-    /** Asks whether the service answers and remembers it, so the launcher can stay away while it does not. */
+    /** Asks whether the service and its model answer and remembers it, so the launcher can stay away while it does not. */
     probe(): Promise<boolean>;
     /** Stops a running answer. */
     abort(): void;
@@ -296,7 +296,8 @@ export function createChatController({ store, transport, newId = () => crypto.ra
         async probe() {
             let available = true;
             try {
-                await transport.getContext();
+                // The service is there; it is only of use when the model behind it answers too.
+                available = (await transport.getContext()).answersAvailable !== false;
             } catch (error) {
                 // Only a service that is gone or broken counts; a missing login or a limit still means it is there.
                 available = !(error instanceof TransportError && (error.status === 0 || error.status >= 500));
