@@ -68,12 +68,12 @@ Frontend:
 
 ## 4b. Fallback form · [#1053](https://github.com/hopps-app/hopps/issues/1053) (sub-issue of #939)
 
-- [ ] T086 `FallbackReportForm` in the widget on `503` and when the conversation cannot be started, entry from the failure message and the report cards; uses `POST /chat/reports`; tests
+- [x] T086 `FallbackReportForm` in the widget on `503` and when the conversation cannot be started, entry from the failure message and the report cards; uses `POST /chat/reports`; tests
 
 ## 4c. Website · [#1054](https://github.com/hopps-app/hopps/issues/1054) (sub-issue of #936)
 
 - [ ] T050 [P] Website: script tag, JSX types, privacy section (`landing-page` repo), tracked in hopps-app/landing-page#41
-- [ ] T087 Website contact: `PUT /chat/conversations/{id}/contact` (stored on the conversation, used by `ReportResource` when the body has none), `ContactPrompt` once when a report starts on the website (name, Verein, e-mail, all optional, "Überspringen", privacy link), tests
+- [x] T087 Website contact: `PUT /chat/conversations/{id}/contact` (stored on the conversation, used by `ReportResource` when the body has none), `ContactPrompt` once when a report starts on the website (name, Verein, e-mail, all optional, "Überspringen", privacy link), tests
 
 ## 5. #941 Team view · `feat/941-hoppler-team-view`
 
@@ -94,8 +94,8 @@ Order: the FAQ first (T080 to T082, T089, T083), the forwarding builds on it ("f
 - [x] T082 Backend tests (import, catalog reload, history, budget, content check, similar entries)
 - [ ] T089 Similar FAQ entries with a local embedding model and pgvector ([ADR 0008](../../architecture/hoppler/adr/0008-similar-faq-entries-with-local-embeddings.md)): pgvector image for dev and tests, `V1.0.7__faq_phrase.sql`, `EmbeddingService` in `shared/embedding` for any feature (ONNX, `langchain4j-embeddings`), vector on save and at startup, `FaqSimilarity` on the database, download script and Docker build step for the model file, tests (replaces the word comparison used until then). Open: the Docker build step that puts the model file into the image
 - [x] T083 [P] Admin app: FAQ menu with list (columns question, topic, channel, variants, status; filters topic, channel, status, search), editor drawer (similar entries while typing, adds the typed question as a variant), history as a table, dialog before withdrawing, message after saving
-- [ ] T084 `QuestionReport` (the typed question as description, the `ReportWriter` rewording as title, no follow-up questions, no screenshots, outside the token budget; one writer prompt file), `V1.0.8__report_answers.sql` (`answer_text`, `faq_entry_id`, `answered_by`, `answered_at`), `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
-- [ ] T085 `/admin/reports/counts`, `AnswerService` (`POST /admin/reports/{id}/answer` with `faqEntryId` or `text`, sets `DONE`, one answer only)
+- [x] T084 `QuestionReport` (the typed question as description, the `ReportWriter` rewording as title, no follow-up questions, no screenshots, outside the token budget; one writer prompt file), `V1.0.8__report_answers.sql` (`answer_text`, `faq_entry_id`, `answered_by`, `answered_at`), `POST /chat/conversations/{id}/forward` through `QuestionReport` (sets `forwarded`)
+- [x] T085 `/admin/reports/counts`, `AnswerService` (`POST /admin/reports/{id}/answer` with `faqEntryId` or `text`, sets `DONE`, one answer only)
 - [ ] T086 Backend tests (forward, answer by entry and by text, second answer, counts)
 - [ ] T087 [P] Widget: forward button after `UNKNOWN`, reuses `ReportNotice` from T065
 - [ ] T088 [P] Admin app: badge, filter preset, "Beantworten" in the report drawer with the four ways (existing entry, extend an entry, new entry, only for this person), similar entries from the FAQ search
