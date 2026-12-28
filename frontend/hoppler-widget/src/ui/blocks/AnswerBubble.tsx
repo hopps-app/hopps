@@ -1,4 +1,4 @@
-import { Check, RotateCcw } from 'lucide-react';
+import { Check, RotateCcw, Send } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AnswerBlock } from '../../chat/blocks';
 import { Avatar } from '../Avatar';
@@ -24,6 +24,8 @@ export function AnswerBubble({ block }: { block: AnswerBlock }) {
     // The suggestion to report what the person described has two fixed answers as well.
     const suggestion = block.status === 'done' && block.answer?.kind === 'REPORT_SUGGESTION' ? block.answer.suggest : undefined;
     const fixed = offer || !!suggestion;
+    // Hoppler did not know: the question can go to the team, from the last answer only and once
+    const canForward = block.status === 'done' && block.answer?.kind === 'UNKNOWN' && isLast && block.forward !== 'sent';
     const choices = offer
         ? [t('report.screenshot.yes'), t('report.screenshot.no')]
         : suggestion
@@ -60,6 +62,24 @@ export function AnswerBubble({ block }: { block: AnswerBlock }) {
                 {offer && <p className={`m-0 ${block.text ? 'mt-1.5' : ''}`}>{t('report.screenshot.offer')}</p>}
                 {suggestion && <p className={`m-0 ${block.text ? 'mt-1.5' : ''}`}>{t(`report.suggest.offer.${suggestion}`)}</p>}
                 {failure && <Failure block={block} reason={failure} />}
+                {canForward && (
+                    <div className="mt-[9px]">
+                        <button
+                            type="button"
+                            disabled={block.forward === 'sending'}
+                            onClick={() => controller.forwardQuestion(block.id)}
+                            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-transparent bg-pp-tint px-3 py-2.5 max-md:min-h-11 text-[0.8438rem] leading-[1.35] font-semibold text-pp-ink hover:brightness-95 focus-visible:ring-3 focus-visible:ring-pp focus-visible:outline-none disabled:cursor-default disabled:opacity-50"
+                        >
+                            <Send aria-hidden="true" size={16} className="flex-none" />
+                            {t('forward.button')}
+                        </button>
+                        {block.forward === 'failed' && (
+                            <p role="status" className="m-0 mt-1.5 text-[0.8125rem] text-neg-ink">
+                                {t('forward.error')}
+                            </p>
+                        )}
+                    </div>
+                )}
                 {choices && choices.length > 0 && <Choices choices={choices} open={isLast} chosen={reply} fixed={fixed} onPick={pick} />}
             </div>
             {block.status === 'done' && block.text && <CopyButton text={block.text} align="start" />}

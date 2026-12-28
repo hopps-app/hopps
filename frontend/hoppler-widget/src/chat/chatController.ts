@@ -20,6 +20,8 @@ export interface ChatController {
     startReport(mode: ReportMode, opening: string): void;
     /** Sends the draft of a report to the team. */
     submitReport(reportId: string): Promise<void>;
+    /** Passes the question of an unknown answer on to the team. */
+    forwardQuestion(answerId: string): Promise<void>;
     /** Leaves report mode and closes the open drafts. */
     cancelReport(): void;
     /** The person wants to attach a screenshot: the drop zone replaces the text field. `label` is shown as their answer. */
@@ -171,6 +173,28 @@ export function createChatController({ store, transport, newId = () => crypto.ra
             } catch {
                 store.getState().updateReport(reportId, { status: 'failed' });
             }
+        },
+
+        async forwardQuestion(answerId) {
+            const answer = store.getState().blocks.find((b): b is AnswerBlock => b.kind === 'answer' && b.id === answerId);
+            const conversation = store.getState().conversation;
+            if (!answer || !conversation || answer.answer?.kind !== 'UNKNOWN' || answer.forward === 'sending' || answer.forward === 'sent') {
+                return;
+            }
+            store.getState().updateAnswer(answerId, { forward: 'sending' });
+            try {
+                await transport.forwardQuestion(conversation);
+            } catch (error) {
+                // The team has the question already: the same as having sent it
+                if (!(error instanceof TransportError && error.code === 'ALREADY_FORWARDED')) {
+                    store.getState().updateAnswer(answerId, { forward: 'failed' });
+                    return;
+                }
+            }
+            store.getState().updateAnswer(answerId, { forward: 'sent' });
+            // A visitor of the website gets no answer from the team, which the notice says
+            const visitor = store.getState().context?.anonymous === true;
+            store.getState().addBlocks({ kind: 'notice', id: newId(), notice: visitor ? 'questionForwardedVisitor' : 'questionForwarded' });
         },
 
         cancelReport() {

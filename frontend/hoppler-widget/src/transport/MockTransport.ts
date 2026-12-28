@@ -85,6 +85,11 @@ export function createMockTransport(options: MockOptions = {}): ChatTransport {
             return { id: crypto.randomUUID() };
         },
 
+        async forwardQuestion() {
+            await new Promise(resolve => setTimeout(resolve, 400));
+            return { id: crypto.randomUUID() };
+        },
+
         async uploadAttachment() {
             await new Promise(resolve => setTimeout(resolve, 400));
             return { id: crypto.randomUUID() };

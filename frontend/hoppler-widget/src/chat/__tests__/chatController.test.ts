@@ -9,7 +9,8 @@ function setup(
     // eslint-disable-next-line require-yield
     sendMessage: ChatTransport['sendMessage'] = async function* () {},
     startConversation: ChatTransport['startConversation'] = async () => ({ id: 'c-1', token: 't' }),
-    submitReport: ChatTransport['submitReport'] = async () => ({ id: 'r-1' })
+    submitReport: ChatTransport['submitReport'] = async () => ({ id: 'r-1' }),
+    forwardQuestion: ChatTransport['forwardQuestion'] = async () => ({ id: 'q-1' })
 ) {
     const store = createWidgetStore(noStorage);
     let counter = 0;
@@ -19,6 +20,7 @@ function setup(
         startConversation,
         sendMessage,
         submitReport,
+        forwardQuestion,
         uploadAttachment: async (_conversation, file) => {
             uploaded.push(file.name);
             return { id: `a-${uploaded.length}` };
@@ -333,6 +335,77 @@ describe('chat controller', () => {
 
             expect(seen).toEqual([['Screenshot angehängt.', 'BUG']]);
             expect(store.getState()).toMatchObject({ screenshotsOpen: false, screenshots: [] });
+        });
+    });
+
+    describe('forwarding the question of an unknown answer', () => {
+        async function unknownAnswer(forwardQuestion?: ChatTransport['forwardQuestion'], kind: 'UNKNOWN' | 'EXPLAIN' = 'UNKNOWN') {
+            const setupResult = setup(
+                () => events({ type: 'chunk', text: 'Dazu habe ich keine Information.' }, { type: 'done', kind }),
+                async () => ({ id: 'c-1', token: 't' }),
+                async () => ({ id: 'r-1' }),
+                forwardQuestion
+            );
+            setupResult.controller.send('Gibt es eine DATEV-Schnittstelle?');
+            await settle();
+            const answer = setupResult.store.getState().blocks.find(b => b.kind === 'answer')!;
+            return { ...setupResult, answer };
+        }
+
+        it('marks the answer as forwarded and tells the person', async () => {
+            const forwarded: string[] = [];
+            const { store, controller, answer } = await unknownAnswer(async conversation => {
+                forwarded.push(conversation.id);
+                return { id: 'q-1' };
+            });
+            await controller.loadContext();
+
+            await controller.forwardQuestion(answer.id);
+            await controller.forwardQuestion(answer.id);
+
+            expect(forwarded).toEqual(['c-1']);
+            expect(store.getState().blocks.find(b => b.id === answer.id)).toMatchObject({ forward: 'sent' });
+            expect(store.getState().blocks.filter(b => b.kind === 'notice')).toMatchObject([{ notice: 'questionForwardedVisitor' }]);
+        });
+
+        it('keeps the offer when passing it on fails, so it can be tried again', async () => {
+            let attempts = 0;
+            const { store, controller, answer } = await unknownAnswer(async () => {
+                if (++attempts === 1) {
+                    throw new TransportError(0);
+                }
+                return { id: 'q-1' };
+            });
+
+            await controller.forwardQuestion(answer.id);
+            expect(store.getState().blocks.find(b => b.id === answer.id)).toMatchObject({ forward: 'failed' });
+            expect(store.getState().blocks.some(b => b.kind === 'notice')).toBe(false);
+
+            await controller.forwardQuestion(answer.id);
+            expect(store.getState().blocks.find(b => b.id === answer.id)).toMatchObject({ forward: 'sent' });
+        });
+
+        it('counts a question the team already has as passed on', async () => {
+            const { store, controller, answer } = await unknownAnswer(async () => {
+                throw new TransportError(409, 'ALREADY_FORWARDED');
+            });
+
+            await controller.forwardQuestion(answer.id);
+
+            expect(store.getState().blocks.find(b => b.id === answer.id)).toMatchObject({ forward: 'sent' });
+        });
+
+        it('forwards only the question of an unknown answer', async () => {
+            let calls = 0;
+            const { store, controller, answer } = await unknownAnswer(async () => {
+                calls++;
+                return { id: 'q-1' };
+            }, 'EXPLAIN');
+
+            await controller.forwardQuestion(answer.id);
+
+            expect(calls).toBe(0);
+            expect(store.getState().blocks.some(b => b.kind === 'notice')).toBe(false);
         });
     });
 });

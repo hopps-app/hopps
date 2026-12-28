@@ -51,6 +51,8 @@ export interface ChatTransport {
     sendMessage(conversation: Conversation, input: SendInput, signal: AbortSignal): AsyncIterable<StreamEvent>;
     /** Sends the confirmed draft to the team. */
     submitReport(conversation: Conversation, draft: ReportDraft, clientMeta: Record<string, string>): Promise<{ id: string }>;
+    /** Passes the question Hoppler could not answer on to the team. Only right after an answer of kind UNKNOWN, once. */
+    forwardQuestion(conversation: Conversation): Promise<{ id: string }>;
     /** Uploads a screenshot; it belongs to the conversation until a report is sent. */
     uploadAttachment(conversation: Conversation, file: File): Promise<{ id: string }>;
     /** Removes a screenshot that no report has taken yet. */

@@ -61,6 +61,12 @@
     "fallback": {
         "text": "Answers are not available right now. You can still send a report to the team."
     },
+    "forward": {
+        "button": "Pass on to the hopps team",
+        "sent": "The question has reached the hopps team.",
+        "sentVisitor": "The question has reached the hopps team. On the website the team cannot reply.",
+        "error": "Passing it on did not work. Please try again."
+    },
     "report": {
         "type": {
             "FEATURE": "Feature request",
@@ -126,7 +132,6 @@
             "discard": "Discard"
         },
         "sent": "Thanks, the hopps team has received the report.",
-        "sentWithReply": "Forwarded to the hopps team, who will reply by email",
         "sentError": "The report was not sent.",
         "screenshots_one": "{{count}} screenshot",
         "screenshots_other": "{{count}} screenshots"

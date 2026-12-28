@@ -20,6 +20,8 @@ export interface AnswerBlock {
     /** Set once the answer is complete. */
     answer?: { kind: AnswerKind; faqId?: string; choices?: string[]; suggest?: ReportMode };
     failure?: FailureReason;
+    /** Where passing this unknown answer's question on to the team stands; unset before the person asked. */
+    forward?: 'sending' | 'failed' | 'sent';
     /** What is sent (again) for this answer, so a retry needs no second bubble. */
     request: SendInput;
 }
@@ -39,7 +41,7 @@ export interface ReportBlock {
 export interface NoticeBlock {
     kind: 'notice';
     id: string;
-    notice: 'reportSent';
+    notice: 'reportSent' | 'questionForwarded' | 'questionForwardedVisitor';
 }
 
 /** The line in the conversation where a report starts, so it is clear from here on what the messages are for. */

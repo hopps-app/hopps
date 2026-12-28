@@ -61,6 +61,12 @@
     "fallback": {
         "text": "Antworten sind gerade nicht möglich. Meldungen an das Team gehen trotzdem."
     },
+    "forward": {
+        "button": "Ans hopps-Team weitergeben",
+        "sent": "Die Frage ist beim hopps-Team angekommen.",
+        "sentVisitor": "Die Frage ist beim hopps-Team angekommen. Auf der Website kann das Team nicht antworten.",
+        "error": "Das Weitergeben hat nicht geklappt. Bitte noch einmal versuchen."
+    },
     "report": {
         "type": {
             "FEATURE": "Feature-Wunsch",
@@ -126,7 +132,6 @@
             "discard": "Verwerfen"
         },
         "sent": "Danke, das hopps-Team hat die Meldung erhalten.",
-        "sentWithReply": "An das hopps-Team weitergegeben, das Team meldet sich per E-Mail",
         "sentError": "Die Meldung wurde nicht gesendet.",
         "screenshots_one": "{{count}} Screenshot",
         "screenshots_other": "{{count}} Screenshots"

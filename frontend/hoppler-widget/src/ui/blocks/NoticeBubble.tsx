@@ -3,7 +3,7 @@ import type { NoticeBlock } from '../../chat/blocks';
 import { Avatar } from '../Avatar';
 
 /** The text of each notice, as a key of the locale files. */
-const TEXTS = { reportSent: 'report.sent' } as const;
+const TEXTS = { reportSent: 'report.sent', questionForwarded: 'forward.sent', questionForwardedVisitor: 'forward.sentVisitor' } as const;
 
 /** A short, neutral message of Hoppler: just the fact, e.g. that the report was passed on. */
 export function NoticeBubble({ block }: { block: NoticeBlock }) {

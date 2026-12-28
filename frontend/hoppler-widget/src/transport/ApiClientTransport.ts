@@ -85,6 +85,14 @@ export function createApiClientTransport(settings: Settings): ChatTransport {
             });
         },
 
+        async forwardQuestion(conversation) {
+            const { client } = await prepare();
+            return guard(async () => {
+                const forwarded = await client.forwardQuestion(conversation.id, conversation.token);
+                return { id: forwarded.id };
+            });
+        },
+
         async uploadAttachment(conversation, file) {
             const { client } = await prepare();
             return guard(async () => {
@@ -121,7 +129,17 @@ function toTransportError(error: unknown): Error {
         return new TransportError(error.status, error.code);
     }
     if (error instanceof Hoppler.ApiException) {
-        return new TransportError(error.status);
+        return new TransportError(error.status, codeOf(error.response));
     }
     return new TransportError(0);
+}
+
+/** An error body of the service names the case in `code`, e.g. ALREADY_FORWARDED; anything else has none. */
+function codeOf(body: string | undefined): string | undefined {
+    try {
+        const code: unknown = JSON.parse(body ?? '').code;
+        return typeof code === 'string' ? code : undefined;
+    } catch {
+        return undefined;
+    }
 }
