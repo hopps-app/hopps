@@ -2916,15 +2916,20 @@ export class Client {
     /**
      * Queue a bank file import
      * @param accountId Bank account ID
+     * @param includePending (optional) Whether to import movements the bank has only announced (CSV rows marked "Umsatz vorgemerkt") instead of skipping them
      * @param schemaId (optional) ID of the BankCsvSchema to apply; omit for MT940 files
      * @param file (optional) 
      * @return Import queued
      */
-    importsPOST(accountId: number, schemaId: number | undefined, file: FileParameter | undefined): Promise<BankImportResponse> {
+    importsPOST(accountId: number, includePending: boolean | undefined, schemaId: number | undefined, file: FileParameter | undefined): Promise<BankImportResponse> {
         let url_ = this.baseUrl + "/bankaccounts/{accountId}/imports?";
         if (accountId === undefined || accountId === null)
             throw new globalThis.Error("The parameter 'accountId' must be defined.");
         url_ = url_.replace("{accountId}", encodeURIComponent("" + accountId));
+        if (includePending === null)
+            throw new globalThis.Error("The parameter 'includePending' cannot be null.");
+        else if (includePending !== undefined)
+            url_ += "includePending=" + encodeURIComponent("" + includePending) + "&";
         if (schemaId === null)
             throw new globalThis.Error("The parameter 'schemaId' cannot be null.");
         else if (schemaId !== undefined)
@@ -11316,6 +11321,8 @@ export class BankImportResponse implements IBankImportResponse {
     importedRows?: number;
     duplicateRows?: number;
     errorRows?: number;
+    pendingRows?: number;
+    zeroRows?: number;
     errorReport?: string;
     failureReason?: string;
     totalTransactions?: number;
@@ -11357,6 +11364,8 @@ export class BankImportResponse implements IBankImportResponse {
             this.importedRows = _data["importedRows"];
             this.duplicateRows = _data["duplicateRows"];
             this.errorRows = _data["errorRows"];
+            this.pendingRows = _data["pendingRows"];
+            this.zeroRows = _data["zeroRows"];
             this.errorReport = _data["errorReport"];
             this.failureReason = _data["failureReason"];
             this.totalTransactions = _data["totalTransactions"];
@@ -11396,6 +11405,8 @@ export class BankImportResponse implements IBankImportResponse {
         data["importedRows"] = this.importedRows;
         data["duplicateRows"] = this.duplicateRows;
         data["errorRows"] = this.errorRows;
+        data["pendingRows"] = this.pendingRows;
+        data["zeroRows"] = this.zeroRows;
         data["errorReport"] = this.errorReport;
         data["failureReason"] = this.failureReason;
         data["totalTransactions"] = this.totalTransactions;
@@ -11431,6 +11442,8 @@ export interface IBankImportResponse {
     importedRows?: number;
     duplicateRows?: number;
     errorRows?: number;
+    pendingRows?: number;
+    zeroRows?: number;
     errorReport?: string;
     failureReason?: string;
     totalTransactions?: number;
@@ -13751,6 +13764,8 @@ export class CsvPreviewResponse implements ICsvPreviewResponse {
     headerColumns?: string[];
     sampleRows?: string[][];
     fileType?: string;
+    pendingRows?: number;
+    zeroRowsByColumn?: number[];
 
     [key: string]: any;
 
@@ -13790,6 +13805,12 @@ export class CsvPreviewResponse implements ICsvPreviewResponse {
                     this.sampleRows!.push(item);
             }
             this.fileType = _data["fileType"];
+            this.pendingRows = _data["pendingRows"];
+            if (Array.isArray(_data["zeroRowsByColumn"])) {
+                this.zeroRowsByColumn = [] as any;
+                for (let item of _data["zeroRowsByColumn"])
+                    this.zeroRowsByColumn!.push(item);
+            }
         }
     }
 
@@ -13827,6 +13848,12 @@ export class CsvPreviewResponse implements ICsvPreviewResponse {
                 data["sampleRows"].push(item);
         }
         data["fileType"] = this.fileType;
+        data["pendingRows"] = this.pendingRows;
+        if (Array.isArray(this.zeroRowsByColumn)) {
+            data["zeroRowsByColumn"] = [];
+            for (let item of this.zeroRowsByColumn)
+                data["zeroRowsByColumn"].push(item);
+        }
         return data;
     }
 
@@ -13848,6 +13875,8 @@ export interface ICsvPreviewResponse {
     headerColumns?: string[];
     sampleRows?: string[][];
     fileType?: string;
+    pendingRows?: number;
+    zeroRowsByColumn?: number[];
 
     [key: string]: any;
 }

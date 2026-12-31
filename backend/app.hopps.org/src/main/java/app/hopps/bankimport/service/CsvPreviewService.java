@@ -13,27 +13,25 @@ import org.apache.commons.csv.CSVRecord;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
- * Decodes a freshly uploaded CSV file and returns a small preview (encoding/delimiter detection + first 20 lines) for
- * the schema wizard. No persistence happens here — this runs synchronously in the request thread.
+ * Decodes a freshly uploaded CSV file and returns a preview (encoding/delimiter detection + all rows) for the import
+ * wizard. No persistence happens here — this runs synchronously in the request thread.
  */
 @ApplicationScoped
 public class CsvPreviewService {
 
-    /** Maximum number of raw lines returned to the UI. Tuned for visual scanning, not full validation. */
+    /** How many raw lines are returned, and used to detect the delimiter. */
     private static final int PREVIEW_LINES = 20;
 
-    /** Maximum number of MT940 sample transactions returned in the preview. */
-    private static final int MT940_PREVIEW_TRANSACTIONS = 5;
-
-    /** Maximum number of PayPal movements returned in the preview. */
-    private static final int PAYPAL_PREVIEW_ROWS = 8;
+    private static final Pattern ZERO_AMOUNT = Pattern.compile("[+-]?0+([.,]0+)?");
 
     public CsvPreviewResponse preview(byte[] content) {
         return preview(content, null);
@@ -81,42 +79,67 @@ public class CsvPreviewService {
                 : allLines;
         char delimiter = DelimiterDetector.detect(rawLines);
 
-        List<List<String>> sampleRows = new ArrayList<>();
-        List<String> headerColumns = List.of();
-        try (CSVParser parser = CSVFormat.DEFAULT.builder()
-                .setDelimiter(delimiter)
-                .setQuote('"')
-                .setIgnoreSurroundingSpaces(true)
-                .setIgnoreEmptyLines(true)
-                .setAllowMissingColumnNames(true)
-                .build()
-                .parse(new StringReader(String.join("\n", rawLines)))) {
-            int row = 0;
-            for (CSVRecord record : parser) {
-                List<String> values = new ArrayList<>(record.size());
-                for (int i = 0; i < record.size(); i++) {
-                    values.add(record.get(i));
-                }
-                if (row == 0) {
-                    headerColumns = values;
-                }
-                sampleRows.add(values);
-                row++;
-            }
-        } catch (IOException e) {
-            warning = (warning == null ? "" : warning + " ") + "CSV parsing failed: " + e.getMessage();
+        CsvRows rows = readRows(text, delimiter, allLines.size());
+        if (rows.problem() != null) {
+            warning = (warning == null ? "" : warning + " ") + "CSV parsing failed: " + rows.problem();
         }
-
         return new CsvPreviewResponse(
                 charset.name(),
                 String.valueOf(delimiter),
                 encodingValid,
                 warning,
-                allLines.size(),
+                rows.total(),
                 rawLines,
-                headerColumns,
-                sampleRows,
-                "CSV");
+                rows.rows().isEmpty() ? List.of() : rows.rows().get(0),
+                rows.rows(),
+                "CSV",
+                rows.pending(),
+                rows.zeroByColumn());
+    }
+
+    /**
+     * Reads and counts the rows of the whole file. A cell may hold line breaks, so rows are counted, not lines; only a
+     * file that cannot be parsed to the end falls back to its lines, with the rows read up to there.
+     */
+    private static CsvRows readRows(String text, char delimiter, int lines) {
+        List<List<String>> rows = new ArrayList<>();
+        int pending = 0;
+        List<Integer> zeroByColumn = new ArrayList<>();
+        try (CSVParser parser = csvFormat(delimiter).parse(new StringReader(text))) {
+            for (CSVRecord record : parser) {
+                List<String> row = record.toList();
+                rows.add(row);
+                if (CsvImportService.isPending(row)) {
+                    pending++;
+                    continue;
+                }
+                for (int i = 0; i < row.size(); i++) {
+                    if (i == zeroByColumn.size()) {
+                        zeroByColumn.add(0);
+                    }
+                    if (ZERO_AMOUNT.matcher(row.get(i).trim()).matches()) {
+                        zeroByColumn.set(i, zeroByColumn.get(i) + 1);
+                    }
+                }
+            }
+        } catch (IOException | UncheckedIOException e) {
+            return new CsvRows(rows, lines, 0, List.of(), e.getMessage());
+        }
+        return new CsvRows(rows, rows.size(), pending, zeroByColumn, null);
+    }
+
+    private record CsvRows(List<List<String>> rows, int total, int pending, List<Integer> zeroByColumn,
+            String problem) {
+    }
+
+    private static CSVFormat csvFormat(char delimiter) {
+        return CSVFormat.DEFAULT.builder()
+                .setDelimiter(delimiter)
+                .setQuote('"')
+                .setIgnoreSurroundingSpaces(true)
+                .setIgnoreEmptyLines(true)
+                .setAllowMissingColumnNames(true)
+                .build();
     }
 
     /**
@@ -143,7 +166,7 @@ public class CsvPreviewService {
         }
 
         List<List<String>> sampleRows = new ArrayList<>();
-        for (PaypalCsvParser.Entry entry : entries.subList(0, Math.min(entries.size(), PAYPAL_PREVIEW_ROWS))) {
+        for (PaypalCsvParser.Entry entry : entries) {
             sampleRows.add(Arrays.asList(
                     entry.bookingDate().toString(),
                     entry.amount().toPlainString(),
@@ -163,7 +186,9 @@ public class CsvPreviewService {
                 List.of(),
                 headerColumns,
                 sampleRows,
-                PaypalImportService.FILE_TYPE);
+                PaypalImportService.FILE_TYPE,
+                0,
+                List.of());
     }
 
     private CsvPreviewResponse previewMt940(byte[] content) {
@@ -197,13 +222,9 @@ public class CsvPreviewService {
         }
 
         int totalTransactions = transactions.size();
-        List<ParsedMt940Transaction> sample = transactions.size() > MT940_PREVIEW_TRANSACTIONS
-                ? transactions.subList(0, MT940_PREVIEW_TRANSACTIONS)
-                : transactions;
-
         // Build sample rows: [date, amount, currency, purpose, counterparty]
         List<List<String>> sampleRows = new ArrayList<>();
-        for (ParsedMt940Transaction tx : sample) {
+        for (ParsedMt940Transaction tx : transactions) {
             sampleRows.add(Arrays.asList(
                     tx.bookingDate() != null ? tx.bookingDate().toString() : "",
                     tx.amount() != null ? tx.amount().toPlainString() : "",
@@ -223,7 +244,9 @@ public class CsvPreviewService {
                 List.of(),
                 headerColumns,
                 sampleRows,
-                "MT940");
+                "MT940",
+                0,
+                List.of());
     }
 
     private static List<String> splitLines(String text) {

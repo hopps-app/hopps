@@ -28,6 +28,10 @@ public record BankImportResponse(
         int importedRows,
         int duplicateRows,
         int errorRows,
+        // Skipped because the bank had only announced them, not booked them yet.
+        int pendingRows,
+        // Skipped because their amount is zero.
+        int zeroRows,
         String errorReport,
         String failureReason,
         int totalTransactions,
@@ -68,6 +72,8 @@ public record BankImportResponse(
                 job.getImportedRows(),
                 job.getDuplicateRows(),
                 job.getErrorRows(),
+                job.getPendingRows(),
+                job.getZeroRows(),
                 job.getErrorReport(),
                 job.getFailureReason(),
                 (int) total,

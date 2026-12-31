@@ -1,11 +1,12 @@
 import type { CsvPreviewResponse } from '@hopps/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle, Info, Loader2, Sheet, Sparkles, XCircle } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { useTranslation } from 'react-i18next';
 
 import { isCurrencyMismatch, previewCurrencies } from '@/components/BankAccounts/importCurrency';
+import { isSkippedRow, rowsToImport, transactionRows, zeroAmountRows } from '@/components/BankAccounts/importRows';
 import { FONT } from '@/components/Transactions/layout';
 import Button from '@/components/ui/Button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/Dialog';
@@ -46,6 +47,9 @@ interface ImportWizardProps {
     onViewTransactions?: () => void;
 }
 
+/** How many rows the preview shows at first, and how many more each "load more" adds. */
+const PREVIEW_PAGE = 50;
+
 export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportWizardProps) {
     const { t } = useTranslation();
     const queryClient = useQueryClient();
@@ -55,6 +59,9 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
     const [preview, setPreview] = useState<CsvPreviewResponse | null>(null);
     // schemaId is "org:123" | "tpl:sparkasse-camt-v8" | "" (not yet chosen)
     const [schemaId, setSchemaId] = useState<string>('');
+    // Movements the bank has only announced are left out unless the user asks for them.
+    const [includePending, setIncludePending] = useState(false);
+    const [visibleRows, setVisibleRows] = useState(PREVIEW_PAGE);
     const [importId, setImportId] = useState<number | null>(null);
     // Why the last start was rejected (wrong currency, server error); shown above the import button.
     const [startError, setStartError] = useState<{ title?: string; message: string } | null>(null);
@@ -66,6 +73,8 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
     const startImportMutation = useStartImport();
     const createSchemaMutation = useCreateBankSchema();
     const createdSchemaRef = useRef<number | null>(null);
+    const previewTableRef = useRef<HTMLDivElement>(null);
+    const schemaSelectId = useId();
 
     const isMt940 = preview?.fileType === 'MT940';
     const isPaypal = preview?.fileType === 'PAYPAL';
@@ -117,8 +126,8 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
     const selectedSchema = isTemplateSelected ? undefined : schemas.find((s) => String(s.id) === schemaId.replace('org:', ''));
     const selectedTemplate = isTemplateSelected ? templates.find((tpl) => `tpl:${tpl.templateId}` === schemaId) : undefined;
     const selectedName = selectedSchema?.name ?? selectedTemplate?.name ?? '';
-    // Currency check on the preview, so a file in the wrong currency is flagged before the user clicks "import". It only
-    // sees the sample; the backend checks the whole file again when the import starts.
+    // Currency check on the preview, so a file in the wrong currency is flagged before the user clicks "import". The
+    // backend checks it again when the import starts.
     const fileCurrencies = previewCurrencies(preview, selectedSchema ?? selectedTemplate);
     const previewCurrencyMismatch = isCurrencyMismatch(fileCurrencies, account?.currency);
     const detectionSucceeded = detection != null && detection.type !== 'NONE';
@@ -128,6 +137,8 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
         async (f: File) => {
             setState('previewing');
             setSchemaId('');
+            setIncludePending(false);
+            setVisibleRows(PREVIEW_PAGE);
             createdSchemaRef.current = null;
             try {
                 const result = await previewMutation.mutateAsync({ accountId, file: f });
@@ -189,7 +200,7 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
                     resolvedSchemaId = Number(schemaId.replace('org:', ''));
                 }
             }
-            const result = await startImportMutation.mutateAsync({ accountId, file, schemaId: resolvedSchemaId });
+            const result = await startImportMutation.mutateAsync({ accountId, file, schemaId: resolvedSchemaId, includePending });
             setImportId(result.id ?? null);
         } catch (error) {
             // The backend checks the file before queueing it; back to the preview to explain.
@@ -254,7 +265,10 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
 
     // ── Preview ───────────────────────────────────────────────────────────────────
     if (state === 'preview' && preview) {
-        const totalRows = preview.totalLines ?? 0;
+        const totalRows = transactionRows(preview, needsSchema ? (selectedSchema ?? selectedTemplate ?? {}) : undefined);
+        const pendingRows = preview.pendingRows ?? 0;
+        const zeroRows = zeroAmountRows(preview, selectedSchema ?? selectedTemplate);
+        const importCount = rowsToImport(totalRows, { pending: pendingRows, zero: zeroRows }, includePending);
 
         return (
             <div className="flex flex-col gap-3 min-w-0">
@@ -304,7 +318,7 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
                 {needsSchema && !isDetecting ? (
                     <div className="grid gap-1.5">
                         <div className="flex items-center gap-1.5">
-                            <label className="text-sm font-medium">
+                            <label htmlFor={schemaSelectId} className="text-sm font-medium">
                                 {detectionSucceeded ? t('bankImport.wizard.schemaLabelChange') : t('bankImport.wizard.schemaRequired')}
                             </label>
                             {detectionSucceeded && (
@@ -312,7 +326,7 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
                             )}
                         </div>
                         <BaseSelect value={schemaId} onValueChange={setSchemaId}>
-                            <SelectTrigger>
+                            <SelectTrigger id={schemaSelectId}>
                                 <SelectValue placeholder={t('bankImport.wizard.schemaPlaceholder')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -349,21 +363,27 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
                     </div>
                 )}
 
-                {/* Sample rows table: all columns and all preview rows, scrollable in both directions. Styled like the
+                {/* Sample rows table: all columns, the rows in steps of PREVIEW_PAGE, scrollable in both directions. Styled like the
                     transactions table (card, uppercase header, row lines). */}
                 {preview.sampleRows &&
                     preview.sampleRows.length > 0 &&
                     (() => {
                         const columns = preview.headerColumns ?? [];
                         // CSV: sampleRows[0] is the header row duplicated, so skip it
-                        const dataRows = needsSchema ? preview.sampleRows.slice(1) : preview.sampleRows;
+                        const allRows = needsSchema ? preview.sampleRows.slice(1) : preview.sampleRows;
+                        const dataRows = allRows.slice(0, visibleRows);
                         // PayPal: the last column tells payment, fee and transfer apart.
                         const kindColumn = isPaypal ? columns.indexOf('kind') : -1;
                         const columnCount = Math.max(columns.length, ...dataRows.map((r) => r.length));
                         const indices = Array.from({ length: columnCount }, (_, ci) => ci);
+                        const skipped = dataRows.map((row) => needsSchema && isSkippedRow(row, selectedSchema ?? selectedTemplate, includePending));
                         return (
                             <div
-                                className="rounded-[var(--r-card)] border border-border-soft overflow-auto max-h-[340px] w-full"
+                                ref={previewTableRef}
+                                role="region"
+                                aria-label={t('bankImport.wizard.previewLabel')}
+                                tabIndex={0}
+                                className="rounded-[var(--r-card)] border border-border-soft overflow-auto max-h-[min(340px,45dvh)] w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                 style={{ background: 'var(--background-secondary)', boxShadow: 'var(--shadow-sm)', fontFamily: FONT }}
                             >
                                 <table className="w-max min-w-full border-collapse text-[12.5px]">
@@ -383,14 +403,25 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
                                         {dataRows.map((row, ri) => (
                                             <tr
                                                 key={ri}
-                                                className="border-b border-border-soft last:border-b-0 hover:bg-[var(--surface-sunken)] transition-colors"
+                                                className={cn(
+                                                    'border-b border-border-soft last:border-b-0 hover:bg-[var(--surface-sunken)] transition-colors',
+                                                    skipped[ri] && 'bg-[var(--surface-sunken)]'
+                                                )}
                                             >
                                                 {indices.map((ci) => (
                                                     <td
                                                         key={ci}
-                                                        className="max-w-[240px] truncate whitespace-nowrap px-4 py-2.5 text-foreground"
-                                                        title={row[ci] ?? ''}
+                                                        className={cn(
+                                                            'max-w-[240px] truncate whitespace-nowrap px-4 py-2.5',
+                                                            skipped[ri] ? 'text-muted-foreground' : 'text-foreground'
+                                                        )}
+                                                        title={
+                                                            skipped[ri]
+                                                                ? [row[ci], t('bankImport.wizard.rowSkipped')].filter(Boolean).join(' · ')
+                                                                : (row[ci] ?? '')
+                                                        }
                                                     >
+                                                        {ci === 0 && skipped[ri] && <span className="sr-only">{t('bankImport.wizard.rowSkipped')}: </span>}
                                                         {ci === kindColumn && row[ci] ? t(`bankImport.wizard.paypalKind.${row[ci]}`) : (row[ci] ?? '')}
                                                     </td>
                                                 ))}
@@ -398,9 +429,38 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
                                         ))}
                                     </tbody>
                                 </table>
+                                {allRows.length > dataRows.length && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            // The last step removes this button: keep the keyboard focus in the table.
+                                            if (visibleRows + PREVIEW_PAGE >= allRows.length) previewTableRef.current?.focus({ preventScroll: true });
+                                            setVisibleRows((count) => count + PREVIEW_PAGE);
+                                        }}
+                                        className="sticky left-0 w-full cursor-pointer border-t border-border-soft px-4 py-3 text-center text-[12.5px] font-semibold text-[var(--primary)] hover:bg-[var(--surface-sunken)] transition-colors"
+                                    >
+                                        {t('bankImport.wizard.loadMoreRows')}
+                                    </button>
+                                )}
                             </div>
                         );
                     })()}
+
+                {/* Announced but not booked yet: skipped by default, as the bank can still change them */}
+                {pendingRows > 0 && (
+                    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border-soft px-4 py-3">
+                        <input
+                            type="checkbox"
+                            checked={includePending}
+                            onChange={(e) => setIncludePending(e.target.checked)}
+                            className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[var(--primary)]"
+                        />
+                        <span className="flex flex-col gap-0.5">
+                            <span className="text-sm font-semibold">{t('bankImport.wizard.includePending', { count: pendingRows })}</span>
+                            <span className="text-[12.5px] text-muted-foreground">{t('bankImport.wizard.includePendingHint')}</span>
+                        </span>
+                    </label>
+                )}
 
                 {/* The preview already shows amounts in another currency than the account */}
                 {previewCurrencyMismatch && (
@@ -440,7 +500,7 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
                 )}
 
                 {/* Actions */}
-                <div className="flex items-center gap-3">
+                <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <Button
                         variant="outline"
                         onClick={() => {
@@ -452,12 +512,13 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
                     >
                         {t('common.goBack')}
                     </Button>
-                    <div className="flex-1" />
                     <Button
                         onClick={() => handleImport()}
-                        disabled={(needsSchema && !schemaId) || isDetecting || previewCurrencyMismatch || wrongAccountType || paypalUnreadable}
+                        disabled={
+                            (needsSchema && !schemaId) || isDetecting || previewCurrencyMismatch || wrongAccountType || paypalUnreadable || importCount === 0
+                        }
                     >
-                        {t('bankImport.wizard.importBtn', { count: totalRows })}
+                        {t('bankImport.wizard.importBtn', { count: importCount })}
                     </Button>
                 </div>
             </div>
@@ -492,6 +553,7 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
         const isSuccess = status === 'COMPLETED';
         const isPartial = status === 'PARTIAL';
         const isFailed = status === 'FAILED';
+        const skippedRows = (importStatus?.pendingRows ?? 0) + (importStatus?.zeroRows ?? 0);
 
         return (
             <div className="flex flex-col items-center gap-5 py-6">
@@ -518,6 +580,12 @@ export function ImportWizard({ accountId, onClose, onViewTransactions }: ImportW
                         <span className="text-muted-foreground">{t('bankImport.result.errors')}</span>
                         <span className={cn('font-semibold', importStatus?.errorRows ? 'text-red-500' : '')}>{importStatus?.errorRows ?? 0}</span>
                     </div>
+                    {skippedRows > 0 && (
+                        <div className="flex justify-between items-center px-4 py-3 text-sm">
+                            <span className="text-muted-foreground">{t('bankImport.result.skipped')}</span>
+                            <span className="font-semibold">{skippedRows}</span>
+                        </div>
+                    )}
                 </div>
 
                 {isFailed && importStatus?.failureReason && (
@@ -556,7 +624,7 @@ export function ImportWizardDialog({ accountId, open, onOpenChange, onViewTransa
     const { t } = useTranslation();
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-4xl w-[90vw]">
+            <DialogContent className="max-h-[90dvh] w-[90vw] max-w-4xl overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>{t('bankImport.title')}</DialogTitle>
                 </DialogHeader>

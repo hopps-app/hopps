@@ -71,12 +71,15 @@ public class BankImportService {
      * Reads the uploaded file, validates the request, archives the original to S3 and enqueues a {@link BankImport}
      * record in {@code QUEUED} state. The worker will pick it up within a few seconds.
      *
+     * @param includePending
+     *            whether to import movements the bank has only announced, instead of skipping them (CSV files only)
+     *
      * @throws BankImportRejectedException
      *             if the file's amounts are not in the account's currency
      */
     @Transactional
     public BankImport enqueueImport(Long bankAccountId, Long schemaId, String fileName, long fileSize,
-            String contentType, Path tempFile) {
+            String contentType, Path tempFile, boolean includePending) {
         BankAccount account = bankAccountService.get(bankAccountId);
         if (account.isArchived()) {
             throw new BadRequestException("Cannot import into an archived account");
@@ -136,6 +139,7 @@ public class BankImportService {
         job.setFileSize(fileSize);
         job.setFileSha256(sha256);
         job.setS3FileKey(s3Key);
+        job.setIncludePending(includePending);
         job.setImportedBy(securityIdentity.getPrincipal().getName());
         job.setStatus(BankImportStatus.QUEUED);
         job.persist();
