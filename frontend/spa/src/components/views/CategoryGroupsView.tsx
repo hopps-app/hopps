@@ -13,8 +13,8 @@ import { downloadCategoryGroupFile } from '@/components/CategoryGroups/categoryV
 import { rootBommel } from '@/components/CategoryGroups/helpers';
 import { categoryErrorKey } from '@/components/CategoryGroups/presetRules';
 import Button from '@/components/ui/Button';
-import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/Dialog';
+import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { useCategoryGroups, useCategoryGroupTemplates, useCategoryGroupUsage, useDeleteCategoryGroup } from '@/hooks/queries/useCategoryGroups';
 import { useHasPermission } from '@/hooks/queries/usePermissions';
 import { useEnsureBommels } from '@/hooks/use-ensure-bommels';

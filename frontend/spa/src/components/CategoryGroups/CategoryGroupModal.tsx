@@ -15,9 +15,9 @@ import { FC, ReactNode, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import BommelMultiSelector from './BommelMultiSelector';
-import { lockedFieldProps } from './lockedField';
 import CategoryValueList, { CategoryRow, ParentOption } from './CategoryValueList';
 import { inTreeOrder, PendingCategory, withoutCategory } from './categoryValues';
+import { lockedFieldProps } from './lockedField';
 import { categoryErrorKey, presetRules, verbandTextOptions } from './presetRules';
 import ReopenAffectedTransactionsDialog from './ReopenAffectedTransactionsDialog';
 
@@ -41,8 +41,8 @@ import {
 } from '@/hooks/queries/useCategoryGroups';
 import { useHasPermission } from '@/hooks/queries/usePermissions';
 import { useDebounce } from '@/hooks/use-debounce';
-import { useValueSort, VALUE_SORTS } from '@/hooks/useValueSort';
 import { useToast } from '@/hooks/use-toast';
+import { useValueSort, VALUE_SORTS } from '@/hooks/useValueSort';
 import { cn } from '@/lib/utils';
 import apiService from '@/services/ApiService';
 
@@ -294,8 +294,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
         (v) => !pendingQuery || pendingMatches(v) || pendingValues.some((c) => c.parent === v.value && pendingMatches(c))
     );
     const valueRows: CategoryRow[] = isCreate
-        ? orderedPending
-              .map((v) => ({ ...v, parentHidden: false, childCount: pendingValues.filter((c) => c.parent === v.value).length }))
+        ? orderedPending.map((v) => ({ ...v, parentHidden: false, childCount: pendingValues.filter((c) => c.parent === v.value).length }))
         : serverItems.map((item) => ({
               value: item.value ?? '',
               parent: item.parentValue ?? undefined,
@@ -541,11 +540,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                         onAddTopLevel={(name) => addValue(name)}
                                         onCloseAddTopLevel={() => setAddingTop(false)}
                                         onAddChild={(row, name) => addValue(name, { id: isCreate ? undefined : serverItem(row).id, value: row.value })}
-                                        onRemove={(row) =>
-                                            isCreate
-                                                ? setPendingValues((prev) => withoutCategory(prev, row.value))
-                                                : setRemoving(row)
-                                        }
+                                        onRemove={(row) => (isCreate ? setPendingValues((prev) => withoutCategory(prev, row.value)) : setRemoving(row))}
                                     />
                                 ) : (
                                     <div className="flex flex-1 items-center justify-center rounded-xl border border-[var(--border-soft)] p-6 text-center text-[13px] text-[var(--ink-faint)]">
@@ -601,7 +596,9 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                 }}
             >
                 {(removing?.childCount ?? 0) > 0 && (
-                    <p className="text-[13.5px] leading-snug text-[var(--muted)]">{t('categoryGroups.removeValue.children', { count: removing?.childCount })}</p>
+                    <p className="text-[13.5px] leading-snug text-[var(--muted)]">
+                        {t('categoryGroups.removeValue.children', { count: removing?.childCount })}
+                    </p>
                 )}
             </ConfirmDialog>
 

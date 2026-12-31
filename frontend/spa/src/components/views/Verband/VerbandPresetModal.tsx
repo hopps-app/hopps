@@ -9,7 +9,7 @@ import {
     VerbandCategoryValueUpdateRequest,
 } from '@hopps/api-client';
 import { Check, Lock, Plus } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DEFAULT_RULE, EXTENSION_RULES, isLooser, ReopenImpact, reopenImpact, verbandPresetErrorKey, verbandPresetRules } from './verbandPresets';
@@ -32,7 +32,6 @@ import {
     useWithdrawVerbandPresetValue,
 } from '@/hooks/queries/useVerband';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 
 type VerbandPresetModalProps = {
     slug: string;
@@ -301,7 +300,9 @@ function PresetEditor({ slug, group, onClose }: Omit<VerbandPresetModalProps, 'o
                                 onRemove={(row) => (isCreate ? setPendingValues((prev) => withoutCategory(prev, row.value)) : setWithdrawing(serverValue(row)))}
                             />
                         ) : (
-                            <div className="flex flex-1 items-center justify-center rounded-xl border border-[var(--border-soft)] p-6 text-center text-[13px] text-[var(--ink-faint)]">{t('categoryGroups.modal.noValues')}</div>
+                            <div className="flex flex-1 items-center justify-center rounded-xl border border-[var(--border-soft)] p-6 text-center text-[13px] text-[var(--ink-faint)]">
+                                {t('categoryGroups.modal.noValues')}
+                            </div>
                         )}
                     </div>
                 </section>

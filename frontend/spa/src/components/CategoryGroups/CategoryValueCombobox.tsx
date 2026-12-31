@@ -1,3 +1,4 @@
+import { CategoryGroupValueResponse } from '@hopps/api-client';
 import { CheckIcon, ChevronDownIcon } from '@radix-ui/react-icons';
 import { X } from 'lucide-react';
 import { FC, useCallback, useEffect, useState } from 'react';
@@ -9,8 +10,6 @@ import LoadMoreSentinel from './LoadMoreSentinel';
 import { pickerFocusCls } from '@/components/Transactions/drawerParts';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/Command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/shadecn/Popover';
-import { CategoryGroupValueResponse } from '@hopps/api-client';
-
 import { useCategoryGroupValuesInfinite } from '@/hooks/queries/useCategoryGroups';
 import { useValueSort } from '@/hooks/useValueSort';
 import { cn } from '@/lib/utils';
@@ -38,7 +37,18 @@ type CategoryValueComboboxProps = {
  * Searchable value picker backed by the server-side, paginated value endpoint — so a group can hold thousands of values
  * (e.g. a whole chart of accounts) without ever loading them all at once.
  */
-const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value, onChange, warn, disabled, placeholder, forFilter, topLevelOnly, contentClassName, onPick }) => {
+const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({
+    groupId,
+    value,
+    onChange,
+    warn,
+    disabled,
+    placeholder,
+    forFilter,
+    topLevelOnly,
+    contentClassName,
+    onPick,
+}) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [rawQuery, setRawQuery] = useState('');
@@ -87,7 +97,11 @@ const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value,
                         {!value && <ChevronDownIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
                     </button>
                 </PopoverTrigger>
-                <PopoverContent align="start" sideOffset={6} className={cn('w-full min-w-[220px] rounded-2xl border-border-soft p-2 shadow-card-hover', contentClassName)}>
+                <PopoverContent
+                    align="start"
+                    sideOffset={6}
+                    className={cn('w-full min-w-[220px] rounded-2xl border-border-soft p-2 shadow-card-hover', contentClassName)}
+                >
                     {/* Same panel as the bommel and group pickers: rounded card, search as a filled pill, rounded rows. */}
                     <Command
                         shouldFilter={false}
