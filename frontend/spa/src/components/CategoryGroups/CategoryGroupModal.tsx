@@ -3,19 +3,21 @@ import {
     CategoryGroupResponse,
     CategoryGroupTemplateDetail,
     CategoryGroupUpdateRequest,
+    ValueSort,
     CategoryGroupValueResponse,
     CategoryGroupValueUpdateRequest,
     CategoryValueEntry,
     ExtensionRule,
     ReopenImpactRequest,
 } from '@hopps/api-client';
-import { Check, CornerDownRight, Lock, Plus, Search, X } from 'lucide-react';
-import { FC, ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { ArrowUpDown, Check, Lock, Plus, Search } from 'lucide-react';
+import { FC, ReactNode, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import BommelMultiSelector from './BommelMultiSelector';
 import CategoryValueList, { CategoryRow, ParentOption } from './CategoryValueList';
 import { inTreeOrder, PendingCategory, withoutCategory } from './categoryValues';
+import { lockedFieldProps } from './lockedField';
 import { categoryErrorKey, presetRules, verbandTextOptions } from './presetRules';
 import ReopenAffectedTransactionsDialog from './ReopenAffectedTransactionsDialog';
 
@@ -38,7 +40,9 @@ import {
     useUpdateCategoryGroupValue,
 } from '@/hooks/queries/useCategoryGroups';
 import { useHasPermission } from '@/hooks/queries/usePermissions';
+import { useDebounce } from '@/hooks/use-debounce';
 import { useToast } from '@/hooks/use-toast';
+import { useValueSort, VALUE_SORTS } from '@/hooks/useValueSort';
 import { cn } from '@/lib/utils';
 import apiService from '@/services/ApiService';
 
@@ -56,7 +60,6 @@ type CategoryGroupModalProps = {
 const NO_TEMPLATE = '0';
 
 /** Above this many categories a search field helps to find one. */
-const VALUE_SEARCH_THRESHOLD = 8;
 
 /** Order of the extension rules in the select, from the strictest. */
 const EXTENSION_RULES: ExtensionRule[] = ['NONE', 'CHILDREN_ONLY', 'FREE'];
@@ -76,11 +79,17 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
     const [bommelIds, setBommelIds] = useState<number[]>([]);
     const [pendingValues, setPendingValues] = useState<PendingCategory[]>([]);
     /** The parent the next added category goes under; set from a row's plus button. */
-    const [addUnder, setAddUnder] = useState<ParentOption | undefined>(undefined);
-    const valueInputRef = useRef<HTMLInputElement>(null);
     const [templateId, setTemplateId] = useState<number | undefined>(undefined);
-    const [valueInput, setValueInput] = useState('');
+    // A field for a new top-level category is open at the top of the list
+    const [addingTop, setAddingTop] = useState(false);
     const [valueQuery, setValueQuery] = useState('');
+    // How this person likes the list ordered; remembered in the browser, and not a setting of the group
+    const [sort, setSort] = useValueSort();
+    // The server is asked once typing pauses; clearing the search applies at once
+    const debouncedQuery = useDebounce(valueQuery.trim(), 250);
+    const appliedQuery = valueQuery.trim() ? debouncedQuery : '';
+    // What the list currently shows: a new group is searched at once, a saved one once the server answered
+    const shownQuery = isCreate ? valueQuery.trim() : appliedQuery;
     const [wizardCount, setWizardCount] = useState(0);
     const [wizardOpen, setWizardOpen] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -98,15 +107,14 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
     // What is preset binds admins (and everyone, for a group of the association); the owner sets it.
     const mayPreset = useHasPermission('MANAGE_CATEGORY_PRESETS');
     const rules = presetRules(isCreate ? undefined : (presetState ?? group), mayPreset);
-    // A new category goes under the chosen parent or onto the top level
-    const canAdd = addUnder ? rules.canAddChild : rules.canAddTopLevel;
     // Locked controls stay focusable and point to the text that says why
     const lockedNoticeId = useId();
     const addHintId = useId();
     const lockedBy = rules.bound ? lockedNoticeId : undefined;
-    const addBlockedBy = canAdd ? undefined : addHintId;
     /** Releasing a preset gives up the admins' bounds at once, so it is confirmed first. */
     const [confirmRelease, setConfirmRelease] = useState(false);
+    /** The saved category waiting for the confirmation to be deleted. */
+    const [removing, setRemoving] = useState<CategoryRow | null>(null);
 
     // A template passed in from the setup screen fixes the source; otherwise a new group can still start from one.
     const fromSetupTemplate = template != null;
@@ -115,7 +123,14 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
 
     // Existing values (edit mode) are loaded and searched on the server, page by page as the list scrolls, so the editor
     // stays complete and quick for groups with many categories.
-    const { data: serverValues, fetchNextPage, hasNextPage, isFetchingNextPage } = useCategoryGroupValuesInfinite(group?.id, valueQuery, !isCreate && open);
+    const {
+        data: serverValues,
+        isPending: valuesPending,
+        isPlaceholderData,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+    } = useCategoryGroupValuesInfinite(group?.id, appliedQuery, !isCreate && open, { sort });
 
     const applyTemplate = (tpl: CategoryGroupTemplateDetail | undefined) => {
         setTemplateId(tpl?.id);
@@ -142,19 +157,11 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                     ? { preset: group.preset, presetSource: group.presetSource, extensionRule: group.extensionRule, presetVerbandName: group.presetVerbandName }
                     : undefined
             );
-            setValueInput('');
+            setAddingTop(false);
             setValueQuery('');
-            setAddUnder(undefined);
             setWizardOpen(false);
         }
     }, [open, group, template]);
-
-    // The plus next to a category is the way to add a subcategory (under some rules the only one): typing goes there next
-    useEffect(() => {
-        if (addUnder) {
-            valueInputRef.current?.focus();
-        }
-    }, [addUnder]);
 
     const handleTemplateSelect = async (value: string) => {
         if (value === NO_TEMPLATE) {
@@ -171,37 +178,35 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
     // From a template the bommel choice is the one decision left to make, so it is required (as in the design).
     const canSave = name.trim().length > 0 && (templateId == null || bommelIds.length > 0);
 
-    const addValue = () => {
-        const value = valueInput.trim();
-        if (!value || !canAdd) {
+    /** Adds a category, on the top level or under the given parent. The rule of a preset group decides where it may go. */
+    const addValue = (name: string, parent?: ParentOption) => {
+        const value = name.trim();
+        if (!value || !(parent ? rules.canAddChild : rules.canAddTopLevel)) {
             return;
         }
         if (isCreate) {
             if (!pendingValues.some((v) => v.value === value)) {
-                setPendingValues((prev) => [...prev, { value, parent: addUnder?.value, bookable: true, hidden: false }]);
+                setPendingValues((prev) => [...prev, { value, parent: parent?.value, bookable: true, hidden: false }]);
             }
         } else {
-            addValuesMutation.mutate(
-                { id: group.id as number, values: [value], parentId: addUnder?.id },
-                { onError: (e) => showError(t(categoryErrorKey(e))) }
-            );
+            addValuesMutation.mutate({ id: group.id as number, values: [value], parentId: parent?.id }, { onError: (e) => showError(t(categoryErrorKey(e))) });
         }
-        setValueInput('');
     };
 
     const patchPending = (value: string, patch: Partial<PendingCategory>) =>
         setPendingValues((prev) => prev.map((v) => (v.value === value ? { ...v, ...patch } : v)));
 
     /** Saves a changed category. A mandatory group refuses to lose its last category that can be chosen. */
-    const updateServerValue = (item: CategoryGroupValueResponse, patch: { parentId?: number; bookable?: boolean; hidden?: boolean }) => {
+    const updateServerValue = (item: CategoryGroupValueResponse, patch: { parentId?: number; bookable?: boolean; hidden?: boolean }, name?: string) => {
         const body = new CategoryGroupValueUpdateRequest({
             parentId: 'parentId' in patch ? patch.parentId : item.parentId,
             bookable: patch.bookable ?? item.bookable,
             hidden: patch.hidden ?? item.hidden,
+            value: name,
         });
         updateValueMutation.mutate(
             { id: group?.id as number, valueId: item.id as number, body },
-            { onError: (e) => showError(t(categoryErrorKey(e, 'categoryGroups.toast.lastSelectable'))) }
+            { onError: (e) => showError(t(categoryErrorKey(e, name ? 'categoryGroups.toast.error' : 'categoryGroups.toast.lastSelectable'))) }
         );
     };
 
@@ -285,7 +290,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
     // A new group is searched here: a match keeps its parent, so it still shows where it belongs
     const pendingQuery = valueQuery.trim().toLowerCase();
     const pendingMatches = (v: PendingCategory) => v.value.toLowerCase().includes(pendingQuery);
-    const orderedPending = inTreeOrder(pendingValues).filter(
+    const orderedPending = inTreeOrder(pendingValues, sort).filter(
         (v) => !pendingQuery || pendingMatches(v) || pendingValues.some((c) => c.parent === v.value && pendingMatches(c))
     );
     const valueRows: CategoryRow[] = isCreate
@@ -300,8 +305,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
               preset: item.preset ?? false,
           }));
     // All categories of the group, whatever the search shows
-    const categoryCount = isCreate ? pendingValues.length : valueQuery.trim() ? (group?.valueCount ?? serverTotal) : serverTotal;
-    const showSearch = categoryCount > VALUE_SEARCH_THRESHOLD || valueQuery.length > 0;
+    const categoryCount = isCreate ? pendingValues.length : appliedQuery ? (group?.valueCount ?? serverTotal) : serverTotal;
     const serverItem = (row: CategoryRow) => serverItems.find((item) => item.value === row.value) as CategoryGroupValueResponse;
 
     return (
@@ -310,7 +314,15 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                 {/* Header and footer across the full width; between them the settings on the left and the categories on the
                     right, over the whole height. Only the category list scrolls, so long lists get the room and the buttons
                     stay in view. Below md everything is one column that scrolls as a whole. */}
-                <DialogContent className="flex max-h-[90vh] max-w-[1040px] flex-col gap-0 overflow-hidden rounded-[20px] border-none p-0 shadow-[var(--shadow-lg)] md:h-[min(860px,90vh)]">
+                <DialogContent
+                    // The dialog's own focus handling would put the cursor in the name and select all of it. The name field
+                    // focuses itself (without selecting) when a new group is typed in; otherwise the dialog takes the focus.
+                    onOpenAutoFocus={(event) => {
+                        event.preventDefault();
+                        if (!(isCreate && !fromSetupTemplate)) (event.currentTarget as HTMLElement).focus();
+                    }}
+                    className="flex max-h-[90vh] max-w-[1040px] flex-col gap-0 overflow-hidden rounded-[20px] border-none p-0 shadow-[var(--shadow-lg)] md:h-[min(860px,90vh)]"
+                >
                     <DialogHeader className="shrink-0 px-7 pr-16 pt-[26px]">
                         <DialogTitle className="text-[21px] font-extrabold leading-tight">{title}</DialogTitle>
                         <DialogDescription className="text-sm text-[var(--muted)]">{subtitle}</DialogDescription>
@@ -347,7 +359,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                 <Field label={t('categoryGroups.modal.name')}>
                                     <BaseInput
                                         autoFocus={isCreate && !fromSetupTemplate}
-                                        readOnly={rules.bound}
+                                        {...lockedFieldProps(rules.bound)}
                                         aria-describedby={lockedBy}
                                         value={name}
                                         onChange={(e) => setName(e.target.value)}
@@ -417,90 +429,84 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                         </div>
 
                         <section className="flex min-h-[360px] flex-col px-7 pb-4 pt-5 md:min-h-0">
-                            {/* Heading with the number of categories, and the search right next to it */}
-                            <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-                                <div className="flex items-center gap-2 text-[14.5px] font-bold text-[var(--font-color)]">
-                                    {t('categoryGroups.modal.values')}
-                                    {categoryCount > 0 && (
-                                        <span className="rounded-full bg-[var(--surface-track)] px-2 py-0.5 text-[12px] font-bold tabular-nums text-[var(--muted)]">
-                                            {categoryCount}
-                                        </span>
-                                    )}
-                                </div>
-                                {showSearch && (
-                                    <div className="relative w-full sm:ml-auto sm:w-64">
-                                        <Search
-                                            size={15}
-                                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-faint)]"
-                                            aria-hidden="true"
-                                        />
-                                        <BaseInput
-                                            value={valueQuery}
-                                            onChange={(e) => setValueQuery(e.target.value)}
-                                            placeholder={t('categoryGroups.modal.searchValues')}
-                                            aria-label={t('categoryGroups.modal.searchValues')}
-                                            className="h-9 pl-9"
-                                        />
-                                    </div>
+                            {/* Heading with the number of categories; below it the tools for the list: add, search, sort */}
+                            <div className="mb-3 flex items-center gap-2 text-[14.5px] font-bold text-[var(--font-color)]">
+                                {t('categoryGroups.modal.values')}
+                                {categoryCount > 0 && (
+                                    <span className="rounded-full bg-[var(--surface-track)] px-2 py-0.5 text-[12px] font-bold tabular-nums text-[var(--muted)]">
+                                        {categoryCount}
+                                    </span>
                                 )}
                             </div>
-                            {addUnder && (
-                                <div className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-purple-700">
-                                    <CornerDownRight size={14} aria-hidden="true" />
-                                    {t('categoryGroups.values.addingUnder', { name: addUnder.value })}
-                                    <button
-                                        type="button"
-                                        className="grid text-[var(--ink-faint)] hover:text-[var(--negative)]"
-                                        aria-label={t('common.cancel')}
-                                        onClick={() => setAddUnder(undefined)}
-                                    >
-                                        <X size={14} />
-                                    </button>
-                                </div>
-                            )}
-                            {rules.bound && !canAdd && (
-                                <div id={addHintId} className="mb-2 text-[13px] leading-snug text-[var(--muted)]">
-                                    {t(rules.canAddChild ? 'categoryGroups.preset.addChildrenOnly' : 'categoryGroups.preset.addNone')}
-                                </div>
-                            )}
-                            {(rules.canAddTopLevel || rules.canAddChild) && (
-                                <div className="flex gap-2.5">
-                                    <BaseInput
-                                        ref={valueInputRef}
-                                        readOnly={!canAdd}
-                                        aria-describedby={addBlockedBy}
-                                        value={valueInput}
-                                        onChange={(e) => setValueInput(e.target.value)}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter') {
-                                                e.preventDefault();
-                                                addValue();
-                                            }
-                                        }}
-                                        placeholder={t('categoryGroups.modal.valuePlaceholder')}
-                                        className="flex-1"
+                            <div className="mb-3 flex items-center gap-2.5">
+                                <div className="relative min-w-0 flex-1">
+                                    <Search
+                                        size={15}
+                                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-faint)]"
+                                        aria-hidden="true"
                                     />
+                                    <BaseInput
+                                        value={valueQuery}
+                                        onChange={(e) => setValueQuery(e.target.value)}
+                                        placeholder={t('categoryGroups.modal.searchValues')}
+                                        aria-label={t('categoryGroups.modal.searchValues')}
+                                        className="pl-9"
+                                    />
+                                </div>
+                                <div className="w-36 shrink-0">
+                                    <Select
+                                        ariaLabel={t('categoryGroups.sort.label')}
+                                        icon={<ArrowUpDown className="h-4 w-4 text-[#666] dark:text-gray-400" aria-hidden="true" />}
+                                        value={sort}
+                                        onValueChanged={(value) => setSort(value as ValueSort)}
+                                        items={VALUE_SORTS.map(({ sort: value, key }) => ({ value, label: t(`categoryGroups.sort.${key}`) }))}
+                                    />
+                                </div>
+                                {rules.canAddTopLevel && (
                                     <Button
                                         variant="tonal"
                                         size="sm"
-                                        className={cn('h-10', !canAdd && 'cursor-not-allowed opacity-50')}
-                                        aria-disabled={!canAdd || undefined}
-                                        aria-describedby={addBlockedBy}
-                                        onClick={addValue}
+                                        className="shrink-0"
+                                        onClick={() => {
+                                            // The new category must be in view, so a search that would hide it is cleared
+                                            setValueQuery('');
+                                            setAddingTop(true);
+                                        }}
                                     >
                                         <Plus />
                                         {t('categoryGroups.modal.addValue')}
                                     </Button>
+                                )}
+                            </div>
+                            {rules.bound && !rules.canAddTopLevel && (
+                                <div id={addHintId} className="mb-3 text-[13px] leading-snug text-[var(--muted)]">
+                                    {t(rules.canAddChild ? 'categoryGroups.preset.addChildrenOnly' : 'categoryGroups.preset.addNone')}
                                 </div>
                             )}
-
-                            <div className="mt-2.5 flex min-h-0 flex-1 flex-col">
-                                {valueRows.length > 0 ? (
+                            <div className={cn('flex min-h-0 flex-1 flex-col transition-opacity', isPlaceholderData && 'opacity-60')}>
+                                {!isCreate && valuesPending ? (
+                                    // The first page is on its way: bars in the shape of the list, so it does not read as empty
+                                    <div
+                                        role="status"
+                                        aria-busy="true"
+                                        aria-label={t('common.loading')}
+                                        className="flex flex-1 flex-col gap-2 overflow-hidden rounded-xl border border-[var(--border-soft)] p-3"
+                                    >
+                                        {Array.from({ length: 8 }, (_, i) => (
+                                            <div
+                                                key={i}
+                                                className="h-7 rounded-lg bg-[var(--surface-track)] motion-safe:animate-pulse"
+                                                style={{ width: `${88 - (i % 4) * 12}%`, marginLeft: i % 3 === 2 ? '1.75rem' : 0 }}
+                                            />
+                                        ))}
+                                    </div>
+                                ) : valueRows.length > 0 || addingTop ? (
                                     <CategoryValueList
                                         className="flex-1"
                                         rows={valueRows}
                                         groupId={group?.id}
                                         rules={rules}
+                                        onRename={isCreate ? undefined : (row, name) => updateServerValue(serverItem(row), {}, name)}
                                         onTogglePreset={
                                             rules.canPreset && presetState?.preset
                                                 ? (row) =>
@@ -510,7 +516,7 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                                       )
                                                 : undefined
                                         }
-                                        expandAll={valueQuery.trim().length > 0}
+                                        expandAll={appliedQuery.length > 0}
                                         hasMore={!isCreate && hasNextPage}
                                         loadingMore={isFetchingNextPage}
                                         onLoadMore={() => !isFetchingNextPage && fetchNextPage()}
@@ -530,19 +536,25 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                                                 ? patchPending(row.value, { hidden: !row.hidden })
                                                 : updateServerValue(serverItem(row), { hidden: !row.hidden })
                                         }
-                                        onAddChild={(row) => setAddUnder({ id: isCreate ? undefined : serverItem(row).id, value: row.value })}
-                                        onRemove={(row) =>
-                                            isCreate
-                                                ? setPendingValues((prev) => withoutCategory(prev, row.value))
-                                                : deleteValueMutation.mutate(
-                                                      { id: group.id as number, valueId: serverItem(row).id as number },
-                                                      { onError: (e) => showError(t(categoryErrorKey(e))) }
-                                                  )
-                                        }
+                                        addingTopLevel={addingTop}
+                                        onAddTopLevel={(name) => addValue(name)}
+                                        onCloseAddTopLevel={() => setAddingTop(false)}
+                                        onAddChild={(row, name) => addValue(name, { id: isCreate ? undefined : serverItem(row).id, value: row.value })}
+                                        onRemove={(row) => (isCreate ? setPendingValues((prev) => withoutCategory(prev, row.value)) : setRemoving(row))}
                                     />
                                 ) : (
-                                    <div className="text-[13px] text-[var(--ink-faint)]">
-                                        {valueQuery.trim() ? t('categoryGroups.fields.noValues') : t('categoryGroups.modal.noValues')}
+                                    <div className="flex flex-1 items-center justify-center rounded-xl border border-[var(--border-soft)] p-6 text-center text-[13px] text-[var(--ink-faint)]">
+                                        {shownQuery ? (
+                                            <div className="flex flex-col items-center gap-1.5">
+                                                <Search size={20} aria-hidden="true" />
+                                                <span className="text-[14px] font-bold text-[var(--font-color)]">
+                                                    {t('categoryGroups.modal.noSearchResults', { query: shownQuery })}
+                                                </span>
+                                                <span className="text-[var(--muted)]">{t('categoryGroups.modal.noSearchResultsHint')}</span>
+                                            </div>
+                                        ) : (
+                                            t('categoryGroups.modal.noValues')
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -563,6 +575,32 @@ const CategoryGroupModal: FC<CategoryGroupModalProps> = ({ open, group, template
                     </div>
                 </DialogContent>
             </Dialog>
+
+            {/* A saved category is gone with one click otherwise, and rows move up: a slip would take the next one */}
+            <ConfirmDialog
+                open={removing != null}
+                onOpenChange={(isOpen) => !isOpen && setRemoving(null)}
+                title={t('categoryGroups.removeValue.title', { name: removing?.value ?? '' })}
+                description={t('categoryGroups.removeValue.description')}
+                confirmLabel={t('common.delete')}
+                destructive
+                onConfirm={() => {
+                    const row = removing;
+                    setRemoving(null);
+                    if (row) {
+                        deleteValueMutation.mutate(
+                            { id: group?.id as number, valueId: serverItem(row).id as number },
+                            { onError: (e) => showError(t(categoryErrorKey(e))) }
+                        );
+                    }
+                }}
+            >
+                {(removing?.childCount ?? 0) > 0 && (
+                    <p className="text-[13.5px] leading-snug text-[var(--muted)]">
+                        {t('categoryGroups.removeValue.children', { count: removing?.childCount })}
+                    </p>
+                )}
+            </ConfirmDialog>
 
             <ConfirmDialog
                 open={confirmRelease}

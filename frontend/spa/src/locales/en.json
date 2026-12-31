@@ -23,6 +23,7 @@
             "noBommel": "No bommel",
             "values": "Categories",
             "addValue": "Category",
+            "subcategoryPlaceholder": "Name of the subcategory",
             "valueCount_one": "{{count}} category",
             "valueCount_other": "{{count}} categories",
             "subCount_one": "{{count}} subcategory",
@@ -41,6 +42,7 @@
             "editTitle": "Edit category group",
             "subtitle": "Set the name, required flag, assigned bommels and categories.",
             "name": "Group name",
+            "subcategoryPlaceholder": "Name of the subcategory",
             "namePlaceholder": "e.g. Cost center",
             "required": "Required",
             "requiredHint": "Transactions in the selected bommels can only be confirmed once a category of this group is chosen.",
@@ -49,6 +51,8 @@
             "values": "Categories",
             "valuePlaceholder": "Add category …",
             "addValue": "Add",
+            "noSearchResults": "No categories found for “{{query}}”",
+            "noSearchResultsHint": "Try another search term or clear the search.",
             "noValues": "No categories yet.",
             "templateTitle": "Use template",
             "templateSubtitle": "Choose one or more bommels the group applies to. Name, required flag and categories are prefilled from the template and can be changed.",
@@ -68,7 +72,9 @@
             "error": "Action failed",
             "lastSelectable": "A mandatory group needs at least one category that can be chosen.",
             "presetLocked": "This is preset and cannot be changed here.",
-            "extensionNotAllowed": "The extension rule of this group does not allow that."
+            "extensionNotAllowed": "The extension rule of this group does not allow that.",
+            "valueExists": "This group already has a category with that name.",
+            "valueInConfirmedBookings": "Confirmed transactions use this category. Reopen them first to rename it."
         },
         "reopen": {
             "title": "Confirmed transactions affected",
@@ -76,6 +82,19 @@
             "confirm": "Yes, reset to draft",
             "description_one": "{{count}} already-confirmed transaction under these bommels has no value for the required group \"{{group}}\" yet. Reset it to draft so the category can be added?",
             "description_other": "{{count}} already-confirmed transactions under these bommels have no value for the required group \"{{group}}\" yet. Reset them to draft so the category can be added?"
+        },
+        "sort": {
+            "label": "Sort",
+            "creation": "Oldest first",
+            "nameAsc": "A to Z",
+            "nameDesc": "Z to A",
+            "newest": "Newest first"
+        },
+        "removeValue": {
+            "title": "Delete “{{name}}”?",
+            "description": "Transactions already booked keep the category as text.",
+            "children_one": "The {{count}} subcategory moves up to the top level.",
+            "children_other": "The {{count}} subcategories move up to the top level."
         },
         "fields": {
             "eyebrow": "Category groups",
@@ -106,13 +125,28 @@
             "hidden": "Hidden",
             "hiddenHint": "Can't be picked for new bookings. Existing bookings and reports stay as they are.",
             "addChild": "Add subcategory to {{name}}",
-            "addingUnder": "New category under {{name}}",
             "makeCollection": "Keep {{name}} as a collection only (not bookable)",
             "makeBookable": "Make {{name}} directly bookable",
             "hide": "Hide {{name}}",
             "show": "Show {{name}}",
             "move": "Assign {{name}} to a parent category",
-            "topLevel": "No parent category"
+            "topLevel": "No parent category",
+            "rename": "Rename {{name}}",
+            "addChildLabel": "Name of the new subcategory of {{name}}",
+            "renameLabel": "New name for {{name}}",
+            "tip": {
+                "rename": "Rename",
+                "saveRename": "Save (Enter)",
+                "cancelRename": "Cancel (Esc)",
+                "addChild": "Add subcategory",
+                "makeCollection": "Keep as a collection only",
+                "makeBookable": "Make directly bookable",
+                "move": "Assign to a parent category",
+                "hide": "Hide",
+                "show": "Show",
+                "remove": "Remove",
+                "withdraw": "Withdraw"
+            }
         },
         "import": {
             "button": "Import",
@@ -157,7 +191,7 @@
             "markValue": "Preset {{name}}",
             "releaseValue": "Release the preset of {{name}}",
             "addNone": "This group cannot be extended: categories can only be hidden.",
-            "addChildrenOnly": "New categories only as subcategories: use the plus next to a top-level category.",
+            "addChildrenOnly": "New categories only as a subcategory: use the plus on the parent category.",
             "moveNone": "The extension rule does not allow moving own categories.",
             "removeBlocked": "Its subcategories would become top-level categories, which the extension rule does not allow.",
             "groupHintOwner": "Preset: admins can only hide the preset categories and add their own as the extension rule allows. They do not change the name, required flag or bommels.",

@@ -4694,10 +4694,11 @@ export class Client {
      * @param query (optional) 
      * @param selection (optional) Leave out hidden values, as the picker for new bookings does. Parents that cannot be booked stay in, marked as not selectable.
      * @param size (optional) 
+     * @param sort (optional) 
      * @param topLevel (optional) Only values without a parent
      * @return A page of values
      */
-    valuesGET(id: number, page: number | undefined, query: string | undefined, selection: boolean | undefined, size: number | undefined, topLevel: boolean | undefined): Promise<PagedValuesResponse> {
+    valuesGET(id: number, page: number | undefined, query: string | undefined, selection: boolean | undefined, size: number | undefined, sort: ValueSort | undefined, topLevel: boolean | undefined): Promise<PagedValuesResponse> {
         let url_ = this.baseUrl + "/category-groups/{id}/values?";
         if (id === undefined || id === null)
             throw new globalThis.Error("The parameter 'id' must be defined.");
@@ -4718,6 +4719,10 @@ export class Client {
             throw new globalThis.Error("The parameter 'size' cannot be null.");
         else if (size !== undefined)
             url_ += "size=" + encodeURIComponent("" + size) + "&";
+        if (sort === null)
+            throw new globalThis.Error("The parameter 'sort' cannot be null.");
+        else if (sort !== undefined)
+            url_ += "sort=" + encodeURIComponent("" + sort) + "&";
         if (topLevel === null)
             throw new globalThis.Error("The parameter 'topLevel' cannot be null.");
         else if (topLevel !== undefined)
@@ -4889,7 +4894,7 @@ export class Client {
             });
         } else if (status === 409) {
             return response.text().then((_responseText) => {
-            return throwException("A mandatory group would be left without any value that can be chosen; the value is preset (code PRESET_LOCKED); or the extension rule does not allow the new place (code EXTENSION_NOT_ALLOWED)", status, _responseText, _headers);
+            return throwException("A mandatory group would be left without any value that can be chosen; the value is preset (code PRESET_LOCKED); the extension rule does not allow the new place (code EXTENSION_NOT_ALLOWED); a confirmed transaction carries the value being renamed (code VALUE_IN_CONFIRMED_BOOKINGS); or the group already has a value with the new name (code VALUE_EXISTS)", status, _responseText, _headers);
             });
         } else if (status !== 200 && status !== 204) {
             return response.text().then((_responseText) => {
@@ -13541,6 +13546,8 @@ export class CategoryGroupValueUpdateRequest implements ICategoryGroupValueUpdat
     bookable?: boolean;
     /** Whether this value is hidden from the pickers for new bookings */
     hidden?: boolean;
+    /** A new name for the value; null keeps the name. Draft transactions that carry it follow the rename */
+    value?: string;
 
     [key: string]: any;
 
@@ -13562,6 +13569,7 @@ export class CategoryGroupValueUpdateRequest implements ICategoryGroupValueUpdat
             this.parentId = _data["parentId"];
             this.bookable = _data["bookable"];
             this.hidden = _data["hidden"];
+            this.value = _data["value"];
         }
     }
 
@@ -13581,6 +13589,7 @@ export class CategoryGroupValueUpdateRequest implements ICategoryGroupValueUpdat
         data["parentId"] = this.parentId;
         data["bookable"] = this.bookable;
         data["hidden"] = this.hidden;
+        data["value"] = this.value;
         return data;
     }
 
@@ -13600,6 +13609,8 @@ export interface ICategoryGroupValueUpdateRequest {
     bookable?: boolean;
     /** Whether this value is hidden from the pickers for new bookings */
     hidden?: boolean;
+    /** A new name for the value; null keeps the name. Draft transactions that carry it follow the rename */
+    value?: string;
 
     [key: string]: any;
 }
@@ -18683,6 +18694,9 @@ export interface IValidationResult {
 
     [key: string]: any;
 }
+
+/** Order of a group's values, a parent always followed by its children: CREATION as they were added (default), NAME_ASC and NAME_DESC by name, NEWEST the last added first */
+export type ValueSort = "CREATION" | "NAME_ASC" | "NAME_DESC" | "NEWEST";
 
 /** The association an organization belongs to and the managers who reach the organization through it */
 export class VerbandAccessResponse implements IVerbandAccessResponse {

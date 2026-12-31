@@ -1,5 +1,5 @@
 import { CategoryGroupResponse, Permission } from '@hopps/api-client';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,6 +17,7 @@ vi.mock('@/services/ApiService', () => ({
             setCategoryGroupPreset: vi.fn(),
             setCategoryGroupValuePreset: vi.fn(),
             valuesPOST: vi.fn(),
+            valuesDELETE: vi.fn().mockResolvedValue(undefined),
         },
     },
 }));
@@ -50,7 +51,7 @@ describe('CategoryGroupModal – presets', () => {
 
         expect(await screen.findByText('Sport')).toBeInTheDocument();
         expect(screen.queryByRole('switch', { name: /set as preset/i })).not.toBeInTheDocument();
-        // locked fields stay focusable and carry the reason
+        // locked fields cannot be edited and carry the reason
         const name = screen.getByDisplayValue('Kostenstelle');
         expect(name).toHaveAttribute('readonly');
         expect(name).toHaveAccessibleDescription(/only whoever presets it changes/i);
@@ -60,11 +61,9 @@ describe('CategoryGroupModal – presets', () => {
         await userEvent.click(required);
         expect(required).not.toBeChecked();
         expect(screen.getByPlaceholderText(/search bommels/i)).toHaveAccessibleDescription(/only whoever presets it changes/i);
-        // new categories only below a top-level one
-        const add = screen.getByRole('button', { name: /^add$/i });
-        expect(add).toHaveAttribute('aria-disabled', 'true');
-        expect(add).toHaveAccessibleDescription(/only as subcategories/i);
-        expect(screen.getByPlaceholderText(/add category/i)).toHaveAccessibleDescription(/only as subcategories/i);
+        // new categories only below a top-level one: no button for the top level, the plus on a category does it
+        expect(screen.queryByRole('button', { name: /^add$/i })).not.toBeInTheDocument();
+        expect(screen.getByText(/only as a subcategory/i)).toBeInTheDocument();
     });
 
     it('lets the owner preset a group with an extension rule', async () => {
@@ -163,9 +162,32 @@ describe('CategoryGroupModal – presets', () => {
 
         await userEvent.click(await screen.findByRole('button', { name: /add subcategory to sport/i }));
 
-        const input = screen.getByPlaceholderText(/add category/i);
+        const input = screen.getByPlaceholderText(/name of the subcategory/i);
         expect(input).toHaveFocus();
         await userEvent.keyboard('Fußball');
         expect(input).toHaveValue('Fußball');
+    });
+
+    it('asks before a saved category is deleted, and deletes only after confirming', async () => {
+        vi.mocked(apiService.orgService.getMyPermissions).mockResolvedValue(ADMIN);
+        vi.mocked(apiService.orgService.valuesDELETE).mockClear();
+        vi.mocked(apiService.orgService.valuesGET).mockResolvedValue({
+            items: [{ id: 2, value: 'Eigenes', preset: false, bookable: true, hidden: false, childCount: 3 }],
+            total: 1,
+        } as Awaited<ReturnType<typeof apiService.orgService.valuesGET>>);
+        renderModal(group());
+
+        await userEvent.click(await screen.findByRole('button', { name: /remove eigenes/i }));
+
+        const dialog = await screen.findByRole('dialog', { name: /delete “eigenes”\?/i });
+        expect(within(dialog).getByText(/3 subcategories move up to the top level/i)).toBeInTheDocument();
+        expect(apiService.orgService.valuesDELETE).not.toHaveBeenCalled();
+
+        await userEvent.click(within(dialog).getByRole('button', { name: /cancel/i }));
+        expect(apiService.orgService.valuesDELETE).not.toHaveBeenCalled();
+
+        await userEvent.click(screen.getByRole('button', { name: /remove eigenes/i }));
+        await userEvent.click(within(await screen.findByRole('dialog', { name: /delete “eigenes”\?/i })).getByRole('button', { name: /^delete$/i }));
+        await waitFor(() => expect(apiService.orgService.valuesDELETE).toHaveBeenCalledWith(7, 2));
     });
 });

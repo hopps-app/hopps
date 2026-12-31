@@ -1,4 +1,4 @@
-import { CategoryGroupExport } from '@hopps/api-client';
+import { CategoryGroupExport, ValueSort } from '@hopps/api-client';
 
 /** A category before it is saved: new groups and import previews work on these. */
 export type PendingCategory = { value: string; parent?: string; bookable: boolean; hidden: boolean };
@@ -6,11 +6,30 @@ export type PendingCategory = { value: string; parent?: string; bookable: boolea
 /** Format of the export file this app can read. */
 const EXPORT_FORMAT_VERSION = 1;
 
-/** Each top-level category directly followed by its children, as the server orders them. */
-export function inTreeOrder<T extends { value?: string; parent?: string }>(categories: T[]): T[] {
+/** Sort by name as the server does: case ignored, umlauts with their base letter. */
+const nameKey = (value?: string) => (value ?? '').toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss');
+
+/**
+ * Each top-level category directly followed by its children, as the server orders them. `sort` orders the top level and
+ * the children of each parent; the order of the given list counts as the order of creation.
+ */
+export function inTreeOrder<T extends { value?: string; parent?: string }>(categories: T[], sort: ValueSort = 'CREATION'): T[] {
     const known = new Set(categories.map((c) => c.value));
-    const topLevel = categories.filter((c) => !c.parent || !known.has(c.parent));
-    return topLevel.flatMap((c) => [c, ...categories.filter((child) => child.parent != null && child.parent === c.value)]);
+    const created = new Map(categories.map((c, index) => [c, index]));
+    const compare = (a: T, b: T) => {
+        switch (sort) {
+            case 'NAME_ASC':
+                return nameKey(a.value).localeCompare(nameKey(b.value));
+            case 'NAME_DESC':
+                return nameKey(b.value).localeCompare(nameKey(a.value));
+            case 'NEWEST':
+                return (created.get(b) ?? 0) - (created.get(a) ?? 0);
+            default:
+                return (created.get(a) ?? 0) - (created.get(b) ?? 0);
+        }
+    };
+    const topLevel = categories.filter((c) => !c.parent || !known.has(c.parent)).sort(compare);
+    return topLevel.flatMap((c) => [c, ...categories.filter((child) => child.parent != null && child.parent === c.value).sort(compare)]);
 }
 
 /** Removes a category; its children move to the top level, as they do on the server. */

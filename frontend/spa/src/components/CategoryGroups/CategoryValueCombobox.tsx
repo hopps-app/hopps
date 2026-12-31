@@ -1,14 +1,17 @@
+import { CategoryGroupValueResponse } from '@hopps/api-client';
 import { CheckIcon, ChevronDownIcon } from '@radix-ui/react-icons';
 import { X } from 'lucide-react';
-import { FC, useEffect, useState } from 'react';
+import { FC, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import CategoryLabel from './CategoryLabel';
+import LoadMoreSentinel from './LoadMoreSentinel';
 
 import { pickerFocusCls } from '@/components/Transactions/drawerParts';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/Command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/shadecn/Popover';
-import { useCategoryGroupValues } from '@/hooks/queries/useCategoryGroups';
+import { useCategoryGroupValuesInfinite } from '@/hooks/queries/useCategoryGroups';
+import { useValueSort } from '@/hooks/useValueSort';
 import { cn } from '@/lib/utils';
 
 type CategoryValueComboboxProps = {
@@ -22,13 +25,30 @@ type CategoryValueComboboxProps = {
     placeholder?: string;
     /** Searching existing bookings: every category can be picked, also hidden ones and pure collections. */
     forFilter?: boolean;
+    /** Only top-level categories, the candidates for a parent. */
+    topLevelOnly?: boolean;
+    /** Extra classes for the list that opens, e.g. a higher z-index inside a dialog. */
+    contentClassName?: string;
+    /** Called with the picked category as the server sent it, in addition to onChange. */
+    onPick?: (item: CategoryGroupValueResponse) => void;
 };
 
 /**
  * Searchable value picker backed by the server-side, paginated value endpoint — so a group can hold thousands of values
  * (e.g. a whole chart of accounts) without ever loading them all at once.
  */
-const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value, onChange, warn, disabled, placeholder, forFilter }) => {
+const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({
+    groupId,
+    value,
+    onChange,
+    warn,
+    disabled,
+    placeholder,
+    forFilter,
+    topLevelOnly,
+    contentClassName,
+    onPick,
+}) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [rawQuery, setRawQuery] = useState('');
@@ -40,8 +60,18 @@ const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value,
         return () => clearTimeout(handle);
     }, [rawQuery]);
 
-    const { data, isLoading } = useCategoryGroupValues(groupId, query, open, { selection: !forFilter });
-    const items = data?.items ?? [];
+    // In the order this person chose for the category list in the administration
+    const [sort] = useValueSort();
+    // All values, page by page as the list is scrolled, not only the first ones
+    const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useCategoryGroupValuesInfinite(groupId, query, open, {
+        selection: !forFilter,
+        topLevel: topLevelOnly,
+        sort,
+    });
+    const items = data?.pages.flatMap((page) => page.items ?? []) ?? [];
+    const loadMore = useCallback(() => {
+        if (!isFetchingNextPage) void fetchNextPage();
+    }, [isFetchingNextPage, fetchNextPage]);
 
     return (
         <div className="relative w-full">
@@ -67,7 +97,11 @@ const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value,
                         {!value && <ChevronDownIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
                     </button>
                 </PopoverTrigger>
-                <PopoverContent align="start" sideOffset={6} className="w-full min-w-[220px] rounded-2xl border-border-soft p-2 shadow-card-hover">
+                <PopoverContent
+                    align="start"
+                    sideOffset={6}
+                    className={cn('w-full min-w-[220px] rounded-2xl border-border-soft p-2 shadow-card-hover', contentClassName)}
+                >
                     {/* Same panel as the bommel and group pickers: rounded card, search as a filled pill, rounded rows. */}
                     <Command
                         shouldFilter={false}
@@ -91,6 +125,7 @@ const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value,
                                         )}
                                         onSelect={() => {
                                             onChange(item.value);
+                                            onPick?.(item);
                                             setOpen(false);
                                         }}
                                     >
@@ -99,6 +134,7 @@ const CategoryValueCombobox: FC<CategoryValueComboboxProps> = ({ groupId, value,
                                     </CommandItem>
                                 ))}
                             </CommandGroup>
+                            {hasNextPage && <LoadMoreSentinel onVisible={loadMore} />}
                         </CommandList>
                     </Command>
                 </PopoverContent>

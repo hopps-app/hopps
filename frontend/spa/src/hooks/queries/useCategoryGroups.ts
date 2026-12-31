@@ -8,6 +8,7 @@ import {
     CategoryGroupValuePresetRequest,
     CategoryGroupValueUpdateRequest,
     ExtensionRule,
+    ValueSort,
 } from '@hopps/api-client';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -20,6 +21,8 @@ export type CategoryValueScope = {
     selection?: boolean;
     /** Only top-level values, the candidates for a parent. */
     topLevel?: boolean;
+    /** The order of the list; as the values were added when not given. */
+    sort?: ValueSort;
 };
 
 export const categoryGroupKeys = {
@@ -69,8 +72,8 @@ export function useCategoryGroupTemplate(templateId: number | undefined) {
 export function useCategoryGroupValues(groupId: number | undefined, query: string, enabled = true, scope: CategoryValueScope = {}) {
     return useQuery({
         queryKey: categoryGroupKeys.values(groupId ?? 0, query, scope),
-        // api-client orders params alphabetically: valuesGET(id, page, query, selection, size, topLevel)
-        queryFn: () => apiService.orgService.valuesGET(groupId as number, 0, query || undefined, scope.selection, 50, scope.topLevel),
+        // api-client orders params alphabetically: valuesGET(id, page, query, selection, size, sort, topLevel)
+        queryFn: () => apiService.orgService.valuesGET(groupId as number, 0, query || undefined, scope.selection, 50, scope.sort, scope.topLevel),
         enabled: enabled && !!groupId,
     });
 }
@@ -83,16 +86,20 @@ const VALUE_PAGE_SIZE = 50;
  * groups with many categories are complete without loading everything at once. Lives under the same key prefix as the
  * other queries, so every change to a group refreshes it.
  */
-export function useCategoryGroupValuesInfinite(groupId: number | undefined, query: string, enabled = true) {
+export function useCategoryGroupValuesInfinite(groupId: number | undefined, query: string, enabled = true, scope: CategoryValueScope = {}) {
     return useInfiniteQuery({
-        queryKey: [...categoryGroupKeys.all, 'values-infinite', groupId ?? 0, query] as const,
+        queryKey: [...categoryGroupKeys.all, 'values-infinite', groupId ?? 0, query, scope] as const,
         initialPageParam: 0,
-        // api-client orders params alphabetically: valuesGET(id, page, query, selection, size, topLevel)
-        queryFn: ({ pageParam }) => apiService.orgService.valuesGET(groupId as number, pageParam, query || undefined, undefined, VALUE_PAGE_SIZE, undefined),
+        // api-client orders params alphabetically: valuesGET(id, page, query, selection, size, sort, topLevel)
+        queryFn: ({ pageParam }) =>
+            apiService.orgService.valuesGET(groupId as number, pageParam, query || undefined, scope.selection, VALUE_PAGE_SIZE, scope.sort, scope.topLevel),
         getNextPageParam: (lastPage, pages) => {
             const loaded = pages.reduce((sum, page) => sum + (page.items?.length ?? 0), 0);
             return (lastPage.items?.length ?? 0) > 0 && loaded < (lastPage.total ?? 0) ? pages.length : undefined;
         },
+        // While another search loads, the list of the previous one stays (no flash of an empty list), but never one of
+        // another group: the key's third part is the group id
+        placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === (groupId ?? 0) ? previous : undefined),
         enabled: enabled && !!groupId,
     });
 }

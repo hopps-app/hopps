@@ -8,14 +8,15 @@ import {
     VerbandCategoryValuesRequest,
     VerbandCategoryValueUpdateRequest,
 } from '@hopps/api-client';
-import { Check, CornerDownRight, Lock, Plus, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { Check, Lock, Plus } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DEFAULT_RULE, EXTENSION_RULES, isLooser, ReopenImpact, reopenImpact, verbandPresetErrorKey, verbandPresetRules } from './verbandPresets';
 
 import CategoryValueList, { CategoryRow, ParentOption } from '@/components/CategoryGroups/CategoryValueList';
 import { inTreeOrder, PendingCategory, withoutCategory } from '@/components/CategoryGroups/categoryValues';
+import { lockedFieldProps } from '@/components/CategoryGroups/lockedField';
 import Button from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/Dialog';
@@ -31,7 +32,6 @@ import {
     useWithdrawVerbandPresetValue,
 } from '@/hooks/queries/useVerband';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 
 type VerbandPresetModalProps = {
     slug: string;
@@ -72,9 +72,8 @@ function PresetEditor({ slug, group, onClose }: Omit<VerbandPresetModalProps, 'o
     const [rule, setRule] = useState<ExtensionRule>(group?.extensionRule ?? DEFAULT_RULE);
     const [pendingValues, setPendingValues] = useState<PendingCategory[]>([]);
     /** The parent the next added category goes under; set from a row's plus button. */
-    const [addUnder, setAddUnder] = useState<ParentOption | undefined>(undefined);
-    const valueInputRef = useRef<HTMLInputElement>(null);
-    const [valueInput, setValueInput] = useState('');
+    // A field for a new top-level category is open at the top of the list
+    const [addingTop, setAddingTop] = useState(false);
     const [saving, setSaving] = useState(false);
     /** Set while the confirmation for resetting transactions to draft is open. */
     const [reopen, setReopen] = useState<ReopenImpact | null>(null);
@@ -88,7 +87,6 @@ function PresetEditor({ slug, group, onClose }: Omit<VerbandPresetModalProps, 'o
     const withdrawValue = useWithdrawVerbandPresetValue(slug);
 
     const rules = verbandPresetRules(group);
-    const canAdd = addUnder ? rules.canAddChild : rules.canAddTopLevel;
     const lockedNoticeId = useId();
     const addHintId = useId();
     const lockedBy = inherited ? lockedNoticeId : undefined;
@@ -113,32 +111,26 @@ function PresetEditor({ slug, group, onClose }: Omit<VerbandPresetModalProps, 'o
 
     const failed = (error: unknown) => showError(t(verbandPresetErrorKey(error)));
 
-    // The plus next to a category is the way to add a subcategory (under some rules the only one): typing goes there next
-    useEffect(() => {
-        if (addUnder) {
-            valueInputRef.current?.focus();
+    /** Adds a category, on the top level or under the given parent. Names are unique within a preset. */
+    const addValue = (name: string, parent?: ParentOption): boolean => {
+        const value = name.trim();
+        if (!value || !(parent ? rules.canAddChild : rules.canAddTopLevel)) {
+            return false;
         }
-    }, [addUnder]);
-
-    const addValue = () => {
-        const value = valueInput.trim();
-        if (!value || !canAdd) {
-            return;
-        }
-        // Names are unique within a preset; the text stays in the input to be changed
+        // The text stays in the input to be changed
         if (rows.some((row) => row.value === value)) {
             showError(t('verband.presets.modal.valueExists', { name: value }));
-            return;
+            return false;
         }
         if (isCreate) {
-            setPendingValues((prev) => [...prev, { value, parent: addUnder?.value, bookable: true, hidden: false }]);
+            setPendingValues((prev) => [...prev, { value, parent: parent?.value, bookable: true, hidden: false }]);
         } else {
             addValues.mutate(
-                { id: group.id as number, body: new VerbandCategoryValuesRequest({ values: [value], parentId: addUnder?.id }) },
+                { id: group.id as number, body: new VerbandCategoryValuesRequest({ values: [value], parentId: parent?.id }) },
                 { onError: failed }
             );
         }
-        setValueInput('');
+        return true;
     };
 
     const changeValue = (value: VerbandCategoryValueResponse, patch: { parentId?: number; bookable?: boolean }) =>
@@ -223,7 +215,7 @@ function PresetEditor({ slug, group, onClose }: Omit<VerbandPresetModalProps, 'o
                         <BaseInput
                             id="verband-preset-name"
                             autoFocus={isCreate}
-                            readOnly={inherited}
+                            {...lockedFieldProps(inherited)}
                             aria-describedby={lockedBy}
                             value={name}
                             onChange={(e) => setName(e.target.value)}
@@ -266,7 +258,7 @@ function PresetEditor({ slug, group, onClose }: Omit<VerbandPresetModalProps, 'o
                 </div>
 
                 <section className="flex min-h-[360px] flex-col px-7 pb-4 pt-5 md:min-h-0">
-                    <div className="mb-2 flex items-center gap-2 text-[14.5px] font-bold text-[var(--font-color)]">
+                    <div className="mb-3 flex items-center gap-2 text-[14.5px] font-bold text-[var(--font-color)]">
                         {t('categoryGroups.modal.values')}
                         {rows.length > 0 && (
                             <span className="rounded-full bg-[var(--surface-track)] px-2 py-0.5 text-[12px] font-bold tabular-nums text-[var(--muted)]">
@@ -274,58 +266,21 @@ function PresetEditor({ slug, group, onClose }: Omit<VerbandPresetModalProps, 'o
                             </span>
                         )}
                     </div>
-                    {addUnder && (
-                        <div className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-purple-700">
-                            <CornerDownRight size={14} aria-hidden="true" />
-                            {t('categoryGroups.values.addingUnder', { name: addUnder.value })}
-                            <button
-                                type="button"
-                                className="grid text-[var(--ink-faint)] hover:text-[var(--negative)]"
-                                aria-label={t('common.cancel')}
-                                onClick={() => setAddUnder(undefined)}
-                            >
-                                <X size={14} />
-                            </button>
-                        </div>
-                    )}
-                    {!canAdd && (
-                        <div id={addHintId} className="mb-2 text-[13px] leading-snug text-[var(--muted)]">
-                            {t(rules.canAddChild ? 'categoryGroups.preset.addChildrenOnly' : 'verband.presets.modal.addNone', { verband: verbandName })}
-                        </div>
-                    )}
-                    {(rules.canAddTopLevel || rules.canAddChild) && (
-                        <div className="flex gap-2.5">
-                            <BaseInput
-                                ref={valueInputRef}
-                                readOnly={!canAdd}
-                                aria-describedby={canAdd ? undefined : addHintId}
-                                value={valueInput}
-                                onChange={(e) => setValueInput(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                        e.preventDefault();
-                                        addValue();
-                                    }
-                                }}
-                                placeholder={t('categoryGroups.modal.valuePlaceholder')}
-                                className="flex-1"
-                            />
-                            <Button
-                                variant="tonal"
-                                size="sm"
-                                className={cn('h-10', !canAdd && 'cursor-not-allowed opacity-50')}
-                                aria-disabled={!canAdd || undefined}
-                                aria-describedby={canAdd ? undefined : addHintId}
-                                onClick={addValue}
-                            >
+                    {rules.canAddTopLevel && (
+                        <div className="mb-3 flex items-center gap-2.5">
+                            <Button variant="tonal" size="sm" className="ml-auto h-9 shrink-0" onClick={() => setAddingTop(true)}>
                                 <Plus />
                                 {t('categoryGroups.modal.addValue')}
                             </Button>
                         </div>
                     )}
-
-                    <div className="mt-2.5 flex min-h-0 flex-1 flex-col">
-                        {rows.length > 0 ? (
+                    {!rules.canAddTopLevel && (
+                        <div id={addHintId} className="mb-3 text-[13px] leading-snug text-[var(--muted)]">
+                            {t(rules.canAddChild ? 'categoryGroups.preset.addChildrenOnly' : 'verband.presets.modal.addNone', { verband: verbandName })}
+                        </div>
+                    )}
+                    <div className="flex min-h-0 flex-1 flex-col">
+                        {rows.length > 0 || addingTop ? (
                             <CategoryValueList
                                 className="flex-1"
                                 level="association"
@@ -338,11 +293,16 @@ function PresetEditor({ slug, group, onClose }: Omit<VerbandPresetModalProps, 'o
                                 onToggleBookable={(row) =>
                                     isCreate ? patchPending(row.value, { bookable: !row.bookable }) : changeValue(serverValue(row), { bookable: !row.bookable })
                                 }
-                                onAddChild={(row) => setAddUnder({ id: isCreate ? undefined : serverValue(row).id, value: row.value })}
+                                addingTopLevel={addingTop}
+                                onAddTopLevel={(name) => addValue(name)}
+                                onCloseAddTopLevel={() => setAddingTop(false)}
+                                onAddChild={(row, name) => addValue(name, { id: isCreate ? undefined : serverValue(row).id, value: row.value })}
                                 onRemove={(row) => (isCreate ? setPendingValues((prev) => withoutCategory(prev, row.value)) : setWithdrawing(serverValue(row)))}
                             />
                         ) : (
-                            <div className="text-[13px] text-[var(--ink-faint)]">{t('categoryGroups.modal.noValues')}</div>
+                            <div className="flex flex-1 items-center justify-center rounded-xl border border-[var(--border-soft)] p-6 text-center text-[13px] text-[var(--ink-faint)]">
+                                {t('categoryGroups.modal.noValues')}
+                            </div>
                         )}
                     </div>
                 </section>

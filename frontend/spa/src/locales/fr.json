@@ -47,6 +47,9 @@
             "values": "Catégories",
             "valuePlaceholder": "Ajouter une catégorie …",
             "addValue": "Ajouter",
+            "subcategoryPlaceholder": "Nom de la sous-catégorie",
+            "noSearchResults": "Aucune catégorie trouvée pour « {{query}} »",
+            "noSearchResultsHint": "Essayer un autre terme de recherche ou effacer la recherche.",
             "noValues": "Aucune catégorie pour le moment.",
             "templateTitle": "Utiliser le modèle",
             "templateSubtitle": "Choisissez un ou plusieurs bommels auxquels le groupe s'applique. Le nom, le caractère obligatoire et les catégories sont préremplis depuis le modèle et peuvent être modifiés.",
@@ -63,7 +66,9 @@
             "created": "Groupe de catégories créé",
             "updated": "Groupe de catégories enregistré",
             "deleted": "Groupe de catégories supprimé",
-            "error": "L'action a échoué"
+            "error": "L'action a échoué",
+            "valueExists": "Ce groupe contient déjà une catégorie portant ce nom.",
+            "valueInConfirmedBookings": "Des transactions confirmées utilisent cette catégorie. Les rouvrir d'abord pour la renommer."
         },
         "reopen": {
             "title": "Transactions confirmées concernées",
@@ -71,6 +76,37 @@
             "confirm": "Oui, remettre en brouillon",
             "description_one": "{{count}} transaction déjà confirmée sous ces bommels n'a pas encore de valeur pour le groupe obligatoire « {{group}} ». La remettre en brouillon afin d'ajouter la catégorie ?",
             "description_other": "{{count}} transactions déjà confirmées sous ces bommels n'ont pas encore de valeur pour le groupe obligatoire « {{group}} ». Les remettre en brouillon afin d'ajouter la catégorie ?"
+        },
+        "values": {
+            "rename": "Renommer {{name}}",
+            "renameLabel": "Nouveau nom pour {{name}}",
+            "addChildLabel": "Nom de la nouvelle sous-catégorie de {{name}}",
+            "tip": {
+                "rename": "Renommer",
+                "saveRename": "Enregistrer (Entrée)",
+                "cancelRename": "Annuler (Échap)",
+                "addChild": "Ajouter une sous-catégorie",
+                "makeCollection": "Conserver comme collection uniquement",
+                "makeBookable": "Rendre directement imputable",
+                "move": "Rattacher à une catégorie parente",
+                "hide": "Masquer",
+                "show": "Afficher",
+                "remove": "Supprimer",
+                "withdraw": "Retirer"
+            }
+        },
+        "sort": {
+            "label": "Tri",
+            "creation": "Les plus anciennes d'abord",
+            "nameAsc": "A à Z",
+            "nameDesc": "Z à A",
+            "newest": "Les plus récentes d'abord"
+        },
+        "removeValue": {
+            "title": "Supprimer « {{name}} » ?",
+            "description": "Les transactions déjà comptabilisées conservent la catégorie sous forme de texte.",
+            "children_one": "La {{count}} sous-catégorie passe au premier niveau.",
+            "children_other": "Les {{count}} sous-catégories passent au premier niveau."
         },
         "fields": {
             "eyebrow": "Groupes de catégories",

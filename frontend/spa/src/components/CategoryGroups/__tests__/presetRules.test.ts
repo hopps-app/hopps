@@ -75,6 +75,7 @@ describe('rowActions', () => {
             changeBookable: false,
             move: false,
             moveToTopLevel: false,
+            rename: false,
             remove: false,
             removeBlocked: false,
         });
@@ -101,6 +102,7 @@ describe('rowActions', () => {
             changeBookable: true,
             move: true,
             moveToTopLevel: true,
+            rename: true,
             remove: true,
             removeBlocked: false,
         });

@@ -13,8 +13,8 @@ const SelectValue = SelectPrimitive.Value;
 
 const SelectTrigger = React.forwardRef<
     React.ElementRef<typeof SelectPrimitive.Trigger>,
-    React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger> & { error?: boolean }
->(({ className, children, error, ...props }, ref) => (
+    React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger> & { error?: boolean; icon?: React.ReactNode }
+>(({ className, children, error, icon, ...props }, ref) => (
     <SelectPrimitive.Trigger
         ref={ref}
         className={cn(
@@ -31,9 +31,7 @@ const SelectTrigger = React.forwardRef<
         {...props}
     >
         {children}
-        <SelectPrimitive.Icon asChild>
-            <ChevronDownIcon className="h-4 w-4 text-[#666] dark:text-gray-400" />
-        </SelectPrimitive.Icon>
+        <SelectPrimitive.Icon asChild>{icon ?? <ChevronDownIcon className="h-4 w-4 text-[#666] dark:text-gray-400" />}</SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
 ));
 SelectTrigger.displayName = SelectPrimitive.Trigger.displayName;

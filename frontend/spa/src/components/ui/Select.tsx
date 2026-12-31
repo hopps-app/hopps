@@ -1,5 +1,5 @@
 import * as _ from 'lodash';
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
 
 import { Label } from './Label.tsx';
 
@@ -36,6 +36,8 @@ interface SelectProps {
      * upwards when there is more room above. For long lists in forms, where an upward list hides the fields above.
      */
     openDownwards?: boolean;
+    /** Shown at the end of the field in place of the arrow, e.g. a sort symbol for a select that sorts a list. */
+    icon?: ReactNode;
 }
 
 function Select(props: SelectProps) {
@@ -51,6 +53,7 @@ function Select(props: SelectProps) {
         disabled,
         openDownwards,
         ariaLabel,
+        icon,
         size = 'default',
         ...otherProps
     } = props;
@@ -80,6 +83,7 @@ function Select(props: SelectProps) {
                     aria-describedby={error ? errorId : undefined}
                     aria-required={required || undefined}
                     aria-label={label ? undefined : ariaLabel}
+                    icon={icon}
                     className={size === 'sm' ? 'h-8 w-[150px] max-w-full rounded-[10px] px-2.5' : undefined}
                 >
                     <SelectValue placeholder={placeholder || 'Select'} className="placeholder:text-muted" />

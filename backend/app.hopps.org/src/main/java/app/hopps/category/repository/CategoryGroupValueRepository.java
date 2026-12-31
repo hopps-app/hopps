@@ -1,6 +1,7 @@
 package app.hopps.category.repository;
 
 import app.hopps.category.domain.CategoryGroupValue;
+import app.hopps.category.domain.ValueSort;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import io.quarkus.panache.common.Page;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -21,6 +22,29 @@ public class CategoryGroupValueRepository implements PanacheRepository<CategoryG
     private static final String TREE_ORDER = " order by coalesce(p.sortIndex, v.sortIndex), coalesce(p.value, v.value),"
             + " case when p.id is null then 0 else 1 end, v.sortIndex, v.value";
 
+    /** What a sort by name ignores: case, and umlauts sort with their base letter (ß as ss). */
+    private static String sortName(String column) {
+        return "replace(replace(replace(replace(lower(" + column + "), 'ä', 'a'), 'ö', 'o'), 'ü', 'u'), 'ß', 'ss')";
+    }
+
+    /**
+     * The order clause of a list. Each variant orders the top-level values (a parent's children follow it) and then the
+     * values below one parent; the id of the top-level value in between keeps two parents that sort alike apart.
+     */
+    private static String order(ValueSort sort) {
+        String top = "coalesce(p.id, v.id)";
+        String level = " case when p.id is null then 0 else 1 end";
+        return switch (sort == null ? ValueSort.CREATION : sort) {
+            case CREATION -> TREE_ORDER;
+            case NAME_ASC -> " order by " + sortName("coalesce(p.value, v.value)") + ", " + top + "," + level + ", "
+                    + sortName("v.value");
+            case NAME_DESC -> " order by " + sortName("coalesce(p.value, v.value)") + " desc, " + top + " desc,"
+                    + level + ", " + sortName("v.value") + " desc";
+            case NEWEST -> " order by coalesce(p.sortIndex, v.sortIndex) desc, " + top + " desc," + level
+                    + ", v.sortIndex desc";
+        };
+    }
+
     private static final String SELECTABLE = "v.bookable = true and v.hidden = false and (p.id is null or p.hidden = false)";
 
     /**
@@ -33,18 +57,18 @@ public class CategoryGroupValueRepository implements PanacheRepository<CategoryG
      *            in, they structure the list.
      * @param topLevelOnly
      *            only values without a parent, the candidates for a parent
+     * @param sort
+     *            the order, creation order when null
      */
     public List<CategoryGroupValue> search(Long groupId, String query, boolean forSelection, boolean topLevelOnly,
-            Page page) {
+            ValueSort sort, Page page) {
         var find = getEntityManager()
                 .createQuery("select v from CategoryGroupValue v left join fetch v.parent p "
                         + "where v.categoryGroup.id = :groupId" + filter(query, forSelection, topLevelOnly)
-                        + TREE_ORDER,
+                        + order(sort),
                         CategoryGroupValue.class)
                 .setParameter("groupId", groupId);
-        if (query != null && !query.isBlank()) {
-            find.setParameter("like", like(query));
-        }
+        setSearchParameters(find, query);
         return find.setFirstResult(page.index * page.size).setMaxResults(page.size).getResultList();
     }
 
@@ -52,16 +76,23 @@ public class CategoryGroupValueRepository implements PanacheRepository<CategoryG
         var count = getEntityManager()
                 .createQuery("select count(v)" + FROM + filter(query, forSelection, topLevelOnly), Long.class)
                 .setParameter("groupId", groupId);
-        if (query != null && !query.isBlank()) {
-            count.setParameter("like", like(query));
-        }
+        setSearchParameters(count, query);
         return count.getSingleResult();
     }
 
     private static String filter(String query, boolean forSelection, boolean topLevelOnly) {
         StringBuilder where = new StringBuilder();
-        if (query != null && !query.isBlank()) {
-            where.append(" and (lower(v.value) like :like or lower(p.value) like :like)");
+        // Every word has to appear in the value or its parent, in any order
+        for (int i = 0; i < words(query).size(); i++) {
+            where.append(" and (")
+                    .append(folded("v.value"))
+                    .append(" like :like")
+                    .append(i)
+                    .append(" escape '!' or ")
+                    .append(folded("p.value"))
+                    .append(" like :like")
+                    .append(i)
+                    .append(" escape '!')");
         }
         if (forSelection) {
             where.append(" and v.hidden = false and (p.id is null or p.hidden = false)");
@@ -72,8 +103,48 @@ public class CategoryGroupValueRepository implements PanacheRepository<CategoryG
         return where.toString();
     }
 
-    private static String like(String query) {
-        return "%" + query.toLowerCase(Locale.ROOT) + "%";
+    /**
+     * What a search ignores: case and umlauts, so "zuschuss" and "zuschuesse" find "Zuschüsse". Both the words and the
+     * stored values go through the same replacements, in this order.
+     */
+    private static final String[][] FOLDING = { { "ä", "a" }, { "ö", "o" }, { "ü", "u" }, { "ß", "ss" }, { "ae", "a" },
+            { "oe", "o" }, { "ue", "u" } };
+
+    /** The query expression that lower-cases the column and applies {@link #FOLDING}. */
+    private static String folded(String column) {
+        String expression = "lower(" + column + ")";
+        for (String[] rule : FOLDING) {
+            expression = "replace(" + expression + ", '" + rule[0] + "', '" + rule[1] + "')";
+        }
+        return expression;
+    }
+
+    private static String fold(String text) {
+        String folded = text.toLowerCase(Locale.ROOT);
+        for (String[] rule : FOLDING) {
+            folded = folded.replace(rule[0], rule[1]);
+        }
+        return folded;
+    }
+
+    /** The words of a search, folded. Empty for no search. */
+    private static List<String> words(String query) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+        return List.of(fold(query.trim()).split("\\s+"));
+    }
+
+    /** A word as a LIKE pattern for "contains": % and _ in it stand for themselves, not for any text. */
+    private static String like(String word) {
+        return "%" + word.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+    }
+
+    private static void setSearchParameters(jakarta.persistence.Query query, String search) {
+        List<String> words = words(search);
+        for (int i = 0; i < words.size(); i++) {
+            query.setParameter("like" + i, like(words.get(i)));
+        }
     }
 
     /** All values of a group in tree order, without paging. For the export. */

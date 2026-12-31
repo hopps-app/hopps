@@ -23,6 +23,7 @@ import app.hopps.category.api.dto.ReopenImpactRequest;
 import app.hopps.category.api.dto.ReopenImpactResponse;
 import app.hopps.category.domain.CategoryGroup;
 import app.hopps.category.domain.CategoryGroupValue;
+import app.hopps.category.domain.ValueSort;
 import app.hopps.category.domain.ExtensionRule;
 import app.hopps.category.domain.PresetSource;
 import app.hopps.category.repository.CategoryGroupRepository;
@@ -175,7 +176,7 @@ public class CategoryGroupResource {
     @GET
     @PermissionsAllowed(Permission.Names.VIEW_BOOKKEEPING)
     @Path("/{id}/values")
-    @Operation(summary = "Search a group's values", description = "Paginated, optionally filtered values of one group in tree order — the source for the value picker. The search also matches the parent, so a parent finds its children. Scales to very large value sets.")
+    @Operation(summary = "Search a group's values", description = "Paginated, optionally filtered values of one group in tree order (as added by default, or sorted by name or newest first) — the source for the value picker. The search also matches the parent, so a parent finds its children. Scales to very large value sets.")
     @APIResponse(responseCode = "200", description = "A page of values", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = PagedValuesResponse.class)))
     @APIResponse(responseCode = "404", description = "Group not found")
     public PagedValuesResponse values(
@@ -184,9 +185,10 @@ public class CategoryGroupResource {
             @QueryParam("page") @DefaultValue("0") int page,
             @QueryParam("size") @DefaultValue("25") int size,
             @QueryParam("selection") @DefaultValue("false") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description = "Leave out hidden values, as the picker for new bookings does. Parents that cannot be booked stay in, marked as not selectable.") boolean selection,
-            @QueryParam("topLevel") @DefaultValue("false") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description = "Only values without a parent") boolean topLevel) {
+            @QueryParam("topLevel") @DefaultValue("false") @org.eclipse.microprofile.openapi.annotations.parameters.Parameter(description = "Only values without a parent") boolean topLevel,
+            @QueryParam("sort") ValueSort sort) {
         requireGroup(id);
-        List<CategoryGroupValue> values = categoryGroupValueRepository.search(id, query, selection, topLevel,
+        List<CategoryGroupValue> values = categoryGroupValueRepository.search(id, query, selection, topLevel, sort,
                 new Page(page, size));
         Map<Long, Long> childCounts = categoryGroupValueRepository
                 .childCounts(values.stream().map(CategoryGroupValue::getId).toList());
@@ -363,11 +365,11 @@ public class CategoryGroupResource {
     @PermissionsAllowed(Permission.Names.MANAGE_CATEGORIES)
     @Path("/{id}/values/{valueId}")
     @Transactional
-    @Operation(summary = "Update a value", description = "Moves a value in the hierarchy and sets whether it can be booked and whether it is hidden. Existing bookings keep the value either way. The value itself is not renamed: transactions store it as text. A preset value can only be hidden or shown, unless by whoever preset the group; an own value in a preset group moves only to where the extension rule allows.")
+    @Operation(summary = "Update a value", description = "Moves a value in the hierarchy, sets whether it can be booked and whether it is hidden, and optionally renames it. Transactions store the value as text: a rename changes the draft transactions that carry it and is refused while a confirmed transaction does (code VALUE_IN_CONFIRMED_BOOKINGS), as is a name the group already has (code VALUE_EXISTS). A preset value can only be hidden or shown, unless by whoever preset the group; an own value in a preset group moves only to where the extension rule allows.")
     @APIResponse(responseCode = "200", description = "Value updated", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = CategoryGroupValueResponse.class)))
     @APIResponse(responseCode = "400", description = "The hierarchy would become deeper than two levels")
     @APIResponse(responseCode = "404", description = "Group or value not found")
-    @APIResponse(responseCode = "409", description = "A mandatory group would be left without any value that can be chosen; the value is preset (code PRESET_LOCKED); or the extension rule does not allow the new place (code EXTENSION_NOT_ALLOWED)")
+    @APIResponse(responseCode = "409", description = "A mandatory group would be left without any value that can be chosen; the value is preset (code PRESET_LOCKED); the extension rule does not allow the new place (code EXTENSION_NOT_ALLOWED); a confirmed transaction carries the value being renamed (code VALUE_IN_CONFIRMED_BOOKINGS); or the group already has a value with the new name (code VALUE_EXISTS)")
     public CategoryGroupValueResponse updateValue(@PathParam("id") Long id, @PathParam("valueId") Long valueId,
             @Valid CategoryGroupValueUpdateRequest request) {
         CategoryGroup group = requireGroup(id);
@@ -397,6 +399,15 @@ public class CategoryGroupResource {
         }
         if (request.hidden() != value.isHidden()) {
             categoryGroupService.checkChange(group, CategoryChange.HIDE_VALUE, value, member);
+        }
+
+        String newName = request.value() == null ? null : request.value().strip();
+        if (newName != null && !newName.equals(value.getValue())) {
+            if (newName.isEmpty()) {
+                throw new BadRequestException("A category needs a name");
+            }
+            categoryGroupService.checkChange(group, CategoryChange.RENAME_VALUE, value, member);
+            categoryGroupService.renameValue(group, value, newName);
         }
 
         value.setParent(parent);

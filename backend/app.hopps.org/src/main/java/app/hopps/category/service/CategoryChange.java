@@ -27,6 +27,9 @@ public enum CategoryChange {
     /** Make the value bookable or collecting only. */
     CHANGE_BOOKABLE,
 
+    /** Give the value another name. */
+    RENAME_VALUE,
+
     /** Take the value from its place, to put it elsewhere (see {@link #PLACE_VALUE}). */
     MOVE_VALUE,
 
