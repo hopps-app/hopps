@@ -72,18 +72,20 @@ public class VerbandManagerDelegate {
      */
     @Transactional
     public Member addAppointment(Long memberId, String invitedEmail, long verbandId, String invitedFirstName,
-            String invitedLastName, MemberStatus status, String newIdentityId) {
+            String invitedLastName, MemberStatus status, String newIdentityId, boolean newAccountCreated) {
         Member stored = persistMemberDelegate.lockInvitedPerson(memberId, invitedEmail);
         Verband verband = requireActive(verbandId);
         if (verbandManagerRepository.findAppointment(verbandId, memberId).isPresent()) {
             throw new AlreadyManagerException();
         }
-        PersistMemberDelegate.takeOverInvitedAccount(stored, status, newIdentityId);
+        boolean tookOver = PersistMemberDelegate.takeOverInvitedAccount(stored, status, newIdentityId,
+                newAccountCreated);
 
         VerbandManager appointment = new VerbandManager(verband, stored);
         appointment.setStatus(status);
         appointment.setInvitedFirstName(invitedFirstName);
         appointment.setInvitedLastName(invitedLastName);
+        appointment.setCreatedByInvitation(tookOver && newAccountCreated);
         verbandManagerRepository.persist(appointment);
         return stored;
     }
@@ -111,7 +113,8 @@ public class VerbandManagerDelegate {
      * Ends a person's appointment for the association. The association's row is locked first, so removals of its
      * managers happen one after the other and two managers who remove each other at the same moment cannot both pass
      * the check that somebody still manages it; the person's row is locked like when they are added. A person left
-     * without any membership or appointment is deleted, their identity provider account stays.
+     * without any membership or appointment is deleted, and with them the identity provider account hopps created for
+     * them.
      *
      * @param keepLastManager
      *            whether somebody must still manage the association afterwards, directly or through an association

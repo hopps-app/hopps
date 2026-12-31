@@ -11,10 +11,13 @@ import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
+
+import java.util.List;
 
 /**
  * Stores files in an S3 bucket. Works against AWS S3 as well as S3-compatible servers (MinIO, LocalStack); the endpoint
@@ -110,6 +113,23 @@ public class S3FileStorage implements FileStorage {
                 return false;
             }
             throw new StorageException("Could not check file: key=" + key, e);
+        }
+    }
+
+    @Override
+    public List<StorageEntry> list(String prefix) {
+        StorageKeys.validateKey(prefix);
+        try {
+            return s3.listObjectsV2Paginator(ListObjectsV2Request.builder()
+                    .bucket(bucketName)
+                    .prefix(prefix + "/")
+                    .build())
+                    .contents()
+                    .stream()
+                    .map(object -> new StorageEntry(object.key(), object.lastModified()))
+                    .toList();
+        } catch (S3Exception e) {
+            throw new StorageException("Could not list files: prefix=" + prefix, e);
         }
     }
 

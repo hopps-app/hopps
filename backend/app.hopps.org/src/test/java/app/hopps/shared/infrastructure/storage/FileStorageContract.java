@@ -6,9 +6,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -107,6 +110,28 @@ abstract class FileStorageContract {
         assertThrows(StoredFileNotFoundException.class, () -> storage().getBytes(key));
     }
 
+    @Test
+    void shouldListTheFilesBelowAPrefix() {
+        String prefix = "contract-test/" + UUID.randomUUID();
+        String first = track(prefix + "/a/beleg.pdf");
+        String second = track(prefix + "/b/auszug.csv");
+        String outside = key("beleg.pdf");
+        Instant before = Instant.now().minusSeconds(60);
+        storage().put(first, CONTENT, CONTENT_TYPE);
+        storage().put(second, CONTENT, CONTENT_TYPE);
+        storage().put(outside, CONTENT, CONTENT_TYPE);
+
+        List<StorageEntry> entries = storage().list(prefix);
+
+        assertEquals(Set.of(first, second), entries.stream().map(StorageEntry::key).collect(Collectors.toSet()));
+        assertTrue(entries.stream().allMatch(entry -> entry.lastModified().isAfter(before)));
+    }
+
+    @Test
+    void shouldListNothingBelowAnUnknownPrefix() {
+        assertTrue(storage().list("contract-test/" + UUID.randomUUID()).isEmpty());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = { "../escaped.pdf", "documents/../../escaped.pdf", "/absolute.pdf", "a\\b.pdf", "" })
     void shouldRejectUnsafeKeys(String key) {
@@ -119,7 +144,10 @@ abstract class FileStorageContract {
      * Namespaces every key by test run so that a shared backend (the S3 bucket) does not carry state between runs.
      */
     private String key(String name) {
-        String key = "contract-test/" + UUID.randomUUID() + "/" + name;
+        return track("contract-test/" + UUID.randomUUID() + "/" + name);
+    }
+
+    private String track(String key) {
         createdKeys.add(key);
         return key;
     }

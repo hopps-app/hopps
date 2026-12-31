@@ -631,7 +631,7 @@ export function MatchDrawer({ bankTxId, onClose }: MatchDrawerProps) {
     return (
         <>
             {/* Scrim */}
-            <div className={cn('fixed inset-0 z-40 bg-[rgba(18,17,24,0.42)] backdrop-blur-[2px]', closing ? FADE_OUT : FADE_IN)} onClick={close} />
+            <div className={cn('fixed inset-0 z-40 bg-[rgba(18,17,24,0.42)]', closing ? FADE_OUT : FADE_IN)} onClick={close} />
 
             {/* A candidate's receipt to the left of the drawer (desktop only). The wrapper ignores pointer events so
                 clicks in the gap still reach the scrim. */}

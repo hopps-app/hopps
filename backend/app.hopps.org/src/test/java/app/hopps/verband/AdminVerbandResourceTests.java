@@ -412,7 +412,7 @@ class AdminVerbandResourceTests {
                 () -> persistMemberDelegate.persistMember(newPerson, before, Role.OWNER, false));
         assertThrows(BadRequestException.class,
                 () -> persistMemberDelegate.addMembership(ALICE, "alice@example.test", before, Role.OWNER, "Alice",
-                        "Musterfrau", MemberStatus.INVITED, null));
+                        "Musterfrau", MemberStatus.INVITED, null, false));
 
         assertNull(QuarkusTransaction.requiringNew()
                 .call(() -> memberRepository.findByEmail("spaete-besitzerin@example.test")));

@@ -1105,7 +1105,7 @@ function OrganizationDetailsSettingsView() {
                 onClose={() => setAddUserOpen(false)}
                 onSubmit={handleAddUser}
             />
-            <EditUserDialog member={memberToEdit} onClose={() => setMemberToEdit(null)} onSubmit={handleEditMember} />
+            <EditUserDialog member={memberToEdit} currentUserEmail={currentUserEmail} onClose={() => setMemberToEdit(null)} onSubmit={handleEditMember} />
             <SetupLinkDialog link={setupLink?.link ?? null} name={setupLink?.name ?? ''} onClose={() => setSetupLink(null)} />
             <ConfirmDialog
                 open={memberToRemove !== null}

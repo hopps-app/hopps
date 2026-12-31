@@ -39,6 +39,12 @@ public interface InvitationTarget {
      * Gives a person who already has an account the new access, with the person's row locked for the rest of the
      * transaction. See {@link PersistMemberDelegate#lockInvitedPerson} for the person's account.
      *
+     * @param newIdentityId
+     *            the identity provider account the invitation went to, if the person was not linked to it yet; null to
+     *            keep the account as it is
+     * @param newAccountCreated
+     *            whether the invitation created that account, rather than linking one that existed already
+     *
      * @return the stored person, including the new access
      *
      * @throws ClientErrorException
@@ -47,7 +53,7 @@ public interface InvitationTarget {
      *             if the person no longer exists or has another address by now
      */
     Member addToExistingPerson(Long memberId, String invitedEmail, String invitedFirstName, String invitedLastName,
-            MemberStatus status, String newIdentityId);
+            MemberStatus status, String newIdentityId, boolean newAccountCreated);
 
     /**
      * Sends hopps's own notice to a person who can log in already.

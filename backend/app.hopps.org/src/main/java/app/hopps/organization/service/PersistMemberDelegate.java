@@ -1,6 +1,7 @@
 package app.hopps.organization.service;
 
 import app.hopps.bommel.repository.BommelRepository;
+import app.hopps.member.domain.IdentityAccountReleasedEvent;
 import app.hopps.member.domain.Member;
 import app.hopps.member.domain.MemberOrganization;
 import app.hopps.member.domain.MemberStatus;
@@ -8,15 +9,19 @@ import app.hopps.member.domain.Role;
 import app.hopps.member.repository.MemberRepository;
 import app.hopps.organization.domain.Organization;
 import app.hopps.organization.repository.OrganizationRepository;
+import app.hopps.organization.service.IdentityProvisioningService.AccountDeletion;
 import app.hopps.shared.tenancy.TenancyService;
 import app.hopps.verband.repository.VerbandManagerRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+
+import java.time.Instant;
 
 @ApplicationScoped
 @SuppressWarnings("java:S6813")
@@ -37,6 +42,12 @@ public class PersistMemberDelegate {
     @Inject
     TenancyService tenancyService;
 
+    @Inject
+    Event<IdentityAccountReleasedEvent> accountReleased;
+
+    @Inject
+    IdentityProvisioningService identityProvisioningService;
+
     /**
      * Links an invited member to their organization and persists them. {@code Member} owns the {@code member_verein}
      * join table, so persisting the member is what writes the association.
@@ -48,8 +59,8 @@ public class PersistMemberDelegate {
      * The organization the caller hands in was read before this transaction began and is therefore detached from its
      * session. So it is re-read here, inside the transaction, before the new membership is wired in.
      * <p>
-     * The membership takes the invitation's status from the member (set by the identity provider call) and the name it
-     * was sent to.
+     * The membership takes the invitation's status from the member (set by the identity provider call), the name it was
+     * sent to and the time it was sent.
      *
      * @param accountCreated
      *            whether the invitation created the identity provider account, rather than linking one that existed
@@ -69,6 +80,7 @@ public class PersistMemberDelegate {
         membership.setInvitedFirstName(member.getFirstName());
         membership.setInvitedLastName(member.getLastName());
         membership.setCreatedByInvitation(accountCreated);
+        membership.setInvitedAt(Instant.now());
         attached.addMember(member, role);
         memberRepository.persist(member);
     }
@@ -102,6 +114,8 @@ public class PersistMemberDelegate {
      * @param newIdentityId
      *            the identity provider account the invitation went to, if the person was not linked to it yet; null to
      *            keep the account as it is
+     * @param newAccountCreated
+     *            whether the invitation created that account, rather than linking one that existed already
      *
      * @return the stored member, including the new membership
      *
@@ -112,7 +126,8 @@ public class PersistMemberDelegate {
      */
     @Transactional
     public Member addMembership(Long memberId, String invitedEmail, Organization organization, Role role,
-            String invitedFirstName, String invitedLastName, MemberStatus status, String newIdentityId) {
+            String invitedFirstName, String invitedLastName, MemberStatus status, String newIdentityId,
+            boolean newAccountCreated) {
         // The organization before the person, in the order removing a member takes the two locks.
         requireOwnerAssignableLocked(organization, role);
         Member stored = lockInvitedPerson(memberId, invitedEmail);
@@ -124,12 +139,16 @@ public class PersistMemberDelegate {
         if (stored.membershipIn(attached).isPresent()) {
             throw new AlreadyMemberException();
         }
-        takeOverInvitedAccount(stored, status, newIdentityId);
+        boolean tookOver = takeOverInvitedAccount(stored, status, newIdentityId, newAccountCreated);
 
         MemberOrganization membership = stored.addOrganization(attached, role);
         membership.setStatus(status);
         membership.setInvitedFirstName(invitedFirstName);
         membership.setInvitedLastName(invitedLastName);
+        membership.setInvitedAt(Instant.now());
+        if (tookOver) {
+            membership.setCreatedByInvitation(newAccountCreated);
+        }
         return stored;
     }
 
@@ -180,18 +199,27 @@ public class PersistMemberDelegate {
      *
      * @param newIdentityId
      *            the account the invitation went to, or null to keep the account as it is
+     * @param accountCreated
+     *            whether the invitation created that account, rather than linking one that existed already
+     *
+     * @return whether the person was linked to the new account
      */
-    public static void takeOverInvitedAccount(Member stored, MemberStatus status, String newIdentityId) {
-        if (newIdentityId != null && stored.getStatus() != MemberStatus.ACTIVE) {
-            stored.setKeycloakId(newIdentityId);
-            stored.setStatus(status);
+    public static boolean takeOverInvitedAccount(Member stored, MemberStatus status, String newIdentityId,
+            boolean accountCreated) {
+        if (newIdentityId == null || stored.getStatus() == MemberStatus.ACTIVE) {
+            return false;
         }
+        stored.setKeycloakId(newIdentityId);
+        stored.setStatus(status);
+        stored.setAccountCreatedByHopps(accountCreated);
+        return true;
     }
 
     /**
      * Deletes a person who has neither a membership nor an appointment as association manager left, as stored, and
-     * clears them as the responsible person of any bommel first. Their identity provider account stays untouched. Call
-     * it with the person's row locked, after their last access was removed.
+     * clears them as the responsible person of any bommel first. Their identity provider account goes with them if
+     * hopps created it ({@link #deletePerson}). Call it with the person's row locked, after their last access was
+     * removed.
      *
      * @return whether the person was deleted
      */
@@ -204,9 +232,23 @@ public class PersistMemberDelegate {
         if (memberships > 0 || verbandManagerRepository.isManagerAnywhere(member.id)) {
             return false;
         }
-        bommelRepository.update("responsibleMember = null where responsibleMember = ?1", member);
-        memberRepository.delete(member);
+        deletePerson(member);
         return true;
+    }
+
+    /**
+     * Deletes the person, after clearing them as the responsible person of any bommel. An identity provider account
+     * hopps created for them ({@link Member#isAccountCreatedByHopps()}) is deleted once the transaction has committed
+     * ({@link IdentityAccountReleasedEvent}), for a person who never worked in hopps only if it was never used; an
+     * account that existed before hopps linked it stays.
+     */
+    private void deletePerson(Member member) {
+        bommelRepository.update("responsibleMember = null where responsibleMember = ?1", member);
+        if (member.isAccountCreatedByHopps() && member.getKeycloakId() != null) {
+            accountReleased.fire(new IdentityAccountReleasedEvent(member.getKeycloakId(),
+                    member.getStatus() != MemberStatus.ACTIVE));
+        }
+        memberRepository.delete(member);
     }
 
     /**
@@ -332,19 +374,7 @@ public class PersistMemberDelegate {
         if (stored == null) {
             return;
         }
-        // Read before the person's memberships are, so it comes from the database as it is under the lock.
-        MemberOrganization membership = memberRepository.getEntityManager()
-                .createQuery("select mo from MemberOrganization mo"
-                        + " where mo.member.id = :memberId and mo.organization.id = :organizationId",
-                        MemberOrganization.class)
-                .setParameter("memberId", memberId)
-                .setParameter("organizationId", organization.getId())
-                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
-                .setMaxResults(1)
-                .getResultList()
-                .stream()
-                .findFirst()
-                .orElse(null);
+        MemberOrganization membership = lockMembership(memberId, organization.getId());
         if (membership == null) {
             return;
         }
@@ -357,8 +387,8 @@ public class PersistMemberDelegate {
     /**
      * Takes a person out of an organization: the membership and the role on it go, they are no longer the responsible
      * person of any of its bommels (also when they stay in another organization), and a person without any membership
-     * left is deleted, unless they manage an association and so still work in hopps. Their identity provider account
-     * stays untouched.
+     * left is deleted, unless they manage an association and so still work in hopps. A deleted person's identity
+     * provider account is deleted too if hopps created it ({@link #deletePerson}).
      */
     @Transactional
     public void removeMembership(Long memberId, Organization organization) {
@@ -374,18 +404,77 @@ public class PersistMemberDelegate {
         // Role lives on the same membership row, so removing it takes the role with it.
         member.removeOrganization(attached);
 
-        // Counted in the database rather than taken from the memberships loaded before the lock.
-        long otherMemberships = memberRepository.getEntityManager()
+        // An association manager needs no membership: they stay, and keep their access through the association.
+        if (countOtherMemberships(member.id, attached.getId()) == 0
+                && !verbandManagerRepository.isManagerAnywhere(member.id)) {
+            // Also clears bommels outside their organizations (stored before body ids were checked).
+            deletePerson(member);
+        }
+    }
+
+    /**
+     * Deletes an invitation into an organization that was not taken up in time: still pending and sent before the
+     * cutoff ({@code InvitationRetention}). The person goes with it if it was all they had in hopps (no other
+     * membership, no appointment as association manager), and so does the identity provider account hopps created for
+     * them, but only if it was never used. That account is deleted first, under the lock on the person: if the identity
+     * provider fails, nothing changes and the next run tries again.
+     *
+     * @return whether the invitation was deleted; false if it was taken up, sent again or deleted meanwhile
+     *
+     * @throws IllegalStateException
+     *             if the identity provider could not delete the account
+     */
+    @Transactional
+    public boolean removeExpiredInvitation(Long memberId, Long organizationId, Instant cutoff) {
+        Member member = memberRepository.findById(memberId, LockModeType.PESSIMISTIC_WRITE);
+        if (member == null) {
+            return false;
+        }
+        MemberOrganization membership = lockMembership(memberId, organizationId);
+        if (membership == null || membership.getStatus() == MemberStatus.ACTIVE || membership.getInvitedAt() == null
+                || !membership.getInvitedAt().isBefore(cutoff)) {
+            return false;
+        }
+        boolean personGoes = countOtherMemberships(memberId, organizationId) == 0
+                && !verbandManagerRepository.isManagerAnywhere(memberId);
+        if (personGoes && member.isAccountCreatedByHopps() && member.getKeycloakId() != null) {
+            AccountDeletion deletion = identityProvisioningService.deleteIfUnused(member.getKeycloakId());
+            if (deletion == AccountDeletion.FAILED) {
+                throw new IllegalStateException("Could not delete the identity provider account of member " + memberId);
+            }
+            // Deleted, or kept because it was used: either way it is not to be deleted again with the person.
+            member.setAccountCreatedByHopps(false);
+        }
+        removeMembership(memberId, membership.getOrganization());
+        return true;
+    }
+
+    /** The person's membership in the organization, read from the database and locked; null if there is none. */
+    private MemberOrganization lockMembership(Long memberId, Long organizationId) {
+        return memberRepository.getEntityManager()
+                .createQuery("select mo from MemberOrganization mo"
+                        + " where mo.member.id = :memberId and mo.organization.id = :organizationId",
+                        MemberOrganization.class)
+                .setParameter("memberId", memberId)
+                .setParameter("organizationId", organizationId)
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                .setMaxResults(1)
+                .getResultList()
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * How many memberships the person has besides the one in the given organization, counted in the database rather
+     * than taken from the memberships loaded before a lock.
+     */
+    private long countOtherMemberships(Long memberId, Long organizationId) {
+        return memberRepository.getEntityManager()
                 .createQuery("select count(mo) from MemberOrganization mo"
                         + " where mo.member.id = :memberId and mo.organization.id <> :organizationId", Long.class)
-                .setParameter("memberId", member.id)
-                .setParameter("organizationId", attached.getId())
+                .setParameter("memberId", memberId)
+                .setParameter("organizationId", organizationId)
                 .getSingleResult();
-        // An association manager needs no membership: they stay, and keep their access through the association.
-        if (otherMemberships == 0 && !verbandManagerRepository.isManagerAnywhere(member.id)) {
-            // Safety net for bommels outside their organizations (stored before body ids were checked).
-            bommelRepository.update("responsibleMember = null where responsibleMember = ?1", member);
-            memberRepository.delete(member);
-        }
     }
 }

@@ -1,10 +1,12 @@
 package app.hopps.bankimport.api;
 
+import app.hopps.bankimport.domain.BankImport;
 import app.hopps.bankimport.domain.BankTransaction;
 import app.hopps.bankimport.domain.BankTransactionMatch;
 import app.hopps.bankimport.domain.BankTransactionStatus;
 import app.hopps.document.domain.Document;
 import app.hopps.organization.repository.OrganizationRepository;
+import app.hopps.shared.infrastructure.storage.FileStorage;
 import app.hopps.shared.bootstrap.TestdataBootstrapper;
 import app.hopps.transaction.domain.Transaction;
 import app.hopps.transaction.domain.TransactionStatus;
@@ -46,6 +48,7 @@ import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasEntry;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -85,6 +88,9 @@ class PleoImportResourceTest {
 
     @Inject
     EntityManager em;
+
+    @Inject
+    FileStorage fileStorage;
 
     private Long accountId;
     private Long groupId;
@@ -271,6 +277,18 @@ class PleoImportResourceTest {
             assertEquals(0, count("SELECT count(t) FROM Transaction t WHERE t.name = 'Fahrt zum Termin'"));
             assertEquals(0, count("SELECT count(d) FROM Document d WHERE d.fileName = '1000014.pdf'"));
         });
+    }
+
+    @Test
+    void rollbackRemovesTheUploadedFile() {
+        long importId = importExport(EXPORT).getLong("importId");
+        String fileKey = QuarkusTransaction.requiringNew()
+                .call(() -> BankImport.<BankImport> findById(importId).getS3FileKey());
+        assertTrue(fileStorage.exists(fileKey));
+
+        given().delete("/imports/{id}", importId).then().statusCode(204);
+
+        assertFalse(fileStorage.exists(fileKey));
     }
 
     @Test

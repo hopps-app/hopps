@@ -102,6 +102,7 @@ public class OrganizationCreationService {
         // TODO: send duplicate responso if the email is already in the identity provider
         LOG.debug("Creating identity provider account for the owner");
         identityProvisioningService.createOwner(owner, newPassword);
+        owner.setAccountCreatedByHopps(true);
         LOG.info("Successfully created identity provider account: {}", owner.getKeycloakId());
 
         // Step 4: Persist JPA entities (Organization, Member, root Bommel)

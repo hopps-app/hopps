@@ -362,7 +362,7 @@ export function TransactionDrawer({ txId, onClose, onDeleted }: { txId: number |
             {/* Scrim */}
             <div
                 className={cn(
-                    'fixed inset-0 z-40 bg-[rgba(18,17,24,0.42)] backdrop-blur-[2px] transition-opacity duration-300',
+                    'fixed inset-0 z-40 bg-[rgba(18,17,24,0.42)] transition-opacity duration-300',
                     open ? 'opacity-100' : 'pointer-events-none opacity-0'
                 )}
                 onClick={onClose}

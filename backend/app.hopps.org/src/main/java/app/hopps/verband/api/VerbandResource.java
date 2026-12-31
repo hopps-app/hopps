@@ -156,7 +156,7 @@ public class VerbandResource {
 
     @DELETE
     @Path("/{slug}/managers/{memberId}")
-    @Operation(operationId = "removeVerbandManager", summary = "Remove a manager", description = "Ends a person's appointment as a manager of the association; a manager may also end their own (leave). The association always keeps somebody who manages it, directly or through an association above it, so the last one stays (409 LAST_MANAGER); only the platform admin may remove them. A person left without any membership or appointment is removed from hopps; their account at the identity provider stays.")
+    @Operation(operationId = "removeVerbandManager", summary = "Remove a manager", description = "Ends a person's appointment as a manager of the association; a manager may also end their own (leave). The association always keeps somebody who manages it, directly or through an association above it, so the last one stays (409 LAST_MANAGER); only the platform admin may remove them. A person left without any membership or appointment is removed from hopps, and so is their account at the identity provider if hopps created it.")
     @APIResponse(responseCode = "204", description = "Manager removed")
     @APIResponse(responseCode = "401", description = "User not logged in")
     @APIResponse(responseCode = "403", description = NO_ACCOUNT)
