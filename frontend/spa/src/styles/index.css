@@ -91,6 +91,17 @@
            distinguishable without colour perception. */
         --chart-income: #9955CC;
         --chart-expenses: #C7A2E3;
+        /* Categorical series (one hue per entity, fixed order, never cycled), e.g. the top-level branches of the
+           bommel sunburst. Validated for colour-vision deficiency against the card surface of each theme. */
+        --series-1: #257de0;
+        --series-2: #f47230;
+        --series-3: #00b894;
+        --series-4: #f2a600;
+        --series-5: #ee7fac;
+        --series-6: #008a17;
+        --series-7: #6a4ce2;
+        --series-8: #ec4647;
+        --series-neutral: #A3A3AD;
 
         /* Data-dense views (transactions, bank matching, their drawers) were built against a fixed
            prototype palette. These are that palette, expressed as tokens so the same markup works in
@@ -195,6 +206,15 @@
         --banner-ink: #6E34A2;
         --chart-income: #B582E0;
         --chart-expenses: #7E5A9C;
+        --series-1: #338ced;
+        --series-2: #e76624;
+        --series-3: #00a888;
+        --series-4: #d28e05;
+        --series-5: #e24d8b;
+        --series-6: #0aac23;
+        --series-7: #9887ef;
+        --series-8: #eb6263;
+        --series-neutral: #7A6E88;
 
         /* Dark counterparts of the prototype palette. Surfaces sink below the card (--purple-100),
            inks lighten far enough to clear 4.5:1 on it. */

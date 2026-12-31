@@ -16,6 +16,8 @@ const CUSTOM = 'custom';
 interface PeriodFieldProps {
     period: Period;
     onChange: (period: Period) => void;
+    /** Explanation in the info tooltip; defaults to the one for the bommel page. */
+    info?: string;
 }
 
 /** The first year with a booked transaction, so only years that can have data are offered. */
@@ -29,7 +31,7 @@ function useFirstYear(): number | undefined {
  * Period of the amounts on the bommel page: a year (the usual case, one click), all years, or a free range for
  * business years that do not follow the calendar. A free range applies once both days are set and in order.
  */
-export function PeriodField({ period, onChange }: PeriodFieldProps) {
+export function PeriodField({ period, onChange, info }: PeriodFieldProps) {
     const { t } = useTranslation();
     const id = useId();
     const firstYear = useFirstYear();
@@ -87,7 +89,7 @@ export function PeriodField({ period, onChange }: PeriodFieldProps) {
                 <label htmlFor={id} className="text-[13.5px] font-bold text-foreground">
                     {t('bommel.period.label')}
                 </label>
-                <InfoTooltip content={t('bommel.period.info')} label={t('bommel.period.info')} />
+                <InfoTooltip content={info ?? t('bommel.period.info')} label={info ?? t('bommel.period.info')} />
             </div>
             {/* While a free range is picked the select gives way to the two days; X goes back to the year or "all" from before */}
             {pickingRange ? (
