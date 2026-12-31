@@ -12,7 +12,6 @@ import { currentYearPeriod, parsePeriod, periodLabel, type Period } from './peri
 import { BommelTreeComponent } from '@/components/BommelTreeView';
 import { BommelTreeNodeModel } from '@/components/BommelTreeView/BommelTreeNodeModel';
 import Button from '@/components/ui/Button';
-import { useStore } from '@/store/store';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ReviewDrawer } from '@/components/views/BelegeView';
 import { usePermissions } from '@/hooks/queries/usePermissions';
@@ -21,6 +20,7 @@ import { usePageTitle } from '@/hooks/use-page-title';
 import { usePersistedState } from '@/hooks/usePersistedState';
 import type { TransactionDisplayStatus } from '@/lib/transactionStatus';
 import { cn } from '@/lib/utils';
+import { useStore } from '@/store/store';
 
 /** Width of the detail panel plus the gap to the tree, see the grid below */
 const PANEL_SPACE = 340 + 16;

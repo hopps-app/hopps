@@ -380,11 +380,14 @@ class BommelTest {
     @Test
     @TestTransaction
     void moveToPositionReordersSiblings() {
-        var bommels = resourceCreator.setupSimpleTree();
-        Bommel parent = repo.findById(bommels.get(0).id);
-        Bommel first = newChild(parent, "first");
-        Bommel second = newChild(parent, "second");
-        Bommel third = newChild(parent, "third");
+        // Uses the testdata instead of inserting bommels: Hibernate keeps its id block across flyway.clean(), so extra
+        // inserts here would shift the ids of later tests onto those of the testdata.
+        testdataBootstrapper.loadTestdata();
+        // id=3, 4 and 5 are the children of id=2
+        Bommel parent = repo.findById(2L);
+        Bommel first = repo.findById(3L);
+        Bommel second = repo.findById(4L);
+        Bommel third = repo.findById(5L);
 
         // Same parent, so only the order changes
         repo.moveBommel(third, parent, 0);
@@ -399,13 +402,6 @@ class BommelTest {
         assertEquals(2, third.getPosition());
         assertEquals(0, first.getPosition());
         assertEquals(1, second.getPosition());
-    }
-
-    private Bommel newChild(Bommel parent, String name) {
-        Bommel child = new Bommel();
-        child.setName(name);
-        child.setParent(parent);
-        return repo.insertBommel(child);
     }
 
     @Test
