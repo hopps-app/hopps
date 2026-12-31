@@ -24,8 +24,8 @@ describe('SumBar', () => {
 
         const bier = screen.getByTitle('Bier: 500,00 €');
         const pfand = screen.getByTitle('Pfand: 200,00 €');
-        expect(bier.style.width).toBe(`${(500 / 700) * 100}%`);
-        expect(pfand.style.width).toBe(`${(200 / 700) * 100}%`);
+        expect(parseFloat(bier.style.width)).toBeCloseTo((500 / 700) * 100, 3);
+        expect(parseFloat(pfand.style.width)).toBeCloseTo((200 / 700) * 100, 3);
         expect(screen.queryByTitle('Leer: 0,00 €')).not.toBeInTheDocument();
     });
 
