@@ -17,6 +17,9 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "io.quarkiverse.wiremock:*"
         update-types: ["version-update:semver-major"]
+      # quarkus-renarde needs Quarkus 4 from this patch release on.
+      - dependency-name: "io.quarkiverse.renarde:*"
+        versions: [">=4.0.1"]
 
   # npm dependencies - frontend
   - package-ecosystem: "npm"
