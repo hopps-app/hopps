@@ -9,6 +9,14 @@ updates:
       maven-dependencies:
         patterns:
           - "*"
+    ignore:
+      # Quarkus 4 (Jackson 3, Vert.x 5, Hibernate 8) is a migration of its own; until then the backend stays on the
+      # 3.40 LTS, supported until the end of September 2027. quarkus-wiremock 2 is built for Quarkus 4.
+      # Remove these rules with that migration.
+      - dependency-name: "io.quarkus.platform:*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "io.quarkiverse.wiremock:*"
+        update-types: ["version-update:semver-major"]
 
   # npm dependencies - frontend
   - package-ecosystem: "npm"
@@ -16,6 +24,25 @@ updates:
     schedule:
       interval: "daily"
     groups:
+      # Expo and React Native only fit together in the versions of one Expo SDK, and no workflow builds the mobile
+      # app. A dependency joins the first group that matches, so these no longer hold up the updates of the web apps.
+      # react is in here because React Native needs the exact version it was built with.
+      mobile-dependencies:
+        patterns:
+          - "expo*"
+          - "@expo/*"
+          - "jest-expo"
+          - "eslint-config-expo"
+          - "react"
+          - "react-dom"
+          - "react-test-renderer"
+          - "react-native*"
+          - "@react-native/*"
+          - "@react-navigation/*"
+          - "@rn-primitives/*"
+          - "nativewind"
+          - "lucide-react-native"
+          - "@babel/*"
       npm-dependencies:
         patterns:
           - "*"

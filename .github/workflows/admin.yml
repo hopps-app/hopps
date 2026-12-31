@@ -5,6 +5,8 @@ on:
     paths:
       - frontend/admin/**
       - frontend/api-client/**
+      - frontend/pnpm-lock.yaml
+      - frontend/pnpm-workspace.yaml
       - .github/workflows/admin.yml
     branches: [ "**" ]
     tags:
@@ -15,6 +17,8 @@ on:
     paths:
       - frontend/admin/**
       - frontend/api-client/**
+      - frontend/pnpm-lock.yaml
+      - frontend/pnpm-workspace.yaml
       - .github/workflows/admin.yml
     branches:
       - main
