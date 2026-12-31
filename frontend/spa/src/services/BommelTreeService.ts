@@ -24,7 +24,10 @@ export class BommelTreeService {
             bommelsWithDepth.push({ ...item.bommel, depth: 0 });
         });
 
-        bommelsWithDepth.sort((a, b) => a.depth - b.depth);
+        // The root comes first (callers take the first one as the root), then siblings by their position; the id settles
+        // Bommels with the same position
+        const rank = (item: IBommel) => (item.parent ? 1 : 0);
+        bommelsWithDepth.sort((a, b) => a.depth - b.depth || rank(a) - rank(b) || (a.position ?? 0) - (b.position ?? 0) || (a.id ?? 0) - (b.id ?? 0));
 
         return (
             bommelsWithDepth.map((item) => {

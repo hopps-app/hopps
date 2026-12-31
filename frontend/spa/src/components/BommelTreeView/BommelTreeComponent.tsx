@@ -13,9 +13,28 @@ import { BommelTreeComponentProps, TreeNodeData } from './types';
 
 import { EmptyState } from '@/components/common/EmptyState';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { usePersistedState } from '@/hooks/usePersistedState';
 import { cn } from '@/lib/utils';
 
 const NO_PATH: ReadonlySet<number> = new Set();
+
+/** How far from a card, in px, the pointer still counts as being on it, so the gaps between cards are no dead zones */
+const DROP_REACH = 40;
+
+/** The card closest to the point within DROP_REACH, if any */
+function nearestCard(x: number, y: number): HTMLElement | null {
+    let best: HTMLElement | null = null;
+    let bestDistance = DROP_REACH;
+    document.querySelectorAll<HTMLElement>('[data-bommel-id]').forEach((card) => {
+        const rect = card.getBoundingClientRect();
+        const distance = Math.hypot(Math.max(rect.left - x, 0, x - rect.right), Math.max(rect.top - y, 0, y - rect.bottom));
+        if (distance < bestDistance) {
+            best = card;
+            bestDistance = distance;
+        }
+    });
+    return best;
+}
 
 /** Ids from `node` down to `targetId`, or null when the target is not in this subtree */
 function findPath(node: TreeNodeData, targetId: number): number[] | null {
@@ -32,6 +51,8 @@ function findPath(node: TreeNodeData, targetId: number): number[] | null {
 const VERTICAL_LAYOUT_QUERY = '(max-width: 767px)';
 /** Root and first level start expanded, deeper levels start collapsed */
 const DEFAULT_EXPANDED_DEPTH = 2;
+/** Share of a card's width (height when vertical) at each end that drops next to the card instead of into it */
+const DROP_EDGE = 0.25;
 
 function BommelTreeComponent({
     tree,
@@ -61,17 +82,34 @@ function BommelTreeComponent({
     }, []);
     const viewport = useTreeViewport({ canvas: vertical ? null : container, natural, fitExtraWidth });
     // Only nodes the user toggled are stored; everything else follows DEFAULT_EXPANDED_DEPTH
-    const [toggled, setToggled] = useState<Map<number, boolean>>(() => new Map());
+    // and remembered in the browser. Bommel ids are unique across organizations, so one map serves them all. The example
+    // structure (negative ids) is not remembered.
+    const [storedToggles, setStoredToggles] = usePersistedState<Record<string, boolean>>('hopps.bommelTreeExpanded', {});
+    const [exampleToggles, setExampleToggles] = useState<Map<number, boolean>>(() => new Map());
+    const toggled = useMemo(
+        () => new Map<number, boolean>([...Object.entries(storedToggles).map(([id, value]) => [Number(id), value] as [number, boolean]), ...exampleToggles]),
+        [storedToggles, exampleToggles]
+    );
     const [autoEditNodeId, setAutoEditNodeId] = useState<number | null>(null);
+    // The Bommel that was moved last: its new parent is opened so it is in view
+    const [landedId, setLandedId] = useState<number | null>(null);
+    const afterMoveRef = useRef<(nodeId: number, parentId: number) => void>(() => {});
 
-    const { dragState, startDrag, updateDrag, setHoverTarget, endDrag, cancelDrag, hasPendingDrag } = useBommelDragDrop(tree);
+    const { dragState, pointerRef, ghostRef, startDrag, updateDrag, setHoverTarget, endDrag, cancelDrag, hasPendingDrag } = useBommelDragDrop(tree);
 
     const hoverAt = useCallback(
         (x: number, y: number) => {
-            const target = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-bommel-id]');
-            setHoverTarget(target ? Number(target.dataset.bommelId) : null);
+            const target = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-bommel-id]') ?? nearestCard(x, y);
+            if (!target) {
+                setHoverTarget(null);
+                return;
+            }
+            // The outer quarter of a card, along the direction the siblings run, puts the Bommel next to it
+            const rect = target.getBoundingClientRect();
+            const fraction = Math.min(1, Math.max(0, vertical ? (y - rect.top) / rect.height : (x - rect.left) / rect.width));
+            setHoverTarget(Number(target.dataset.bommelId), fraction < DROP_EDGE ? 'before' : fraction > 1 - DROP_EDGE ? 'after' : 'child');
         },
-        [setHoverTarget]
+        [setHoverTarget, vertical]
     );
     const trackPointer = useDragAutoScroll(dragState.isDragging, containerRef, hoverAt, vertical ? undefined : viewport.panBy);
 
@@ -92,7 +130,10 @@ function BommelTreeComponent({
             if (!hasPendingDrag()) return;
             const result = endDrag();
             if (result && onMove) {
-                onMove(result.draggedNodeId, result.dropTargetId);
+                const { draggedNodeId, parentId, index } = result;
+                void onMove(draggedNodeId, parentId, index).then((moved) => {
+                    if (moved) afterMoveRef.current(draggedNodeId, parentId);
+                });
             }
         };
 
@@ -136,9 +177,31 @@ function BommelTreeComponent({
         [toggled]
     );
 
-    const setExpanded = useCallback((nodeId: number, expanded: boolean) => {
-        setToggled((prev) => new Map(prev).set(nodeId, expanded));
-    }, []);
+    const setExpanded = useCallback(
+        (nodeId: number, expanded: boolean) => {
+            if (nodeId < 0) setExampleToggles((prev) => new Map(prev).set(nodeId, expanded));
+            else setStoredToggles((prev) => ({ ...prev, [nodeId]: expanded }));
+        },
+        [setStoredToggles]
+    );
+
+    // A moved Bommel must not vanish into a collapsed parent: open the parent
+    useEffect(() => {
+        afterMoveRef.current = (nodeId, parentId) => {
+            setExpanded(parentId, true);
+            setLandedId(nodeId);
+        };
+    }, [setExpanded]);
+    useEffect(() => {
+        if (landedId === null) return;
+        const timer = setTimeout(() => setLandedId(null), 1800);
+        return () => clearTimeout(timer);
+    }, [landedId]);
+    // On a phone the new place can be off screen
+    useEffect(() => {
+        if (landedId !== null && vertical)
+            containerRef.current?.querySelector(`[data-bommel-id="${landedId}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, [landedId, vertical]);
 
     // Expanding or collapsing changes the tree's width, so the layout around the clicked card shifts. Keep that card
     // where it was on screen: remember its position, hold the zoom (no refit), and pan by however far it moved.
@@ -206,7 +269,8 @@ function BommelTreeComponent({
                     dragDropEnabled={dragDropEnabled}
                     isBeingDragged={dragState.isDragging && dragState.draggedNodeId === nodeId}
                     isDraggedOver={isHoverTarget}
-                    isValidDropTarget={isHoverTarget ? !dragState.invalidTargetIds.has(nodeId) : undefined}
+                    isValidDropTarget={isHoverTarget ? dragState.hoverPlacement !== null : undefined}
+                    dropZone={isHoverTarget ? dragState.hoverZone : undefined}
                     onDragStart={dragDropEnabled ? startDrag : undefined}
                     deleteImpact={deleteImpact}
                 />
@@ -343,9 +407,9 @@ function BommelTreeComponent({
                 <DragGhostOverlay
                     name={dragState.draggedNodeName}
                     emoji={dragState.draggedNodeEmoji}
-                    x={dragState.pointerX}
-                    y={dragState.pointerY}
-                    isValidTarget={dragState.hoverTargetId !== null ? !dragState.invalidTargetIds.has(dragState.hoverTargetId) : null}
+                    pointerRef={pointerRef}
+                    ghostRef={ghostRef}
+                    isValidTarget={dragState.hoverTargetId !== null ? dragState.hoverPlacement !== null : null}
                 />
             )}
         </div>

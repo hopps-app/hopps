@@ -21,6 +21,11 @@ export class IConfig {
    * The base URL of the org service, in front of which the organization prefix is inserted.
    */
   baseUrl?: string;
+  /**
+   * Called with false when a request gets no answer from the server (network failure, or a gateway error such as
+   * 502/503/504) and with true when one is answered, so the app can tell the user the server is unreachable.
+   */
+  onConnectionChange?: (reachable: boolean) => void;
 }
 
 /**
@@ -54,7 +59,7 @@ export class AuthenticatedHttpClient {
       ...(token && { Authorization: `Bearer ${token}` }),
     };
 
-    let response = await fetch(this.urlFor(url), init);
+    let response = await this.send(url, init);
 
     if (response.status === 401 && this.config.refreshToken) {
       const refreshed = await this.config.refreshToken();
@@ -65,10 +70,22 @@ export class AuthenticatedHttpClient {
           ...init.headers,
           ...(newToken && { Authorization: `Bearer ${newToken}` }),
         };
-        response = await fetch(this.urlFor(url), init);
+        response = await this.send(url, init);
       }
     }
 
+    return response;
+  }
+
+  private async send(url: string, init: RequestInit): Promise<Response> {
+    let response: Response;
+    try {
+      response = await fetch(this.urlFor(url), init);
+    } catch (error) {
+      this.config.onConnectionChange?.(false);
+      throw error;
+    }
+    this.config.onConnectionChange?.(![502, 503, 504].includes(response.status));
     return response;
   }
 
