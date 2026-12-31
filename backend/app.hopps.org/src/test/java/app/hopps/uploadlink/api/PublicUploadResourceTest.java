@@ -93,6 +93,7 @@ class PublicUploadResourceTest {
                 .multiPart("name", "  Max Mustermann ")
                 .multiPart("comment", "Getränke fürs Sommerfest", "text/plain; charset=UTF-8")
                 .multiPart("privatelyPaid", "true")
+                .multiPart("iban", "DE89 3704 0044 0532 0130 00")
                 .when()
                 .post("/public/upload-links/{token}", token)
                 .then()

@@ -1,5 +1,6 @@
 import { useBankTransactionAggregate } from '@/hooks/queries/useBankAccounts';
 import { useDocuments } from '@/hooks/queries/useDocuments';
+import { useOpenReimbursementsToDecide } from '@/hooks/queries/useReimbursements';
 import { useTransactionAggregate } from '@/hooks/queries/useTransactions';
 import { useStore } from '@/store/store';
 
@@ -12,11 +13,13 @@ export function useMenuBadges(): Record<string, number> {
     const hasOrganization = useStore((state) => state.organization != null);
     const { data: documents } = useDocuments(undefined, hasOrganization);
     const { data: openBankTransactions } = useBankTransactionAggregate(undefined, 'UNMATCHED,PARTIALLY_MATCHED', hasOrganization);
+    const reimbursementsToDecide = useOpenReimbursementsToDecide(hasOrganization);
     const { data: unconfirmedTransactions } = useTransactionAggregate({ displayStatuses: ['DRAFT', 'PARTIAL', 'LINKED'] }, hasOrganization);
 
     return {
         receipts: documents?.filter((doc) => doc.documentStatus !== 'CONFIRMED').length ?? 0,
         transactions: unconfirmedTransactions?.count ?? 0,
+        reimbursements: reimbursementsToDecide,
         'bank-accounts': openBankTransactions?.count ?? 0,
     };
 }

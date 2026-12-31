@@ -6,6 +6,7 @@ import app.hopps.document.domain.DocumentDirection;
 import app.hopps.document.domain.DocumentStatus;
 import app.hopps.document.domain.ExtractionSource;
 import app.hopps.document.domain.UploadChannel;
+import app.hopps.reimbursement.domain.ReimbursementStatus;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -27,6 +28,8 @@ public record DocumentResponse(
         Long fileSize,
         Long bommelId,
         boolean privatelyPaid,
+        // Where the reimbursement of a privately paid receipt stands; null when it is not reimbursed through hopps
+        ReimbursementStatus reimbursementStatus,
         DocumentStatus documentStatus,
         DocumentDirection direction,
         AnalysisStatus analysisStatus,
@@ -75,6 +78,7 @@ public record DocumentResponse(
                 doc.getFileSize(),
                 doc.getBommel() != null ? doc.getBommel().id : null,
                 doc.isPrivatelyPaid(),
+                doc.getReimbursement().getStatus(),
                 doc.getDocumentStatus(),
                 doc.getDirection(),
                 doc.getAnalysisStatus(),

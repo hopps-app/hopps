@@ -15,6 +15,7 @@ import app.hopps.document.service.DocumentUploadService;
 import app.hopps.document.service.TradePartyService;
 import app.hopps.member.domain.Permission;
 import app.hopps.organization.domain.Organization;
+import app.hopps.reimbursement.service.ReimbursementService;
 import app.hopps.shared.infrastructure.storage.StoredFileNotFoundException;
 import app.hopps.shared.security.OrganizationContext;
 import app.hopps.document.audit.DocumentAuditor;
@@ -102,6 +103,9 @@ public class DocumentResource {
 
     @Inject
     CategoryGroupService categoryGroupService;
+
+    @Inject
+    ReimbursementService reimbursementService;
 
     @POST
     @PermissionsAllowed(Permission.Names.EDIT_BOOKKEEPING)
@@ -249,6 +253,7 @@ public class DocumentResource {
         }
 
         document.setPrivatelyPaid(request.privatelyPaid());
+        reimbursementService.syncWithPrivatelyPaid(document, organizationContext.getCurrentMember());
 
         if (request.direction() != null) {
             document.setDirection(request.direction());

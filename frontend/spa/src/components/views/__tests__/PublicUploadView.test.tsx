@@ -62,6 +62,26 @@ describe('PublicUploadView', () => {
         expect(privatelyPaid).toBe(false);
     });
 
+    it('asks for a valid IBAN when the receipt was paid privately', async () => {
+        await renderPage();
+        await chooseFiles(pdf());
+        fireEvent.click(screen.getByRole('switch', { name: /paid privately/i }));
+        sendWithName();
+
+        expect(await screen.findByText(/please enter a valid iban/i)).toBeInTheDocument();
+        expect(submit).not.toHaveBeenCalled();
+
+        fireEvent.change(screen.getByLabelText(/iban for the reimbursement/i), { target: { value: 'de89 3704 0044 0532 0130 00' } });
+        fireEvent.change(screen.getByLabelText(/email for updates/i), { target: { value: 'erika@example.test' } });
+        fireEvent.click(screen.getByRole('button', { name: /submit/i }));
+
+        await screen.findByText(/thank you/i);
+        const [, , , , privatelyPaid, iban, email] = submit.mock.calls[0];
+        expect(privatelyPaid).toBe(true);
+        expect(iban).toBe('DE89370400440532013000');
+        expect(email).toBe('erika@example.test');
+    });
+
     it('takes files dropped onto the upload area', async () => {
         await renderPage();
         const dropzone = screen.getByTestId('public-upload-dropzone');

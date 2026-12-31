@@ -34,6 +34,7 @@ const ProfileView = lazy(() => import('./components/views/ProfileView'));
 const CategoryGroupsView = lazy(() => import('./components/views/CategoryGroupsView'));
 const OrganizationDetailsSettingsView = lazy(() => import('./components/views/OrganizationDetailsSettingsView'));
 const ReceiptView = lazy(() => import('@/components/views/ReceiptView'));
+const ReimbursementsView = lazy(() => import('@/components/views/ReimbursementsView'));
 const DebugErrorView = lazy(() => import('@/components/views/DebugErrorView'));
 const KontenView = lazy(() => import('@/components/views/KontenView').then((m) => ({ default: m.KontenView })));
 const TransactionenView = lazy(() => import('@/components/views/TransactionenView').then((m) => ({ default: m.TransactionenView })));
@@ -144,6 +145,16 @@ export default function AppRoutes() {
                     element={
                         <LazyRoute fallback={<ReceiptsSkeleton />}>
                             <ReceiptView />
+                        </LazyRoute>
+                    }
+                />
+
+                {/* reimbursements (Auslagen) */}
+                <Route
+                    path="/reimbursements"
+                    element={
+                        <LazyRoute fallback={<ReceiptsSkeleton />}>
+                            <ReimbursementsView />
                         </LazyRoute>
                     }
                 />
