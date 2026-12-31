@@ -1,5 +1,21 @@
 # Changelog
 
+## [3.4.0](https://github.com/hopps-app/hopps/compare/v3.3.0...v3.4.0) (2026-12-31)
+
+
+### Features
+
+* **bankimport:** delete bank import files on undo, for failed imports and leftovers ([#1024](https://github.com/hopps-app/hopps/issues/1024)) ([a5c3e16](https://github.com/hopps-app/hopps/commit/a5c3e16be9b0c6566f554c574a527a48e07b50d4))
+* **bankimport:** skip pending and zero-amount rows on CSV import ([#1055](https://github.com/hopps-app/hopps/issues/1055)) ([46084f6](https://github.com/hopps-app/hopps/commit/46084f6fb3a7dac17d2ef20cd3eaecb6edbfea02))
+* **bommel:** reorder siblings by drag and drop ([#1048](https://github.com/hopps-app/hopps/issues/1048)) ([18b9f57](https://github.com/hopps-app/hopps/commit/18b9f573fa08b06539136d55520ab07a288507da))
+* **categories:** complete lists, better search, rename, sort and add in place ([#1049](https://github.com/hopps-app/hopps/issues/1049)) ([e772384](https://github.com/hopps-app/hopps/commit/e7723846ba15e3c6d8ba14eea237a553da39304c))
+* **retention:** configurable retention periods for activity and admin access logs ([#1023](https://github.com/hopps-app/hopps/issues/1023)) ([b60491a](https://github.com/hopps-app/hopps/commit/b60491af60dce8375ba75ac89a82ffe14a94edc7))
+
+
+### Bug Fixes
+
+* **transactions:** name the other side payer and payee instead of recipient and issuer ([#1050](https://github.com/hopps-app/hopps/issues/1050)) ([5699555](https://github.com/hopps-app/hopps/commit/56995559529105ad6b766236e501a800157a91f1))
+
 ## [3.3.0](https://github.com/hopps-app/hopps/compare/v3.2.0...v3.3.0) (2026-12-22)
 
 
