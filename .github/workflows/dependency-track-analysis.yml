@@ -44,7 +44,7 @@ jobs:
         uses: DependencyTrack/gh-upload-sbom@v4.3.0
         with:
           apiKey: ${{ secrets.DEPENDENCYTRACK_APIKEY }}
-          serverHostname: "dtrack.hopps.cloud"
+          serverHostname: "dtrack.hummler.com"
           bomFilename: "backend/${{ matrix.projectName }}/target/bom.xml"
           projectName: "${{ matrix.projectName }}"
           projectVersion: "${{ steps.project_version.outputs.version }}"
