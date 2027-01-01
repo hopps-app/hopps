@@ -1,5 +1,6 @@
 package app.hopps.shared.security;
 
+import jakarta.inject.Inject;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -21,6 +22,9 @@ public class InternalApiFilter {
     @ConfigProperty(name = "hopps.internal-api.token")
     Optional<String> token;
 
+    @Inject
+    RequestedOrganization requestedOrganization;
+
     @ServerRequestFilter(preMatching = true)
     public Response checkInternalToken(ContainerRequestContext requestContext) {
         String path = requestContext.getUriInfo().getPath();
@@ -30,7 +34,8 @@ public class InternalApiFilter {
         if (!path.equals(PREFIX) && !path.startsWith(PREFIX + "/")) {
             return null;
         }
-        if (token.isEmpty() || token.get().isBlank()) {
+        // An ingress that keeps /internal private matches the path as sent, so /v/{slug}/internal must not lead here.
+        if (token.isEmpty() || token.get().isBlank() || requestedOrganization.slug().isPresent()) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }
         String presented = requestContext.getHeaderString(HEADER);

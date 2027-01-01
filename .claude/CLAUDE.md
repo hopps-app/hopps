@@ -60,7 +60,7 @@ Hopps ist eine cloud-basierte Open-Source Buchhaltungssoftware mit KI für gemei
 - `/statistics` - Auswertungen/Kennzahlen
 - `/bankaccounts`, `/imports`, `/bank-transactions`, `/bank-schemas` - Bank-Import-Feature
 - `/upload-links/{bommelId}` - Upload-Link eines Bommels verwalten (erzeugen/neu erzeugen, widerrufen)
-- `/whatsapp-contacts/{bommelId}` - per WhatsApp eingeladene Nummern eines Bommels (einladen, erneut senden, entfernen)
+- `/whatsapp-contacts/{bommelId}` - per WhatsApp eingeladene Nummern eines Bommels (Liste: `VIEW_BOOKKEEPING`; einladen, erneut senden, entfernen: `EDIT_BOOKKEEPING`)
 - `/internal/whatsapp/*` - nur für den Chatbot (Shared Secret, siehe app.hopps.chatbot)
 - `/public/upload-links/{token}` - öffentlich (ohne Login): Upload-Seite-Infos und Beleg einreichen; rate-limitiert
 - `/verbaende` - Verbände (Übersicht, Organisationen und Unterverbände anlegen, Manager:innen)
@@ -93,7 +93,7 @@ in prod gesperrt). Webhook `/webhooks/whatsapp` (Signaturprüfung). Debug-Chat `
 (`@UnlessBuildProfile("prod")`): simuliert eine Nummer; Einladungen landen in dev statt bei WhatsApp im Debug-Posteingang
 (`HOPPS_CHATBOT_INVITATION_CHANNEL=debug`, dev-Default) und erscheinen dort mit Buttons.
 org ↔ chatbot nur über `/internal/*` beider Services mit Shared Secret `HOPPS_INTERNAL_API_TOKEN`
-(Header `X-Hopps-Internal-Token`; ohne Token antworten beide dort 404; nie über den öffentlichen Ingress routen).
+(Header `X-Hopps-Internal-Token`; ohne Token antworten beide dort 404, org auch über das Präfix `/v/{slug}`; nie über den öffentlichen Ingress routen).
 Kontakte liegen in org (Slice `whatsapp`, Tabelle `whatsapp_contact`, Status `INVITED|ACTIVE|DECLINED`).
 Hinweis: Quarkus liest in dev **und** in Tests eine `.env` im Service-Verzeichnis; leere Werte dort überschreiben Defaults.
 

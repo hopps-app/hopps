@@ -13,6 +13,7 @@ import app.hopps.whatsapp.api.dto.WhatsAppReceiptForm;
 import app.hopps.whatsapp.api.dto.WhatsAppReceiptResponse;
 import app.hopps.whatsapp.domain.WhatsAppContact;
 import app.hopps.whatsapp.service.WhatsAppContactService;
+import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
@@ -43,6 +44,7 @@ import org.slf4j.LoggerFactory;
  * connections, and files receipts from connected numbers. Protected by the internal API token (see
  * {@code InternalApiFilter}); the path must not be routed from the public ingress.
  */
+@PermitAll
 @Path("/internal/whatsapp")
 public class InternalWhatsAppResource {
     private static final Logger LOG = LoggerFactory.getLogger(InternalWhatsAppResource.class);

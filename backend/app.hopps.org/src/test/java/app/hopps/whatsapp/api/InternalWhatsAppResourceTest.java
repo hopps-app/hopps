@@ -107,6 +107,17 @@ class InternalWhatsAppResourceTest {
     }
 
     @Test
+    void isNotReachableThroughAnOrganizationPrefix() {
+        String token = invite(KIOSK);
+        answer(token, "accept", PHONE).statusCode(200);
+
+        internal().when()
+                .get("/v/buehnefrei-ev/internal/whatsapp/contacts/{p}", PHONE)
+                .then()
+                .statusCode(404);
+    }
+
+    @Test
     void acceptConnectsNumber() {
         String token = invite(KIOSK);
         internal().when().get("/internal/whatsapp/contacts/{p}", PHONE).then().statusCode(404);

@@ -11,6 +11,7 @@ import Button from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { HintTooltip } from '@/components/ui/HintTooltip';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { useCanEditBookkeeping } from '@/hooks/queries/usePermissions';
 import { useBommelWhatsAppContacts, useInviteWhatsAppContact, useRemoveWhatsAppContact, useResendWhatsAppInvitation } from '@/hooks/queries/useWhatsAppInvites';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -58,6 +59,9 @@ export function WhatsAppInviteSection({ bommelId }: WhatsAppInviteSectionProps) 
     const invite = useInviteWhatsAppContact(bommelId);
     const resend = useResendWhatsAppInvitation(bommelId);
     const remove = useRemoveWhatsAppContact(bommelId);
+
+    // Viewers see who is invited and connected, but cannot invite, resend or remove (as with the upload link).
+    const canEdit = useCanEditBookkeeping();
 
     const [name, setName] = useState('');
     const [phoneNumber, setPhoneNumber] = useState('');
@@ -112,31 +116,38 @@ export function WhatsAppInviteSection({ bommelId }: WhatsAppInviteSectionProps) 
                 />
             </div>
 
-            <form onSubmit={submit} className="flex flex-col gap-2 rounded-[14px] bg-[var(--surface-sunken)] px-[13px] py-3">
-                <input
-                    className={cn(inputCls, 'font-semibold placeholder:font-normal')}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={t('bommel.whatsapp.namePlaceholder')}
-                    aria-label={t('bommel.whatsapp.name')}
-                    maxLength={255}
-                    autoComplete="off"
-                />
-                <input
-                    className={cn(inputCls, 'font-semibold placeholder:font-normal')}
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    placeholder={t('bommel.whatsapp.phonePlaceholder')}
-                    aria-label={t('bommel.whatsapp.phone')}
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="off"
-                />
-                <Button type="submit" variant="tonal" className="w-full" disabled={invite.isPending || !name.trim() || !phoneNumber.trim()}>
-                    {t('bommel.whatsapp.invite')}
-                </Button>
-                <p className="text-[11.5px] leading-snug text-muted-foreground">{t('bommel.whatsapp.inviteHint')}</p>
-            </form>
+            {canEdit && (
+                <form onSubmit={submit} className="flex flex-col gap-2 rounded-[14px] bg-[var(--surface-sunken)] px-[13px] py-3">
+                    <input
+                        className={cn(inputCls, 'font-semibold placeholder:font-normal')}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder={t('bommel.whatsapp.namePlaceholder')}
+                        aria-label={t('bommel.whatsapp.name')}
+                        maxLength={255}
+                        autoComplete="off"
+                    />
+                    <input
+                        className={cn(inputCls, 'font-semibold placeholder:font-normal')}
+                        value={phoneNumber}
+                        onChange={(e) => setPhoneNumber(e.target.value)}
+                        placeholder={t('bommel.whatsapp.phonePlaceholder')}
+                        aria-label={t('bommel.whatsapp.phone')}
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="off"
+                    />
+                    <Button type="submit" variant="tonal" className="w-full" disabled={invite.isPending || !name.trim() || !phoneNumber.trim()}>
+                        {t('bommel.whatsapp.invite')}
+                    </Button>
+                    <p className="text-[11.5px] leading-snug text-muted-foreground">{t('bommel.whatsapp.inviteHint')}</p>
+                </form>
+            )}
+            {!canEdit && !isLoading && !contacts?.length && (
+                <p className="rounded-[14px] bg-[var(--surface-sunken)] px-[13px] py-3 text-[12.5px] font-semibold leading-snug text-muted-foreground">
+                    {t('bommel.whatsapp.description')}
+                </p>
+            )}
 
             {isLoading ? (
                 <div className="mt-3 h-[48px] animate-pulse rounded-[10px] bg-[var(--surface-sunken)]" />
@@ -160,7 +171,7 @@ export function WhatsAppInviteSection({ bommelId }: WhatsAppInviteSectionProps) 
                                             {contact.maskedPhoneNumber} · {since}
                                         </span>
                                     </span>
-                                    {state !== 'active' && (
+                                    {canEdit && state !== 'active' && (
                                         <HintTooltip content={t('bommel.whatsapp.resend')}>
                                             <Button
                                                 variant="link"
@@ -174,17 +185,19 @@ export function WhatsAppInviteSection({ bommelId }: WhatsAppInviteSectionProps) 
                                             </Button>
                                         </HintTooltip>
                                     )}
-                                    <HintTooltip content={t('bommel.whatsapp.remove')}>
-                                        <Button
-                                            variant="link"
-                                            size="icon"
-                                            className="h-8 w-8 shrink-0 text-muted-foreground"
-                                            onClick={() => setToRemove(contact)}
-                                            aria-label={t('bommel.whatsapp.remove')}
-                                        >
-                                            <X size={15} />
-                                        </Button>
-                                    </HintTooltip>
+                                    {canEdit && (
+                                        <HintTooltip content={t('bommel.whatsapp.remove')}>
+                                            <Button
+                                                variant="link"
+                                                size="icon"
+                                                className="h-8 w-8 shrink-0 text-muted-foreground"
+                                                onClick={() => setToRemove(contact)}
+                                                aria-label={t('bommel.whatsapp.remove')}
+                                            >
+                                                <X size={15} />
+                                            </Button>
+                                        </HintTooltip>
+                                    )}
                                 </li>
                             );
                         })}
