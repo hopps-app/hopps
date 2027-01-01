@@ -57,14 +57,14 @@ public class ChatService {
             return assistant.chat(message.conversationId(), message.text(),
                     describeConnection(message.senderPhoneNumber()));
         } catch (RuntimeException e) {
-            LOG.error("Handling message failed for conversation {}", message.conversationId(), e);
+            LOG.error("Handling message failed for conversation {}", message.logId(), e);
             return ChatReplies.TECHNICAL_PROBLEM;
         }
     }
 
     private String accept(String token, IncomingChatMessage message) {
         OrgGateway.AnswerOutcome outcome = org.accept(token, message.senderPhoneNumber());
-        LOG.info("Invitation accepted in conversation {}: {}", message.conversationId(), outcome.status());
+        LOG.info("Invitation accepted in conversation {}: {}", message.logId(), outcome.status());
         return switch (outcome.status()) {
             case DONE -> ChatReplies.accepted(outcome.connection());
             case UNKNOWN_INVITATION -> ChatReplies.UNKNOWN_INVITATION;
@@ -74,7 +74,7 @@ public class ChatService {
 
     private String decline(String token, IncomingChatMessage message) {
         OrgGateway.AnswerStatus status = org.decline(token, message.senderPhoneNumber());
-        LOG.info("Invitation declined in conversation {}: {}", message.conversationId(), status);
+        LOG.info("Invitation declined in conversation {}: {}", message.logId(), status);
         return switch (status) {
             case DONE -> ChatReplies.DECLINED;
             case UNKNOWN_INVITATION -> ChatReplies.UNKNOWN_INVITATION;

@@ -37,7 +37,7 @@ public class ReceiptIntakeService {
     public String handle(IncomingChatMessage message) {
         Attachment attachment = message.attachment();
         if (attachment == null || !SUPPORTED_MIME_TYPES.contains(attachment.mimeType())) {
-            LOG.info("No supported receipt attachment in conversation {}: mimeType={}", message.conversationId(),
+            LOG.info("No supported receipt attachment in conversation {}: mimeType={}", message.logId(),
                     attachment == null ? null : attachment.mimeType());
             return ChatReplies.UNSUPPORTED_FILE;
         }
@@ -45,7 +45,7 @@ public class ReceiptIntakeService {
         // Checked before downloading, so an unknown number costs no media download.
         Optional<OrgConnection> connection = org.findConnection(message.senderPhoneNumber());
         if (connection.isEmpty()) {
-            LOG.info("Receipt from unconnected number in conversation {}", message.conversationId());
+            LOG.info("Receipt from unconnected number in conversation {}", message.logId());
             return ChatReplies.NOT_CONNECTED;
         }
 
@@ -57,7 +57,7 @@ public class ReceiptIntakeService {
         }
         OrgGateway.UploadStatus status = org.submitReceipt(message.senderPhoneNumber(), content,
                 attachment.fileName(), attachment.mimeType(), message.text());
-        LOG.info("Receipt from conversation {}: {}", message.conversationId(), status);
+        LOG.info("Receipt from conversation {}: {}", message.logId(), status);
         return switch (status) {
             case FILED -> ChatReplies.receiptFiled(connection.get());
             case NOT_CONNECTED -> ChatReplies.NOT_CONNECTED;
