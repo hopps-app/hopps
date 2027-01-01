@@ -51,9 +51,9 @@ class WhatsAppChatHandlerTest {
     @Test
     void namesPhotosWithoutFileName() {
         var photo = new InboundMessage.Media("media-2", "image/jpeg", "abc", null, null);
-        var message = new InboundMessage("wamid.3", "49176", "1", "image", null, photo, null, null);
+        var message = new InboundMessage("wamid.3", "49176", "1731600000", "image", null, photo, null, null);
 
-        assertEquals("whatsapp-wamid.3.jpg", handler.toChatMessage(message, null).attachment().fileName());
+        assertEquals("whatsapp-2024-11-14-170000.jpg", handler.toChatMessage(message, null).attachment().fileName());
     }
 
     @Test

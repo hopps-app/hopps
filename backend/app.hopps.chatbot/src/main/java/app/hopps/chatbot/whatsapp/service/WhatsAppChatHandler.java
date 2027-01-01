@@ -6,6 +6,10 @@ import app.hopps.chatbot.chat.service.ChatService;
 import app.hopps.chatbot.whatsapp.api.dto.InboundMessage;
 import jakarta.enterprise.context.ApplicationScoped;
 
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
 /**
@@ -20,6 +24,8 @@ public class WhatsAppChatHandler {
             "image/jpeg", ".jpg",
             "image/png", ".png",
             "application/pdf", ".pdf");
+    private static final DateTimeFormatter FILE_NAME_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss")
+            .withZone(ZoneId.of("Europe/Berlin"));
 
     private final ChatService chatService;
     private final WhatsAppMessenger messenger;
@@ -55,8 +61,22 @@ public class WhatsAppChatHandler {
             return new IncomingChatMessage(conversationId, message.from(), profileName, text, null, null);
         }
         String fileName = media.filename() != null && !media.filename().isBlank() ? media.filename()
-                : "whatsapp-" + message.id() + EXTENSIONS.getOrDefault(media.mimeType(), "");
+                : generatedFileName(message, media);
         return new IncomingChatMessage(conversationId, message.from(), profileName, media.caption(),
                 new Attachment(media.mimeType(), fileName, () -> mediaDownloader.download(media.id())), null);
+    }
+
+    /** Photos have no name. Never use the message ID for it: it contains the sender's phone number (Base64). */
+    private static String generatedFileName(InboundMessage message, InboundMessage.Media media) {
+        return "whatsapp-" + FILE_NAME_TIME.format(sentAt(message))
+                + EXTENSIONS.getOrDefault(media.mimeType(), "");
+    }
+
+    private static Instant sentAt(InboundMessage message) {
+        try {
+            return Instant.ofEpochSecond(Long.parseLong(message.timestamp()));
+        } catch (NumberFormatException | DateTimeException e) {
+            return Instant.now();
+        }
     }
 }
