@@ -65,6 +65,7 @@ updates:
       - "/backend/app.hopps.org/src/main/docker"
       - "/backend/app.hopps.az-document-ai/src/main/docker"
       - "/backend/app.hopps.zugferd/src/main/docker"
+      - "/backend/app.hopps.chatbot/src/main/docker"
     schedule:
       interval: "weekly"
     groups:
