@@ -37,8 +37,9 @@ import java.util.Objects;
 /**
  * Who may send receipts for a bommel via WhatsApp: members invite a person by name and number, hopps sends the
  * invitation, and the person accepts it in WhatsApp. As with the upload link, whoever sees the bookkeeping sees the
- * contacts, and whoever edits it may invite and remove them.
+ * contacts, and whoever edits it may invite and remove them. Answers 404 while WhatsApp is switched off.
  */
+@WhatsAppFeature
 @Path("/whatsapp-contacts/{bommelId}")
 public class WhatsAppContactResource {
 

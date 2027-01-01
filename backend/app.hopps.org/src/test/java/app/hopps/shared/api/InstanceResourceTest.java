@@ -23,6 +23,7 @@ class InstanceResourceTest {
                 .body("setupRequired", is(false))
                 .body("organizationName", nullValue())
                 .body("setupRestricted", is(false))
-                .body("setupAllowed", is(false));
+                .body("setupAllowed", is(false))
+                .body("whatsAppEnabled", is(true));
     }
 }

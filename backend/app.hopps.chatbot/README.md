@@ -15,6 +15,19 @@ in that bommel. Free-text questions are answered by an LLM assistant. Spec and s
 org and the chatbot call each other only under `/internal/*`, authenticated with the shared secret
 `HOPPS_INTERNAL_API_TOKEN` (header `X-Hopps-Internal-Token`). Never route `/internal/*` from a public ingress.
 
+## Switching it on
+
+WhatsApp is **off by default**: the SPA does not show it and org answers 404 on its endpoints. To switch it on, run
+this service and set in **org**:
+
+```
+HOPPS_WHATSAPP_ENABLED=true
+HOPPS_INTERNAL_API_TOKEN=<same value as in the chatbot>
+HOPPS_CHATBOT_SERVICE_URL=<URL of the chatbot>
+```
+
+For local development only `HOPPS_WHATSAPP_ENABLED=true` is needed, the other two have dev defaults.
+
 ## Local development
 
 ```bash

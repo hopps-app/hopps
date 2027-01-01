@@ -18,6 +18,8 @@ export interface InstanceInfo {
     setupRestricted: boolean;
     /** Whether the current visitor may do the pending setup; for a restricted setup only the configured owner, logged in. */
     setupAllowed: boolean;
+    /** Whether the operator switched WhatsApp on; everything about it stays hidden otherwise. */
+    whatsAppEnabled?: boolean;
 }
 
 export const DEFAULT_INSTANCE: InstanceInfo = {
@@ -26,6 +28,7 @@ export const DEFAULT_INSTANCE: InstanceInfo = {
     organizationName: null,
     setupRestricted: false,
     setupAllowed: false,
+    whatsAppEnabled: false,
 };
 
 export async function fetchInstanceInfo(): Promise<InstanceInfo> {
@@ -39,6 +42,7 @@ export async function fetchInstanceInfo(): Promise<InstanceInfo> {
             organizationName: info.organizationName ?? null,
             setupRestricted: info.setupRestricted === true,
             setupAllowed: info.setupAllowed === true,
+            whatsAppEnabled: info.whatsAppEnabled === true,
         };
     } catch (error) {
         console.error('Failed to load instance info, assuming multi-tenant:', error);

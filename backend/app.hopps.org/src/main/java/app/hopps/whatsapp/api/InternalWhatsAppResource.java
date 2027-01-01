@@ -44,6 +44,7 @@ import org.slf4j.LoggerFactory;
  * connections, and files receipts from connected numbers. Protected by the internal API token (see
  * {@code InternalApiFilter}); the path must not be routed from the public ingress.
  */
+@WhatsAppFeature
 @PermitAll
 @Path("/internal/whatsapp")
 public class InternalWhatsAppResource {

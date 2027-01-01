@@ -5906,44 +5906,6 @@ export class Client {
     }
 
     /**
-     * Receive
-     * @return Created
-     */
-    invitations(body: Blob): Promise<void> {
-        let url_ = this.baseUrl + "/internal/invitations";
-        url_ = url_.replace(/[?&]$/, "");
-
-        const content_ = body;
-
-        let options_: RequestInit = {
-            body: content_,
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            }
-        };
-
-        return this.http.fetch(url_, options_).then((_response: Response) => {
-            return this.processInvitations(_response);
-        });
-    }
-
-    protected processInvitations(response: Response): Promise<void> {
-        const status = response.status;
-        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
-        if (status === 201) {
-            return response.text().then((_responseText) => {
-            return;
-            });
-        } else if (status !== 200 && status !== 204) {
-            return response.text().then((_responseText) => {
-            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
-            });
-        }
-        return Promise.resolve<void>(null as any);
-    }
-
-    /**
      * Which bommel a phone number is connected to (chatbot only)
      * @param phoneNumber Digits only, international format
      * @return Number is connected
@@ -15491,6 +15453,8 @@ export class InstanceInfo implements IInstanceInfo {
     setupRestricted?: boolean;
     /** Whether the caller may do the pending setup now; a logged-in caller only if their email is the configured owner's when the setup is restricted */
     setupAllowed?: boolean;
+    /** Whether receipts via WhatsApp are switched on (HOPPS_WHATSAPP_ENABLED) */
+    whatsAppEnabled?: boolean;
 
     [key: string]: any;
 
@@ -15514,6 +15478,7 @@ export class InstanceInfo implements IInstanceInfo {
             this.organizationName = _data["organizationName"];
             this.setupRestricted = _data["setupRestricted"];
             this.setupAllowed = _data["setupAllowed"];
+            this.whatsAppEnabled = _data["whatsAppEnabled"];
         }
     }
 
@@ -15535,6 +15500,7 @@ export class InstanceInfo implements IInstanceInfo {
         data["organizationName"] = this.organizationName;
         data["setupRestricted"] = this.setupRestricted;
         data["setupAllowed"] = this.setupAllowed;
+        data["whatsAppEnabled"] = this.whatsAppEnabled;
         return data;
     }
 
@@ -15558,6 +15524,8 @@ export interface IInstanceInfo {
     setupRestricted?: boolean;
     /** Whether the caller may do the pending setup now; a logged-in caller only if their email is the configured owner's when the setup is restricted */
     setupAllowed?: boolean;
+    /** Whether receipts via WhatsApp are switched on (HOPPS_WHATSAPP_ENABLED) */
+    whatsAppEnabled?: boolean;
 
     [key: string]: any;
 }

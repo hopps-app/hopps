@@ -92,6 +92,8 @@ Freitext an den LangChain4j-Assistenten (Azure OpenAI EU; in dev optional OpenAI
 in prod gesperrt). Webhook `/webhooks/whatsapp` (Signaturprüfung). Debug-Chat `/debug/chat` nur dev/test
 (`@UnlessBuildProfile("prod")`): simuliert eine Nummer; Einladungen landen in dev statt bei WhatsApp im Debug-Posteingang
 (`HOPPS_CHATBOT_INVITATION_CHANNEL=debug`, dev-Default) und erscheinen dort mit Buttons.
+Standardmäßig **aus**: erst `HOPPS_WHATSAPP_ENABLED=true` in org (auch in dev nötig) schaltet es ein; sonst blendet das SPA alles dazu aus
+(`whatsAppEnabled` in `GET /instance`) und `/whatsapp-contacts/*` sowie `/internal/whatsapp/*` antworten 404.
 org ↔ chatbot nur über `/internal/*` beider Services mit Shared Secret `HOPPS_INTERNAL_API_TOKEN`
 (Header `X-Hopps-Internal-Token`; ohne Token antworten beide dort 404, org auch über das Präfix `/v/{slug}`; nie über den öffentlichen Ingress routen).
 Kontakte liegen in org (Slice `whatsapp`, Tabelle `whatsapp_contact`, Status `INVITED|ACTIVE|DECLINED`).
