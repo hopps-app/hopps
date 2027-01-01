@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
 import { UploadLinkSection } from './UploadLinkSection';
+import { WhatsAppInviteSection } from './WhatsAppInviteSection';
 
 import { BommelTreeNodeModel } from '@/components/BommelTreeView/BommelTreeNodeModel';
 import { Eyebrow } from '@/components/Transactions/Eyebrow';
@@ -19,6 +20,7 @@ import { useApplicableCategoryGroups, useCategoryGroupValues } from '@/hooks/que
 import { useDocuments } from '@/hooks/queries/useDocuments';
 import { useTransactionAggregate, useTransactions } from '@/hooks/queries/useTransactions';
 import { useCurrency } from '@/hooks/use-currency';
+import { useInstance } from '@/hooks/use-instance';
 import { getTransactionDisplayStatus, OPEN_TRANSACTION_STATUSES, type TransactionDisplayStatus } from '@/lib/transactionStatus';
 import { cn } from '@/lib/utils';
 
@@ -71,6 +73,7 @@ export function BommelDetailsPanel({
 }: BommelDetailsPanelProps) {
     const { t } = useTranslation();
     const { format } = useCurrency();
+    const { whatsAppEnabled } = useInstance();
     const income = Math.abs(node.data?.income ?? 0);
     const expenses = Math.abs(node.data?.expenses ?? 0);
     const total = node.data?.total ?? 0;
@@ -188,8 +191,9 @@ export function BommelDetailsPanel({
                     />
                 )}
 
-                {/* Upload link management; not in demo mode, where the bommels do not exist. */}
+                {/* Upload link and WhatsApp invite management; not in demo mode, where the bommels do not exist. */}
                 {!demo && <UploadLinkSection key={node.id} bommelId={Number(node.id)} bommelName={node.text} />}
+                {!demo && whatsAppEnabled && <WhatsAppInviteSection key={`wa-${node.id}`} bommelId={Number(node.id)} />}
             </div>
         </aside>
     );
